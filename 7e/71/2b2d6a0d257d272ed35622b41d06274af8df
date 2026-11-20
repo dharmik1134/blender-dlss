@@ -18,3 +18,4 @@ Referenced by issue #96180, Sky texture with Driver setting for Sun direction is
 Referenced by issue #95749, Dot output of Normal node does not update in viewport
 Referenced by issue #95664, Regression: "Material Output" change is not visible in the 3D viewport
 Referenced by issue #95578, No viewport update after connecting nodes with hotkey
+Referenced by issue #94977, Default node group input color ignored when link is muted
