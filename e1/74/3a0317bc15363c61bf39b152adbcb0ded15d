@@ -5,3 +5,4 @@ Referenced by issue #162991, EEVEE: Zero-Radius lights create a specular highlig
 Referenced by issue #158044, Fix: BLI_delaunay_2d hole-detection slowdown with need_ids=false
 Referenced by issue #157850, Fluid Simulation bug
 Referenced by issue #153474, Blender crash on combining meshes w/ shape keys
+Referenced by issue #153398, Crash when using threads in python (the supported way)
