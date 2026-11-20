@@ -14,3 +14,4 @@ Referenced by issue #152959, it wont update
 Referenced by issue #152309, Geometry node's viewer node leaves afterimage in solid view when selecting other object
 Referenced by issue #150942, Occlude and backface culling paint texture bug with mirror paint
 Referenced by issue #150718, Vertex Groups cannot be deleted on macOS — even on a fresh mesh (Blender 4.4.3)
+Referenced by issue #150426, Blender freezes in Sequencer when enabling Render Preview (AMD GPU)
