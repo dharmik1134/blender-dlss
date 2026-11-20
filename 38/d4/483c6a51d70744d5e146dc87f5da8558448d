@@ -57,3 +57,4 @@ Referenced by issue #67535, VSE crash and failure to update
 Referenced by issue #67516, Video Sequencer: Strip/Effect Strip animation not applied if keys are set
 Referenced by issue #67519, Shadow settings for textures with alpha not updated correctly in viewport (Eevee)
 Referenced by issue #67521, Blender crashes on Viewport Shading with  Intel(R) HD Graphics 4600 Intel 4.2.0
+Referenced by issue #67523, UVs offsets when using displace-modifier
