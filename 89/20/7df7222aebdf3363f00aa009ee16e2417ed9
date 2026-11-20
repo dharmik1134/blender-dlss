@@ -8,3 +8,4 @@ Referenced by issue #65262, Lamps in linked collections don't have the correct i
 Referenced by issue #65242, Convert curve with bevel object to mesh only working if depth is nonzero
 Referenced by issue #65243, Normals no longer visible in edit mode (MacOS)
 Referenced by issue #65246, Crash: Particle Hair Children Viewport Visibility
+Referenced by issue #65247, tree disappears
