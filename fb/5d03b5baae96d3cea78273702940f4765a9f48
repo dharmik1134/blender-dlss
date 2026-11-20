@@ -3,3 +3,4 @@ Referenced by issue #119361, Regression: face sets drawing does not work with mu
 Referenced by issue #116532, Sculpt: Performance regression when using Cloth Filter
 Referenced by issue #116096, Nodes & Python API : Multi-input sockets add links in wrong order
 Referenced by issue #116068, Loop cut crash
+Referenced by issue #116036, EEVEE Next: HDRI shading by SSGI Horizon scan makes dark area too dark
