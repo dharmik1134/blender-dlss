@@ -4,3 +4,4 @@ Referenced by issue #84479, Mask after remesh causes crash
 Referenced by issue #84465, Bevel Modifiers limit method "Weight" is buggy with certain width types
 Referenced by issue #84438, Crashing when compositing 2 scenes
 Referenced by issue #84439, Blender 2.92 hangs while opening if there is userpref.blend in config folder.
+Referenced by issue #84449, Crash Hide Non Selected Viewport Shading Cycles CPU
