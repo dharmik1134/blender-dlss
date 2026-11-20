@@ -30,3 +30,4 @@ Referenced by issue #112442, sharp_edge attribute doesn't work for GN-created ge
 Referenced by issue #112374, Loading reference/background images hides movies in filebrowser
 Referenced by issue #112376, Reference/background images hide additional information in the Properties Editor
 Referenced by issue #112377, Edit Source operator missing the "see XXX.py in the text editor" info in the status bar
+Referenced by issue #112362, Command search prefilled with single "s"
