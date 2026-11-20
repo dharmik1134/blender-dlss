@@ -15,3 +15,4 @@ Referenced by issue #66602, Material properties thumbnail update causes short UI
 Referenced by issue #66604, Cycles crash when baking and Pricipled Volume materials are in the scene
 Referenced by issue #66593, Boolean Modifier gives unpredictable results when executed in a loop via Python API
 Referenced by issue #64483, Blender crash when we close the render window if we have selected Blener File in Outliner.
+Referenced by issue #61474, Laggy interaction with gizmos, does not happen when running other 3D apps at the same time
