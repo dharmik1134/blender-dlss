@@ -6,3 +6,4 @@ Referenced by issue #110883, Index of Nearest geometry node outputs negative ind
 Referenced by issue #110798, GeometryNodes -> ScaleElements (ERROR) -> Separate elements cannot be scaled individually
 Referenced by issue #110775, Duplicating strips can add multiple tracks chanels
 Referenced by issue #110723, Dropping object name on existing object socket in node editor not working
+Referenced by issue #110716, Attribute name `temperature` returns incorrect values for shading
