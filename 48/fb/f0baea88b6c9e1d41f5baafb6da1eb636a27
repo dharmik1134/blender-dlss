@@ -7,3 +7,4 @@ Referenced by issue #95634, Export Broken on Addon MSFS glTF Exports
 Referenced by issue #95620, Crash When Entering Edit Mode on a Curve
 Referenced by issue #95610, Writing to an attribute that is also a vertexgroup results in black when used in a shader
 Referenced by issue #95572, Pack Resources
+Referenced by issue #95573, GeoNodes with curve on the output is screwing up Frame Selected (Numpad.)
