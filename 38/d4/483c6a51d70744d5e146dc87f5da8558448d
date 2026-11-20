@@ -19,3 +19,4 @@ Referenced by issue #67711, Crash when selecting Smoke Domain Material on Cycles
 Referenced by issue #67696, Sequencer unable to get resolution, if no preview is open.
 Referenced by issue #67673, Import .obj with more than one unnamed object fails.
 Referenced by issue #67680, VSE crash
+Referenced by issue #67662, Viewport graphics glitch in Eevee on macOS
