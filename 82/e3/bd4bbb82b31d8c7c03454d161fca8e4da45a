@@ -1,2 +1,3 @@
 Referenced by issue #78118, Blender Viewport retarts when closing open window or restore window
 Referenced by issue #77834, Viewport Render Freeze, Bevel Node
+Referenced by issue #77810, Python - operator called by gizmo always called the invoke() from the combination ALT + LEFTMOUSE (also asserts)
