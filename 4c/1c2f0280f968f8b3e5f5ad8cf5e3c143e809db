@@ -5,3 +5,4 @@ Referenced by issue #135654, UI:  Hidden Asset Shelf in Pose Mode causes visual 
 Referenced by issue #135655, (Grease pencil) Crash when setting Interpolate Sequences curve.
 Referenced by issue #135650, 3D Viewport shading not updating instantly after changing viewport shading mode
 Referenced by issue #135652, Grid and Axis overlays displaying in front of mesh in Texture & Vertex Paint modes in EEVEE and Cycles
+Referenced by issue #135605, Crash baking lightprobe cache
