@@ -8,3 +8,4 @@ Referenced by issue #38228, Grease Pencil curve creation issue
 Referenced by issue #38229, Shadeless option has no effect when GLSL is enabled
 Referenced by issue #38232, Crash when trying to open the blend file
 Referenced by issue #38234, change smooth/flat of a linked mesh
+Referenced by issue #38220, Crash when rendering in Cycles on GPU
