@@ -32,3 +32,4 @@ Referenced by issue #100899, Regression: Drag and Drop seems to be broken for im
 Referenced by issue #100876, Unable to see the selected object outline.
 Referenced by issue #100879, Bake Action fails with "Nothing to Bake" if the Armature node isn't selected,
 Referenced by issue #100869, cycles white pixels
+Referenced by issue #100871, Blender crash on resizing and adjusting the icing laye
