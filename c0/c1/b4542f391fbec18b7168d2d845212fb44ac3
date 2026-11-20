@@ -13,3 +13,4 @@ Referenced by issue #66127, Can't get sound factory from python
 Referenced by issue #66128, Emission light bug
 Referenced by issue #66129, Subdiv overrides texture space
 Referenced by issue #66130, Convert curve not showing in Object Context Menu, does show when object is curve
+Referenced by issue #66133, Flat/smooth shading for curves (extruded)  do not work.
