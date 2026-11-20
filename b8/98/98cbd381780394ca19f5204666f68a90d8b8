@@ -3,3 +3,4 @@ Referenced by issue #78912, Text object is invisible in viewport with "Fast Edit
 Referenced by issue #78636, [Bug] Keymap filter crashed Blender
 Referenced by issue #78346, Crash with Assign Shortcut (if operator_context = EXEC_DEFAULT)
 Referenced by issue #78302, Mantaflow Smoke Simulation is stretched or renders single colors in cycles.
+Referenced by issue #78264, Auto Render stops working after rendering manually
