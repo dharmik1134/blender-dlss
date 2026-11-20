@@ -1,3 +1,4 @@
 Referenced by issue #166808, Viewport disabled modifiers can force other modifiers to refresh even if they don't need to.
 Referenced by issue #166795, Cycles: materials render black with persistent data; `Node` reference counts race in parallel mesh sync
 Referenced by issue #166735, Tool Settings visibility state fails to persist during file load when hidden with Region Toggle
+Referenced by issue #166525, Collection glTF exporter fails to export instanced collections
