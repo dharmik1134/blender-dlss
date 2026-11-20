@@ -16,3 +16,4 @@ Referenced by issue #64619, viewport shows strange artifacts like no smoothing
 Referenced by issue #64627, Texture Painting Crash
 Referenced by issue #64598, Add texture paint slot crash
 Referenced by issue #64593, Principled Emission missing strength
+Referenced by issue #64580, Naming of new Preference save/revert options
