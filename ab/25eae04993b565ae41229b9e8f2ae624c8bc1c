@@ -84,3 +84,4 @@ Referenced by issue #145786, crash
 Referenced by issue #145773, Putting a multilayer EXR into the viewport compositor lags and tanks FPS when playing
 Referenced by issue #145761, Python API: brush.texture doesn't seem to have an effect
 Referenced by issue #145764, Blender is crashing whenever I try to separate a "curves" object.
+Referenced by issue #145766, Warning Node is incompatible with Geometry Nodes Tools
