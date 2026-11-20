@@ -61,3 +61,4 @@ Referenced by issue #43605, Spot Lamp "Show Cone" + Curve displays a view-port w
 Referenced by issue #43594, Some modifier keys fail on X11
 Referenced by issue #43584, Massive render performance drop with "T-key" panel open in UV/Image Editor at render time
 Referenced by issue #43585, GLSL viewport broken redraw with xray+transparency
+Referenced by issue #43588, transform not respecting mirror in object editmode
