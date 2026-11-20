@@ -1,2 +1,3 @@
 Referenced by commit 067f6767d43, Fix #129571: Metal: Broken texture atomic workaround
 Referenced by commit 6ab4e99cf7d, Fix #133645: Metal: Crash when activating EEVEE on MacOS 13.7.2 with AMD
+Referenced by issue #138928, GPU module, custom shader has a compilation error in 4.4 on macOS
