@@ -1,3 +1,4 @@
 Referenced by commit f1729847f95, Cleanup: BLF custom FT_Library code path was never used, remove
 Referenced by issue #151988, Cleanup: BLF custom FT_Library code path was never used, remove
 Referenced by issue #103108, Regression: NODE_OT_add_search ignores NodeItems entries
+Referenced by issue #102700, Regression: Viewer node crash on empty by non-null mesh after join geometry with attribute output on viewer
