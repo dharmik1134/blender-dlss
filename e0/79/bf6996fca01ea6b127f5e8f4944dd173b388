@@ -5,3 +5,4 @@ Referenced by issue #78149, Animation render seemingly not freeing up memory (2.
 Referenced by issue #77996, Edges, generated with Triangulate modifier looks different and doesn't disappear with hiding.
 Referenced by issue #77999, Bake from multires gives wrong result
 Referenced by issue #77986, Blender 2.90 Renderview will get corrupted if you hide meshes while being on render view with AMD rx 590 gpu enabled
+Referenced by issue #77990, Geometry glitches in solid and material mode
