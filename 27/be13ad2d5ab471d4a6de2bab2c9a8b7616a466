@@ -11,3 +11,4 @@ Referenced by issue #134260, Shader node color wheel numeric values don't update
 Referenced by issue #134248, Color wheel backspace issues on rgb shader node and others
 Referenced by issue #134071, Graph Editor Hide Unselected Curves doesn't work
 Referenced by issue #133865, UV Packer occasionally refusing to pack larger quantities of meshes when run from script
+Referenced by issue #133869, Asset Library issue - broken material reference in linked libraries
