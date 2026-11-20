@@ -1,2 +1,3 @@
 Referenced by commit adfd58aa49d, Fix T48788: Diffuse color in BI Textured Solid mode is not updating properly in Sculpting mode
 Referenced by issue #48788, Diffuse color in BI Textured Solid mode is not updating properly in Sculpting mode
+Referenced by issue #48748, BI Material Diffuse color isn't showing in Texture Shading mode
