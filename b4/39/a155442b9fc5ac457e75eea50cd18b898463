@@ -9,3 +9,4 @@ Referenced by issue #85033, Blender 2.83 crashes opening a file saved in 2.93alp
 Referenced by issue #85043, importing vroid
 Referenced by issue #85028, importing vroid
 Referenced by issue #84943, EEVEE reflection artifact. When light is behind a glass
+Referenced by issue #84774, NLA corrupt animation when adding armature strips.
