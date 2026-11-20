@@ -33,3 +33,4 @@ Referenced by issue #74655, mesh got skewed against my intention
 Referenced by issue #74614, UV Editor Snap Selected to Cursor (Offset) individual islands option
 Referenced by issue #74555, Blender crash after set custom normals rotation
 Referenced by issue #74535, Joining meshes erases UV maps of all but last object selected
+Referenced by issue #74519, Switching to eevee turns all materials into white
