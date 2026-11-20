@@ -5,3 +5,4 @@ Referenced by commit f678af33778, Fix: GPU: Shader Tool: BSL accepts matrix comp
 Referenced by commit 13ac935eea9, Fix: GPU: Shader Tool: BSL pipeline syntax error silently truncates file
 Referenced by commit 334e63d4cad, Fix: GPU: Shader Tool: BSL struct layout counts anonymous members twice
 Referenced by commit 5e4e0d0cc2f, Fix: GPU: Shader Tool: BSL struct layout counts template value
+Referenced by commit bfae003d04f, Fix: GPU: Shader Tool: Invalid union setter for builtin type members
