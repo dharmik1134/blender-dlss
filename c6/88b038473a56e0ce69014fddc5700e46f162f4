@@ -2,3 +2,4 @@ Referenced by issue #114899, something's wrong with eevee's SSR
 Referenced by issue #114847, Error while importing .ply file
 Referenced by issue #114838, Instant crash on Duplicate Area into new Window in fullscreen mode.
 Referenced by issue #114808, Blender 4.0 RC .blend file not registered.
+Referenced by issue #114810, Regression: Blender 4.0 Transform Modal Keymap corruption
