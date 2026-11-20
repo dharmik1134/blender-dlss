@@ -23,3 +23,4 @@ Referenced by issue #75827, Boolean operation generates additional edges
 Referenced by issue #75686, Animating scene audio volume doesn't work
 Referenced by issue #75378, Blender 2.83 Alpha crashes on clicking an appended proxy object part with ghost icon in the outliner
 Referenced by issue #75143, 2.82 Crashes at Startup No Debug Output
+Referenced by issue #74936, I clicked the 0 key on my mac and everything disappeared, yet it is still listed as visible in the All scenes section
