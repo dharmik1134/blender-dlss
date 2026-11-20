@@ -77,3 +77,4 @@ Referenced by issue #110883, Index of Nearest geometry node outputs negative ind
 Referenced by issue #110872, Wrong statistics about poly count shown on the viewport
 Referenced by issue #110877, Rock Generator menue does not open properly
 Referenced by issue #110867, Raycast "Is Hit" returns inconsistent result in Simulation Zone
+Referenced by issue #110808, Invalid value in hipTexObjectCreate
