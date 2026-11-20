@@ -5,3 +5,4 @@ Referenced by issue #78622, outline not rendered correctly in viewport when in p
 Referenced by issue #78624, Crash when baking particles using python
 Referenced by issue #78615, Really slow to return to the previous screen layout (after Maximize Area) in complex scenes
 Referenced by issue #78599, Eevee incorrect motion blur Mantaflow liquid
+Referenced by issue #78580, Transform panel shows "Nothing selected" but something is selected
