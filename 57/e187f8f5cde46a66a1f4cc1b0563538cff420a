@@ -5,3 +5,4 @@ Referenced by issue #148416, Blender Crashes when importing EXR image texture
 Referenced by issue #148393, Blender crash pop-up dialog appears when closing the program
 Referenced by issue #148279, Imported FBX turns transparent (both legacy and ufbx)
 Referenced by issue #148258, Specific Othographic Camera and Viewport setup crashes Blender
+Referenced by issue #148206, Carver Addon crashes when trying to use it in Vulkan.
