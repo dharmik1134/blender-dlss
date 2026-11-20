@@ -3,3 +3,4 @@ Referenced by issue #128433, Regression: Tooltip text in light themes get outlin
 Referenced by issue #128430, GPv3: Crash when using radius (shrink/fatten) opeartor
 Referenced by issue #128407, Blender crashes with a large Light Probe Volume Pool on Intel Arc
 Referenced by issue #128386, Grease Pencil: Lineart intersection does not respect collection context
+Referenced by issue #128390, Select All Toggles doesn't work in GP edit mode.
