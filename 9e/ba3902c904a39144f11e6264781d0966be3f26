@@ -2,3 +2,4 @@ Referenced by issue #141486, Geometry Nodes: Different result depends on the fac
 Referenced by issue #115704, Crash when using switch mode (transfer mode) on empty space
 Referenced by issue #115630, Only Selected Keyframe Handles
 Referenced by issue #115275, Regression: Vector Math Node Operations Menu Always Single Column
+Referenced by issue #115255, Regression: Slider fail when the window is off-screen.
