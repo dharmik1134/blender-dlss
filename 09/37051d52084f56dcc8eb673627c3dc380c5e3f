@@ -1,1 +1,2 @@
 Referenced by issue #140452, Pasting a keyframe ontop of itself in a animation strip that has been offset, results in the handles being incorrectly offset
+Referenced by issue #140381, Regression: Crash when deleting a node group after undoing and redoing it in the compositor
