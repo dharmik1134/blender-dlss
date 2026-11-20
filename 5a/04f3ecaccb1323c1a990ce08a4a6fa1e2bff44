@@ -2,3 +2,4 @@ Referenced by commit 698d3cbbc76, Fix: Vulkan clip distance emulation breaks wit
 Referenced by issue #165683, Fix: Vulkan clip distance emulation discards random fragments
 Referenced by issue #165187, Fix: Vulkan clip distance emulation breaks with injected geometry shader
 Referenced by issue #163368, Cancelling a mask transform with autokey still creates keyframes
+Referenced by issue #163364, Grease Pencil: Cancelling a transform with autokey can remove keyframes in other layers
