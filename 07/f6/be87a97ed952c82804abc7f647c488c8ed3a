@@ -7,3 +7,4 @@ Referenced by issue #63025, Viewport Render, Quad View
 Referenced by issue #63004, Linked Instanced collection data loss
 Referenced by issue #62996, Crash >> Clicking the Preview window of the Video Sequencer
 Referenced by issue #63000, Saving to custom temporary file path overwrites .blend files
+Referenced by issue #62989, ctrl-tab pie menu shortcut is broken.
