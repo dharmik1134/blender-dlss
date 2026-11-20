@@ -1,1 +1,2 @@
 Referenced by issue #134612, Memory leaks with Vulkan Backend
+Referenced by issue #134605, Crash when deleting view layer while rendering animation and canceling the render
