@@ -40,3 +40,4 @@ Referenced by issue #150055, Cycles HIP RT + Subsurface Scattering + Motion Blur
 Referenced by issue #150056, Discord overlay + Blender opened through Steam leads to user being unable to interact with secondary windows
 Referenced by issue #150059, Cycles HIP RT with Motion Blur Hangs at 0 Samples
 Referenced by issue #150041, Group Sockets Not Working Properly
+Referenced by issue #150049, Cycles BVH2 + Subsurface Scattering + Motion Blur + Armature Animation + Spatial Splits = Blocky, Partially Transparent Render
