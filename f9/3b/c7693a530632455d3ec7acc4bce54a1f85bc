@@ -77,3 +77,4 @@ Referenced by issue #40169, Bug in Blender
 Referenced by issue #40174, Path Bevel Pinching
 Referenced by issue #40160, Window Draw Method: Full = Drag and drop text does not show icon/text while dragging
 Referenced by issue #40155, Alt (and ctrl) keys remain active after switching to Blender app
+Referenced by issue #40120, OpenCL kernel compilation error when __CAMERA_MOTION__ is enabled
