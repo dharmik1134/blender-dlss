@@ -2,3 +2,4 @@ Referenced by issue #147297, Qualcomm: EEVEE camera_stereo_perspective test fail
 Referenced by issue #147298, Qualcomm OpenGL fails many EEVEE render tests
 Referenced by issue #147299, Qualcomm Vulkan: Crash rendering with grease pencil
 Referenced by issue #147300, Qualcomm Vulkan fails many EEVEE render tests
+Referenced by issue #147291, Qualcomm OpenGL: Volumes in EEVEE has rendering artifacts
