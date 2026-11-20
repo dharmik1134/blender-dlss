@@ -32,3 +32,4 @@ Referenced by issue #45312, Materials bug or Object bug when trying to color an 
 Referenced by issue #45314, UV unwrapping no longer does a correct "project from view" on subsurfed obects.
 Referenced by issue #45318, BGE_character physics type_CRASH_blender_2.75
 Referenced by issue #45298, Blender exits itself when I try to run the game engine
+Referenced by issue #45301, Lock wiew to cursor not working
