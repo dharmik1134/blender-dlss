@@ -53,3 +53,4 @@ Referenced by issue #58243, Flickering of viewport when rotating and zooming
 Referenced by issue #58225, Wireframe slider doesn't work in Sculpt mode
 Referenced by issue #58227, Subdivision Surface Type Simple messes up UVs
 Referenced by issue #58232, When rendering it seems that the focal length of the camera is different
+Referenced by issue #58214, Annotations in any editor are hard to erase
