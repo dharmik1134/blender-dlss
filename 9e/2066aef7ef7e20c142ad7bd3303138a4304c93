@@ -16,3 +16,4 @@ Referenced by issue #165623, Extensions: a locked wheel's `.libs` folder is queu
 Referenced by issue #165534, Copy and Paste from a file, and Append Collection from file, does really weird things
 Referenced by issue #165522, Cycles: Bump mapping derived from another bump map does not work
 Referenced by issue #165473, Animation: Action: Linking a Scene Action / Slot to multiple scenes cause visual ordering of Scene Browser to display wrong
+Referenced by issue #165474, Geometry Nodes: Materials inconsistent when joining a primitive mesh to a base mesh using an Object Material override
