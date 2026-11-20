@@ -4,3 +4,4 @@ Referenced by issue #115192, Inconsistancy renaming datablock behaviour
 Referenced by issue #115065, Regression: Clicking Brush Blending Mode in Vertex Paint crashes
 Referenced by issue #115046, Crash when updating Custom Property via PyAPI
 Referenced by issue #115049, EEVEE: AOVs without anti aliasing has miss colored pixels at mesh intersections
+Referenced by issue #115053, Ghost parented collections
