@@ -2,3 +2,4 @@ Referenced by issue #147947, Sequencer Compositor modifier Alpha applied to all 
 Referenced by issue #147760, Blender 5: Node tool crash when using the new Pack import method for assets.
 Referenced by issue #147606, Spin tool causes immediate crash
 Referenced by issue #147587, Double clicking permit to enter Custom Python node group
+Referenced by issue #147590, bpy tree.links.new cause crash
