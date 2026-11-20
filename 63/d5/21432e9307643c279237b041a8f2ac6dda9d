@@ -4,3 +4,4 @@ Referenced by issue #72364, Sculpt Mode RMB context menu returns an error
 Referenced by issue #72372, Texture paint - sample color picker is highly unreliable when "clip end" distances are large enough
 Referenced by issue #72351, File explorer - box select selects more files than intended
 Referenced by issue #72357, Shrinkwrap crash blender
+Referenced by issue #72360, Blender crashes in Edit mode
