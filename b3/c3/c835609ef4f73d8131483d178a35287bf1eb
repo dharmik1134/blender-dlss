@@ -1,2 +1,3 @@
 Referenced by issue #68740, Mask modifier slow when one of its properties is animated/driven
 Referenced by issue #68692, Building Blender fails because of 'Missing: Python.h'
+Referenced by issue #68656, Info Editor's Replay fails (needs [modal?] ability to select area/region to execute in)
