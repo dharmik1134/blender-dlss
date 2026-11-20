@@ -1,1 +1,2 @@
 Referenced by issue #163833, Blender 5.2.1 Muting nodegroups in compositor crashes blender with Vulkan
+Referenced by issue #163057, GPU: Vulkan: Invalid usage of VkImageViewUsageCreateInfo leads to crash on Intel Windows
