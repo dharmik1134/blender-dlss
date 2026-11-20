@@ -1,1 +1,2 @@
 Referenced by commit fbe5f930685, Fix: HDRI preview icons have wrong colors in non-Rec.709 working space
+Referenced by issue #146448, Regression: New color working spaces causing desaturation of material colors upon copying
