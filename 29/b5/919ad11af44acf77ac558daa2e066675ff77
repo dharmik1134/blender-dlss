@@ -4,3 +4,4 @@ Referenced by issue #123227, Eevee Next: Ghosting on viewport rendering
 Referenced by issue #123201, Regression: Cycles: OSL misses Bump (from Material > Settings > Surface > Displacement > Displacement and Bump)
 Referenced by issue #116297, Keymap: Error in wm.py line 54, can also segfault
 Referenced by issue #116268, Wayland: default cursor appears ontop of normal cursor in Draw mode
+Referenced by issue #107797, Resizing window causes crash on Wayland (libdecor)
