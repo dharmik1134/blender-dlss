@@ -5,3 +5,4 @@ Referenced by issue #163771, Text object has a radius label in redo panel for si
 Referenced by issue #163694, Compositor Crash when viewing certain nodes
 Referenced by issue #163673, Grease Pencil: Crazy Space for editing broken on Set Position node operation
 Referenced by issue #163648, Remote Asset Library never Append (always Pack)
+Referenced by issue #163647, Copy paste between blend files fails to resolve circular dependencies
