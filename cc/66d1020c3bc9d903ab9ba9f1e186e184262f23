@@ -34,3 +34,4 @@ Referenced by issue #100071, Gradient Brush not using symmetry in weight paint m
 Referenced by issue #99980, Display stretch crashes blender
 Referenced by issue #99848, Geometry Nodes: Metaball instances disappear on update or have delayed updating
 Referenced by issue #99857, Rebuilding subdivisions with multiresolution deletes vertex groups
+Referenced by issue #99691, Blender weight paints continuously appear after being erased
