@@ -1,1 +1,2 @@
 Referenced by issue #89353, 2.93 - Cycles Volumetrics - GPU and CPU results look inverted (Distance vs Equiangular sampling)
+Referenced by issue #89347, Make Planar Faces operator causes assertion failure with non-planar faces
