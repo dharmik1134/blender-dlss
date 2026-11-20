@@ -5,3 +5,4 @@ Referenced by issue #64409, EEVEE: Mixed SSS shader's visual effect is getting l
 Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated dupli instances
 Referenced by issue #64158, Mixed EEVEE SSS shader becomes brighter and brighter.
 Referenced by issue #64149, Regression in dynamic paint, blender 2.8: cannot make an object act as canvas and a brush simultaneously.
+Referenced by issue #64064, Weight paint doesn't display on meshes with subdivision modifier
