@@ -11,3 +11,4 @@ Referenced by issue #106627, objects not visible through shadow catcher, cuts st
 Referenced by issue #106622, Geometry Nodes: changing fill segments of cone and cylinder causes crash and erorr
 Referenced by issue #106591, UI: string properties cannot be edited via buttons (using alt key standard method) for multiple objects (e.g. lightgroups)
 Referenced by issue #106556, Add primitive tool Auto Axis option is not saving in startup file
+Referenced by issue #106558, Add primitive tool Auto Axis option is not saving in startup file
