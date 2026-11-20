@@ -3,3 +3,4 @@ Referenced by issue #138009, extend bounds option on fast gaussian blur node not
 Referenced by issue #137829, Missing object Add menu items due to Attribute Error
 Referenced by issue #137821, Crash when compositor references another scene
 Referenced by issue #137799, Cycles: Compare function for vertex sorting does not meet the semantic_requirements for std::sort when there are overlapping vertices
+Referenced by issue #137805, The wintab control is not working correctly.
