@@ -56,3 +56,4 @@ Referenced by issue #151021, Enabling pressure for randomize color causes crash 
 Referenced by issue #150752, Geometry Nodes: Inconsistent default Color value after Mesh Boolean between solvers
 Referenced by issue #150728, Geometry Nodes: Float Mesh Boolean solver invalidateds captured Face Corner Normals if input meshes don't have UV maps
 Referenced by issue #150626, Default Sculpt Brush Asset Keybinds Override User Keybinds (That Use Those Keys as Modifiers)
+Referenced by issue #150603, 4.5LTS Large geometry node graphs cause slow modifier updates
