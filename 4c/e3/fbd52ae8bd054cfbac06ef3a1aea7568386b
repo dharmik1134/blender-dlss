@@ -4,3 +4,4 @@ Referenced by issue #70056, sculpting in solid-mode doesnt update shrinkwrap mod
 Referenced by issue #70057, shrinkwrap curve points creates spikes in curve
 Referenced by issue #69986, Environment shader node misses its alpha output
 Referenced by issue #69953, Cycles Viewlayer Holdout Inaccuracy Error (Alpha Holes)
+Referenced by issue #69817, Window for Preferences and Exports
