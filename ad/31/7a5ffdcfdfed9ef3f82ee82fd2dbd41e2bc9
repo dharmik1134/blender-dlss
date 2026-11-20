@@ -1,2 +1,3 @@
 Referenced by issue #75755, Smoke simulation - Sampling Substeps not working with modifiers
 Referenced by issue #75758, Fluid: Outflow geometry is not working
+Referenced by issue #75729, Fluid: No Obstacle after resume baking
