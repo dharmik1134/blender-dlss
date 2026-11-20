@@ -1,2 +1,3 @@
 Referenced by issue #99196, Regression: Rendering in the viewport is constantly restarted by some sculpting brushes and the position of mouse cursor
 Referenced by issue #98944, Uninitialized XRFrameState can prevent VR/OpenXR viewing.
+Referenced by issue #98886, Regression: Smooth shading issues with multiresolution
