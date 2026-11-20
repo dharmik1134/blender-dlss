@@ -48,3 +48,4 @@ Referenced by issue #73044, Crash when changing UV selection modes after pinning
 Referenced by issue #73020, "Assign Material Slot"-Shortcut is created in the wrong place
 Referenced by issue #73022, Material Properties: Shortcut assignment for the "New" button does not relate to the interface.
 Referenced by issue #73005, 2.81 outline side scroll bar missing inf full screen mode
+Referenced by issue #72956, Edge Bevel does not work properly with non-uniform object scale
