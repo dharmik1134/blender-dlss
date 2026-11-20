@@ -2,3 +2,4 @@ Referenced by issue #165972, Sidebar Dimensions shows un-subdivided control cage
 Referenced by issue #117480, Object dimensions does not use evaluated mesh
 Referenced by issue #115291, Incorrect object dimension setting when using modifiers
 Referenced by issue #115108, Regression 4.1: obj.dimensions is always (0,0,0) for armatures
+Referenced by issue #114487, Object dimensions are not calculated properly if there's subdivision
