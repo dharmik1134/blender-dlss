@@ -1,2 +1,3 @@
 Referenced by commit 5ccb458a213, Cleanup: Sculpt: Remove unnecessary absolute values of face sets
 Referenced by commit 8fdaf2bddcc, Fix: Missing updates for multires sculpting
+Referenced by issue #109612, Cleanup: Sculpt: Remove unnecessary absolute values of face sets
