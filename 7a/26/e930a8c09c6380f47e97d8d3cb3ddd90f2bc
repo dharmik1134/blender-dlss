@@ -1,3 +1,4 @@
 Referenced by issue #59820, Keyframe convenience not working
 Referenced by issue #59821, No motion blur with eevee CPU
 Referenced by issue #59828, Crash in OGL drawcode with a specific shader
+Referenced by issue #59792, unlocated crash
