@@ -1,2 +1,3 @@
 Referenced by commit 0fc05c1c03c, Followup to rB320b7a59c3eed: also handle background image ID refcount when duplicating/freeing View3D.
 Referenced by issue #40568, Decrease image user count when deleting a background image
+Referenced by issue #40569, Image user count is not decreased when deleting a background image
