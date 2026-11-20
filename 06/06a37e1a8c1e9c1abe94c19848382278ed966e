@@ -2,3 +2,4 @@ Referenced by issue #126802, Wrong number of node group users when duplicating a
 Referenced by issue #89332, Grease pencil. Blender crashes when setting a masking layer to scale=0 via transform properties
 Referenced by issue #88665, Impossible to weight paint certain vertices
 Referenced by issue #88592, Undo eliminates brush texture
+Referenced by issue #88572, Blender Crashes when I double the resolution in Eevee
