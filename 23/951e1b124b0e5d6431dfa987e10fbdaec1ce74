@@ -11,3 +11,4 @@ Referenced by issue #140188, Vulkan right clicking while in edit mode causes cra
 Referenced by issue #140167, Fix #140162: Root and Sphere strength curves corrupt mesh
 Referenced by issue #140143, Fix #140120: Multiplane Scrape behaves incorrectly
 Referenced by issue #140120, Multiplane Scrape sculpting messes up mesh surface
+Referenced by issue #140084, Fix #140078: Sculpt Paint brushes can apply NaN
