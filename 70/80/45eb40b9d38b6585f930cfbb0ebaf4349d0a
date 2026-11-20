@@ -1,1 +1,2 @@
 Referenced by issue #72658, ALT key does not work for multiple editing.
+Referenced by issue #72659, Making 'singleuser' for a group with too smart NodeCustomGroup breaks user counters of both source and target nodes
