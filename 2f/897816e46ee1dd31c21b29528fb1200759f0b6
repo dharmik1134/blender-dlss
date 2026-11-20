@@ -2,3 +2,4 @@ Referenced by issue #153472, bpy.context.scene.world.color no longer works for '
 Referenced by issue #141225, Regression: Overlapping scrollbars in node editors in 5.0
 Referenced by issue #140577, Random Crach!?
 Referenced by issue #140419, EEVEE "High Quality Normals" option prevents edges from being highlighted in Edit mode
+Referenced by issue #140017, Regression: Geometry Nodes: AddressSanitizer: access-violation on unknown address 0x000000000000
