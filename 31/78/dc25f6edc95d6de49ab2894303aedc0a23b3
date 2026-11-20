@@ -4,3 +4,4 @@ Referenced by issue #81574, Heavy performance regression on 2d-paint with defaul
 Referenced by issue #81523, Scene-related size do not work with 2D Grab brush (regression)
 Referenced by issue #81489, Object Switch in Sculpt: Brush changes when you switch to another object
 Referenced by issue #81494, Eevee: Image Texture Node: Switching the source from "Generated" to "Single Image" and back to "Generated" leaves the shader result as pink color
+Referenced by issue #81478, Selection mesh in Object tree in outliner not switching to Edit Mode as in 2.7~2.90
