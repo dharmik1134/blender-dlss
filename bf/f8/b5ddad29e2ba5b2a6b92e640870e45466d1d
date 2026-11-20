@@ -5,3 +5,4 @@ Referenced by issue #45167, Holding Ctrl right after trackpad scrolling makes un
 Referenced by issue #45174, Particles volume grid
 Referenced by issue #45131, CUDA memory leak
 Referenced by issue #45116, OpenCL in Cycles
+Referenced by issue #45112, The hair dynamics get active, without stay the button active
