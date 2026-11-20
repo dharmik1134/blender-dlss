@@ -6,3 +6,4 @@ Referenced by issue #78517, 'Crop Image size' in 'Crop' node removes helpful com
 Referenced by issue #78502, Appleseed interactive render - transformation distorted after Blender 2.82a release
 Referenced by issue #78505, OptiX Denoiser crashes OPTIX_ERROR_CUDA_ERROR in optixDenoiserComputeMemoryResources
 Referenced by issue #78486, Blender crashes on keymap->poll
+Referenced by issue #78489, Crash on Offset Edge Slide
