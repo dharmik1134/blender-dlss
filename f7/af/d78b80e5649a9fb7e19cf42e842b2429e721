@@ -2,3 +2,4 @@ Referenced by issue #88048, Boolean modifier - Intersect option -  spike type ar
 Referenced by issue #87917, fSpy import crashes Blender on undo import.
 Referenced by issue #87866, Boolean modifier - Intersect option - not working / artifacts while doing 3D Sectioning
 Referenced by issue #87795, Boolean modifier crashes/freezes Blender using intersect (or consumes much memory)
+Referenced by issue #87682, Boolean Modifier on Exact mode crashes blender
