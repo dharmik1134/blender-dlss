@@ -1,3 +1,4 @@
 Referenced by commit e639c3d6e23, Fix #74816: crash in Cycles light distribution due to integer overflow
 Referenced by issue #123177, Fix #74816: crash in Cycles light distribution due to integer overflow
 Referenced by issue #106876, Regression: LightTree failing with large number of emitters
+Referenced by issue #106683, Cycles: add instancing support in light tree
