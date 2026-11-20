@@ -10,3 +10,4 @@ Referenced by issue #65321, Blender crashes when I switch from sculpting mode to
 Referenced by issue #65322, Normals don't show up inverted on meshes with negative tranformation
 Referenced by issue #65324, Array modifier shows wrong array number of objects in edit mode of linked objects
 Referenced by issue #65311, Crash when right click on buttons
+Referenced by issue #65314, Annotate tool
