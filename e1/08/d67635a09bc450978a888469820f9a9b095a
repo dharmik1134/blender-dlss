@@ -1,3 +1,4 @@
 Referenced by issue #101197, EEVEE: Nishita Sky change Sun Rotation causes shader recompilation
 Referenced by issue #101179, Regression: Expand operations cause crash when they start from boundary of mesh
 Referenced by issue #101166, Group Input to Map Range node hard crashes
+Referenced by issue #101150, Color attributes in sculpt mode not showing in instance objects
