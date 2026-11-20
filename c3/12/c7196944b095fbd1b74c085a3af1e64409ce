@@ -9,3 +9,4 @@ Referenced by issue #92727, Drag/Drop assets doesn't seem to work properly with 
 Referenced by issue #92735, No audio in VSE or when exporting videos with sound
 Referenced by issue #92716, Mesh>Separate>Selection crashes Blender
 Referenced by issue #92702, Blender crashes when using any of the separation operators.
+Referenced by issue #92703, Dynamic grid preview isn't working by default when you enable grab active vertex
