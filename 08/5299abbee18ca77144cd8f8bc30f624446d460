@@ -7,3 +7,4 @@ Referenced by issue #139361, Inconsistent Output from Glare Node in Compositor w
 Referenced by issue #139357, Z-fighting between objects with shared material using custom property for alpha transparency
 Referenced by issue #139148, Brush assets does not have proper icon display
 Referenced by issue #139150, The brush icon does not display properly
+Referenced by issue #138191, EEVEE: Bump mapping is incorrect while viewport pixel size is greater than 1x
