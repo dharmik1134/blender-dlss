@@ -13,3 +13,4 @@ Referenced by issue #118765, Crash if you change the workspace when the script w
 Referenced by issue #118766, f2 addon error.
 Referenced by issue #118767, Incorrect syntax highlighting.
 Referenced by issue #118768, The active enumeration remains highlighted until the first redrawing(?). Bug?
+Referenced by issue #118769, Parent for the interface panel.
