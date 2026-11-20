@@ -1,2 +1,3 @@
 Referenced by issue #64905, I can not select a grease pencil object after "Turn off and Turn on" the button "Disable Collection for viewport selection"
 Referenced by issue #64603, [bug] Blender crash without error when have UV Editor screen opened
+Referenced by issue #64552, GP Draw Mode - Predefined Forms after click in fill tool.
