@@ -12,3 +12,4 @@ Referenced by issue #58527, Crash on switching to material tab in properties edi
 Referenced by issue #58528, Materials don't get assigned to objects other than the active object in multi edit mode
 Referenced by issue #58535, blender crashes when loading the file
 Referenced by issue #58517, Multiview not working with OpenGL render using scene settings
+Referenced by issue #58518, Make single user crashes blender
