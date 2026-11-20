@@ -7,3 +7,4 @@ Referenced by issue #81064, Channel numbers becomes unreadable with extreme zoom
 Referenced by issue #81033, Eevee Light Artifacts World Volume - Video
 Referenced by issue #81036, Changing the shading of unselected objects in Edit Mode
 Referenced by issue #81024, Transform in edit mode can use conflicting space coordinates (global vs view space)
+Referenced by issue #81015, Rendering with Eevee motion blur changes the scene's subframes
