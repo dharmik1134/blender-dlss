@@ -19,3 +19,4 @@ Referenced by issue #160659, blender stuck off when I opened a file.
 Referenced by issue #160346, REGRESSION: Shrinkwrap Target INTERCEPTED during Add Mesh in Object Mode
 Referenced by issue #160348, Blender 5.0 Cycles Rendering Crashes Blender on RX 9060 XT
 Referenced by issue #159896, Render passes in EXR not properly being saved
+Referenced by issue #159455, FBX export with NLA Strips uses wrong animation pose as default preview pose
