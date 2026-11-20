@@ -3,3 +3,4 @@ Referenced by issue #146264, Image Editor UI Performance Regression at Large Sca
 Referenced by issue #136627, Crash
 Referenced by issue #122111, 4.1.1 Mesh from Curve: Object origin rotation not aligned with rotation of object
 Referenced by issue #116666, Regression: Rotate and Scale gizmo is always active when Rotation and Scale are locked
+Referenced by issue #111781, VSE Continuous Grab not working when transforming clips
