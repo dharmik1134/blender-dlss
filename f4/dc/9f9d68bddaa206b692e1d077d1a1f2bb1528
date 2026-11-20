@@ -8,3 +8,4 @@ Referenced by issue #82715, Using another Mesh for Texture Indices (Texture Spac
 Referenced by issue #81573, Users refcount not incremented when creating a proxy but decremented when deleting it
 Referenced by issue #80903, Texturing with anchored type stroke
 Referenced by issue #80060, Sequencer Render does not render overlays and always uses original media
+Referenced by issue #79783, VSE strip can't be seen with frame all
