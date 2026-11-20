@@ -2,3 +2,4 @@ Referenced by issue #79003, Grease Pencil - A corrupt Sculpt > Push brush is cre
 Referenced by issue #78896, Grease pencil UI gets stuck between draw mode/tool and edit mode.
 Referenced by issue #78855, Knife tool crashes when the geometry has no face
 Referenced by issue #78690, Bevel Modifier Limit Method - Linux Mint 19.2
+Referenced by issue #78605, Some kind of reflections in view port when selecting an object and select "move button " on the left tool bar
