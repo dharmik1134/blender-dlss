@@ -4,3 +4,4 @@ Referenced by issue #141897, scroll of display tablet not working in this versio
 Referenced by issue #141899, Crash in 'VKResourceStateTracker::get_buffer_and_increase_stamp'
 Referenced by issue #141901, White outline appears around objects overlapping with Empty Image background
 Referenced by issue #141903, Blender doesn't show the rendering sampling status
+Referenced by issue #141874, Blender crashes on Start up
