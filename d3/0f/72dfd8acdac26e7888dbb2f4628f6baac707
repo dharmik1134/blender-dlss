@@ -1,0 +1,1 @@
+Referenced by issue #66843, gizmo_tweak() does not return 'FINISHED' when invoked on gizmo
