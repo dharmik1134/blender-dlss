@@ -3,3 +3,4 @@ Referenced by issue #69286, [FBX Export] Roughness texture is getting connected 
 Referenced by issue #69276, Install_deps.sh in Centos 7 error
 Referenced by issue #69246, Outliner - Objects Filter Selected, Hidden and Active not working properly when parenting is involved
 Referenced by issue #69237, Empty as parent affect only: origin not working
+Referenced by issue #49048, Microdisplacement; adaptive dicing introduces interpolation errors in the rendered view
