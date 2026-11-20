@@ -81,3 +81,4 @@ Referenced by issue #89997, Find missing files doesn't update alembic caches pro
 Referenced by issue #89968, Regression: Strange crease when using proportional editing with the "connected only" option turned on (edge selected)
 Referenced by issue #89939, Space bar not working in Outliner if Shift key is pressed
 Referenced by issue #89918, Alembic crashes Blender at export on Mac
+Referenced by issue #89885, Blender crashes when using detail flood fill (dyntopo)
