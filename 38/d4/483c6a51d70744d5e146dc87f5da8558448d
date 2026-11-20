@@ -72,3 +72,4 @@ Referenced by issue #67503, Crash in sculpt mode with dyntopo
 Referenced by issue #67504, Outliner empty !! more 3D objects !!
 Referenced by issue #67490, Subdividing a cube 3x, sculpting, then pressing Tab to go to Edit Mode. Blender Crashes.
 Referenced by issue #67491, Add [Object] panel unusable in Object mode when Global Undo is disabled
+Referenced by issue #67475, Crash while uving
