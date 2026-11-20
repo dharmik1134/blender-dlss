@@ -7,3 +7,4 @@ Referenced by commit 6e6cde6be12, Fix #160201: Render Result image not updating 
 Referenced by issue #165617, Render output in image viewer is occasionally missing parts
 Referenced by issue #164483, Fix #164448: Unsaved image edits lost on texture garbage collection
 Referenced by issue #164484, Fix #164448: Unsaved image edits lost on texture garbage collection
+Referenced by issue #164448, Blender DELETES unsaved texture work on a texture timeout.
