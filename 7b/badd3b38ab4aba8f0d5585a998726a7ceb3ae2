@@ -1,2 +1,3 @@
 Referenced by commit 97788ad8d9b, Fix: Vulkan: Host image copy uses core function pointers
 Referenced by issue #165675, Fix: Vulkan: Host image copy uses core function pointers
+Referenced by issue #165677, Fix: Vulkan: Host image copy uses core function pointers
