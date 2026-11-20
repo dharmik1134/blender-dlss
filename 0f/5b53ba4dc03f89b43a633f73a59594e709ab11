@@ -38,3 +38,4 @@ Referenced by issue #58460, Proportional edit icon disappears
 Referenced by issue #58441, Crash on Open
 Referenced by issue #58444, In Blender 2.8, some materials involving bump nodes look substantially different now
 Referenced by issue #58446, objects disappear doing any action in local view
+Referenced by issue #58427, Segfault on start, Ubuntu 18.04
