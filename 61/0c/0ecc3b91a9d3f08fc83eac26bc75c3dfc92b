@@ -1,1 +1,2 @@
 Referenced by issue #88594, Crash when assigning via python a collection to a GeometryNodes modifier.
+Referenced by issue #88323, OSL, Windows, external scripts are not compiled anymore
