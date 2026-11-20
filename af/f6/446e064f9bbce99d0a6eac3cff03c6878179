@@ -1,3 +1,4 @@
 Referenced by issue #73629, Eevee preview nodes with drivers performance drop Round 2
 Referenced by issue #71434, Sculpt Performance Regression in 2.81
 Referenced by issue #71275, Unexpected bone-jumping using Child-of-Constraints
+Referenced by issue #71261, Local View fires the second time
