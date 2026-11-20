@@ -93,3 +93,4 @@ Referenced by issue #88614, Mixdown crashes Blender 2.92.0 and 3.0.0 Alpha
 Referenced by issue #88615, Error on export to FBX
 Referenced by issue #88593, Blender Crashes without creating a debug log file
 Referenced by issue #88600, No compatible GPUs found for path tracing
+Referenced by issue #88582, Problem : addon dont shows after installing it
