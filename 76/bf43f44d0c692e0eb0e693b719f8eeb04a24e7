@@ -1,2 +1,3 @@
 Referenced by issue #121017, Regression: Crash when scrubbing on the timeline
 Referenced by issue #120876, Regression: Smooth shading stop working on sharp mesh
+Referenced by issue #119239, Regression: Crash when using extrude mesh geometry node
