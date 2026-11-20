@@ -4,3 +4,4 @@ Referenced by issue #73219, copy paste collections from one scene to another doe
 Referenced by issue #73182, Exclude 'Render Result' and 'Viewer' image types in the dropdown in certain contexts [Shader Editor, Compositor, UV Editor...]
 Referenced by issue #73043, Principled BSDF denoising albedo not working well for sheen and metal
 Referenced by issue #72970, [Mantaflow] When changing the domain settings, the current frame of the scene is set to 1
+Referenced by issue #72971, [Mantaflow] FLIP particles not visible
