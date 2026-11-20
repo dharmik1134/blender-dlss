@@ -24,3 +24,4 @@ Referenced by issue #118707, processing issues with the GPU
 Referenced by issue #118621, Obj Importer does not handle inline comments correctly
 Referenced by issue #118442, Edges of black emissive object visible against background when viewed through reflection
 Referenced by issue #118319, .glb Export flips X and Z axis when selecting +Y Up toggle to transform the mesh before export towards Unity
+Referenced by issue #118268, Assets Library
