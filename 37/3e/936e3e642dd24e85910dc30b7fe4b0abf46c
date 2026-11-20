@@ -1,2 +1,3 @@
 Referenced by issue #72246, changing the file format of the file output node in the compositor loses all the input names :(
 Referenced by issue #72059, the buffer groups option in the compositor isn't working.
+Referenced by issue #72060, create group in the compositor doesnt name the inputs correctly, then there's no way to rename them, because once you're inside the group you can't tell which input is which.
