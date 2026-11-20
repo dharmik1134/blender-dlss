@@ -1,3 +1,4 @@
 Referenced by issue #125000, Sculpt clay strip brush back face inflence and plane trim issue
 Referenced by issue #124918, When launching Blender via CLI with --python flag, if the provided script has import watchfiles or import uvicorn statements, Blender will crash to desktop when going to "Preferences" and clicking on "Get Extensions" or "Add-ons" in the sidebar.
 Referenced by issue #124753, Changing a shorcut property through python does not save when preferences are saved
+Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashes in Blender 4.2 RC
