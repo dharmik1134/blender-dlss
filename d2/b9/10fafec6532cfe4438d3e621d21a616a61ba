@@ -7,3 +7,4 @@ Referenced by issue #78833, Eyedropper: Sampling on another window does not work
 Referenced by issue #78834, Dragging the colormanagement sliders makes the viewport playback stutter
 Referenced by issue #78835, VSE: Additional copy of audio strip appears in memory after undoing when using proxy and splitting
 Referenced by issue #78826, Error disabling axis lock on grab in object mode
+Referenced by issue #77910, Sometimes the Viewport is damaged.
