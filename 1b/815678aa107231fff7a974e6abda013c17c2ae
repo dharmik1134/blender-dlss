@@ -1,2 +1,3 @@
 Referenced by issue #105589, GPencil: Multi-frame copy-paste pasts stroke twice to the key-frame that the playhead is on.
 Referenced by issue #105511, When importing Einar v1 from Blenderstudio the rig is borked
+Referenced by issue #105458, GPencil: Cannot select strokes when layer has keyframed transforms
