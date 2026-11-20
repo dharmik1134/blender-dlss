@@ -1,1 +1,2 @@
 Referenced by issue #137804, Fix: Cycles adaptive kernel compilation
+Referenced by issue #132361, Refactor: Make Cycles work better with clangd and clang-tidy
