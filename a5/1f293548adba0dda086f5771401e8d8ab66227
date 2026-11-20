@@ -25,3 +25,4 @@ Referenced by issue #132010, Inverted mouse cursor disappearing when selecting
 Referenced by issue #131947, Closing preferences window while installing extension emits error and prevents installing extensions until Blender is restarted
 Referenced by issue #131751, Crash when closing area from header menu using ASAN or Page Heap (`heap-use-after-free`)
 Referenced by issue #131629, UV: Correct Aspect in Project from View not working
+Referenced by issue #131571, Grey Screen Startup Glitch on HP Omen Laptops: HOW TO FIX IT
