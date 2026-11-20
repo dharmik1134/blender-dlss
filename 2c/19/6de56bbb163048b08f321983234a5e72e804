@@ -1,2 +1,3 @@
 Referenced by commit c07ae0e821e, Fix T59922: crash reading files with older renderlayers
 Referenced by issue #60263, Cycles - Output sockets and connections are not shown
+Referenced by issue #59922, latest buildbot crashes when reading older files
