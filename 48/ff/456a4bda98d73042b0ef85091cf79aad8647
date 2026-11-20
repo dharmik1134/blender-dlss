@@ -3,3 +3,4 @@ Referenced by issue #98647, Blender 3.2.0 Camera Data Node's View Vector Broken 
 Referenced by issue #98538, Geometry input node breaks after adding Displacement Texture in Shader Editor
 Referenced by issue #98026, Regression: Crash when rendering with Eevee and Cryptomatte passes enabled
 Referenced by issue #97881, Regression: Specular highlights are missing in Glossy BSDF(Eevee).
+Referenced by issue #97549, object mode Snap with Closest doesn't work right
