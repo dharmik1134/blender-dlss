@@ -10,3 +10,4 @@ Referenced by issue #79228, Geometry is completely broken and unusable in Viewpo
 Referenced by issue #79234, Materiel preview does not update
 Referenced by issue #79216, Shading Problem in Eevee in Top Orthonographic View When the Scale is not Applie Yet
 Referenced by issue #79213, Eevee rendering with motion blur can change current frame
+Referenced by issue #79187, "ID Data"  → "Make Single User" in Outliner for Curve animation data crashes Blender
