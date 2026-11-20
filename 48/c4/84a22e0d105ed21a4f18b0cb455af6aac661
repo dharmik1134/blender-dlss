@@ -8,3 +8,4 @@ Referenced by issue #82039, Can`t rename collections
 Referenced by issue #81904, Bug sculpting with cloth brush and mirror
 Referenced by issue #81884, Bevel modifier width type "percent"
 Referenced by issue #81860, UV edge loop issue if UV map is not called 'UVMap'
+Referenced by issue #81861, 2.9x: Crash when editing curves with Cycles (Embree related?)
