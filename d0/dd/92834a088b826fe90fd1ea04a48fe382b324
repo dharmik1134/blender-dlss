@@ -10,3 +10,4 @@ Referenced by issue #121406, DataTransfer Face-Corner-Data UVs using Nearest Cor
 Referenced by issue #120689, Major issue that hasn't been noticed. Shadow capture, reflection capture, glossy indirect render pass.
 Referenced by issue #120211, Dynamic paint format dropdown menu resets surface type dropdown as well
 Referenced by issue #120127, Textures not appearing
+Referenced by issue #119344, Cell Fracture Doesn't apply materials properly to Interior/Exterior faces in Blender 4
