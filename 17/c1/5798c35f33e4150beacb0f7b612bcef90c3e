@@ -2,3 +2,4 @@ Referenced by commit a813e259d63, Fix T63220: Cannot make object single user aft
 Referenced by issue #63249, F12 Cycles render 8x slower than the same render started from commandline
 Referenced by issue #63235, Blender exits when I open file attached
 Referenced by issue #63236, Undo resets to keyframed transformation when animating an object
+Referenced by issue #63217, Curve Modifier skipped in Cycles
