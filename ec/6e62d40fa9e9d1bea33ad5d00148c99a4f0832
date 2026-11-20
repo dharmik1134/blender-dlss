@@ -61,3 +61,4 @@ Referenced by issue #161077, Strange behaviour on launch and Mission Control
 Referenced by issue #161081, GLTF2 exporter exports sun light strength incorrectly
 Referenced by issue #161071, Multi-Selection of Shapekeys fails when 2 editors show the shapekeys
 Referenced by issue #161060, Crash switching to shading workspace
+Referenced by issue #161062, After migration, lights have emission node by default
