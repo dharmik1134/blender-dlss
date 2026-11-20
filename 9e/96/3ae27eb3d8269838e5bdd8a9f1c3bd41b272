@@ -73,3 +73,4 @@ Referenced by issue #42486, Crash on opening file
 Referenced by issue #42469, Cycles Texture Paint mode selection crashes
 Referenced by issue #42473, fake module--addon missing,'bl-info'give bad performance!(add_mesh_solid.py)
 Referenced by issue #42437, Physics/Compound Bug
+Referenced by issue #42438, Solidifys flipped normals dont work with Offset Materials
