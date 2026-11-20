@@ -16,3 +16,4 @@ Referenced by issue #113725, Crashes when undoing in sculpting mode
 Referenced by issue #113730, EEVEE Next Temporal Reprojection + GPU Subdivision shading bug
 Referenced by issue #113719, All renders have slight graininess (both Eevee and Cycles)
 Referenced by issue #113723, Suggestions for optimizing the selection of the Gizmo
+Referenced by issue #113690, Blender EEVEE Next and subsurface scattering
