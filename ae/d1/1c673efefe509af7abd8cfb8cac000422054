@@ -15,3 +15,4 @@ Referenced by issue #77565, GPencil: Fill tool doesn't respect internal closed a
 Referenced by issue #77566, Mantaflow > Translating / Rotating / Scaling a fluid Domain is laggy
 Referenced by issue #77574, Mono-channel EXR files are unreadable
 Referenced by issue #77554, Blender Crashes When Wireframe Mode Is Initiated
+Referenced by issue #77556, Blender hangs and closes after remesh modifier
