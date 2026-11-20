@@ -2,3 +2,4 @@ Referenced by issue #83462, Edited hair particle systems can only be duplicated 
 Referenced by issue #83454, Crash when Unmaximizing Area
 Referenced by issue #83385, The "affect only origins" option does not work when editing the numerical coordinates/scale/rotations in the item tab.
 Referenced by issue #83387, MMB Tweak(Move, Scale, Rotate) with CTRL(to enable snapping) continues to work upon releasing.
+Referenced by issue #83342, Display RGB channels shows alpha premultiplied color with 8-bit images
