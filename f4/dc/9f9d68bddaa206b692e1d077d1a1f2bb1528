@@ -40,3 +40,4 @@ Referenced by issue #67897, OpenCL and AMD Crash with Motion Blur
 Referenced by issue #67843, Blender 2.79b crashes a few seconds after launching.
 Referenced by issue #67834, Clicking menus causes Mac to freeze entirely
 Referenced by issue #67689, not recognising gfx card
+Referenced by issue #67534, Segmentation fault when opening .blend file in 2.80rc2 that works fine in 2.79b
