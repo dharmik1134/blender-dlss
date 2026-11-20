@@ -6,3 +6,4 @@ Referenced by issue #60249, Crash exporting fbx with shape keys
 Referenced by issue #60237, "Smoke Adaptive Domain" functioning improperly
 Referenced by issue #60243, Blender 2.8: Saving Armature very often ends in possibly broken .blend files
 Referenced by issue #60225, Box selection not working properly
+Referenced by issue #60226, Face inset problem
