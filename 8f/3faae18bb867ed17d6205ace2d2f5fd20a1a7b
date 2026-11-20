@@ -1,3 +1,4 @@
 Referenced by issue #107248, Compositor ACCESS VIOLATION when updating datablocks from handlers
 Referenced by issue #107238, NLA hold forward extrapolation incorrectly holds backwards
 Referenced by issue #107239, insert visual keyframes isn't working with IK constraint
+Referenced by issue #107242, when disabling IK mode, visually keyed bones move to incorrect position until timeline is moved away and back to current frame
