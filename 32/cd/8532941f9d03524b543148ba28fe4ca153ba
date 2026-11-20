@@ -5,3 +5,4 @@ Referenced by issue #75861, Impossible to set Shortcut (hotkey) on Transform Ori
 Referenced by issue #75842, [ Grease Pencil ] Edit mode of unselected object is visible on the active one
 Referenced by issue #75831, [ Grease Pencil ] Fill overflows line
 Referenced by issue #75785, "Extrude Faces Along Normals" throws error
+Referenced by issue #75776, Subdivide Multires into Object Mode crash Blender by switching to Sculpt Mode.
