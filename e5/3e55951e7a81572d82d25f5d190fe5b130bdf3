@@ -23,3 +23,4 @@ Referenced by issue #113488, Geometry Nodes: Blur Attribute not doing anything f
 Referenced by issue #113403, GPU Subdivision: Instant crash when entering edit mode in one particular object
 Referenced by issue #113370, Cycles Texture baking will not fail even if no Active Image Texture is set
 Referenced by issue #113345, Camara
+Referenced by issue #113263, File loads in Blender 3.6 but crashes Blender 4.0 beta
