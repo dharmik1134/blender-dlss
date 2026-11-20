@@ -17,3 +17,4 @@ Referenced by issue #65779, particle info (to-do)
 Referenced by issue #65783, UI Inconsistency with Grease Pencil icons in Properties and Outliner
 Referenced by issue #65771, Volumetric emission no longer works if density of reflective volume is set to zero
 Referenced by issue #63376, Eevee: Plane with reflection plane rendered as transparent (alpha=0)
+Referenced by issue #62074, 2.8: Python API: crash due to missing window context in Application timer
