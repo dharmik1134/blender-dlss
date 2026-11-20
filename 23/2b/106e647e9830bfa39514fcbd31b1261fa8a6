@@ -3,3 +3,4 @@ Referenced by issue #157138, Wayland: Cursor disappears when interacting with 3D
 Referenced by issue #144225, Fix #144345: Don't put the cursor into modal mode when hovering buttons
 Referenced by issue #144112, Wayland: Continuous Grab Cursor jumps to initial pan start position
 Referenced by issue #142871, Regression: Two cursors visible when panning area header while hovering over input field
+Referenced by issue #76428, GHOST/Wayland Support
