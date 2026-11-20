@@ -82,3 +82,4 @@ Referenced by issue #67468, Flipping header to bottom isn't respected when savin
 Referenced by issue #67469, Blender 2.8 Rc2 : Dyntopo to Edit mode Crash.
 Referenced by issue #67471, Hidden Particle emitter occludes overlays in Cycles viewport render.
 Referenced by issue #67474, Unexpected Behaviour when rendering Particle Emitter in Viewport.
+Referenced by issue #67454, Blender crash
