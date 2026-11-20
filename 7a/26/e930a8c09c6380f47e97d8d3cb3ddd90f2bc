@@ -4,3 +4,4 @@ Referenced by issue #59828, Crash in OGL drawcode with a specific shader
 Referenced by issue #59792, unlocated crash
 Referenced by issue #59770, Array/Skin-Modifier-Combo causes crash
 Referenced by issue #59762, GUI render issues - blender-softwaregl crashes
+Referenced by issue #59735, Wrong vertices are selected in edit mode, solid view
