@@ -1,3 +1,4 @@
 Referenced by issue #154087, Crash when quickly scrolling objects with modifier panels visible
 Referenced by issue #142825, Collection instance ignores/replaces inner object space in shader.
 Referenced by issue #142302, Cycles bakes wrong normal from transparent area of decal.
+Referenced by issue #141849, Cycles shader node tree undo does unnecessary update while original operation did not
