@@ -25,3 +25,4 @@ Referenced by issue #160029, Crash when lightmap unpack adds a UV layer after co
 Referenced by issue #157350, Freestyle Python API: NotUP1D(pyNatureUP1D(Nature.EDGE_MARK)) causes empty strokes error
 Referenced by issue #157219, The Bevel Modifier cannot find attributes while in object mode
 Referenced by issue #157226, Fix #157219: Bevel modifier weight attribute search broken
+Referenced by issue #156801, Screw Modifier crashing scene
