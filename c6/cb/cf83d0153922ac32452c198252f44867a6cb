@@ -7,3 +7,4 @@ Referenced by issue #61542, "set parent to vertex or bone" causes displacement i
 Referenced by issue #61547, Instanced Meshes incorrectly rendered in Cycles (Sample 1 renders over and over again)
 Referenced by issue #61531, can't select the same material in multi edit mode
 Referenced by issue #61536, can't snap vertex to another vertex in edit mode using curves(snap affect only handle points)
+Referenced by issue #61472, shift H does not hide all at empty selection
