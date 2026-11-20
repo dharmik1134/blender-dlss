@@ -4,3 +4,4 @@ Referenced by issue #130489, Normals calculated incorrectly for multiple face se
 Referenced by issue #130481, Nodes: Supported geometry types shown incorrectly for group inputs
 Referenced by issue #130465, Sculpt Pose brush Squash & Strech deformation sets mesh position to -nan(ind)
 Referenced by issue #130466, GPv3: Crash when adjusting points of bezier stroke with Proportional editing and Connected Only enabled
+Referenced by issue #130459, Select tool in weight paint mode is not working
