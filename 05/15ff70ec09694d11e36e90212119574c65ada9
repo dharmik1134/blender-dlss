@@ -6,3 +6,4 @@ Referenced by issue #87451, Crash to Desktops I think 10+ today
 Referenced by issue #87441, Vertex group attributes converted to color data (using Geometry Nodes) is killed by the subdivision surface modifier
 Referenced by issue #87375, Line art modifier affects other other grease pencils
 Referenced by issue #87378, Persistent data doesnt work with animation
+Referenced by issue #87383, For some reasons file output node does not save file, when i want save cryptomattes at level 6 with object, material, asset check
