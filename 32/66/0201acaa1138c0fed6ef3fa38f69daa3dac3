@@ -1,0 +1,1 @@
+Referenced by issue #85606, "event.type" prints warning when accessing unknown key types (e.g. UNKNOWNKEY)
