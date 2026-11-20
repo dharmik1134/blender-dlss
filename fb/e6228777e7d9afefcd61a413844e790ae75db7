@@ -69,3 +69,4 @@ Referenced by issue #163361, F1 (Context Menu Help) and Right-click "Online Manu
 Referenced by issue #163290, Windows: clicking any hyperlink terminates Blender with STATUS_HEAP_CORRUPTION
 Referenced by issue #163279, Blender crashes opening asset manager blend file - unable to attach blend file as payload is to large
 Referenced by issue #163272, Crash on startup when MTLCreateSystemDefaultDevice() returns nil (sandboxed / non-GUI execution contexts)
+Referenced by issue #163275, Batch Editing
