@@ -1,1 +1,2 @@
 Referenced by commit 72fd267024f, Fix #130110: Fill tool crashes when extension lines are enabled
+Referenced by commit 9c6488ca42b, Fix: GPv3: Crash in evelope modifier
