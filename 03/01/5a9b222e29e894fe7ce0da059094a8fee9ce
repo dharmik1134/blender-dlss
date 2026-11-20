@@ -3,3 +3,4 @@ Referenced by issue #94706, Grease Pencil Won't Render in Cycles at Large Resolu
 Referenced by issue #94675, Grease Pencil Won't Render With Cycles
 Referenced by issue #94042, Blender crashing every once in a while, when rendering with Cycles X
 Referenced by issue #94045, Selecting vertices and centering the model crashes Blender
+Referenced by issue #94033, Line Art - intersection lines do not receive weight transfers
