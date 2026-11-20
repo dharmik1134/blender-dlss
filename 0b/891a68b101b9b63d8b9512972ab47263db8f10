@@ -4,3 +4,4 @@ Referenced by issue #142648, Crash when use geonode tool on multiple objects
 Referenced by issue #138719, Fix #138718: Node tools crash on mesh with vertex groups
 Referenced by issue #135413, [Sculpting] [Geometry nodes] Inconsistent results when chanigng input values into a geometry node tool in sculpt mode
 Referenced by issue #135333, Node tool removes mesh if first input is not geometry, second consecutive use crashes blender
+Referenced by issue #134591, Sculpt: Crash with node tool.
