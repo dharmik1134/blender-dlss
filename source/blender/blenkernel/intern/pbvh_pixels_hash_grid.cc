@@ -11,7 +11,6 @@
 
 #include "BKE_paint_bvh_pixels.hh"
 
-#include "../../../../../../../../../Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk/System/Library/Frameworks/AppKit.framework/Headers/NSControl.h"
 #include "PRF_profile.hh"
 
 namespace blender::bke::pbvh::pixels {
@@ -146,6 +145,7 @@ float4 PaintHashGrid::tricubic_interpolate_color_at(const float3 position,
                                                     const std::pair<int3, int3> min_max,
                                                     const Array<float4, 64> &neighbor_colors) const
 {
-
+  /* TODO: Implement */
+  return float4(0.0f);
 }
 }  // namespace blender::bke::pbvh::pixels

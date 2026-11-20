@@ -308,6 +308,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
         }
       }
     }
+    return neighbor_colors;
   }
 
   /** Recalculates all average colors for each dirty cell. */
