@@ -79,3 +79,4 @@ Referenced by issue #99610, Smooth Crash
 Referenced by issue #99589, spikes keep appearing
 Referenced by issue #99590, Strange shadow when rendering with GPU device
 Referenced by issue #99591, Fluid domain renders as the original object when particle mesh is momentarily disappear
+Referenced by issue #99587, Exporting attached .blend file to OBJ makes it show as empty in Zbrush (possibly due to NaN UVs?)
