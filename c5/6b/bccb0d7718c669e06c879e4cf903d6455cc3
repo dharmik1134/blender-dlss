@@ -5,3 +5,4 @@ Referenced by issue #40432, AFTER 2.71 - Scaling to zero with manipulate center 
 Referenced by issue #40408, World Multiple importance sample + Equi-angular sampling gives noise and weirdness in volumes in 2.71 testbuild
 Referenced by issue #40383, Keying node doesn't work
 Referenced by issue #40385, Cuda Kernel Lib 5.0 Rendering in Blender Testbuild 2.71 is two times slower than Cuda 5.0 Rendering in Blender 2.70 why?
+Referenced by issue #40377, Limit selection to visible doesn't work
