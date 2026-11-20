@@ -1,3 +1,4 @@
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #156207, VSE, adding a crossfade between two strips does not set the crossfade inputs based on selection anymore
 Referenced by issue #153370, Video Sequencer, copy modifier not possible
+Referenced by issue #153319, Tooltips no longer appear on hover with drawing tablets
