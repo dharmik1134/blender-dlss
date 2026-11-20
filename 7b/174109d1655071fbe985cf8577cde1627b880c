@@ -1,2 +1,3 @@
 Referenced by issue #147899, 4.2 LTS: NoneType is not subscriptable in uvcalc_follow_active.py when running follow active quad on certain mesh types
 Referenced by issue #132754, Fix #132734: Follow Active Quads fails on specific non-manifold mesh
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
