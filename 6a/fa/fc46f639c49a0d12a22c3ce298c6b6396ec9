@@ -10,3 +10,4 @@ Referenced by issue #89340, Dimensions reported by Add Primitive Tools do not ma
 Referenced by issue #89327, Geometry nodes: Cube and Ico Sphere mesh primitives lack UVs
 Referenced by issue #89329, Geometry nodes UI:  Icosphere mesh primitive can be set to 0
 Referenced by issue #89330, Regression: Exact Boolean Fails On Simple Model
+Referenced by issue #89303, UVs do not always show up in UV editor
