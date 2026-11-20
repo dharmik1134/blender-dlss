@@ -37,3 +37,4 @@ Referenced by issue #113856, Exclude view layer resets object in key frame relat
 Referenced by issue #113832, Blender constant crashes when transforming object (potential nvidia GPU issue)
 Referenced by issue #113833, Font changes between 3.6 and 4.1
 Referenced by issue #113809, Undoing Vertex Group addition problems (not working in editmode, deletes multiple in objectmode)
+Referenced by issue #113796, GN: Mesh Boolean intersection between sphere and plane Disappears
