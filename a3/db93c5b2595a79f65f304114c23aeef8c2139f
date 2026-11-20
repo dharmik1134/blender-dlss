@@ -95,3 +95,4 @@ Referenced by issue #155666, Regression: Migrating user preferences messes up Ci
 Referenced by issue #155671, Regions of the same color may have a 1% deviation after export
 Referenced by issue #155663, Dots Stroke Material is Immortal
 Referenced by issue #155652, Unable to Select Object via BEVEL | OBJECT on a Curve Object
+Referenced by issue #155654, Severe performance degredation in 5.0 compared to earlier versions
