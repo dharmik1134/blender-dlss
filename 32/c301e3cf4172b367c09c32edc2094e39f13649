@@ -1,3 +1,4 @@
 Referenced by commit 8570ebca7d5, Fix #156696: Freestyle Line Style texture nodetree not working
 Referenced by commit 9d04a8d38e1, Fix #149154: Shader Nodes: treat unlinked inputs of muted nodes as dangling
 Referenced by commit e53f0066f9b, Fix #146409: nested shader node outputs are ignored
+Referenced by issue #157491, Fix #156696: Freestyle Line Style texture nodetree not working
