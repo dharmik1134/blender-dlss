@@ -19,3 +19,4 @@ Referenced by issue #140210, Bone selection in blender treats active but unselec
 Referenced by issue #140193, Deleting Node Group Panel with Nested Panel (No input/output Sockets) Causes Python Error.
 Referenced by issue #140197, Crash adding a loop cut to a mesh
 Referenced by issue #140175, Vulkan - Crash while playing (does not seem the same as GP crash)
+Referenced by issue #139126, Undo in Texture Paint mode does not redraw object
