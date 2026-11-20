@@ -9,3 +9,4 @@ Referenced by issue #145996, Rigid body ignores modifiers when using Collision m
 Referenced by issue #145830, Regression: Tabbing into Edit Mode of Curve with Geo Nodes Crashes Blender 5.0 in Specific Workspaces
 Referenced by issue #145703, Vertex Slide - Limited to one "edge direction"
 Referenced by issue #145691, Captured attribute not propagated to Set Mesh Normal
+Referenced by issue #145682, UI elements treat PropertyGroup w/ `name: StringProperty(get=some_getter)` inconsistently
