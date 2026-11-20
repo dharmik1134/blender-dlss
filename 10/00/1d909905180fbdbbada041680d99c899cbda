@@ -4,3 +4,4 @@ Referenced by issue #68881, Can assign bpy.props to spline data type (bpy.Types.
 Referenced by issue #68843, Invalid (pink) shader when using wireframe node [ Eevee ]
 Referenced by issue #68833, Cant import numpy in  recent 2.81 daily builds
 Referenced by issue #68834, annoying flickering bug on themes.
+Referenced by issue #68817, Can`t collapse ,on collapse collection and object.
