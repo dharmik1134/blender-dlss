@@ -43,3 +43,4 @@ Referenced by issue #115654, "Make Local" of linked files crashes blender
 Referenced by issue #115642, Settings windows broken in 3.6 after running project that was saved in 4.0.1
 Referenced by issue #115341, Mixing with a value produces a different result depending on the Blender version
 Referenced by issue #115259, Property state colors do not respond to changes from keyframed values
+Referenced by issue #115231, All interface colours are desaturated
