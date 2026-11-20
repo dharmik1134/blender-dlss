@@ -1,1 +1,2 @@
 Referenced by commit bf6823b64e5, Fix: Vulkan: No OpenGL fallback when required extensions are missing
+Referenced by issue #165680, Fix: Vulkan: No OpenGL fallback when required extensions are missing
