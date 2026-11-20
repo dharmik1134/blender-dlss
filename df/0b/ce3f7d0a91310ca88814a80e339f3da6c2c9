@@ -1,1 +1,2 @@
 Referenced by issue #90825, Viewport Texture Size Limit causes lags when uv editing with textured viewport on the side
+Referenced by issue #85525, Moving a parent object with its children to another collection does not move the entire hierarchy
