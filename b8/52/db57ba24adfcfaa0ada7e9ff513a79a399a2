@@ -1,2 +1,3 @@
 Referenced by issue #84397, Creating and removing many objects very quickly causes a crash
 Referenced by issue #80203, Crash when changing torus properties
+Referenced by issue #75259, Cycles Baking Ignores Exposure
