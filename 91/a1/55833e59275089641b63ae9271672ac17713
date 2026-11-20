@@ -11,3 +11,4 @@ Referenced by issue #60444, Blender compositor seperate and combine rgba yields 
 Referenced by issue #60435, Proportional editor not not applying on one side of mesh
 Referenced by issue #60423, No smooth shading when sculpting with multiresolution in 2.8
 Referenced by issue #60393, 2.8 Vertex paint problems
+Referenced by issue #60377, Duplicating Lights with vertices breaks edit mode operations on mesh
