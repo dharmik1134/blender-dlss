@@ -1,2 +1,3 @@
 Referenced by issue #160894, EEVEE Temporal Reprojection no longer affects volume during NDOF navigation
 Referenced by issue #160658, Calling bpy.ops.screen.area_close from Python console leads to runtime error
+Referenced by issue #160453, Undo/Redo while scaling an object with 0 thickness in one axis messes up the dimensions of the object.
