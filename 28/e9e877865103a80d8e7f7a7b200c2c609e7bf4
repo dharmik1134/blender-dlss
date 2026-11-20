@@ -1,2 +1,3 @@
 Referenced by issue #144220, Bucket Tool Crashes Blender 5.0.0alpha
 Referenced by issue #144211, Geometry Nodes: Material lost when passing a bundle through a simulation zone
+Referenced by issue #144213, Texture painting + Material Preview + In front leads to artifacts
