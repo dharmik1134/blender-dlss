@@ -4,3 +4,4 @@ Referenced by issue #113939, Redshift Proxies Geometry Nodes Instancing Bug - Sa
 Referenced by issue #112071, Im suicidal because of this shit
 Referenced by issue #111781, VSE Continuous Grab not working when transforming clips
 Referenced by issue #109604, The join objects feature closes blender
+Referenced by issue #108104, Regression: Surface Deform modifier bind to object with different viewport/render subdiv level will be buggy when rendering
