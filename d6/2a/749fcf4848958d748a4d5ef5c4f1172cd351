@@ -1,3 +1,4 @@
 Referenced by issue #66682, Color management is broken in the Sequencer
 Referenced by issue #65917, Python API: Access Violation crash running operator from a timer
 Referenced by issue #65748, Unsubdivide support for non-grid topology
+Referenced by issue #65647, EEVEE: Contact shadows "Softness" settings darkens all objects
