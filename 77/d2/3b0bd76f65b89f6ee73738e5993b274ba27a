@@ -40,3 +40,4 @@ Referenced by issue #76514, Invalid geometry in Alembic crashes Blender
 Referenced by issue #76462, Resizing the 3d manipulators makes the handles of the scale and the move tools too big.
 Referenced by issue #76451, Can't drive shapekeys with bones in Library Overriden rigs
 Referenced by issue #76448, grease pencil, fills cannot be deleted
+Referenced by issue #76360, Eevee doesn't render shadow
