@@ -2,3 +2,4 @@ Referenced by issue #68760, "Reload Scripts" disable all addons with error : 'bp
 Referenced by issue #68667, Artifacts when render Grease Pencil on top of Mesh 3d object on top of another Grease Pencil
 Referenced by issue #68629, Crash entering Edit Mode related to NULL CD_FACEMAP (fixed in 3.6, only relevant for 3.3. LTS)
 Referenced by issue #68610, B-Bone display size/scaling op issues
+Referenced by issue #68602, Segmentation fault in search menu
