@@ -1,0 +1,1 @@
+Referenced by issue #88481, view2d operator poll fails after calling bpy.ops.screen.screen_full_area()
