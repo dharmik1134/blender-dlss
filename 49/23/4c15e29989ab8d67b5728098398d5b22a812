@@ -10,3 +10,4 @@ Referenced by issue #78191, Timeline lines change thickness
 Referenced by issue #78192, Sculpt vertex color and face sets don't work for me in 2.90.0 Alpha, branch: master, commit date: 2020-06-23
 Referenced by issue #78194, masking glitch in sculpt mode.
 Referenced by issue #78196, Crash by switching between environment properties and material properties
+Referenced by issue #78043, VR not working with Steam anymore because no supported swapchain formats found
