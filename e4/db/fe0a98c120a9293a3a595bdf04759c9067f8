@@ -7,3 +7,4 @@ Referenced by issue #59923, Material tab > Surface - buttons broken in recent bu
 Referenced by issue #59895, Blender 2.80 crashes on adding object instancing and hair particle system together
 Referenced by issue #59898, difference of viewport performance between a model with modifiers and modifiers applied
 Referenced by issue #59902, Cryptomattes dont render with save buffers enabled
+Referenced by issue #59888, blender-softwaregl crashes on start.
