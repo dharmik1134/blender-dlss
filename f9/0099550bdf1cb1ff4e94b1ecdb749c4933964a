@@ -3,3 +3,4 @@ Referenced by issue #135617, Bug? The layout in invoke_popup behaves differently
 Referenced by issue #135022, `TypeError: EnumProperty ...` when re-registering the addon.
 Referenced by issue #134967, Property not found, although it should be.
 Referenced by issue #134821, `update` is called for a node that has neither a property nor an `update` when property is changed by multi-edit
+Referenced by issue #134735, Widgets can be interact through nodes for the first click.
