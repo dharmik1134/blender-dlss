@@ -1,3 +1,4 @@
 Referenced by issue #138018, Regression: Zooming VSE timeline is left aligned
 Referenced by issue #137907, New Boolean Manifold Solver Offset
 Referenced by issue #137909, Vulkan: Crash with subdiv 12 cube due to out of GPU memory
+Referenced by issue #137899, 4.4.0 Node Wrangler ~ Saving Image on Preview Node returns screen to the Geometry Node Editor
