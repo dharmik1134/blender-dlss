@@ -57,3 +57,4 @@ Referenced by issue #150752, Geometry Nodes: Inconsistent default Color value af
 Referenced by issue #150728, Geometry Nodes: Float Mesh Boolean solver invalidateds captured Face Corner Normals if input meshes don't have UV maps
 Referenced by issue #150626, Default Sculpt Brush Asset Keybinds Override User Keybinds (That Use Those Keys as Modifiers)
 Referenced by issue #150603, 4.5LTS Large geometry node graphs cause slow modifier updates
+Referenced by issue #150549, NLA Clip Transition Broken (4.5.5 LTS)
