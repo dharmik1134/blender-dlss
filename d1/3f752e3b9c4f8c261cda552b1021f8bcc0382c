@@ -13,3 +13,4 @@ Referenced by issue #165814, Sculpt: Many brushes with View Plane & Projected Fa
 Referenced by issue #165817, Undo / redo across the first undo step after opening a file re-evaluates every Geometry Nodes object, even unchanged ones
 Referenced by issue #165794, AOV alpha coupled to Surface alpha in EEVEE and viewport
 Referenced by issue #165778, Crashes when selected armature bone enters edit mode
+Referenced by issue #165753, Blender crashes on macOS when starting in background mode during Metal detection
