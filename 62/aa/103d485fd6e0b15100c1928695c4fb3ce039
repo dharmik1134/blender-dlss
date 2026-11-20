@@ -5,3 +5,4 @@ Referenced by issue #78370, OIDN Viewport Denoiser start sample behaviour differ
 Referenced by issue #78354, Importing 2.82 settings with custom keymap to 2.83 or 2.90 breaks Outliner
 Referenced by issue #78361, Blender crashes on many modeling operations (loopcut, extrude, duplication, ...) on mesh with normal map node connected to material
 Referenced by issue #78334, Shift-D in edit mode, with normal map node connected to material causes exception
+Referenced by issue #78321, Eevee Motion blur crash rendering animation with steps set to higher value
