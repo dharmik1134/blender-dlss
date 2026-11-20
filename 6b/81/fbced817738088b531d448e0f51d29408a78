@@ -1,2 +1,3 @@
 Referenced by issue #119426, Regression: Activating DynTopo creates a hidden sculpt mask attribute that gets duplicated with every activation
 Referenced by issue #119195, EEVEE: Boolean/Integer Attribute does not display correctly
+Referenced by issue #112001, Simulation zone pauses randomly during render (with "Lock Interface" turned ON)
