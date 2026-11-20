@@ -6,3 +6,4 @@ Referenced by issue #81876, Armature edit mode: can`t rotate bone around normal-
 Referenced by issue #81824, Issue with moving nodes when the tweak tool is active and the node item properties panel is expanded
 Referenced by issue #81797, Render turns black
 Referenced by issue #81719, Hair: changing children related settings in objectmode dont show when switching to particle editmode
+Referenced by issue #81656, Crash when trying to make the actual .blend file a relocated linked library into itself
