@@ -8,3 +8,4 @@ Referenced by issue #90848, Cycles-X: render difference (visual surface imperfec
 Referenced by issue #90825, Viewport Texture Size Limit causes lags when uv editing with textured viewport on the side
 Referenced by issue #90787, Geometry nodes editor: attribute search do not appear if object is not active (but nodetree is pinned)
 Referenced by issue #90789, Video editor doesn't playback.
+Referenced by issue #90782, UV: unwrap. Margin size is not related to any useful measure
