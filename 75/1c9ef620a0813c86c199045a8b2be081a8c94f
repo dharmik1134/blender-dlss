@@ -11,3 +11,4 @@ Referenced by issue #113005, Regression: Blender 4.0 font rendering blurry and b
 Referenced by issue #113006, Blender 4.0: Ugly lines in 3D View semi-transparent header
 Referenced by issue #113009, Regression: Blender 4.0 Menu Item inner color does not match the color selected in the theme editor:
 Referenced by issue #113010, Regression: Blender 4.0 3D View resizing in Workbench mode slower and laggier than 3.6
+Referenced by issue #113011, Geometry Nodes: Capture Attribute in Repeat Zone Costs Performance.
