@@ -1,2 +1,3 @@
 Referenced by issue #88365, GPUTexture.read does not respect texture color-depth
 Referenced by issue #88163, OpenGL shader parser from gpu module is wrongly optimizing away uniforms
+Referenced by issue #88144, Multires modifier data (CD_MDISPS) can remain on a (once shared) mesh, bloats filesize, adding a new multires modifier will already have its levels then
