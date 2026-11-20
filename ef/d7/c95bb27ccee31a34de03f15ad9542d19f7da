@@ -3,3 +3,4 @@ Referenced by issue #90530, Display render preview mode not updating with GPU Co
 Referenced by issue #90494, particle system locations not as expected
 Referenced by issue #90406, VSE: The blend and opacity settings that strips are created with does not match the default values they revert back to
 Referenced by issue #90407, VSE: Strip attached to transition effect, when cut outside transition, creates a mess of strips
+Referenced by issue #90363, blender-3.0.0-alpha+master.836aeebf7077-linux.x86_64-release does not launch in Ubuntu
