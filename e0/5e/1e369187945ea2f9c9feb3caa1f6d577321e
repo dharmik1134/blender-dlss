@@ -75,3 +75,4 @@ Referenced by issue #99633, Moving the camera does not trigger an update of Shad
 Referenced by issue #99622, Bug about the viewport shading
 Referenced by issue #99628, Dirty Vertex Colors affects wrong layer/channel
 Referenced by issue #99619, Blender Crash when deleting images too fast
+Referenced by issue #99610, Smooth Crash
