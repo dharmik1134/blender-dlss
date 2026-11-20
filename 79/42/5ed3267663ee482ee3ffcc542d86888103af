@@ -7,3 +7,4 @@ Referenced by issue #92131, Missing some texture input option in yellow color so
 Referenced by issue #92132, Sequencer Preview - hotkey conflict between sequencer context menu and Move
 Referenced by issue #92133, Geometry Nodes Vertex Color "Col" is not showing on show vertex color anymore
 Referenced by issue #92118, GN: Crash on undo whenever a Group Input is present.
+Referenced by issue #92120, Bone custom curve shape makes it invisible
