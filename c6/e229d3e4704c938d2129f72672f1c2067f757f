@@ -3,3 +3,4 @@ Referenced by issue #118711, Crash when using a specific node setup in composito
 Referenced by issue #118410, setting the lattice's resolution values at the same time not working properly!
 Referenced by issue #118270, ASSET fail
 Referenced by issue #118252, Armature any Object mode, Edit mode, and Pose mode miss name and other.
+Referenced by issue #117186, RuntimeError when baking multiple dynamic paint surfaces in a script
