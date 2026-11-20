@@ -1,1 +1,2 @@
 Referenced by issue #87351, Alembic export: instanced objects from particles are all spawned on the first frame
+Referenced by issue #86500, Cycles: tapering hair transparency fails in '3D Curves' mode [regression] (probably caused by embree)
