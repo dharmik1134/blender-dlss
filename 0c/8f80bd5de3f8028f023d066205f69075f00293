@@ -1,3 +1,4 @@
 Referenced by issue #156402, USD export requiring large amount of RAM
 Referenced by issue #156286, Altering a text object to include some extrusion results in filled-in holes
 Referenced by issue #156279, Stereoscopy broke with Material and Render Shading(eevee)
+Referenced by issue #156268, Render crash with certain nodegroup  [Blender 5.2.0 Alpha]
