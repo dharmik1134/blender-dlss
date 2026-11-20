@@ -1,3 +1,4 @@
 Referenced by issue #165659, Blender crashes loading a file when an addon has a custom draw function
 Referenced by issue #164569, Unused For Each Element is generating warnings as a Regression
 Referenced by issue #163493, Ambient Occlusion Pass seems to cause crash or freeze only when rendering shadow caustics
+Referenced by issue #161408, Modifier on Collection instance crash/not updating
