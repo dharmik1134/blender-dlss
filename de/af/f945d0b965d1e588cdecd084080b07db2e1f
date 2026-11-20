@@ -13,3 +13,4 @@ Referenced by issue #100578, Regression: Surface Deform Modifier does not displa
 Referenced by issue #100191, Regression: Crash on toggling display mode of wave modifier in edit mode
 Referenced by issue #96836, UV verts dont draw if certain modifiers are present (e.g geometry nodes, GPU subdiv, WeightedNormal w/o Autosmooth)
 Referenced by issue #82495, Assert entering edit mode with a generate modifier followed by a cast modifier.
+Referenced by issue #80996, Weight Proximity modifier: crash going to editmode on a target in certain situations
