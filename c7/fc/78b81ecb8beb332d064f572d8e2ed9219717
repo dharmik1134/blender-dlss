@@ -39,3 +39,4 @@ Referenced by issue #112570, Python: bpy.data.meshes.new_from_object() doesn't d
 Referenced by issue #112550, Mirroring in Edit and Sculpt Modes Inverts Normals
 Referenced by issue #112444, Eyedropper can't pick colors from pop-up windows
 Referenced by issue #112403, Cycles can not render parent particle hair, while Eevee can.
+Referenced by issue #112404, Changing the seed value is not working for particle children hair
