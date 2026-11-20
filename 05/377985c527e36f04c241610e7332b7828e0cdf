@@ -75,3 +75,4 @@ Referenced by issue #138258, Video sequencer cache doesn't updating when editing
 Referenced by issue #138163, Auto Keying isn't working with Lock Camera to View when using trackpad
 Referenced by issue #138155, Template_icon_view not drawing some thumbnails for “subdirectories”
 Referenced by issue #138136, Severe Render Time Degradation Over Frames in Blender Eevee with RTX 5070 Ti
+Referenced by issue #138137, Failed to load CUDA kernel from '/content/blender-4.4.0- on google colab A100
