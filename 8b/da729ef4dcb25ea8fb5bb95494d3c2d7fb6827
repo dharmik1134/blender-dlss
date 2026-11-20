@@ -1,0 +1,1 @@
+Referenced by issue #132919, Adding a distance in the Item Properties, Location or Dimensions fields without a unit specified does so in Scale*SceneUnits instead of just SceneUnits.
