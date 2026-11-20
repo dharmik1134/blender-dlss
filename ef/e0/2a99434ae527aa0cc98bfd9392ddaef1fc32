@@ -5,3 +5,4 @@ Referenced by issue #135438, Renaming a bone can cause Vertex Group name collisi
 Referenced by issue #135353, GPv3: Simplify Stroke being applied to all strokes instead of just selected
 Referenced by issue #135193, VSE: Playhead plays outside of range
 Referenced by issue #135012, 'Scale Along Normals' flashing EVEN THICKNESS states, impossible to control
+Referenced by issue #134992, HIPRT on Linux always fails to build BLAS if Blender is installed in a directory that contains spaces
