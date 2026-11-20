@@ -34,3 +34,4 @@ Referenced by issue #124981, I've given a shortcut to the keys to select vertice
 Referenced by issue #124891, Removing bone collections through blender api crashes Blender
 Referenced by issue #124338, the snaping option is so bad
 Referenced by issue #124218, Dual GPU Rendering Error: 'Invalid value in CUDA queue enqueue (film_convert_half_rgba)' in Blender 4.0.2 and newer Versions
+Referenced by issue #123948, it glitch and freeze
