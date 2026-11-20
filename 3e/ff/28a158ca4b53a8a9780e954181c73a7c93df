@@ -6,3 +6,4 @@ Referenced by issue #107603, Regression: Light tree stack overflow crash with em
 Referenced by issue #106394, Strange shading when motion blur is on (fixed in 3.6, request for backport)
 Referenced by issue #106134, Regression: Different triangulation in Cycles
 Referenced by issue #106002, Regression: Geometry Node: Crash when try to put field value in single Switch node
+Referenced by issue #105916, mode='UV_MAP'
