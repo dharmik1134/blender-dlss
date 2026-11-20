@@ -10,3 +10,4 @@ Referenced by issue #65160, Collection Instance Origin starts at world origin an
 Referenced by issue #65161, 2.8 World "Background," node missing manual color adjustment
 Referenced by issue #65143, ctest: bmesh_boolean test fails on x86
 Referenced by issue #65147, Gizmos do not appear when editing normals via the rotate or point to target functions
+Referenced by issue #65131, EEVEE Bake indirect light with a volumetric object active cause crash
