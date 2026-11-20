@@ -12,3 +12,4 @@ Referenced by issue #90012, Ray Visibility shadow uncheck for an object crashes 
 Referenced by issue #90014, RigidBody explodes
 Referenced by issue #89963, crash when library override is applied to an object
 Referenced by issue #89954, Relocating linked blend file unhides hidden collection when Library override is used
+Referenced by issue #89850, gLTF export crash after material Group deletion
