@@ -13,3 +13,4 @@ Referenced by issue #63401, Set P
 Referenced by issue #63405, Object texture coordinate updates in viewport only if material has animation data
 Referenced by issue #63406, Blender 2.8. Edit mode (vertex) + X-ray mode + ortographic perspective + maximum zoom in = 'disapeared' vertexes
 Referenced by issue #63391, Smart UV Unwrap - bad island spaceing
+Referenced by issue #63393, Eevee Specular Shader's Clear Coat does not function
