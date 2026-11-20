@@ -8,3 +8,4 @@ Referenced by issue #152955, Fix #152793: Repeat last rotation using snap base i
 Referenced by issue #151219, Fix #151206: Crash When Switching From Normal Rotate to Transform Rotate
 Referenced by issue #151206, Normal Rotate Crash
 Referenced by issue #149892, Fix #149870: Corrects inverted view aligned rotation gizmo
+Referenced by issue #149870, View aligned rotation gizmo seems to be inverted
