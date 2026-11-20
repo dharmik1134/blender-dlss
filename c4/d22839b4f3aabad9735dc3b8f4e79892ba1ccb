@@ -1,1 +1,2 @@
 Referenced by issue #130260, Images for textures attached to asset brushes will not load if loaded in a specific way
+Referenced by issue #129637, GPv3 API: Adding points using high level API raise an error
