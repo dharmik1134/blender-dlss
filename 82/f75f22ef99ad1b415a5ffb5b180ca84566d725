@@ -6,3 +6,4 @@ Referenced by issue #141706, loading a blend file
 Referenced by issue #141701, 4.5 “ S ” quick failure of the object mode
 Referenced by issue #141692, Blender crashes opening file
 Referenced by issue #141673, Crash when compiling shaders
+Referenced by issue #141682, Vulkan HDR Display darker than normal
