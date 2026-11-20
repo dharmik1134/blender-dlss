@@ -13,3 +13,4 @@ Referenced by issue #137225, Fix #63434: Edit mesh undo does not handle vertex g
 Referenced by issue #99857, Rebuilding subdivisions with multiresolution deletes vertex groups
 Referenced by issue #97208, Copy object from 3.1 to any lower version delete "all vertex groups"
 Referenced by issue #96550, Project opened on windows looses vertex groups on Linux.
+Referenced by issue #96494, Crash when a curve object got an array modifier with a mesh object containing a vertex group set as cap
