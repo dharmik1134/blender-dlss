@@ -7,3 +7,4 @@ Referenced by issue #141725, EEVEE View Layers Functionality Broken
 Referenced by issue #141625, Pose & Boundary brush doesn't behave properly with Radial Symmetry
 Referenced by issue #141616, Node Editor: Setting `is_panel_toggle` to `True` allows for arbitrary socket ordering
 Referenced by issue #141610, Node Editor: Removing the only item in a panel toggle moves active selection to internal socket
+Referenced by issue #141436, Intel Windows OpenGL: Dilate node feather mode does not work
