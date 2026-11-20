@@ -62,3 +62,4 @@ Referenced by issue #97447, Particles systems set with subframes prevents the pa
 Referenced by issue #97450, Enabling/disabling "Keep Original" checkbox when converting Bezier Curve to Mesh crashes Blender 3.1
 Referenced by issue #97454, Mist Problem
 Referenced by issue #97435, Fridge mesh causes crash when entering edit mode
+Referenced by issue #97413, Motion Blur is Not Working on Cycles
