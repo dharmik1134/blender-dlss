@@ -9,3 +9,4 @@ Referenced by issue #58883, Mesh disappears when trying to move vertices while i
 Referenced by issue #58880, display fragments
 Referenced by issue #58861, Brush Stroke Issue with msp19u
 Referenced by issue #58865, Cant select different Bones in Weight Paint Mode
+Referenced by issue #58855, Collections Bug...  Collectios created via 3DView Objects/Collections/Create New Collection does nor register in the Outliner... There are descrepancies in how the 3DView identifies objects according to Outliner
