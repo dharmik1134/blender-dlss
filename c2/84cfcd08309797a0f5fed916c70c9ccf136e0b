@@ -7,3 +7,4 @@ Referenced by issue #110798, GeometryNodes -> ScaleElements (ERROR) -> Separate 
 Referenced by issue #110775, Duplicating strips can add multiple tracks chanels
 Referenced by issue #110723, Dropping object name on existing object socket in node editor not working
 Referenced by issue #110716, Attribute name `temperature` returns incorrect values for shading
+Referenced by issue #110704, Can not open documentation URL
