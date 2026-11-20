@@ -75,3 +75,4 @@ Referenced by issue #110961, User's layout is destroyed when a Maximized Area Re
 Referenced by issue #110925, mirror modifier and subdivision surface.on_cage enabled crashes blender
 Referenced by issue #110883, Index of Nearest geometry node outputs negative index values (-1).
 Referenced by issue #110872, Wrong statistics about poly count shown on the viewport
+Referenced by issue #110877, Rock Generator menue does not open properly
