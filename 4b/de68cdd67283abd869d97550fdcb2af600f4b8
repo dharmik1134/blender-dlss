@@ -5,3 +5,4 @@ Referenced by issue #123798, Empty Geometry input in Node Group is outputting Ge
 Referenced by issue #123711, Compositor Image Wrap/Tiling with Translate Node not working
 Referenced by issue #123705, Self Object and Matrix Transform Geometry Hard Crash
 Referenced by issue #123633, Bevel Modifier Broke Random Per Island attribut in Shader Nodes
+Referenced by issue #123624, No geometry after applying Visual Geometry to Mesh operator
