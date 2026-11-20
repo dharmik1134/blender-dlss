@@ -4,3 +4,4 @@ Referenced by issue #60773, viewport Animation Render
 Referenced by issue #60754, Crash: Shadow cube size 1024
 Referenced by issue #60761, EEVEE: Volumetric round objects (sphere)
 Referenced by issue #60745, GPU texture alloc failed
+Referenced by issue #60126, Weight Painting affects hidden part of mesh
