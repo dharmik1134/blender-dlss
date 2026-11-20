@@ -17,3 +17,4 @@ Referenced by issue #46192, Incorrect transparency display in 3D window
 Referenced by issue #46179, Volumetric light in cycles render doesn't work with amd graphic cards
 Referenced by issue #46183, Object with OpenSubdiv has 0Verts 0Edges 0Poly
 Referenced by issue #46185, Bone will not roll in Blender 2.76 RC
+Referenced by issue #46163, NLA properties with drivers aren't displayed as having drivers
