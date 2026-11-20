@@ -1,3 +1,4 @@
 Referenced by issue #81484, Weight/Vertex paint with mirror and viewport clipping does not update stroke on original side
 Referenced by issue #81485, Texture painting with mirroring and viewport clipping does not mirror
 Referenced by issue #80942, Blender 2.9 crashes in Material Preview mode
+Referenced by issue #80739, Particle Created at Object's Origin Even If No Face Is There
