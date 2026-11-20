@@ -57,3 +57,4 @@ Referenced by issue #74658, mapping nodes have been changed and opening old file
 Referenced by issue #74250, Viewport Shading (Look Dev) & Rendered mode doesn't work in 2.80. Object is completely black. Rendered mode works in 2.82 though.
 Referenced by issue #73625, Array offset with multiple shapes
 Referenced by issue #73620, The hair properties "Radius Root" and "Radius Tip" should actually be named "Diameter Root" and "Diameter Tip"
+Referenced by issue #73057, Cloth Simulation Rig behaves like jelly/jello in 2.8 and behaves gently in 2.79
