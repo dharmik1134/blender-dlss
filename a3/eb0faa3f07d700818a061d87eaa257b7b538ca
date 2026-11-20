@@ -8,3 +8,4 @@ Referenced by issue #135946, Viewport flicker when switching to Position Data pa
 Referenced by issue #135947, Viewport Shading, XRay Opacity always resets to 0.5
 Referenced by issue #135948, Disapearing Geometry with unregistered GeometryNodeCustomGroup class
 Referenced by issue #135937, Vulkan: Blender crashes
+Referenced by issue #135927, Crash moving empty slots to new action
