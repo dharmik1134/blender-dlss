@@ -62,3 +62,4 @@ NVIDIA 780 Ti 3GB
 Referenced by issue #46535, Cycles, rendered viewport doesn't update when the displacement changes.
 Referenced by issue #46517, Smoke Cycle - forgets settings when moving between Domain and Flow tabs
 Referenced by issue #46518, Unable to change Interaction from Maya to Blender (default) and have it "stick".
+Referenced by issue #46519, Blender 2.7x System Crash Mac OS 10.8.5
