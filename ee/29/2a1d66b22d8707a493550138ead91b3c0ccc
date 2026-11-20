@@ -1,2 +1,3 @@
 Referenced by commit e4afa06dab1, Fix #107261: bpy.types.Text (region_as_string/region_from_string) crash
 Referenced by issue #107285, Fix #107261: bpy.types.Text (region_as_string/region_from_string) crash
+Referenced by issue #97173, Color Attributes shading turns black after switching mode on other viewport color setting
