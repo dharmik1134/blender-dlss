@@ -32,3 +32,4 @@ Referenced by issue #50699, Gpu Cycles error with MacOs and Gtx580 - Render view
 Referenced by issue #50700, Possible NaNs with refractive BSDF
 Referenced by issue #50683, Cylinder Projection doesn't work from Python (does not use 3D view)
 Referenced by issue #50631, Vertex/Edges/Faces are selected in unpredictable, random locations
+Referenced by issue #50633, Keyboard & Mouse stop working correctly on Ubuntu 16.04
