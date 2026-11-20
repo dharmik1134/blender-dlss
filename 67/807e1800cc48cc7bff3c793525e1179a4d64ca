@@ -12,3 +12,4 @@ Referenced by issue #151981, Constant freezing, work loss
 Referenced by issue #151582, Lineart grease pencil stops to work, when object is inside another geometry (fog/glass)
 Referenced by issue #151470, Unable to start/use Blender
 Referenced by issue #151475, my scene animation renders alright in the render shader, and crashes during rendering
+Referenced by issue #151089, In windows, change language，but workspaces never change
