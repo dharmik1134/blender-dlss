@@ -1,1 +1,2 @@
 Referenced by commit cd3f9e1b071, Fix: Missing single-quote in rotate_axis arg type
+Referenced by issue #149242, Fix: Missing single-quote in `rotate_axis` arg type
