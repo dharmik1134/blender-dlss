@@ -7,3 +7,4 @@ Referenced by issue #79256, GPencil: When cancel a extrude point, the point is n
 Referenced by issue #79132, GPencil: Select Circle misses points when dragging fast over strokes in material preview or rendered viewing modes
 Referenced by issue #78786, Grease pencil cutter tool doesn't reliably terminate lines where they intersect
 Referenced by issue #78731, Blender crashes while searching for key-binding by name
+Referenced by issue #78634, 'Reset to default value' sets all values in the physics cloth, soft body and fluid tabs to 0 or 1
