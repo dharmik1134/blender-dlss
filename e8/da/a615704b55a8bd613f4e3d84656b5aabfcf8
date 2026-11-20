@@ -1,3 +1,4 @@
 Referenced by issue #64952, Metaballs are not scaled properly on small values
 Referenced by issue #64611, Bone Size property is not copied when a bone is copied.
 Referenced by issue #64612, Pose Bone data is lost when undoing an Edit Bone deletion.
+Referenced by issue #64091, Crash when changing BBone scale in pose mode.
