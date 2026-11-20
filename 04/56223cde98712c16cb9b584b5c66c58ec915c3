@@ -5,3 +5,4 @@ Referenced by issue #88554, Sliding sensitivity grows with Mirror modifier and O
 Referenced by issue #88444, Macos 10.13.6 High Sierra cannot run new built of 2.93 beta and 3.0.0 alpha
 Referenced by issue #88436, Broken blender-2.93.0-beta
 Referenced by issue #87793, OptiX driver crashes when hiding/showing objects in rendered view
+Referenced by issue #87505, Point instance with boolean geometry node very unresponsive
