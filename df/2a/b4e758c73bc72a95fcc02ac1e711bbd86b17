@@ -1,1 +1,2 @@
 Referenced by issue #108104, Regression: Surface Deform modifier bind to object with different viewport/render subdiv level will be buggy when rendering
+Referenced by issue #107629, Regression: Docstrings in the Python Console no longer list enum items
