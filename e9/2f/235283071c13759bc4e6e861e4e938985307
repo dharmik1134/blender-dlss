@@ -77,3 +77,4 @@ Referenced by issue #51438, Texture ignores object coord in viewport
 Referenced by issue #51404, Wrong behaviour of property name used in a sensor
 Referenced by issue #51388, Mask moves when zoom is changed in the movie clip editor
 Referenced by issue #51393, Fresh Blender 2.78c install freezes when moved to second monitor and resized
+Referenced by issue #51381, Baking particles crasch
