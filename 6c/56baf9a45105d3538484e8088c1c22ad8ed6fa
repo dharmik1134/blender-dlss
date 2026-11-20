@@ -1,3 +1,4 @@
 Referenced by commit b3897b30670, Fix: EEVEE: NaN in LTC form factor attenuation
 Referenced by commit 6e5446da5a3, EEVEE: Remove light_attenuation_facing from Light Evaluation
 Referenced by issue #164245, EEVEE: Remove light_attenuation_facing from Light Evaluation
+Referenced by issue #164193, Regression: Performance drop for EEVEE benchmark scene T98989
