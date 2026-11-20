@@ -4,3 +4,4 @@ Referenced by issue #82958, Change Displacement Scale and have Adaptive Subdivis
 Referenced by issue #82897, Blender is using the single list layout instead of the multpiple
 Referenced by issue #82903, Exact Boolean with Incorrect Result - multiprecision/float round trips not exact
 Referenced by issue #82905, Multires Subdivide Randomly Creates Spikes
+Referenced by issue #82881, Weight paint gradient tool paint mask deselect after viewport left click
