@@ -1,0 +1,1 @@
+Referenced by issue #166158, Crash on exit after glTF export of a material with Material Output "Thickness" linked (regression 5.1 → 5.2)
