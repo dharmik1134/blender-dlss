@@ -82,3 +82,4 @@ Referenced by issue #106192, Connecting weight paint vertex group into "Density 
 Referenced by issue #106184, Blender GUI partially black. Application unusable.
 Referenced by issue #106168, Material appears as black when 2 objects intersect.
 Referenced by issue #106170, On the left, Eyedopper gives incorrect colors, so if I add a picture (image as planes), the color is much lighter
+Referenced by issue #106155, Particle hair root not sticking to mesh when converted from curves
