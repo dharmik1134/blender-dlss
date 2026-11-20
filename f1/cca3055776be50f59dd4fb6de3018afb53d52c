@@ -87,3 +87,4 @@ Referenced by issue #150111, Blender freezing
 Referenced by issue #150053, The combine or separate xyz nodes don't seem to be working to make an object move only in one direction in the simulation zone in bender.
 Referenced by issue #150011, # Blender 4.5.4, Commit date: 2025-10-27 12:46, Hash b3efe983cc58 bpy.context.scene.cycles.denoising_quality = 'FAST'  # Property Saved "skizze.blend"  # Info  # backtrace Exception Record:  ExceptionCode         : EXCEPTION_ACCESS_VIOLATION Exception Add
 Referenced by issue #150017, Blender freeze
+Referenced by issue #149825, I can’t select the GPU in the render device settings
