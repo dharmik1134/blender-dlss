@@ -14,3 +14,4 @@ Referenced by commit c0674aa1450, Fix T95334: Crash with no vertex normals in mu
 Referenced by commit 2f591adc1a9, Fix T95334: Crash with no vertex normals in multires bake
 Referenced by commit 68aa35ae742, Fix T94967: Sculpt mode crashes with missing normals
 Referenced by commit b7a27efd781, Cleanup: Remove unused subdiv functions
+Referenced by issue #115612, Fix #115526: missing normals on first chunk of array modifier
