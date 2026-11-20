@@ -66,3 +66,4 @@ Referenced by issue #137749, Keyframes appear and disappear in the Timeline wind
 Referenced by issue #137740, Illegal address in CUDA queue synchronize (shader_eval_background)
 Referenced by issue #137735, Hidden objects and collections Icons not fading in outliner with Light theme / Blender 4.3.2
 Referenced by issue #137216, 测量数据错误
+Referenced by issue #137222, Box selecting vertex does not show its vertex group(s)
