@@ -8,3 +8,4 @@ Referenced by issue #73823, transluscent bsdf appears in environment pass when t
 Referenced by issue #73757, Optix with denoise cuda error
 Referenced by issue #73742, Grease Pencils Strokes and Annotations are Broken/Invisible
 Referenced by issue #73745, Particle Hair - brused hair segments can penetrate object despite Deflect Emitter option keeping the hair keys outside (causing trouble with dynamics)
+Referenced by issue #73752, OpenSubdiv on the CPU is multiple times slower in 2.8x compared to 2.7x
