@@ -51,3 +51,4 @@ Referenced by issue #139327, Movie Distortion Node Does Not Redistort Properly w
 Referenced by issue #139193, blender_manifest.toml missing "location" option
 Referenced by issue #139195, Preferences are not automatically saved after using bpy.ops.preferences.keyitem_restore
 Referenced by issue #139179, Shader node panels are not translated in the material properties
+Referenced by issue #139169, Vulkan: Saving File results in recenter not going to correct location if object moved
