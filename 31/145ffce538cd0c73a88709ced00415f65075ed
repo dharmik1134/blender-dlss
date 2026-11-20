@@ -1,1 +1,2 @@
 Referenced by issue #108919, 3DViewport not working + error message --Intel MacOS--
+Referenced by issue #108923, Regression: crash and assert hit in curve sculpt mode after undo
