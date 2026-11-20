@@ -1,2 +1,3 @@
 Referenced by issue #96146, Subdivide and cycle Bezier curve
 Referenced by issue #96103, macOS - area dragging causes inconsistent / undesirable behavior
+Referenced by issue #96047, Trash object without owner hanging inside the file
