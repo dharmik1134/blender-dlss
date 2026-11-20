@@ -4,3 +4,4 @@ Referenced by issue #161905, [Multiresolution] .btx file get silently packed whe
 Referenced by issue #160348, Blender 5.0 Cycles Rendering Crashes Blender on RX 9060 XT
 Referenced by issue #158996, Image Editor and 3D view have different textures loaded when selecting a different node in "Single Image" mode
 Referenced by issue #158798, Undoing an action on a strip type then trying to access a python variable referencing it causes crash
+Referenced by issue #158625, X-Ray option "Amount of opacity" has no effect on edges of active object
