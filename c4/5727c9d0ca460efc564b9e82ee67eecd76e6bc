@@ -4,3 +4,4 @@ Referenced by issue #141381, Persistent data still updates scene BVH unnecessari
 Referenced by issue #141323, Some Bone properties ("Display as", "Hide", ...) do not update the viewport after Copy to Selected in Pose Mode (Edit Mode is fine)
 Referenced by issue #141313, ASAN `heap-use-after-free` crash when swapping areas between windows
 Referenced by issue #141322, Scene crashes Blender when using Vulkan
+Referenced by issue #141305, Vulkan: Animation Player uses up all available VRAM
