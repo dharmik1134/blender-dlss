@@ -32,3 +32,4 @@ Referenced by issue #100522, python error (keyError)
 Referenced by issue #100509,  When I modify my solid to cover, it does not cover
 Referenced by issue #100507, Mesh Geometry created by GN on a "Curve Object" ignore the BO's Materials and Material Indices
 Referenced by issue #100453, Software is slow
+Referenced by issue #100455, Blender freezes every few seconds
