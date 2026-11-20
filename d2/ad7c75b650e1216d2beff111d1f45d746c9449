@@ -3,3 +3,4 @@ Referenced by issue #149121, Overrides: Modifier bake path on overridden object 
 Referenced by issue #149126, Low contrast in N-panel section titles in Blender 5.0 beta (reduced readability vs 4.5)
 Referenced by issue #149128, Failing extension installation is missing full error traceback
 Referenced by issue #149107, Regression: Vulkan backend crashes when entering Edit Mode while a Modal Operator with a Draw Handler is active.
+Referenced by issue #149053, Fix: LineArt: Assign vertex weight directly instead of using span writer
