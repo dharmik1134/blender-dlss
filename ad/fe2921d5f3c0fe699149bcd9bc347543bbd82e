@@ -70,3 +70,4 @@ Referenced by issue #157948, blender NLA render crash issue
 Referenced by issue #157931, Storyboard mode video not showing
 Referenced by issue #157920, Fuzzy Search breaks/changes order in Pop-over searchable menu (prefers short items)
 Referenced by issue #157838, Crash when using the "Curve" stroke method for 2D sculpting. (Grease Pencil)
+Referenced by issue #157841, Bevel doesn't work properly.
