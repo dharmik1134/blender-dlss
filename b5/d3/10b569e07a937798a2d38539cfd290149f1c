@@ -2,3 +2,4 @@ Referenced by issue #82751, Eevee DoF issue with particle
 Referenced by issue #82611, VSE "solid mode" doesnt respect solid mode settings of the scenes in timeline.
 Referenced by issue #82596, fly/walk navigation crash
 Referenced by issue #82597, Crash running with --debug-wm and pressing F3
+Referenced by issue #82601, Installing Application Template Doesn't Install Template's User's Preferences.
