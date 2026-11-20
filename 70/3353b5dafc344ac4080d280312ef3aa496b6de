@@ -4,3 +4,4 @@ Referenced by issue #120071, Blender 4.1.0 takes a very long time loading a geom
 Referenced by issue #119886, Regression: Tilt stops working at CurveToMesh Node
 Referenced by issue #119364, Regression: Geometry Nodes instance object display mode error
 Referenced by issue #119348, Regression: Python: Objects loaded from blend files have default matrices before depsgraph update
+Referenced by issue #119342, Toolbar resize cursor appears when hoovering well outside of the toolbar edge
