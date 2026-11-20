@@ -5,3 +5,4 @@ Referenced by issue #114131, EEVEE Next: VDB volume does not render in orthograp
 Referenced by issue #114132, EEVEE Next: Render of text object is delayed
 Referenced by issue #114123, Crash: repeatedly selecting Cycles while Optix Denoiser is enabled
 Referenced by issue #114096, Asset Browser thumbnail has a weird shadow when created at world origin
+Referenced by issue #114089, EEVEE Next: Refraction with 1.0 IOR shows flipped image
