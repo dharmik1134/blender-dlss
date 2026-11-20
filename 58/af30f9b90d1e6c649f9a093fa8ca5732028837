@@ -3,3 +3,4 @@ Referenced by commit c481ba42211, Fix #151206: Crash When Switching From Normal 
 Referenced by commit 3adf68b591c, Fix #149870: Correct inverted view aligned rotation gizmo
 Referenced by commit 98325a7a210, Fix #148292: Snap Base rotates in opposite direction
 Referenced by commit cadbf9702b9, Fix #141780: Images rotate bacwards in VSE
+Referenced by commit b8458b85a52, Fix #141614: Crash canceling 'Rotate Normal' operation
