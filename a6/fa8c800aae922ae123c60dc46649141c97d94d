@@ -14,3 +14,4 @@ Referenced by issue #149894, VSE: some options do not work for "Move/Extend from
 Referenced by issue #149883, Blender crashes saving rendered frames
 Referenced by issue #149887, Cycles: Old files opened in 5.0 have biased turned off by default
 Referenced by issue #149889, when i switch to rec 2020 or aces the diamond looks pink
+Referenced by issue #149870, View aligned rotation gizmo seems to be inverted
