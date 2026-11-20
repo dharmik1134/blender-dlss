@@ -45,3 +45,4 @@ Referenced by issue #93340, Background flash/flickering, and blender window burn
 Referenced by issue #93343, if I click my material tab on blender ,my blender will stop working
 Referenced by issue #93328, Blender VSE preview showing different result than Render
 Referenced by issue #93299, Im having a problem conform a object
+Referenced by issue #93211, Diffuse.Direct AOV gives wrong image for pure blacks in diffuse texture/color
