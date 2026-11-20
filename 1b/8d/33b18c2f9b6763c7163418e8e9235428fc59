@@ -60,3 +60,4 @@ Referenced by issue #90295, different behaviour in render layers output between 
 Referenced by issue #90273, Blender crashes every time I try to join Mesh
 Referenced by issue #90281, Cycles + OptiX do not work with hair
 Referenced by issue #90267, Having problem with curve modifier
+Referenced by issue #90252, Creating Lattice object with script with {"REGISTER", "UNDO"} if parameters was changed in Undo window and mesh was in Edit mode - undo last changes to the mesh or last action
