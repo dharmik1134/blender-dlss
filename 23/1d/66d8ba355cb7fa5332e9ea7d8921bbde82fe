@@ -3,3 +3,4 @@ Referenced by issue #92826, Ctrl+Z to undo, after adding an image reference, cra
 Referenced by issue #92759, Noise texture repeats it`s value each 1 meter
 Referenced by issue #92527, Regression: unhide now is global even in local mode
 Referenced by issue #92485, Point to Volume node does not work with volumetric material.
+Referenced by issue #92486, CyclesX: Shadow clipping when using shadow catcher with a volumetric shadow casting object
