@@ -19,3 +19,4 @@ Referenced by issue #114287, VSE: Drawing in post-view draw handlers broken
 Referenced by issue #114243, UI problem
 Referenced by issue #114204, Cuda errors rendering large, untiled cube
 Referenced by issue #114209, Dark bar in result when rendering large image with multiple samples (can crash, too)
+Referenced by issue #114211, Texture in sculpt mode when using Multires is not displaying well
