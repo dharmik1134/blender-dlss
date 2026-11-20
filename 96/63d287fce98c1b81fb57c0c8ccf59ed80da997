@@ -1,1 +1,2 @@
 Referenced by commit 937d9853a4f, Fix crash in keyframe jump when called without a valid area
+Referenced by issue #145176, Jumping between Grease Pencil keyframes has inconsistent behavior
