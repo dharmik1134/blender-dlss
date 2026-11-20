@@ -1,2 +1,3 @@
 Referenced by issue #63060, Rigify "Generate Rig" button returns errors if currently selected collection is hidden
 Referenced by issue #62092, Render image after camera position is animated does not use current camera position
+Referenced by issue #62075, Wireframe of cerain object did not appear
