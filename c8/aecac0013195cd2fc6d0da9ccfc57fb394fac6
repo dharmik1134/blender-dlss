@@ -3,3 +3,4 @@ Referenced by issue #120876, Regression: Smooth shading stop working on sharp me
 Referenced by issue #116843, Regression: Crash when sculpting with Multires modifier
 Referenced by issue #116384, Regression: Geometry Nodes: Can't rename repeat zone in/outputs
 Referenced by issue #116308, Regression: The color ramp node behaves strangely in geometry nodes
+Referenced by issue #116252, Text: Special Characters: Circle doesn't meshed
