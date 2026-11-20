@@ -8,3 +8,4 @@ Referenced by issue #147875, Vulkan: All of Blender runs incredibly slow in a ev
 Referenced by issue #147860, Collection input is missing the picker on new node group
 Referenced by issue #147841, Assert when creating brush and switching to sculpt mode
 Referenced by issue #147818, Unable to deselect items in the Shape Keys list
+Referenced by issue #147797, Blender 5.0 Beta FREEZE or CRASH when import USD file
