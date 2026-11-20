@@ -38,3 +38,4 @@ Referenced by issue #78688, Blender crashes/closes when clicking a workspace tab
 Referenced by issue #78689, UI unresponsive for long periods of time after a file size of 712KB on disk is reached
 Referenced by issue #78694, Hair Particles Do Not show in Viewport or Renders when Hair Shape Type under the Render Properties Tab is Set to Strip
 Referenced by issue #78696, Backfacing wireframes show gaps in Edit Mode
+Referenced by issue #78668, Error baking particles in OSX
