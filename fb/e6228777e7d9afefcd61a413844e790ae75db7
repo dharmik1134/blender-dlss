@@ -90,3 +90,4 @@ Referenced by issue #163024, Objects turn hollow in viewport and can not be move
 Referenced by issue #163016, Assigning a camera to a VSE Scene Strip leaves 3D Viewports using Local Camera, preventing camera-marker switching from appearing in the viewport
 Referenced by issue #162997, Cycles viewport stutters when cursor wrapping occurs
 Referenced by issue #163001, Naming and moving bone collection deactivates it
+Referenced by issue #163004, regression: numpy.array(Matrix) is no longer c-contiguous in 5.1+
