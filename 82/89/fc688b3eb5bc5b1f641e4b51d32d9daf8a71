@@ -86,3 +86,4 @@ Referenced by issue #78327, The Junk Shop fails to render in optix or cuda gpu r
 Referenced by issue #78311, Eevee Intel(R) HD Graphics sometimes Render Image in pink
 Referenced by issue #78316, Stencil color too dark on Vertex Paint
 Referenced by issue #78317, Popover crash using a palette with many colors
+Referenced by issue #78298, Error and developer user name shown in terminal
