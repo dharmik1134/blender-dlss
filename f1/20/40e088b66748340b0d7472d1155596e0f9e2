@@ -3,3 +3,4 @@ Referenced by issue #63561, Blender crashes and exits while rendering complex mo
 Referenced by issue #63331, Sculpt: curve stroke method Draw Curve button does not work
 Referenced by issue #63333, Driver Space doesn't work
 Referenced by issue #63252, Bind in Mesh Deform Modifier fails
+Referenced by issue #61035, Draw manager crash opening file with curves
