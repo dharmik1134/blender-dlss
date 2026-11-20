@@ -75,3 +75,4 @@ Referenced by issue #128087, EEVEE: Position render pass missing in viewport sha
 Referenced by issue #128092, PySide6 shiboken6 conflict
 Referenced by issue #128063, Meshed added by Add Primitive tools have wrong origins
 Referenced by issue #128060, Background turns black with volume object [EEVEE]
+Referenced by issue #128047, FBX exports mapping node with wrong type
