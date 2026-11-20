@@ -5,3 +5,4 @@ Referenced by issue #101665, The light and smoke is not rendering in 3.4
 Referenced by issue #101416, After activating the real-time composer Blender closes 😟
 Referenced by issue #101410, Regression: Missing update and false input of reroute node when connected to boolean socket
 Referenced by issue #101388, Self-object node's rotation is clamped to
+Referenced by issue #101376, OpenColorIO Error: Error could not read OCIO profile (Blender 3.3 and newer versions) (Path with Unicode characters)
