@@ -51,3 +51,4 @@ Referenced by issue #102251, Regression: Grease Pencil: Drawing lines appear aft
 Referenced by issue #102166, Ghosting effect in EEVEE Viewport.
 Referenced by issue #102168, Edge slide does not snap correctly to vertex.
 Referenced by issue #102147, A lot of noise when using a lot of emission materials, but not with very little emission materials
+Referenced by issue #102138, Solidify modifier flips faces not in vertex group
