@@ -69,3 +69,4 @@ Referenced by issue #148923, Stencil Overlay in Texture Paint not updating when 
 Referenced by issue #148885, Bug
 Referenced by issue #148879, The "#frame" driver does'nt work properly in camera's background images section  at the OFFSET field
 Referenced by issue #148834, The Gstretch function in LoopTools doesn’t work.
+Referenced by issue #148837, Sculpt brush radius change preview doesn't match with new brush size when radius unit is set to scene
