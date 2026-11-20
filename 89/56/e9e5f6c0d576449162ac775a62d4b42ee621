@@ -14,3 +14,4 @@ Referenced by issue #76688, [Mantaflow] voxel shape changes to cuboid upon resiz
 Referenced by issue #76667, Render error not shown in VSE
 Referenced by issue #76668, The Denoise Node Turns the Rendered Image into Pure Black at the Resolution of 1920 *1920
 Referenced by issue #76669, Dope Sheet Editor, crash right clicking on a Mask channel
+Referenced by issue #70612, Video Sequencer Crash on enabling Prefetch frames with Scene strips
