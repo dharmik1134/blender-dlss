@@ -2,3 +2,4 @@ Referenced by issue #152089, Render Properties miss Use Tiling
 Referenced by issue #151301, Randomized Color Settings as Tool Properties of a Brush are not saved per unique brush asset
 Referenced by issue #151242, VSE: Rotation direction is flipped
 Referenced by issue #151226, Blender 5.0.1 Illegal Instruction
+Referenced by issue #151200, Knife tool has trouble with vertex colors/color attribute with some settings
