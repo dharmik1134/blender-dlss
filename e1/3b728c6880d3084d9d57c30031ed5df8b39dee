@@ -1,1 +1,2 @@
 Referenced by issue #166787, Geometry Nodes: Set Material cannot override material slots on Curves (5.3 regression)
+Referenced by issue #166760, Snap Base doesnt take own Instanced Collection Info into Account
