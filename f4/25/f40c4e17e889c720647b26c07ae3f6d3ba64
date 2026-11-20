@@ -4,3 +4,4 @@ Referenced by issue #81929, Sculpt: Mask operators missing drawing update on mes
 Referenced by issue #81874, Box Select Keyframes doesnt set an active keyframe
 Referenced by issue #81820, difference in rendering of alpha material between 2.90 and 2.91 (Eevee)
 Referenced by issue #81809, Compositor sometimes fails to composite (Image Editor involved)
+Referenced by issue #81813, Keyframe handles dont follow keyframes.
