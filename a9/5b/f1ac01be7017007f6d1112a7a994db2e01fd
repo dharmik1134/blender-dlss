@@ -76,3 +76,4 @@ Referenced by issue #103409, Bone Heat Weighting: failed... error hapens or not,
 Referenced by issue #103410, Mesh.attributes.new() returns None if named the same as a Vertex Group
 Referenced by issue #103395, Node: Incorrect node socket indexing when connecting with python
 Referenced by issue #103400, Regression: Not possible to transfer Color Attributs Layer with "Transfer Mesh Data Layout"
+Referenced by issue #103385, Regression: Asset Browser Thumbnails take long time to load
