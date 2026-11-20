@@ -2,3 +2,4 @@ Referenced by issue #149038, Scroll bug in Geometry Nodes
 Referenced by issue #148831, Bevel Profile Cuve Vertex points hardly visible
 Referenced by issue #148762, Image input not showing when executed as node tool
 Referenced by issue #148419, Shader editor : Material Output node can not be selected or moved.
+Referenced by issue #148412, GP: Split and Copy Operator keeps original strokes & copy selected
