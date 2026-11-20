@@ -34,3 +34,4 @@ Referenced by issue #90791, Knife project leaks memory each time a text, curve, 
 Referenced by issue #90792, vertex painting not working
 Referenced by issue #90764, Hiding object in outliner will unhide automatically if you keep changing the settings of a newly added object.
 Referenced by issue #90773, Convert particles function does not preserve animation
+Referenced by issue #90745, Error when rendering animation
