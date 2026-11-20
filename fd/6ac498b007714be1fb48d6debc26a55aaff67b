@@ -1,3 +1,4 @@
 Referenced by issue #148091, Import collada_Blender error and crash_ "Blender has stopped working"
 Referenced by issue #141781, Material preview lighting changed between 4.5 and 4.4.3 on old Intel hardware
 Referenced by issue #138642, Unstable geometry node baking
+Referenced by issue #138548, Crash in overlay drawing when previewing points from geometry nodes
