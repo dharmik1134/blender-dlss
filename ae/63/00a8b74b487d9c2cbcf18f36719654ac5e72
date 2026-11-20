@@ -6,3 +6,4 @@ Referenced by issue #66035, {Crash} Blender 2.8 Beta FBX Import Subdivision Cras
 Referenced by issue #66018, Blender 2.80 Crashes when adding Loop cut and sliding while sub surf modifier is present.
 Referenced by issue #66022, Crash when adding subsurf modifier
 Referenced by issue #66025, RBG node crashes Blender 2.8
+Referenced by issue #63766, Multiresolution behavior when using crease edge
