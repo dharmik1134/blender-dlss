@@ -51,3 +51,4 @@ Referenced by issue #100188, crease value has no effect between 0.55 and 0.99
 Referenced by issue #100190, Black Squares are formed by the Blur node in the Compositor
 Referenced by issue #100197, Sculpting, Auto-Mask by Topology or Face Sets does not work when dynamic topology is active
 Referenced by issue #100199, NaN pixels rendered on the GlossDir pass.
+Referenced by issue #100176, Material View port Slow
