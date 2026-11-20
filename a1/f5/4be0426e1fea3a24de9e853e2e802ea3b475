@@ -2,3 +2,4 @@ Referenced by issue #80874, Actions inside NLA Strips are not copied to buffer/a
 Referenced by issue #80019, Crash on OSL "getmessage"
 Referenced by issue #80020, Transform tools don't work as expected
 Referenced by issue #80021, Select and unselect bug
+Referenced by issue #80030, Gizmos not work
