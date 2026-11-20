@@ -4,3 +4,4 @@ Referenced by issue #139259, Free custom normals on face domain doesn't work wit
 Referenced by issue #139197, ScreenCast Key on certain Setting Disrupts Drawings of the Node Editor.
 Referenced by issue #139189, Vulkan: UV Display Issues When Selecting Specific Mesh Regions
 Referenced by issue #139191, Blender crashes on startup with addons that use gpu.types.GPUShader
+Referenced by issue #139177, Realize Instances Node regression
