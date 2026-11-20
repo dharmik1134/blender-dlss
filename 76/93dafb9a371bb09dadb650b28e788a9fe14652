@@ -1,1 +1,2 @@
 Referenced by issue #161768, Fix #160745: tessellate_polygon returns degenerate triangles
+Referenced by issue #122347, SVG failed import (filled holes in letters)
