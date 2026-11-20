@@ -4,3 +4,4 @@ Referenced by issue #77041, Build error on Linux after recent changes
 Referenced by issue #77028, No GPU available for selection in OpenCL for Cycles Render Devices on iMac Pro
 Referenced by issue #77029, Inconsistency between color modes in viewport studio display
 Referenced by issue #77001, Combination of local tranforms and active element produces wrong results
+Referenced by issue #77003, GPencil: Crash on Draw mode with custom startup file
