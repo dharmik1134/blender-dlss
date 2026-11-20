@@ -1,0 +1,1 @@
+Referenced by issue #100428, Overriding an armature whose custom property is referenced by a driver in another object creates a duplicate object
