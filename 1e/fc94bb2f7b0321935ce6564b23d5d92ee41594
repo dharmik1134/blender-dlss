@@ -1,2 +1,3 @@
 Referenced by commit 1229b966524, Fix empty asset index files after bug in asset loading
 Referenced by commit 6a7917162c5, Fix asset index only generating empty entries since 1efc94bb2f7b
+Referenced by commit d49dec896aa, Attempt to fix build error on Windows
