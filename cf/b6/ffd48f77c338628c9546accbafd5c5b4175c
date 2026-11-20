@@ -4,3 +4,4 @@ Referenced by issue #71046, make single user not working across scenes
 Referenced by issue #71031, box selecting small items in all draw modes (wireframe etc) from a distance where they're barely visible doesnt work anymore
 Referenced by issue #70916, UV editor overlays not working properly on MacOS
 Referenced by issue #70899, Looptools circle fails when new plane created aligned to view
+Referenced by issue #70886, File Browser rename does not work
