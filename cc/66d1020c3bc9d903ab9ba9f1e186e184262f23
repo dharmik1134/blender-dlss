@@ -12,3 +12,4 @@ Referenced by issue #107259, Plane-vertex-coordinates-are-incorrect
 Referenced by issue #105670, New Object properties window locked out, Cube resurrects after "enter edit mode" option toggled
 Referenced by issue #104726, Blender crashes on opening BLENDER-v248REND file
 Referenced by issue #104475, Regression: Data transfer modifier no longer respects vertex group for transfers of vertex color
+Referenced by issue #102963, Compositor decodes DWAA/DWAB OpenEXR files improperly.
