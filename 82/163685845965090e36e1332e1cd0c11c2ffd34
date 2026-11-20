@@ -1,1 +1,2 @@
 Referenced by commit ab4f04cd85c, Fix: Readd removed clamp in paint_sample_color
+Referenced by issue #151681, Fix: Readd removed clamp in paint_sample_color
