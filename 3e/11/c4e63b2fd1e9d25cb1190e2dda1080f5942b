@@ -1,3 +1,4 @@
 Referenced by issue #73239, Cannot select object in viewport when said object is visible as wireframe
 Referenced by issue #73245, Display corruption when editing partially hidden curves
 Referenced by issue #73246, Display Workbench Textures On Curve Objects
+Referenced by issue #73232,  Mantaflow: Adaptive Domain breaks Dissolve if 'slow' is checked
