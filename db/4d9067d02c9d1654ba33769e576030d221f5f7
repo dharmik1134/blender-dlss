@@ -1,0 +1,1 @@
+Referenced by issue #160048, Assert in depsgraph mesh data update asserts after object.join_shapes fails
