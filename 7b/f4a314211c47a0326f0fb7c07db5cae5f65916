@@ -2,3 +2,4 @@ Referenced by issue #163829, Cycles: Crash rendering a certain material with bum
 Referenced by issue #162036, Some characters are misplaced in 5.2 LTS
 Referenced by issue #160980, Area light using texture for color does not project texture.
 Referenced by issue #160332, EEVEE: Render motion blur with particles in 5.2 beta
+Referenced by issue #158255, Blender 5.1.1 - Cast Shadow issue with node-based lights using textures in Emission Color
