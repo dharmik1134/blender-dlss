@@ -9,3 +9,4 @@ Referenced by issue #149365, 5.0: Using objects from Asset Browser uses linking 
 Referenced by issue #147541, node groups created in 5.0 is Broken when imported as a modifier
 Referenced by issue #147214, Asset import option "Append (reuse data)" is gone.
 Referenced by issue #147162, Curves Sculpt: Invalid library for 'BRComb'
+Referenced by issue #147036, Shade Auto Smooth crashes Blender
