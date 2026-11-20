@@ -4,3 +4,4 @@ Referenced by issue #123939, Extensions: Uninstalling extensions doesn't work
 Referenced by issue #123929, Mesh Object referenced by Geometry Nodes loses link between Object and Data
 Referenced by issue #123935, Grease Pencil Layer available in Domain Size and Viewer nodes
 Referenced by issue #123937, cycles | recalculate images texture
+Referenced by issue #123938, Extensions: Dragging extension URLs to install an extension results in an error message
