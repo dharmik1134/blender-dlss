@@ -10,3 +10,4 @@ Referenced by issue #98113, Shadow (Catcher) Bug: Black dots
 Referenced by issue #97950, Crash on startup on older CPUs, due to unsupported instruction in USD libraries
 Referenced by issue #97782, Crash in Shader Tab connecting Bump Nodes
 Referenced by issue #95206, Libraries Changes for Blender 3.2
+Referenced by issue #94584, 16-bit palette TIFF images crash Blender due to OIIO divide by zero error.
