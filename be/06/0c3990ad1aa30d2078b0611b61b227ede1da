@@ -10,3 +10,4 @@ Referenced by issue #66276, Make Single User doesn't work correctly between Link
 Referenced by issue #66277, Pinning Fluid Domain properties causes bake error
 Referenced by issue #66279, No sound from scene strip
 Referenced by issue #66269, Menu for Extrapolation Mode of channels is disabled in Graph Editor /RMB/menu
+Referenced by issue #66117, Sequencer Scene Strips' Input(3D/Sequencer) and volume and has no effect on audio.
