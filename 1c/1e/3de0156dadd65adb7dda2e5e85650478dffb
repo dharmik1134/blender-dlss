@@ -1,2 +1,3 @@
 Referenced by issue #64567, Workbench render engine Sampling->"Viewport" property should probably be renamed "Viewport Render"
 Referenced by issue #64387, Crash:  Driver copy / paste between lights Energy property followed by frame change
+Referenced by issue #60434, Crash with OSL + Rendering Viewport + Material Tab in Properties
