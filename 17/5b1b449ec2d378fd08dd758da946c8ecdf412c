@@ -6,3 +6,4 @@ Referenced by issue #105944, Sharp edges are removed when exiting edit mode if e
 Referenced by issue #105678, Setting Image.pixels reads data past the end of the sequence if the sequence is too short
 Referenced by issue #105576, Noisy Mist and Depth Pass
 Referenced by issue #105577, Python API allows setting negative material indices
+Referenced by issue #105522, Illegal Address in Cuda
