@@ -3,3 +3,4 @@ Referenced by issue #141835, Blender 4.5 crash w procedural bark material and li
 Referenced by issue #141825, Blender 4.5 LTS RC Vulkan crash when switch to X-Ray mode
 Referenced by issue #141821, Crash
 Referenced by issue #141823, Grease Pencil: Using Interpolate Sequence on cyclic stroke causes positional change in intermediate frames
+Referenced by issue #141805, Vulkan: Control points do not show up on Bézier curve profile
