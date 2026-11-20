@@ -1,2 +1,3 @@
 Referenced by commit f999c40d77f, Fix T64178: Invisible image 2D cursor
 Referenced by commit 1006767678e, Fix crash opening file saved in editmode with a brush image texture
+Referenced by issue #64094, Freeze & sudden crash when opening file.
