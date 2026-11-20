@@ -16,3 +16,4 @@ Referenced by issue #91968, Baking lighting for transformed objects is broken (3
 Referenced by issue #91969, Library Overrides being duplicated and made local when appending a collection.
 Referenced by issue #91955, blender crash when rendering after choose optix denoiser option in unsupported device
 Referenced by issue #91957, Curve Trim not working on closed curves, not even with cyclic attribute off
+Referenced by issue #83199, Blender crashes when adding a particle system to a mesh object and switching the type to Hair
