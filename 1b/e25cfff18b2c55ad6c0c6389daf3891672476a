@@ -95,3 +95,4 @@ Referenced by issue #107574, Crashes during rendering
 Referenced by issue #107553, Applying screw modifier doesn't respect hide status of edges from edit mode.
 Referenced by issue #107554, Error Import GLB file
 Referenced by issue #107539, MantaFlow (liquid fluids) Crash on Bake All
+Referenced by issue #107540, No outline selection in object mode
