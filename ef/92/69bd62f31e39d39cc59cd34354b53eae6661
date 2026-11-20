@@ -10,3 +10,4 @@ Referenced by issue #92367, Missing sockets in Principled BSDF
 Referenced by issue #92369, Raycast node crash with curve data input
 Referenced by issue #92371, N-panel resize area is offseted from where it should be.
 Referenced by issue #92373, Raycast node frequently crashes
+Referenced by issue #92374, Huge visual difference between SSS algorithms in Cycles
