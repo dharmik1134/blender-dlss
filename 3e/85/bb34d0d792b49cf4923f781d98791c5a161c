@@ -37,3 +37,4 @@ Referenced by issue #84678, Blender VSE - Image Duplication leads to bug
 Referenced by issue #84638, Radius and diameter mixup for primitive spheres
 Referenced by issue #84592, Z-fighting in wireframe moded
 Referenced by issue #84578, Image Editor don't display correct image during rendering at very high resolution
+Referenced by issue #84514, Preview mode renders everything pitch black (possibly due to volume shaders)
