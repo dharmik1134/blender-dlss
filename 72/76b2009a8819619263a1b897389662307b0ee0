@@ -4,3 +4,4 @@ Referenced by commit 1ea87081538, Fix (unreported) wrong handling of system-defi
 Referenced by commit 23e03be72d3, Fix #143600: Library overrides on custom properties are broken.
 Referenced by commit d15e7b17aa4, Fix #142009: Extensions/Addon Tags not showing (property not found)
 Referenced by commit 9be98586759, Fix (studio-reported) missing handling of new system properties for VSE Strips.
+Referenced by commit 301d4212344, Fix missing brushes in UI after IDProps split commit.
