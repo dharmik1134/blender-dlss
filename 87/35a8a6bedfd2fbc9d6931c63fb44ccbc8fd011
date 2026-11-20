@@ -9,3 +9,4 @@ Referenced by issue #121954, Keyboard input is not working with HSV color
 Referenced by issue #121700, Brush icons are missing in every editor in 4.2
 Referenced by issue #121507, 4.2 Shader Versioning Error - Unnecessary Thickness Node Added
 Referenced by issue #121488, Assets: Crash when splitting editor window while using asset shelf with selected catalogs
+Referenced by issue #121490, Assets: Unable to access asset from context via python in asset shelf
