@@ -1,1 +1,2 @@
 Referenced by commit 374e81c2c14, Fix: GPU: Shader printf misreads arguments after escaped percent sign
+Referenced by commit 2c67bc376a7, Fix: GPU: Shader printf prints garbage with length modifiers
