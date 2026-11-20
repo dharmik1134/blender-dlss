@@ -2,3 +2,4 @@ Referenced by issue #90316, Use Strip Name Boolean missing from the Metadata UI
 Referenced by issue #90287, Bevel tool - Dysfunctional segments slider in the header
 Referenced by issue #90175, Properties Editor - Materials Tab -  Lineart Panel - dysfunctional decorators
 Referenced by issue #90158, Can't open blendfile
+Referenced by issue #90143, Failed to build OptiX acceleration structure when using Image Sequence instead of Single Image with Geometry Nodes (with Motion Blur)
