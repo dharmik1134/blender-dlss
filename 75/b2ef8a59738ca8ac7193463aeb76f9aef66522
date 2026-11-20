@@ -8,3 +8,4 @@ Referenced by issue #160296, Unknown Bounce of Cloth Dynamics of Unknown Cause
 Referenced by issue #160216, Picking the "Annotate Line" tool throws exception
 Referenced by issue #160206, "Simulation Zone in Closure" Warning doesn't apply to Experimental Dynamics
 Referenced by issue #160208, Blender crashes after adding noise modifier to an imported SVG
+Referenced by issue #160174, Remesh vertex corner interperlation not correctly working with UV data
