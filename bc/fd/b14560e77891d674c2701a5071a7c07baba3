@@ -71,3 +71,4 @@ Referenced by issue #100645, Geometry nodes: Bezier normals for endpoints are no
 Referenced by issue #100647, Inconsistent display of 3D Viewport axes and Floor grid display
 Referenced by issue #100638, Issues with NVidia + Wayland (delay highlighting menu items)
 Referenced by issue #100620, Random crashes with NVidia + GPU Subdivision (sometimes when activating X-Ray or Wireframe overlay)
+Referenced by issue #100621, Viewport panning (with shift) or zoom (with ctrl) not working when another aplication has the focus
