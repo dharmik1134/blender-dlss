@@ -1,3 +1,4 @@
 Referenced by issue #85459, Viewport render gives black background when overlays are turned off.
 Referenced by issue #85329, Properties Panel, No Brush info in sculpt mode
 Referenced by issue #85175, Studiolight doesn't update in viewport
+Referenced by issue #85165, Crash using cryptomatte in eevee
