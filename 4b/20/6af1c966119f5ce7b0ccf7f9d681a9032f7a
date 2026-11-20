@@ -72,3 +72,4 @@ Referenced by issue #56080, framerate drop
 Referenced by issue #56081, make static override on a linked collection will crash blender
 Referenced by issue #56052, NVIDIA GTX570 not Working with Blender 2.8
 Referenced by issue #56032, My Roblox files won't show
+Referenced by issue #56040, EEVEE renderer can only achieve 60% CPU utilization during rendering
