@@ -67,3 +67,4 @@ Referenced by issue #85717, Using viewernode as an image texture causes shader o
 Referenced by issue #85692, knife tool bug
 Referenced by issue #85698, Blender crashes when rendering with OpenCL
 Referenced by issue #85680, crash associated with UV editing
+Referenced by issue #85690, Blender closes when I go to the shading tab
