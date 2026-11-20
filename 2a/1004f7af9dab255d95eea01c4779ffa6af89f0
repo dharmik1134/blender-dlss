@@ -1,0 +1,1 @@
+Referenced by issue #144822, Cleanup: Rename `BKE_paint_brush_poll` to `BKE_paint_can_use_brush`
