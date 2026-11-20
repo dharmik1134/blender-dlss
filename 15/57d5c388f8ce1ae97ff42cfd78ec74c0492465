@@ -5,3 +5,4 @@ Referenced by issue #143600, Regression: Library overrides on custom properties 
 Referenced by issue #143551, Crash when setting default_value for a color socket on a material node group
 Referenced by issue #143542, Missing Media Type when saving render from VSE template
 Referenced by issue #143545, Point cloud missing on some frames with Persistent Data enabled
+Referenced by issue #143532, ASAN error when viewing collection in the spreadsheet
