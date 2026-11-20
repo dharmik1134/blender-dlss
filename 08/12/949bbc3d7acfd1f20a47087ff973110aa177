@@ -5,3 +5,4 @@ Referenced by issue #72302, Shift+h turns off visibility of objects in hidden co
 Referenced by issue #71000, Scene statistics dont take hidden state into account (2.80 did)
 Referenced by issue #70667, Playing animation (after deleting rigid body obj) crashes blender. (Different from the T70588 !)
 Referenced by issue #70668, Regression: Cycles Viewlayer - Holdout not renderable without casting shadows and reflections
+Referenced by issue #70659, Warning, Regression, slow vertex selection
