@@ -1,2 +1,3 @@
 Referenced by issue #157539, Crash when opening .blend file
 Referenced by issue #157431, Vulkan: Crash when rendering hair with eevee in certain scene
+Referenced by issue #157435, (OpenGL) Blender crashes when using X-Ray-mode in solid Shading with Image Texture (fixed with Mesa 26.0.5)
