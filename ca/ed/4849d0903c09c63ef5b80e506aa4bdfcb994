@@ -2,3 +2,4 @@ Referenced by issue #83773, Can't access geometry node group of an object
 Referenced by issue #83741, OptiX GPU+CPU and CUDA GPU+CPU rendering problem - CPU tiles not correctly rendered
 Referenced by issue #83715, Wacom Pen on Windows lost click precision in 2.92
 Referenced by issue #83681, Gpencil: dopesheet selection issues [clicking in summary deselects corresponding ID channel, e.g. breaking "Jump to keyframe"]
+Referenced by issue #83682, Gpencil: Edit mode / transform fill tool cannot be quick favorited
