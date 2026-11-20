@@ -9,3 +9,4 @@ Referenced by issue #45112, The hair dynamics get active, without stay the butto
 Referenced by issue #45084, Cloth stiffness scaling not working
 Referenced by issue #45058, Cycles hair shader reflects incorrectly for meshes
 Referenced by issue #45069, Cannot move objects between layers using only keyboard.
+Referenced by issue #45052, Compositing-Masks are not editable with new DepsGraph
