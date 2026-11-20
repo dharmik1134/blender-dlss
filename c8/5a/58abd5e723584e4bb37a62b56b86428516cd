@@ -7,3 +7,4 @@ Referenced by issue #45221, Cutting meta strip including keyframed speed effect 
 Referenced by issue #45193, Image Node
 Referenced by issue #45194, 2.75RC2 and all Blenders below, have terrifying bad Constraints, not even the simplest "Copy Location" works, or at least demands a 3.4GHz Quadcore!
 Referenced by issue #45197, long scrolled areas do not revert when switching objects
+Referenced by issue #45174, Particles volume grid
