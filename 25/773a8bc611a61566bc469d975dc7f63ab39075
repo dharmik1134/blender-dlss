@@ -2,3 +2,4 @@ Referenced by commit 683217ded8c, Attributes: Add missing threading to mix_group
 Referenced by commit 921309f3fcc, Fix: Neighbor weight truncation in hair curve addition after refactor
 Referenced by issue #155819, Inherit attribute issues
 Referenced by issue #155189, Attributes: Add missing threading to mix_groups function
+Referenced by issue #154966, Fix: Add Curves on Mesh wrong interpolation weight cast to int
