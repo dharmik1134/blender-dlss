@@ -1,2 +1,3 @@
 Referenced by issue #79300, "Correct Face Attributes" doesn't work when transforming through the sidebar.
 Referenced by issue #79257, optix don't see my GPU
+Referenced by issue #79258, Eevee: Exposure triggers viewport update
