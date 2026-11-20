@@ -1,2 +1,3 @@
 Referenced by commit a7f6d803952, Fix: VSE: Zooming all the way in scrolls to the right
 Referenced by issue #141499, Fix: VSE: Zooming all the way in scrolls to the right
+Referenced by issue #140267, UI: VSE and various editor zoom levels don't change when toggling Maximize/Fullscreen area
