@@ -8,3 +8,4 @@ Referenced by issue #86681, White Pixels in Render in Eevee
 Referenced by issue #86683, Nonfunctional "Vertex Weight Proximity" Modifier's Influence Mask Inversion
 Referenced by issue #86666, Using Lasso and Circle select tools, objects which are not visible due to camera clipping are also selected.
 Referenced by issue #86670, Regression: viewport, camera image movement late update
+Referenced by issue #86673, Object info node make scattering randomly disappear
