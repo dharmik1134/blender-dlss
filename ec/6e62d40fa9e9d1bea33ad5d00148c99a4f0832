@@ -67,3 +67,4 @@ Referenced by issue #161043, # Blender 5.1.2, Commit date: 2026-05-18 13:43, Has
 Referenced by issue #161029, Compositor - frame slip bug using \{camera_name}\ Vairable in File Output Node when switching cameras.
 Referenced by issue #160989, Missing Vulkan Hgi presentation in Hydra Delegate
 Referenced by issue #160965, Mouse pointer jumps and flickers using Wacom tablet after turning off and on one display in two display setup
+Referenced by issue #160970, In Procedural Texturing Vulkan Freezes the Whole Software While OpenGL Not
