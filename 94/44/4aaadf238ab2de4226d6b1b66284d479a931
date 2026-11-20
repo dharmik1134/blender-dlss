@@ -1,3 +1,4 @@
 Referenced by commit 3d82f6d2810, Cleanup: Remove outdated reference to bpy_props.cc enum
 Referenced by commit 9bed68de134, Fix T98860: VectorProperty type renamed to COORDS (breaking scripts)
 Referenced by issue #145280, Cleanup: Remove outdated reference to bpy_props.cc enum
+Referenced by issue #107629, Regression: Docstrings in the Python Console no longer list enum items
