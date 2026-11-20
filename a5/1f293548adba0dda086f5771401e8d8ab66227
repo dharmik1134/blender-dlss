@@ -87,3 +87,4 @@ Referenced by issue #127486, Attribute with name "color" doesn't work in Cycles,
 Referenced by issue #127464, 4.3: HIP-RT performance regression
 Referenced by issue #127440, blender eevee next shadow fliker bug
 Referenced by issue #127381, Particle Hair System Crash
+Referenced by issue #127388, Some FBX imported bones are made huge in Blender
