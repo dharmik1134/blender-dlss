@@ -2,3 +2,4 @@ Referenced by commit 08ec4602a2f, Fix #141768: VSE: Tabbing in/out of metastrips
 Referenced by commit 413d8e54063, Fix #141651: VSE: The Channel setting does not work independently in multiple areas
 Referenced by commit 5f439c8e18c, Fix #139863: Retiming sound does not tag depsgraph
 Referenced by issue #150166, VSE: Rendering a still preview while using proxies produces a broken image
+Referenced by issue #144254, VSE proxies for image sequences do not work (since 4.5)
