@@ -1,3 +1,4 @@
 Referenced by commit 0e53ea4cb52, Correct error when moving doc-strings into header
 Referenced by issue #93854, Relocate doc-strings into public headers
 Referenced by issue #93797, Crash [or faulty eevee render] when opening UDIM_monster
+Referenced by issue #92709, Code Style: documentation at declaration or definition
