@@ -1,2 +1,3 @@
 Referenced by commit e2ebbca0df5, Fix #152619: Crash when loading corrupt exr file
 Referenced by issue #153576, Fix #152619: Crash when loading corrupt exr file
+Referenced by issue #153577, Fix #152619: Crash when loading corrupt exr file (backport)
