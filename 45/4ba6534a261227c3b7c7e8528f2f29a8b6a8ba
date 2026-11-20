@@ -5,3 +5,4 @@ Referenced by issue #161122, Fix: Image: Don't request ImBuf 'for_write' buffers
 Referenced by issue #161032, Fix #161018: Crash using Stencil mapping in Texture Paint
 Referenced by issue #161018, Crash using Stencil mapping in Texture Paint
 Referenced by issue #157067, Regression: VSE: Working Color Space ignores settings
+Referenced by issue #156959, Fix: Sequencer can use potentially wrong color space
