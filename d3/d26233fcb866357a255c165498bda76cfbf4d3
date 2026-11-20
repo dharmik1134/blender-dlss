@@ -26,3 +26,4 @@ Referenced by issue #130372, Shortcuts to change "Editor Type" does not remember
 Referenced by issue #130374, Black artefacts in semitransparent billboard stack
 Referenced by issue #130353, Fill tool deletes strokes (fill) made with brush tool
 Referenced by issue #130320, GPv3: Interpolate Sequence doesn't work for non-poly curves
+Referenced by issue #130309, GPv3: Sculpt Smooth Stroke Mode doesn't respect Smooth brush settings
