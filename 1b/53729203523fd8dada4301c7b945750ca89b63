@@ -1,1 +1,2 @@
 Referenced by issue #165575, The snapping by points and edges to the object with the geometry node modifier is not working.
+Referenced by issue #165561, 5.3 Regression: Compositor node previews do not work if node is only used in render output
