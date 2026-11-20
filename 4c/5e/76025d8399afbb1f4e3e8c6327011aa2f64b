@@ -4,3 +4,4 @@ Referenced by issue #59802, Preferences window opening behind main window when i
 Referenced by issue #59805, Blender crashes when switching to texture paint mode
 Referenced by issue #59789, Region below transparent sidebar panels captures mouse input
 Referenced by issue #59793, bug
+Referenced by issue #59782, Grease Pencil: when creating a curve, MMB instead of RMB confirms action (mislabeled bottom info)
