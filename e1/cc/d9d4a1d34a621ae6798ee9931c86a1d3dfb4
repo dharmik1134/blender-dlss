@@ -86,3 +86,4 @@ Referenced by issue #109335, file menu bar not showing up
 Referenced by issue #109322, Grease pencil stroke preview does not render correctly over reference image
 Referenced by issue #109325, short freeze after zooming in some editors
 Referenced by issue #109312, Object has jagged outline
+Referenced by issue #109317, FBX exporter `OSError: [WinError 233] No hay ningún proceso en el otro extremo de la canalización`
