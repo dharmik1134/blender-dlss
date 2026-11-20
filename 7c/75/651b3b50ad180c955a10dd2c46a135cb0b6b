@@ -1,0 +1,1 @@
+Referenced by issue #127378, Blender 4.2 LTS USD exports objects even if objects are hidden, and the 'Visible Only' checkbox is checked.
