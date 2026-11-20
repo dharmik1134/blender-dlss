@@ -5,3 +5,4 @@ Referenced by issue #129075, "Front Faces Only" not working in Weight Paint Mode
 Referenced by issue #129048, GPv3: Stroke/point Python APIs create redundant attributes
 Referenced by issue #129051, GPv3: Applying TextureMapping modifier affects UV of future strokes
 Referenced by issue #129024, GPv3 : renaming a vertex group lose the group assignation
+Referenced by issue #129029, Somes Preferences for built-in themes not greyed out
