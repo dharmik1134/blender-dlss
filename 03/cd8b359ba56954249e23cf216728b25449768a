@@ -3,3 +3,4 @@ Referenced by issue #124206, USD: Export animation skips first frame
 Referenced by issue #121662, EEVEE Next: Red outline around objects when Face Orientation enabled
 Referenced by issue #121634, Blender runs extremely slowly in Mac Studio
 Referenced by issue #121620, Regression: Weighted Normal + Auto Smooth gives broken shading
+Referenced by issue #121612, Eevee Next: Unexpected shadows from curve hair with principled and translucent BSDF
