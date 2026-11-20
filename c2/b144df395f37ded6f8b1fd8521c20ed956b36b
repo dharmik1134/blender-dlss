@@ -67,3 +67,4 @@ Referenced by issue #80039, Blender crashes when in the Multresolution modifier 
 Referenced by issue #80023, Invisible objects or glitches with object 'in front' + 'X-ray'
 Referenced by issue #80025, Blender crash in sculpt mode when I set multiresolution modifier
 Referenced by issue #80027, All UI text vanishes when abusively changing themes presets and opening windows in full screen mode
+Referenced by issue #80010, Output color preferences changes automatically from RGBA to RGB when changing to a non alpha format
