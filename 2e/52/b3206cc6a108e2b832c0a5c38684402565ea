@@ -11,3 +11,4 @@ Referenced by issue #77294, annotation association is lost more than one level d
 Referenced by issue #77295, Snapping in edit mode only works for non-selected polys/verts/edges
 Referenced by issue #77296, Image viewer shows colour banding when the denoise node is used.
 Referenced by issue #77297, the file view is squashed right down on the 4k monitor every time it's opened from an image editor on a 1080p monitor, resizing doesnt take effect next time opened.
+Referenced by issue #77298, Can't bake texture with multiple objects.
