@@ -6,3 +6,4 @@ Referenced by issue #147777, Changing Frame Rate from 24 to 60 fps, e.g, will ca
 Referenced by issue #147778, Changing Frame Rate from 60 to 24 fps, e.g, may cause strips to disappear.
 Referenced by issue #147780, VES:Video clip properties and modifiers cannot be displayed in the N panel
 Referenced by issue #147785, The current version of Blender does not support the NVIDIA RTX 5090D GPU.
+Referenced by issue #147772, Blender 5.0 beta is not bundled with GPU kernels
