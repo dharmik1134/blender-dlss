@@ -4,3 +4,4 @@ Referenced by issue #72215, GPencil: Insert Blank Keyframe (Active Layer) create
 Referenced by issue #72186, Crash to desktop when trying to display meshes above certain poly counts in object mode
 Referenced by issue #72191, Bevel modifier segments crash
 Referenced by issue #72182, GPencil: Fade Layers Option does not work when activating a layer from Dope Sheet or Outliner
+Referenced by issue #72159, Topology brush active and using shift for smoothing crashes Blender.
