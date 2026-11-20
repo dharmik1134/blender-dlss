@@ -1,3 +1,4 @@
 Referenced by issue #146578, hide viewport of a light won't be shown if asked in console
 Referenced by issue #146563, Geometry nodes: trying to understand the "logic" behind the extrude mesh node
 Referenced by issue #146057, GPU compositor: Convolve node crash
+Referenced by issue #145890, Crash using playhead snapping in VSE in new scene
