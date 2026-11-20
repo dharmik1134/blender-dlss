@@ -1,0 +1,1 @@
+Referenced by issue #125472, Gpu compositing always shrinks the image around 10%, with transparent borders.
