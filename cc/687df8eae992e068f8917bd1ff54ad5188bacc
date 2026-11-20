@@ -10,3 +10,4 @@ Referenced by issue #147402, GP: Holding LeftCtrl while dragging a handle doesn'
 Referenced by issue #147394, GP: Edit mode change Opacity (Shift+F) is absent from the menus
 Referenced by issue #147372, VSE Transparency not working with Compositor Modifier
 Referenced by issue #147320, Double click to enter NodeGroup also triggers when quickly clicking on the arrows of an integer input socket
+Referenced by issue #147322, Sampling From Another Object to the Field to Grid Node Causes Crash
