@@ -78,3 +78,4 @@ Referenced by issue #138017, Cycles: Scaling Collection Instance does not scale 
 Referenced by issue #137996, Error: Error reading tiles from file when baking to vertex color on high poly mesh
 Referenced by issue #138001, file output node crash in eevee when in preview mode and without connections.
 Referenced by issue #138002, Crashes without loading
+Referenced by issue #137981, Selecting directory in file chooser for script addons leads to 'std::logic_error'   what():  basic_string::_M_construct null not valid
