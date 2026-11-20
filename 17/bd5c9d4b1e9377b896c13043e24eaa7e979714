@@ -1,2 +1,3 @@
 Referenced by commit d5f7b6ae53d, Fix: collection preview lost when writing via bpy.data.libraries.write()
 Referenced by commit 7c9e4099854, Outliner ID Remap Users: hide ID type from the UI
+Referenced by commit 0fbcb824d0f, Fix T76014: correct description of COLLECTION_OT_objects_remove_all
