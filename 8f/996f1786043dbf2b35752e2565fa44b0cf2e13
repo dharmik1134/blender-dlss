@@ -9,3 +9,4 @@ Referenced by issue #126587, GPv3: Select less not working if all points in stro
 Referenced by issue #126445, Regression: Symmetry doesn't work with deform brushes
 Referenced by issue #126330, Sculpt: Crash when using Color Filter
 Referenced by issue #126318, Compositor: Crash when scaling image beyond 100k x 100k pixels
+Referenced by issue #126310, Problem with light link collections getting cleaned up by Clean Up
