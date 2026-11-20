@@ -2,3 +2,4 @@ Referenced by issue #139524, 阴影捕捉失效
 Referenced by issue #138250, Regression: Vulkan: Crash opening specific file
 Referenced by issue #137986, GITF failed to load
 Referenced by issue #137968, Flipped Normals Present After New Manifold Boolean Operation
+Referenced by issue #137969, GPU Compositor eventually runs out of the system memory and crashes the system.
