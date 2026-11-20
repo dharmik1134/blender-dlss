@@ -1,2 +1,3 @@
 Referenced by issue #85033, Blender 2.83 crashes opening a file saved in 2.93alpha
 Referenced by issue #84926, Sculpt: Switching few options with hi-poly mesh causes lag
+Referenced by issue #84921, Progressive Multi-jitter is causing brown spots to appear in this .blend
