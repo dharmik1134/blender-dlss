@@ -8,3 +8,4 @@ Referenced by issue #71187, Voronoi Texture not Showing in LookDev
 Referenced by issue #71188, built-in HDRI preview causes choppy viewport navigation
 Referenced by issue #71191, EEVEE Motion Blur is applied also to textures of object(s) parented to the camera
 Referenced by issue #71192, Forcefield impact on hair without hair dynamics checked
+Referenced by issue #71194, Weird face dots in UV editor with cage mode on of subdivision modifier.
