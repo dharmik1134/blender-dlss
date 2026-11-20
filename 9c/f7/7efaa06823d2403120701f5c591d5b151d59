@@ -1,3 +1,4 @@
 Referenced by issue #131063, Blender will not open from the pinned icon on the task bar
 Referenced by issue #119004, Settings are not loaded when opening a copy of the program
 Referenced by issue #108356, Regression: Toggle System Console create new process in taskbar
+Referenced by issue #94061, Middle Mouse Button on taskbar icon does not open a new instance
