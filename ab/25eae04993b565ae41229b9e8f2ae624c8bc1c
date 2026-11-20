@@ -32,3 +32,4 @@ Referenced by issue #147782, 3D Viewport: Background image (Depth mode: Back) ha
 Referenced by issue #147718, Bevel Accuracy Issues
 Referenced by issue #147654, [4.5.3 LTS] Ambient Occlusion material node causing lockup/crash
 Referenced by issue #147142, Vulkan not being able to handle image mesh planes
+Referenced by issue #147108, Performance issues when sliding local network image sequence strip in Sequencer
