@@ -18,3 +18,4 @@ Referenced by issue #93667, Blender crashes with Ctrl+Z and Ctrl+S
 Referenced by issue #93657, big mesh not work knife
 Referenced by issue #93593, Crashing After Saving and Importing Image Texture
 Referenced by issue #93594, Regression: Header transform options hide on modal operation
+Referenced by issue #93529, Sculpting tool not working
