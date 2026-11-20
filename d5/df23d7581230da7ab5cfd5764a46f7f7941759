@@ -3,3 +3,4 @@ Referenced by issue #101797, Regression: Geometry Node: Assert and crash: Add ne
 Referenced by issue #101781, Geometry Node: Undo crash: Copy, paste, undo and repeat a lot of time
 Referenced by issue #101711, Regression: Geometry Node: Delete points created from curve will broken radius attribute
 Referenced by issue #101132, Eevee-Next crash when rendering an object
+Referenced by issue #101112, Undo do not respect mirror modifier visibility state in sculpt mode
