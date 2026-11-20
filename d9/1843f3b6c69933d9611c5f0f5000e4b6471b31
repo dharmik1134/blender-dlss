@@ -1,2 +1,3 @@
 Referenced by issue #101287, Cycles crashes on viewport rendering in CUDA driver
 Referenced by issue #99193, Unable to rotate a certain axis using the "gizmo" tool
+Referenced by issue #98262, *updated* ANY viewport change makes blender hoard RAM indefinetely until out of memory and crash
