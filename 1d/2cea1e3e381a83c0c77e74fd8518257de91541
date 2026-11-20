@@ -1,3 +1,4 @@
 Referenced by commit cf95ff1a6e8, Fix #129782: ActionSlot channels in Action Editor mode lack background
 Referenced by issue #135506, Fix #129782: ActionSlot channels in Action Editor mode lack background
 Referenced by issue #124168, Assert ED_fileselect_init_layout(), at 'layout->rows != 0' when switching timeline to file browser in default startup file
+Referenced by issue #124156, `C-style MEM_dupallocN on a pointer created with CPP-style` error creating link in node editor
