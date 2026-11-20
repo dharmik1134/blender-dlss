@@ -219,7 +219,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
       }
     }
     if (cell == nullptr) {
-      BLI_assert(0);
+      /* This is possible for border extension pixels */
       return;
     }
     cell->flags.dirty = true;
