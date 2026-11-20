@@ -7,3 +7,4 @@ Referenced by issue #67001, Studio and Flat lightning in single color do not res
 Referenced by issue #67007, Bake of the second particle system after duplication and making it unique makes mess.
 Referenced by issue #66995, Lock camera to View - does not work correctly when camera parented
 Referenced by issue #66999, Blender creates new cache for particles with step 10 instead 1
+Referenced by issue #66980, refraction not working properly in eevee
