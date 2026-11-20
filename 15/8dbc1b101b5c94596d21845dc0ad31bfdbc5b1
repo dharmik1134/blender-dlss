@@ -4,3 +4,4 @@ Referenced by issue #112878, Cycles: oneAPI: fix perf regression by inlining svm
 Referenced by issue #112423, Recover Autosave breaks library paths
 Referenced by issue #112371, Sculpting/Painting on invisible objects
 Referenced by issue #112330, Regression: Nodes: Creating new group input socket with link drag search does not set proper default
+Referenced by issue #76704, 'Reset to Default Value' sets any property on a node to 0
