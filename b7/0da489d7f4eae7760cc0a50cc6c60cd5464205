@@ -76,3 +76,4 @@ Referenced by issue #158974, Blender Crashed and cannot re-start
 Referenced by issue #158938, bpy.ops.object.parent_set fails when called from data panel
 Referenced by issue #158863, Blender window freezes when being moved while using Vulkan backend on 2 GPU system
 Referenced by issue #158856, Crach exporting USD with Flip Fluids simulation and animated obstacles
+Referenced by issue #158841, Fenster in Blender
