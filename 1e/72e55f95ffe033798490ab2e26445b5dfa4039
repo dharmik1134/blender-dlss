@@ -1,1 +1,2 @@
 Referenced by issue #161702, Behavior change: blender 5.2 imports skinned USD meshes under the Armature
+Referenced by issue #130747, USD: Incorrect armature animation if skinned mesh is parented with prims using non-unit transforms
