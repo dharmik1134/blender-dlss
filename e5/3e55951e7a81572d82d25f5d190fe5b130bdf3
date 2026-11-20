@@ -20,3 +20,4 @@ Referenced by issue #113819, Boolean modifier in exact mode does not transfer ve
 Referenced by issue #113748, Illegal address in CUDA queue copy_from_device
 Referenced by issue #113685, Knife tool: angle or XYZ orientation constraints are inaccurate
 Referenced by issue #113488, Geometry Nodes: Blur Attribute not doing anything for Face Corner domain
+Referenced by issue #113403, GPU Subdivision: Instant crash when entering edit mode in one particular object
