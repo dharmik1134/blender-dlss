@@ -4,3 +4,4 @@ Referenced by issue #154848, Python Gizmo.target_set_prop() Doesn't Support Undo
 Referenced by issue #131700, Cursor not updated after undoing light radius
 Referenced by issue #127548, 4.2: Gizmo undo (back-ported fixes)
 Referenced by issue #126617, Blender crashing upon undoing Focal length movement.
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
