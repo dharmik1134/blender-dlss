@@ -1,1 +1,2 @@
 Referenced by issue #160766, Crash deleting object in outliner if it is also showing a shape key
+Referenced by issue #160767, Crash expanding linked mesh with shape key in outliner library overrides hierarchies view
