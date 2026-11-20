@@ -10,3 +10,4 @@ Referenced by issue #149008, Node wrangler doesn't recognize texture files in 5 
 Referenced by issue #148533, Fix #148481: UDIM detection doesn't work with relative paths in Blender 5.0
 Referenced by issue #148481, UDIM detection doesn't work with relative paths in Blender 5.0
 Referenced by issue #148189, Linking broken in production files
+Referenced by issue #148193, Fix #148189: linking relative paths fails to resolve path
