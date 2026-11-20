@@ -6,3 +6,4 @@ Referenced by issue #158102, Curves Info Intercept and Length Nonfunctional
 Referenced by issue #157705, GLTF Darkens AO texture with Roughness values
 Referenced by issue #156995, Poses from the Asset Browser are applied even to bones that are in a hidden Bone Collection
 Referenced by issue #152091, Render keeps crashing
+Referenced by issue #152076, Proportional Editing takes effect when disabled.
