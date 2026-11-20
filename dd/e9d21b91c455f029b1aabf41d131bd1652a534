@@ -4,3 +4,4 @@ Referenced by commit a9781d038a0, XR: Movement Vignette logic refactor and impro
 Referenced by commit 60f8d625a4f, Fix #147155: Crash opening a blend file
 Referenced by issue #155483, Fix: XR: Missing view smooth turning analog interpolation
 Referenced by issue #154155, Fix: XR: Ineffective vignette default versioning due to previously mismatched defaults
+Referenced by issue #152630, XR: Movement Vignette logic refactor and improvements
