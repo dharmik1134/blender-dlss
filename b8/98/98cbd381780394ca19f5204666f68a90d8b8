@@ -6,3 +6,4 @@ Referenced by issue #78302, Mantaflow Smoke Simulation is stretched or renders s
 Referenced by issue #78264, Auto Render stops working after rendering manually
 Referenced by issue #78265, Auto Render changes the workspace each time you edit object
 Referenced by issue #78211, Zoom to Mouse Position is broken in Node Editor (with Trackpad, macOS)
+Referenced by issue #78099, Muting pair of specific Nodes in the Compositor results in crash
