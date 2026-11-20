@@ -86,3 +86,4 @@ Referenced by issue #120238, running slow when in sculpting mode
 Referenced by issue #120202, Total crash when trying to render on MacOs (Intel)
 Referenced by issue #120203, Crash on Intel Mac when rendering or opening material properties
 Referenced by issue #120162, File output node gives a black image while it should not(viewer node check)
+Referenced by issue #120116, Vertex Paint Turning Black
