@@ -51,3 +51,4 @@ Referenced by issue #157225, Playhead shows wrong frame number with time stretch
 Referenced by issue #157087, Linked materials break in geo nodes bake if linked file is relocated
 Referenced by issue #157029, Blender (5.1.0-5.2.0) crashes on launch / freezes system when using Vulkan backend
 Referenced by issue #157017, Blender 5.x - Texture Preview Broken in Shader Editor (File/Procedural texture)
+Referenced by issue #157006, Custom Properties values of override libraries resetting to default
