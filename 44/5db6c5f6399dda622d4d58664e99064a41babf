@@ -1,0 +1,1 @@
+Referenced by issue #166213, [GLTF2] Material texture coordinate exported as -1 when no UV map exist when specs define field as >= 0
