@@ -1,1 +1,2 @@
 Referenced by commit 4236ce7e8d7, Fix #141026: (again) Previous fix to vertex dissolve was buggy.
+Referenced by issue #141151, Viewport Compositor does not update while enabling/disabling it if Set Alpha is used
