@@ -2,3 +2,4 @@ Referenced by issue #99090, Typing too fast causes ignored input
 Referenced by issue #98510, Cycles motion vector pass is missing current to next frame motion data.
 Referenced by issue #98388, object movement doesn't appear on the Vector pass in cycles.
 Referenced by issue #98241, The image editor's render slots are shared across scenes.  this leads to a can't load image error when rendering in one scene, and switching to the other and then back again.
+Referenced by issue #98153, Regression: fail to save image through python using bpy.ops.image.save()
