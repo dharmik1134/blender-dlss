@@ -1,2 +1,3 @@
 Referenced by issue #72702, Color ramp for texture ruins particles distribution by texture
 Referenced by issue #72631, [2.81+] Graphical Glitches in Material View if Faces are Selected
+Referenced by issue #72626, lighting is being updated when changing non lighting related material parameters, causing very slow viewport rendering experience.
