@@ -10,3 +10,4 @@ Referenced by issue #145636, Object Mode > Add Cube insertion point missing (wei
 Referenced by issue #145629, Crash on pasting VSE strip with driver
 Referenced by issue #145607, "2D Stabilization" Dont Work  in Compositor Nodes.
 Referenced by issue #145588, AMD Linux OpenGL: Specific shader setup renders with artifacts
+Referenced by issue #145566, `EXCEPTION_ACCESS_VIOLATION` Error when running in background on Windows & AMD with OpenGL
