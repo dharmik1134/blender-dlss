@@ -11,3 +11,4 @@ Referenced by issue #61006, Bug: Extrude faces along normals + "Individual origi
 Referenced by issue #60991, Normal Map on Tangent Space makes some objects emissive
 Referenced by issue #60992, Can't choose an object when trying to bevel a bezier curve
 Referenced by issue #60994, Seperate albedo is always enabled in the render
+Referenced by issue #60996, Object mesh data is deleted when applying Detail Flood Fill using Constant Detail in Dyntopo sculpt mode.
