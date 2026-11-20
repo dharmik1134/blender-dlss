@@ -11,3 +11,4 @@ Referenced by issue #65040, I'm trying to switch to .fbx mode, but it doesn't wo
 Referenced by issue #65044, Crash when Rendering (F12)
 Referenced by issue #65034, Viewing material calls frame update routine (bpy.app.handlers.frame_change_post)
 Referenced by issue #65018, Gizmo line width ignored on macOS
+Referenced by issue #65024, Push the Command+Q then push the 'd' cause crash.
