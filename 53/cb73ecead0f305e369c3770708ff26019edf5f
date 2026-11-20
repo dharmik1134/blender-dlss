@@ -9,3 +9,4 @@ Referenced by issue #123959, EEVEE: Environment Shadows broken
 Referenced by issue #123960, EEVEE: Volume Render Result vs. Viewport are very inconsistent in some conditions
 Referenced by issue #123964, EEVEE: Jittered shadows not working
 Referenced by issue #123965, EEVEE Next: wrong world shadow
+Referenced by issue #123452, blender freezes if asset library has multiple definitions of catalog with differing paths
