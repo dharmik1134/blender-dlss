@@ -5,3 +5,4 @@ Referenced by commit 8442b0ffc1d, Fix T101027: Sculpt tools don't respect visibi
 Referenced by commit 5bad311f4ce, Fix: Multires crash after recent face set refactor
 Referenced by issue #123888, Fix #123859: Multiresolution breaks mask when subdividing in Object Mode
 Referenced by issue #123859, Multiresolution Modifier breaks mask when subdividing in Object Mode
+Referenced by issue #103724, Regression: Disappearing mesh with cloth brush fresh multires modifier
