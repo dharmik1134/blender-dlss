@@ -52,3 +52,4 @@ Referenced by issue #111951, hdri isn't being reflected on the shadow catcher (w
 Referenced by issue #111923, Alpha dispear
 Referenced by issue #111912, Colection instances can't render if duplicated while instanced on a mesh with array
 Referenced by issue #111918, alpha disappears after saving
+Referenced by issue #111802, Bisect Tool Snap does not Work
