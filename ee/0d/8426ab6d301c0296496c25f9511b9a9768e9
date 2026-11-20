@@ -38,3 +38,4 @@ Referenced by issue #64193, Crash while presing undo (Ctrl+z)
 Referenced by issue #64195, Fake thickness of the plane
 Referenced by issue #64175, Blender crash on Ctrl+Z when two windows are used
 Referenced by issue #64163, Ctr-Z causes instant crash
+Referenced by issue #64167, random crashes
