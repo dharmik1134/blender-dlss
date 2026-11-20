@@ -10,3 +10,4 @@ Referenced by issue #124144, Regression: EEVEE shadow artifacts on some meshes
 Referenced by issue #124147, Eevee Volume in Orthographic View is invisible/Dark
 Referenced by issue #124080, EEVEE shadow artifacts on some meshes
 Referenced by issue #124086, Extensions: OSX: ValueError: unsupported hash type blake2b
+Referenced by issue #124073, The blender 2.83 splash screen cannot be rendered under 4.2
