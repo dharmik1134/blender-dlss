@@ -1,1 +1,2 @@
 Referenced by commit 9df3ce09f86, Fix 152056: Performance regression Vulkan
+Referenced by issue #154875, Windows: Viewport playback performance regression
