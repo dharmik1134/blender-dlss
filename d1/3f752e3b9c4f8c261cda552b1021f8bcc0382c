@@ -97,3 +97,4 @@ Referenced by issue #164596, Texture paint option menu is too small to show name
 Referenced by issue #164579, Color Shift - HEVC Video with unknown matrix coefficients - Video Editing Sequencer
 Referenced by issue #164584, "Mask>Decrease Contrast" just adds mask to the entire mesh
 Referenced by issue #164569, Unused For Each Element is generating warnings as a Regression
+Referenced by issue #164570, Cycles: Generate Texture Cache crashes (null write in make_tx) instead of failing when memory runs out; all images converted in parallel as full float copies
