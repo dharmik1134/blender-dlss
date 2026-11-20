@@ -1,2 +1,3 @@
 Referenced by issue #98367, Light group passes does not work with shadow catcher object in the scene
 Referenced by issue #98298, Regression: Attribute capture yields broken results
+Referenced by issue #98284, EEVEE materials show as completly black
