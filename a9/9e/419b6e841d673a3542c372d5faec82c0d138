@@ -2,3 +2,4 @@ Referenced by commit 5a6034654c8, Fix #117547: RBD Bake to Keyframes no longer w
 Referenced by issue #123245, NLA stack no longer correctly evaluates top layer during animation creation
 Referenced by issue #119946, Blender 4.1 NLA Combine blend type is Broken
 Referenced by issue #117624, Fix #117547: RBD Bake to Keyframes no longer working
+Referenced by issue #117547, RBD Bake to Keyframes no longer working
