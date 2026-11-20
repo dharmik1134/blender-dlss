@@ -9,3 +9,4 @@ Referenced by issue #124177, Node Tools: Default Attribute for node-group input 
 Referenced by issue #124144, Regression: EEVEE shadow artifacts on some meshes
 Referenced by issue #124147, Eevee Volume in Orthographic View is invisible/Dark
 Referenced by issue #124080, EEVEE shadow artifacts on some meshes
+Referenced by issue #124086, Extensions: OSX: ValueError: unsupported hash type blake2b
