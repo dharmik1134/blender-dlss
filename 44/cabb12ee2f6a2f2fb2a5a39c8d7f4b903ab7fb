@@ -2,3 +2,4 @@ Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #153265, Crash Log on Blender Close, despite blender seeming to close normally
 Referenced by issue #153119, Weight Paint overlay breaks with Mirror Modifier Bisect
 Referenced by issue #153120, Regression: VSE Retiming doesn't preserve strip length when it was cut
+Referenced by issue #153110, "Open on Mouse Over" > "Sub Menu Timer" is being used even when it's disabled
