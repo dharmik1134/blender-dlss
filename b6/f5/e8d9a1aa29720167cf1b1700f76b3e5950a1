@@ -1,1 +1,2 @@
 Referenced by issue #51991, Disabled for viewport particle system becomes visible after BI render
+Referenced by issue #51524, Instantiated Hair Object which has dupligroup children and hidden orig objects of group crash at render
