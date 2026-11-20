@@ -23,3 +23,4 @@ Referenced by issue #80039, Blender crashes when in the Multresolution modifier 
 Referenced by issue #79789, Performance regression, macOS viewport FPS slower in 2.83 than on 2.82
 Referenced by issue #79676, Video Editor: sequence SOURCE PATH goes haywire when: Save As... /3d/comp/comp.blend to /comp/comp.blend (Remap Relative is ON)
 Referenced by issue #79679, Unknown black lines on model in Cycles render. The fix for this suggests it's a bug or an unforeseen problem.
+Referenced by issue #79609, In scene tab at camera option I am not able to select a camera.
