@@ -19,3 +19,4 @@ Referenced by issue #65554, Sequencer OpenGL Render : Annotations don't scale wi
 Referenced by issue #65118, Eevee: ludicrous high value fireflys AO+Bent normals
 Referenced by issue #63931, Eevee: Refractive materials appear with checkerboard pattern in Render Result (Intel graphics only)
 Referenced by issue #63250, Measure Tool:  Delete and Annotations Bugs
+Referenced by issue #60632, Blender Render scene looks different in view port vs. Video Sequence Editor
