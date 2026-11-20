@@ -6,3 +6,4 @@ Referenced by issue #64861, Node Editor / Shader Editor May 19, 2019
 Referenced by issue #64864, Blender 2.8 - Crash by Eevee Material Button
 Referenced by issue #64868, Export collada error
 Referenced by issue #64852, Blender crashes when using lasso select (CTRL+RMB) in edge select mode
+Referenced by issue #64853, FBX fail to export if there is an image plugged in to the material
