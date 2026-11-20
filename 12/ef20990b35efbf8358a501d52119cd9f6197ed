@@ -1,3 +1,4 @@
 Referenced by commit 5c5a041edd9, Fix #112022: allow vertex groups and attributes with same names again
 Referenced by commit d87db8d5693, Fix #111024: Crash when adding attribute to curve object
 Referenced by issue #112889, Fix #112022: allow vertex groups and attributes with same names again
+Referenced by issue #111036, Fix #111024: Crash when adding attribute to curve object
