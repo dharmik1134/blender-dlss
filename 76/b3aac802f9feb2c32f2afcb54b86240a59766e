@@ -16,3 +16,4 @@ Referenced by issue #75865, Blender Crash when press F12 with Cycles and OpenCL
 Referenced by issue #75866, Blender 2.83 beta crashes on startup
 Referenced by issue #75850, Liquid simulation, cache type "Replay", doesn't recognize objects created after Domain creation, doesn't update
 Referenced by issue #75842, [ Grease Pencil ] Edit mode of unselected object is visible on the active one
+Referenced by issue #75786, Rigged and latticed grease pencil, linked and 'static overrided'. Odd lattice behaviour
