@@ -1,2 +1,3 @@
 Referenced by commit 1514298cc25, Revert "Tests: Temporarily disable test_undo.compositor_make_group"
 Referenced by issue #154248, Can’t drop asset from custom asset shelf if view scrolled
+Referenced by issue #150980, Drag and drop colour does not work if dropped in region of transparent side bar
