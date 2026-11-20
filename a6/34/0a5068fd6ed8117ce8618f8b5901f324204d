@@ -8,3 +8,4 @@ Referenced by issue #55835, Green Scale doesnt work with transfrom selected
 Referenced by issue #55819, render crashes Blender
 Referenced by issue #55820, crash on "maximize window" (win32)
 Referenced by issue #55822, [2.8]  Crash when selecting materials
+Referenced by issue #55823, [2.8] Crash with Curve modifier
