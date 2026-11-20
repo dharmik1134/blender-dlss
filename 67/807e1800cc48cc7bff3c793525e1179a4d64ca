@@ -44,3 +44,4 @@ Referenced by issue #149434, render stops after just one frame with scene contai
 Referenced by issue #149437, Curve sculpt mode: Pressing shift to temporarily switch to the Smooth brush doesn't work
 Referenced by issue #149381, Annotate Tool doesn't snap to Infront objects
 Referenced by issue #149366, Catalogs created from duplicating a brush asset to the 'Current File' library aren't saved
+Referenced by issue #149249, Custom Normals Issues with Alembic/USD Imports in Blender 4.4+
