@@ -1,2 +1,3 @@
 Referenced by issue #166943, Blender Crash When Geometry-node evaluate Index
 Referenced by issue #165885, macOS Metal device check crashes Blender 4.5.15 and 5.2.3 during startup
+Referenced by issue #165655, EEVEE: Metal PSO compiler error for eevee_deferred_tile_classify on Radeon Pro 455 / macOS 12.7.6 (4.5.15)
