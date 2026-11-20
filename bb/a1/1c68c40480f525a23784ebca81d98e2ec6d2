@@ -5,3 +5,4 @@ Referenced by issue #76560, Blender Mapping Node becomes distorted with values a
 Referenced by issue #76452, Speaker shuttering volume (regression)
 Referenced by issue #76431, Extremely low perfomance with n-gon with ~100k verts.
 Referenced by issue #76381, Blender 2.8 external renderer shader node bug
+Referenced by issue #76332, Lasso and Circle Selection select object only by select their centers (Object Mode)
