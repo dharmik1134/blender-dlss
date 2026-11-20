@@ -1,1 +1,2 @@
 Referenced by commit 63c91c767b8, Cleanup: Unused vars.
+Referenced by issue #165588, libraries.write crashes copying a newly created scene with an unsynchronized view layer
