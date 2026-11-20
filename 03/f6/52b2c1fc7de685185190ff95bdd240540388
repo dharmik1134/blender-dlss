@@ -1,3 +1,4 @@
 Referenced by issue #67888, Wireframe not updating after applying subsurf
 Referenced by issue #67891, Problem with normal maps in Cycles
 Referenced by issue #67883, Time Remapping - animation does not conform to new timeframe
+Referenced by issue #66019, Text cutoffs for descriptions in keyframe insertion (keyingsets)
