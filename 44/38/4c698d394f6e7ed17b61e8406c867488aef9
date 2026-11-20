@@ -2,3 +2,4 @@ Referenced by issue #45722, Shutdown when enabling world background display
 Referenced by issue #45714, Animated texture UVs do not update in 3d view during playback
 Referenced by issue #45716, Can't open images after Purge Orphan Datablocks. Opened images are not zeroed user.
 Referenced by issue #45717, Only "None" OpenSubDiv option in preferences to choose from
+Referenced by issue #45718, Blender crashes when I set Material in Viewport shading
