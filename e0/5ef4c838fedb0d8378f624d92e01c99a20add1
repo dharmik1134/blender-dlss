@@ -1,1 +1,2 @@
 Referenced by commit a55dbea0e7b, Fix #135190: wrong file path filter for properties
+Referenced by issue #135190, FILE_PATH subtype for StringProperty shows DIR_PATH view in 4.5 Alpha
