@@ -19,3 +19,4 @@ Referenced by issue #62738, transparent alpha planes not effected by depth of fi
 Referenced by issue #62637, Can't move hidden objects into collections with hotkey M
 Referenced by issue #62623, Poly Build crashes on 3D Cursor use (2.80)
 Referenced by issue #62588, after selecting material tab blender crash
+Referenced by issue #59392, Crash when redo a text file
