@@ -21,3 +21,4 @@ Referenced by issue #165220, Cannot bulk rename collections with ctrl+F2
 Referenced by issue #165098, Blender randomly hang , crash, or freeze OS when using transform node in the node backdrop viewer...
 Referenced by issue #165080, Rare SIGSEGV crash in libOpenImageIO_Util.dylib when rendering using Blender in headless mode
 Referenced by issue #165041, BMLoop.uv_select_edge_set() has no visible effect with UV Sync enabled when mesh selection is empty
+Referenced by issue #165040, 5.2.2 LTS - OPTIX_ERROR_INTERNAL_COMPILER_ERROR
