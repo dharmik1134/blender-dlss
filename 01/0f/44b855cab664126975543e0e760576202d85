@@ -4,3 +4,4 @@ Referenced by issue #84209, blender-2.92.0-010f44b855ca-windows64 - crashes when
 Referenced by issue #84075, Show Emitter toggle still hides object after Particle System has been deleted.
 Referenced by issue #84049, Blender crashes when using Cycles Progressive Refine in OptiX CPU + GPU mode
 Referenced by issue #84059, Crash when attempting to save stereoscopic render
+Referenced by issue #84013, Blender crashes when a file or folder is opened from the Preferences dialog if the Maximized File Browser option is active
