@@ -68,3 +68,4 @@ Referenced by issue #97375, Regression: Creating material node links in python i
 Referenced by issue #97376, Crash when selecting Vertex in Wireframe Shading mode.
 Referenced by issue #97377, Wireframe modifier doesn't work properly when applied
 Referenced by issue #97378, Slow initialization in the rendered viewport after the default normal map added
+Referenced by issue #97381, Using the "surface subdivision" modifier the object disappears
