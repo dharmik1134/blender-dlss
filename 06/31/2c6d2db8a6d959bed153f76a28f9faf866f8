@@ -80,3 +80,4 @@ Referenced by issue #67044, It is not possible to remove edit mode ruler
 Referenced by issue #67051, Can't add keyframes on texture properties
 Referenced by issue #67052, Camera perspective, corrupt 3D view in one workspace tab.
 Referenced by issue #67038, Alembic cache induces  flickering  and change of position on hair driven by that surfaces connected to it.
+Referenced by issue #67039, Armature_not_working_properly
