@@ -13,3 +13,4 @@ Referenced by issue #147884, New grease pencil strokes can have a resolution of 
 Referenced by issue #147886, Failed to load HIP kernel from... [blender 5.0 beta on windows]
 Referenced by issue #147867, Phenomenon: Blender 5.0.0 Beta circular array modifier available in Blender 4.5.3!
 Referenced by issue #147875, Vulkan: All of Blender runs incredibly slow in a every area (Windows)
+Referenced by issue #147862, Blender viewport slows down to low frame rate (lagging)
