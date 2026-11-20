@@ -1,2 +1,3 @@
 Referenced by issue #51338, Instant crash when trying to subdivide nut from BoltFactory
 Referenced by issue #50911, Broken user interface in render result window when image size matches screen resolution
+Referenced by issue #50850, Blender crash with cycles rendered viewport shading when changing settings of material with external jpg texture
