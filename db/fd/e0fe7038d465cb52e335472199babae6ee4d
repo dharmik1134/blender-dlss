@@ -1,2 +1,3 @@
 Referenced by issue #89183, Geometry Nodes - Value Node when connected to Mesh Primitive Line's Count  will crash blender
 Referenced by issue #89016, Eevee uses 100% of the CPU when Rendering the Animation then Crashes
+Referenced by issue #88969, Crash Blender 3.0 Edge Becel Weight
