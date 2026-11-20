@@ -7,3 +7,4 @@ Referenced by issue #114287, VSE: Drawing in post-view draw handlers broken
 Referenced by issue #114223, Crash when undo in curves edit mode
 Referenced by issue #114165, framrate mismatch importing FBX from motionbuilder
 Referenced by issue #114167, Regression: GPU Compositor wrong scale when using stabilize 2d
+Referenced by issue #114168, EEVEE Next: Viewport render does not use samples properly
