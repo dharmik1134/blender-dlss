@@ -1,2 +1,3 @@
 Referenced by issue #94506, Crash in Compositing
 Referenced by issue #94204, Python segfault or incorrect select_set()
+Referenced by issue #94198, Blender 3.0.0 crashes when rendering both Evee and Cycles on Mac
