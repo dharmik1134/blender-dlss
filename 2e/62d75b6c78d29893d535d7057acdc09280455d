@@ -3,3 +3,4 @@ Referenced by issue #161039, Camera Tools Bar Visibility Issue in 2D templates
 Referenced by issue #156587, Crash when Ctrl + Scroll on empty item list in group node setting
 Referenced by issue #156576, Overrides: Rotation Mode sometimes not propagating on newly added bones
 Referenced by issue #155744, ParticleSystem Hair Crash with a Mask Modifier on Vulkan
+Referenced by issue #153990, very Slow Performance with rigs in Vulkan
