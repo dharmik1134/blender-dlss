@@ -1,2 +1,3 @@
 Referenced by issue #101469, Render bug
 Referenced by issue #101382, Asset Browser aggressively requests stat calls
+Referenced by issue #101316, Workbench texture mode does not work if the material was set by Geometry Nodes
