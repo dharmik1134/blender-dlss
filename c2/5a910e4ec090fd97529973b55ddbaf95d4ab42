@@ -1,3 +1,4 @@
 Referenced by issue #71610, Blender 2.81 rendering process does not stop but loop continuously..
 Referenced by issue #71600, Child object location keyframe values incorrect
 Referenced by issue #71602, Library Override: Overriding material causes BKE_id_is_in_global_main assert on file load
+Referenced by issue #71603, Missing sculpt slider in multires modifier
