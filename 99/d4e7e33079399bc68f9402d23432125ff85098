@@ -13,3 +13,4 @@ Referenced by issue #140806, Snap tool crashes blender when on face/volume
 Referenced by issue #140808, Blender 4.5b consistently crashes with "segmentation fault" when performing very simple edits
 Referenced by issue #140810, Creating EdgeLoop crash
 Referenced by issue #140799, Blender crash
+Referenced by issue #140762, Curve doesn't display Bevel Preview in Edit Mode when Retopology Overlay was enabled on another Mesh Object
