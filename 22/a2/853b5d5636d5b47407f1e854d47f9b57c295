@@ -38,3 +38,4 @@ Referenced by issue #48017, Default: Crash after a too high subdevision for a mo
 Referenced by issue #48021, Object scaled down to 0 on one axis showing wrong shading
 Referenced by issue #48023, Knife project work very bad (still)
 Referenced by issue #48000, Color Picker, sample merged.
+Referenced by issue #47991, Smoke preview in viewport not showing up on some Mac systems
