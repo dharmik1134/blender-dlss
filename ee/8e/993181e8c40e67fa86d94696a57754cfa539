@@ -1,1 +1,2 @@
 Referenced by issue #136767, GPU subdivision can interpolate attributes incorrectly
+Referenced by issue #135682, Crash using airbrush in Sculpt mode with GPU subdivision
