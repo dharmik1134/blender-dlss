@@ -1,3 +1,4 @@
 Referenced by issue #78212, Material properties (preview?) crash
 Referenced by issue #78199, Reload scripts breaks ui if toolsystem icons are missing (e.g. in sculpt mode in rB65006bfaf4ef)
 Referenced by issue #78187, Attribute names can clash (e.g. Sculpt Vertex colors and Vertex Colors) leading to confusion using the Attribute shading node
+Referenced by issue #78188, Sculpt mask painting provides heavy shading glitches (today regression)
