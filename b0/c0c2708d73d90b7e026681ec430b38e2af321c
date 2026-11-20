@@ -1,3 +1,4 @@
 Referenced by issue #131512, Image editor grid drawing is missing - both default grid and tiled grid
 Referenced by issue #131474, Image editor background is not drawn correctly
 Referenced by issue #131239, Grease Pencil: Last stroke in drawing uses wrong layer opacity
+Referenced by issue #131238, Motion Paths Not Drawing Correctly
