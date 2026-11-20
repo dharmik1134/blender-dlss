@@ -1,2 +1,3 @@
 Referenced by issue #98510, Cycles motion vector pass is missing current to next frame motion data.
 Referenced by issue #98355, Line Art: Crash when switching to editmode in current master
+Referenced by issue #98141,  Rotation value on preview sequencer view  and the value in sidebar don't match
