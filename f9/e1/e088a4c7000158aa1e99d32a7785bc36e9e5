@@ -3,3 +3,4 @@ Referenced by issue #73513, Face Orientation Pass brokes object selection in wir
 Referenced by issue #73499, Crash on hiding parent and all children of an object if one child is in an excluded collection
 Referenced by issue #73503, crashe : Show curve
 Referenced by issue #73495, Missing undo push when switching active shape keys
+Referenced by issue #73476, IK FK Strip Overlay, only in final render??
