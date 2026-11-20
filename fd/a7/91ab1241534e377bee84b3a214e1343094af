@@ -6,3 +6,4 @@ Referenced by issue #72187, GPU not used even though Automatic Graphics Switchin
 Referenced by issue #72162, Crash when selecting camera maker in 3D-View when different camera is active
 Referenced by issue #72164, impossible to move along the real local Z axis of a camera which is been 'tracking to' an object + 'child of' another object .
 Referenced by issue #72154, Background Image front / back always showing back
+Referenced by issue #72156, Render Viewport Animation doesn't render with metadata burnt into image
