@@ -3,3 +3,4 @@ Referenced by issue #85714, EXCEPTION_INT_DIVIDE_BY_ZERO when Viewport Rending a
 Referenced by issue #85720, EEVEE screen space reflections dont mix properly
 Referenced by issue #85618, Wireframe Displays Strangely in Eevee (Rendered, material Preview)
 Referenced by issue #85603, EEVEE: Baking Indirect lighting crashes Blender.
+Referenced by issue #85605, Keyboard stops working after opening new window.
