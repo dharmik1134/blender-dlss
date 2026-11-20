@@ -1,1 +1,2 @@
 Referenced by commit e7fde3a0f3b, Fix transforming paint curve edit points also doing
+Referenced by issue #70006, Crash when using Curve as Stroke Method for Crease or Pinch in sculpt mode
