@@ -80,3 +80,4 @@ Referenced by issue #100595, Line Art Thickness doesn't consider Render Resoluti
 Referenced by issue #100596, Line Art doesn't render from Sequencer Perspective
 Referenced by issue #100597, Mantaflow VDB export no noise
 Referenced by issue #100598, Blender keeps forgetting some custom shortcuts until I restart my PC
+Referenced by issue #100599, Reselect the same parent type'object' from Object properties->Relations, make the child object transform unexpectedly.
