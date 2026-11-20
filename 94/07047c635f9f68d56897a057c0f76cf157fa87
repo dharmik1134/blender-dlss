@@ -1,0 +1,1 @@
+Referenced by commit 0d4181196ca, Fix: Undoing across mode boundaries can leave invalid `SculptSession`
