@@ -1,3 +1,4 @@
 Referenced by issue #69044, Split kernel error: failed to load kernel_path_init
 Referenced by issue #67049, Wind force field: maximum is not work as limit and acts weird
 Referenced by issue #67007, Bake of the second particle system after duplication and making it unique makes mess.
+Referenced by issue #66478, Hiding of vertices in for Grease Pencil Object in edit mode not working correctly as expectedeon
