@@ -1,2 +1,3 @@
 Referenced by issue #132122, Assert `operator /=(),  at 'b != T(0)'` when resetting camera's field of view to its default value
 Referenced by issue #132094, Tree View: Panel draws lines incorrectly when scrolled
+Referenced by issue #132090, Assert `bind_as_ssbo(), at  'ibo_id_ != 0'` and missing bone shape in file with specific custom bone shape setup
