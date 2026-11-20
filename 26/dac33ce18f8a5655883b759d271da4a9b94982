@@ -15,3 +15,4 @@ Referenced by issue #91981, Particle Edit make Blender Crash
 Referenced by issue #91983, Blender 3.0: Apply Scale does not work properly on Curves.
 Referenced by issue #91984, Blender crashes when clicking a few buttons
 Referenced by issue #91986, Instancing letters with Cycles render
+Referenced by issue #91977, Cycles: Light artifact on backlit transmissive material in viewport render
