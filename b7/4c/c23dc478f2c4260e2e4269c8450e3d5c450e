@@ -1,3 +1,4 @@
 Referenced by issue #77839, Context menu for button does not display shortcuts with default value of properties
 Referenced by issue #77593, OptiX viewport denoising does not work when preferences are set to CUDA (works with final render however)
 Referenced by issue #77548, Crash when using Interactive Mesh Tool with Normal Orientation and zero objects in scene.
+Referenced by issue #77550, Blender 2.90 randomly crashes when interacting with add-ons
