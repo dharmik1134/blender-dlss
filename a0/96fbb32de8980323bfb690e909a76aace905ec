@@ -1,1 +1,2 @@
 Referenced by issue #65185, Cycles rendered viewport overlays depth buffer not updating
+Referenced by issue #65052, "convert to mesh from curve" fail if the curve has a bevel.
