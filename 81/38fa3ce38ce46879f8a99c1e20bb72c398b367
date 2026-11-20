@@ -4,3 +4,4 @@ Referenced by issue #145015, Pinning bone properties tab in pose mode shows obje
 Referenced by issue #145000, Node sockets are missing when the editer is thin
 Referenced by issue #144972, Blender has high memory usage or freezes if using "Index" from For Each Element in special way
 Referenced by issue #144926, Top Bar of Menu Preferences Missing
+Referenced by issue #144870, Closure has broken Socket in Usage Inference
