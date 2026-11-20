@@ -9,3 +9,4 @@ Referenced by issue #66371, 2.80 FBX Tail bone locations incorrect.
 Referenced by issue #66372, Convert to mesh with subdivision breaks topology
 Referenced by issue #66373, Strange translation text behaviour
 Referenced by issue #66376, Problem with the Grease Pencil Fill Tool
+Referenced by issue #66377, Applying rotation/scale on a parent changes location of a child
