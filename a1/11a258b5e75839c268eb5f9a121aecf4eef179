@@ -3,3 +3,4 @@ Referenced by issue #144958, Python: Modifying Workspaces via Python and 'Report
 Referenced by issue #144817, Constraint icon doesn't turn red after deleting Target object
 Referenced by issue #144746, Python - Improve Documentation or Feedback of `temp_override`
 Referenced by issue #144610, Cycles: Volume rendering artifacts when volume mesh is open
+Referenced by issue #144611, "Select Similar -> Direction" raises an assert for Surfaces
