@@ -3,3 +3,4 @@ Referenced by issue #91924, Regular Vertex and Sculpt Vertex paint brightness di
 Referenced by issue #91797, Weird volumetric artifacts in Cycles (X) rendering
 Referenced by issue #91800, Geometry Nodes-Material assign not correct display in render
 Referenced by issue #91805, Geometry nodes-profile curve not parallel to curve
+Referenced by issue #91791, Inefficient use of GPU?
