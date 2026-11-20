@@ -1,2 +1,3 @@
 Referenced by commit 87b3faf5570, GHOST X11 keyboard: Attempt to fix issues with modifier keys on some systems.
 Referenced by issue #49314, event.type=NONE if shift is pressed ( for MINUS and SEMI_COLON )
+Referenced by issue #48911, When two keymaps are configured on the system and the current isn't the first one Blender use both
