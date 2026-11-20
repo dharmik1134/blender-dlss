@@ -1,2 +1,3 @@
 Referenced by issue #144272, View render - can not change the slot
 Referenced by issue #143584, UI: incorrect cursor is shown when annotating over node frames
+Referenced by issue #143511, Compositor: Corrupt File Output Node causes crash
