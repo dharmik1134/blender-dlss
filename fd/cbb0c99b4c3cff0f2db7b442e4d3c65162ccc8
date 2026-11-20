@@ -1,3 +1,4 @@
 Referenced by issue #151270, Deleting hair in sculpting mode causes Blender to crash
 Referenced by issue #148835, sculpt mode—Scrape/Fill—crash exit
 Referenced by issue #147542, Curve Sculpt Mode: Cage overlay is Z-fighting with the curve
+Referenced by issue #147159, Crash selecting brush asset from current file after renaming it
