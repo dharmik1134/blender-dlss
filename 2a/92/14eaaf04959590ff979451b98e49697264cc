@@ -3,3 +3,4 @@ Referenced by issue #68630, Cant select oblects in the viewport or the scene out
 Referenced by issue #65543, FBX export material issue because of unapplied modifiers.
 Referenced by issue #64808, "Align Objects" function crashes
 Referenced by issue #64774, Eevee random colored pixels on Intel HD 620
+Referenced by issue #64758, EEVEE Crash when loading a dds in the shader
