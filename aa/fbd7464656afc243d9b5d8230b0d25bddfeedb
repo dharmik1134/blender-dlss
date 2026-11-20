@@ -4,3 +4,4 @@ Referenced by issue #94927, 3DConnecxion Space Navigator not working on new Wind
 Referenced by issue #94898, Vertex Color doesn't show up (in Eevee using the Vertex Color shader node or in workbench vertex shading mode)
 Referenced by issue #94905, Loosing icons in the header and tool option in the 3D view
 Referenced by issue #94876, Viewport shading crash
+Referenced by issue #94813, Crash of Blender while using Image texture node with image sequence
