@@ -1,1 +1,2 @@
 Referenced by commit 96d1187f580, Fix: GPU: Invalid unpackSnorm3x10_1x2
+Referenced by issue #165734, Fix: Build failure in lite build
