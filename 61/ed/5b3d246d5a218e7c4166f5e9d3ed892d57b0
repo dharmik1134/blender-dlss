@@ -1,3 +1,4 @@
 Referenced by commit 956f86446f5, Fix: Depsgraph: missing relations for collection under excluded ancestor
 Referenced by issue #159097, Fix: Depsgraph: missing relations for collection under excluded ancestor
 Referenced by issue #109727, Fix #109570: Error when using collection parameters in drivers
+Referenced by issue #109570, Error when collection visibility property is used in driver expression (fixed in main, backport request)
