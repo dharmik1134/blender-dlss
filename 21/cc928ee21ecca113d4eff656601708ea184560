@@ -6,3 +6,4 @@ Referenced by issue #155420, 3D Viewport Grid Color Alpha not working correctly
 Referenced by issue #155386, Major Delay After Ctrl+Z & Ctrl+Shift+Z
 Referenced by issue #155387, Performance regression doing Ctrl+Z & Ctrl+Shift+Z in a heavy scene.
 Referenced by issue #155391, AVIF Metadata Doesn't Get Written
+Referenced by issue #155392, Brush, Curve Stroke Method, First Point doesn't disappear with ctrl+z
