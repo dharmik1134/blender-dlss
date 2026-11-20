@@ -2,3 +2,4 @@ Referenced by commit 3bf10e5d0ac, Fix T89996, T90063: bugs with multi-button res
 Referenced by issue #89996, Resetting multi-button value does not work when active button value is the same
 Referenced by issue #89390, Geometry node crash when Join Geometry has only muted inputs
 Referenced by issue #89265, Use-after-free when tabbing through numeric inputs
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
