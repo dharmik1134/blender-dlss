@@ -2,3 +2,4 @@ Referenced by issue #84064, Taper and shape do not match after curve subdivision
 Referenced by issue #84049, Blender crashes when using Cycles Progressive Refine in OptiX CPU + GPU mode
 Referenced by issue #84058, Grease pencil edit mode visual bug
 Referenced by issue #84041, Beveled path`s cap have wrong shading and glitches
+Referenced by issue #84047, Importing a .fspy file into blender and closing does not ask me whether to save
