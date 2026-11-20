@@ -1,3 +1,4 @@
 Referenced by issue #125687, Grease Pencil shapes don't show preview before committing
 Referenced by issue #121459, STL / Alembic / PLY export empty meshes in editmode (also assert)
 Referenced by issue #121341, Regression: Crash undo-redo sculpt with topology auto mask
+Referenced by issue #120734, Light type selector icon missing
