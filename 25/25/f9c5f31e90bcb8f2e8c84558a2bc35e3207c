@@ -6,3 +6,4 @@ Referenced by issue #39249, import key config
 Referenced by issue #39253, Fluids are broken (completely?)
 Referenced by issue #39254, Cycles GPU fails
 Referenced by issue #39242, Backface culling in sculpt mode with dynamic topology
+Referenced by issue #39219, Collision of hairs doesn't works properly
