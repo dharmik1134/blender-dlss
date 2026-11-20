@@ -13,3 +13,4 @@ Referenced by issue #65555, MacOS keyboard prompts on Windows
 Referenced by issue #65537, Blender 2.80 High Sierra 10.13.6 HD 4000
 Referenced by issue #65540, Normal map bake with noise
 Referenced by issue #65526, Cycles / Eevee not rendering curves, although perfectly rendering in viewport.
+Referenced by issue #65528, Armature with bbone keyframes from 2.79, can't transform bones
