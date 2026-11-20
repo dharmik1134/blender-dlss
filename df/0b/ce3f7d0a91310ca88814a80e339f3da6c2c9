@@ -2,3 +2,4 @@ Referenced by issue #90825, Viewport Texture Size Limit causes lags when uv edit
 Referenced by issue #85525, Moving a parent object with its children to another collection does not move the entire hierarchy
 Referenced by issue #85527, Geometry from Geometry Nodes can't be applied or exported.
 Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused by material roughness
+Referenced by issue #85495, Crash when entering Armature Edit mode in 3D Viewport aside a UV Editor split window
