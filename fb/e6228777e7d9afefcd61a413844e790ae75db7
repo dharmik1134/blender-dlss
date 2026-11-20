@@ -1,3 +1,4 @@
 Referenced by issue #166774, MetalSafeFreeList Unfreed Memory Block if you have multiple objects in a scene
 Referenced by issue #166585, Shorcuts of brushes on asset shelf not very discoverable
 Referenced by issue #166446, Collision settings are not displayed as metric
+Referenced by issue #166289, Cycles 5.2 uploads textures referenced by unconnected node branches (Object Info → object → material)
