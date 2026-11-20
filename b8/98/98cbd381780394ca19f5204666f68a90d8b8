@@ -10,3 +10,4 @@ Referenced by issue #78099, Muting pair of specific Nodes in the Compositor resu
 Referenced by issue #78087, Information message
 Referenced by issue #78032, Artifacts around sun in Nishita sky texture at specific sun elevations.
 Referenced by issue #78003, Blender crashes by toggling between object and environment properties rapidly
+Referenced by issue #77985, Creating new texture slot of particle systems by python will corrupt texture's influence on particles.
