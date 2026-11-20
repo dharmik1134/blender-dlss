@@ -1,3 +1,4 @@
 Referenced by issue #128290, Blender 3.6 LTS - Specific files don't open redo panels properly
 Referenced by issue #128209, Text/Font/Text to Curve/ eyedropper won't select object
 Referenced by issue #124456, Constant crashes during Hinge constraint on rigid bodies while creating see-saw animation
+Referenced by issue #123646, Black circle around the origin of object. Not able to move the copied and pasted object seperately
