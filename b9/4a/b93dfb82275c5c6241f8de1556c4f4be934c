@@ -6,3 +6,4 @@ Referenced by issue #77396, 2.90 full crash with not output error after duplicat
 Referenced by issue #77382, Scaling the "redo-last" panel will not adjust its boundaries,
 Referenced by issue #77369, This Edge Loop cannot be duplicated and moved
 Referenced by issue #77370, Redundant anti aliasing/blur effect
+Referenced by issue #77342, Edit mesh fails to draw loose edges in 2.90x when working with high poly count objects
