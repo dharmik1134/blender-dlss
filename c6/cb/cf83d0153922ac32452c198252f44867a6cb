@@ -6,3 +6,4 @@ Referenced by issue #61580, Import/Export in Collada(.dae) with Shape Keys
 Referenced by issue #61542, "set parent to vertex or bone" causes displacement in the child.
 Referenced by issue #61547, Instanced Meshes incorrectly rendered in Cycles (Sample 1 renders over and over again)
 Referenced by issue #61531, can't select the same material in multi edit mode
+Referenced by issue #61536, can't snap vertex to another vertex in edit mode using curves(snap affect only handle points)
