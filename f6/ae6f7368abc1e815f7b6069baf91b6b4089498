@@ -10,3 +10,4 @@ Referenced by issue #159169, Error Warning: "Could not read asset listing 'Onlin
 Referenced by issue #159155, Incorrect interpolation between Grease Pencil points with rigged animation
 Referenced by issue #159161, Windows NVidia Vulkan: some materials render black in EEVEE
 Referenced by issue #159143, Capture Attribute passing into Cloth Dynamics seems Broken.
+Referenced by issue #159151, Library Overrides: Node-groups allow creating a library override and editing though it's not fully supported
