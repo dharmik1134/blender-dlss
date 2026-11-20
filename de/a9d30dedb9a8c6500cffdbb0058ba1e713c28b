@@ -1,3 +1,4 @@
 Referenced by commit 339115ff409, Fix: Regression: Wrong annotation layer icon in outliner
 Referenced by commit 5a44b9f75ca, Fix: Crash switching to outliner data api in template files
 Referenced by issue #161174, Fix: Regression: Wrong annotation layer icon in outliner
+Referenced by issue #161164, Fix: Crash switching to outliner data api in template files
