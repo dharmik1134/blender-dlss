@@ -2,3 +2,4 @@ Referenced by issue #81555, Outliner object state filter does not update on sele
 Referenced by issue #81560, Vertices does not desplay correctely in wireframe when it is under other object
 Referenced by issue #81550, Blender 2.91 alpha :The move and rotate tool axis lines change scale.
 Referenced by issue #81526, Modeling Object --Scale coordinate erratic behavior
+Referenced by issue #81529, Impossible to move object in single axis local coordinate when one of the scales is 0
