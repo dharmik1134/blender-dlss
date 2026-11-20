@@ -1,3 +1,4 @@
 Referenced by issue #66993, API command for bone selection is not consistent with new selectors
 Referenced by issue #66268, Bug curves
 Referenced by issue #65920, crash if I open this specific file
+Referenced by issue #65921, Access Violation Exception upon import the geometry via python
