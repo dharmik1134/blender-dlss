@@ -1,1 +1,2 @@
 Referenced by issue #64143, crash when scrubbing in the graph editor.
+Referenced by issue #64147, Crash when setting current frame from Python.
