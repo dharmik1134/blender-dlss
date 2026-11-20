@@ -1,2 +1,3 @@
 Referenced by commit b561c78f931, Nodes: Remove legacy combine/separate nodes
 Referenced by issue #135376, Nodes: Remove legacy combine/separate nodes
+Referenced by issue #102620, Combine color node: Wrong labels in material properties tab when mode is other than RGB
