@@ -2,3 +2,4 @@ Referenced by issue #82673, Crash with Blackbody node in Base Color and Emission
 Referenced by issue #82637, Smart UV project problem with non-manifold geometry [worked in 2.90.1]
 Referenced by issue #82647, Python bgl.GL_DEPTH_TEST Bug
 Referenced by issue #82628, Blender crashes on startup
+Referenced by issue #82596, fly/walk navigation crash
