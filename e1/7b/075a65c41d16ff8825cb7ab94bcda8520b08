@@ -1,1 +1,2 @@
 Referenced by issue #73168, In Particle Edit mode, Emitter particles are not visible in the viewport
+Referenced by issue #73162, Modal tools cant be mapped to MMB (Some operators don't apply on release, even if Confirm on Release is enabled)
