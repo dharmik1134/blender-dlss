@@ -3,3 +3,4 @@ Referenced by issue #88009, Denoise Node reports "Disabled..." with SSE4.1 capab
 Referenced by issue #87999, Undo "SVG as Grease Pencil" Crashes
 Referenced by issue #88001, Border Rendering in Cycles broken when using Persistent Data
 Referenced by issue #87554, freezes when entering edit mode with active geometry nodes
+Referenced by issue #87505, Point instance with boolean geometry node very unresponsive
