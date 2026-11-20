@@ -5,3 +5,4 @@ Referenced by issue #63307, Linked Editors (Properites and Shader)
 Referenced by issue #62942, Blender crashes when trying to change the path of alambic file
 Referenced by issue #62872, Grease pencil extrude generates broken vertex weights
 Referenced by issue #62862, Materials in LookDev in Orthographic experience inconsistent shading.
+Referenced by issue #62852, Crash by display of corrupt file in File Browser with Thumbnail view active
