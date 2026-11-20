@@ -22,3 +22,4 @@ Referenced by issue #140183, Creating armature constraint on a bone with ctrl-sh
 Referenced by issue #140100, The link file cannot be opened.
 Referenced by issue #140002, Compositor Scale Render Size doesn't match actual Render Size
 Referenced by issue #138338, Portable (zip) Blender no longer recognizing Config Folder symbolic links (Junction) directing to selected Parent Config Folder during start up.
+Referenced by issue #138181, EEVEE: White halo around objects in front of Grease Pencil objects in Viewport Shading: Rendered
