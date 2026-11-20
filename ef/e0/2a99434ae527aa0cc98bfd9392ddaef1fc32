@@ -23,3 +23,4 @@ Referenced by issue #134841, Crash when running a script on a scene with grease 
 Referenced by issue #134843, blender crashes when grease pencil "duplicate active keyframe" has no active keyframe
 Referenced by issue #134848, Vulkan: Button display and input fields are broken in Vulkan
 Referenced by issue #134813, Blender 4.4 and 4.5 issues with amdgpu video drivers
+Referenced by issue #134767, 4.4 Pose Assets saved to library don't appear under the library's "current file" library
