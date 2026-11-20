@@ -2,3 +2,4 @@ Referenced by issue #91398, Camera BG jitter offset (regression)
 Referenced by issue #91117, Copy Rotation object constraint not working in local space
 Referenced by issue #88681, Armature combined with subdivision incorrect normals
 Referenced by issue #73485, Cycles Viewport always Crash GeForce 840M
+Referenced by issue #72761, Adaptive domain very broken with collision objects: Mantaflow, Gas sim.
