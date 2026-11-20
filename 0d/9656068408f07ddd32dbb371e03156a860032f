@@ -5,3 +5,4 @@ Referenced by issue #161686, Unable to show name of most CJK fonts in file brows
 Referenced by issue #161639, Ghosting with Fast Gi disabled on some shaders
 Referenced by issue #161629, 5.3  Worse Compositor Performance
 Referenced by issue #161601, Not Equal node in geonodes is missing a field to compare
+Referenced by issue #161583, Could not read asset listing 'Online Essentials' after update from Blender 5.1.2
