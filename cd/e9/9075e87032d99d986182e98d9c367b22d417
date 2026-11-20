@@ -1,2 +1,3 @@
 Referenced by commit 648417bfffb, GHOST/Wayland: improve internal fractional scaling behavior
 Referenced by issue #109577, Regression: Wireframe overlay on mesh Merge by Distance omits some edges
+Referenced by issue #106547, visual glitch in edit mode
