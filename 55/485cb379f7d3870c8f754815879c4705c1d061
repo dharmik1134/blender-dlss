@@ -57,3 +57,4 @@ Referenced by issue #106945, IES problems
 Referenced by issue #106931, The blender will be stuck and delayed when it is idle for a period of time.
 Referenced by issue #106839, EXCEPTION_ACCESS_VIOLATION when I try to paint texture my model
 Referenced by issue #106830, Fractured object crashes Render
+Referenced by issue #106806, Curve object on edit mode
