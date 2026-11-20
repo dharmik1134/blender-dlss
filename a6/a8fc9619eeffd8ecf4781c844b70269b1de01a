@@ -6,3 +6,4 @@ Referenced by issue #148129, Bone Collections "Select" button doesn't work in Po
 Referenced by issue #147772, Blender 5.0 beta is not bundled with GPU kernels
 Referenced by issue #147720, Jump to Keyframe inverted
 Referenced by issue #147617, Rigging: "Hide" driver reset
+Referenced by issue #147619, Passing Math node will cause wrong recognition of SDF Grid
