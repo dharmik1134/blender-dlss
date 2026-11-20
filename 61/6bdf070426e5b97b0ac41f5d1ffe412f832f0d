@@ -2,3 +2,4 @@ Referenced by issue #150874, The progress bar does not advance when baking any t
 Referenced by issue #149429, The Mesh Validate API removes unexpected pieces of mesh in 5.1
 Referenced by issue #149431, No active color attribute after object join on 5.0
 Referenced by issue #149399, 5.0 & 5.1: Color attribute active index get reset by Join operator
+Referenced by issue #149389, Weight Paint Mode: Asset Shelf not visible by default
