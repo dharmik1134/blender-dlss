@@ -5,3 +5,4 @@ Referenced by issue #90691, Eevee camera clipping inconsistent when using child 
 Referenced by issue #90677, Rendering with all collections disabled throws OpenCL error
 Referenced by issue #90687, blender 3.0 Alpha Cycles Split kernel error: Failed to load kernel_path_init
 Referenced by issue #90674, Blender 3.0 Alpha can't press "Shift+A" to add object，can't press "Q" to use quick favorite
+Referenced by issue #90658, Using center of gizmo for translation is inconsistent based on viewing angle.
