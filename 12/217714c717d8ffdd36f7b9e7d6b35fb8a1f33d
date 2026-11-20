@@ -1,3 +1,4 @@
 Referenced by issue #97761, Truncation Error for Integers Capture on Points after Resampling
 Referenced by issue #97751, New OBJ import: fileselector doesn't filter *.obj but shows all model-like files
 Referenced by issue #97545, EEVEE Viewport Shading crash (3.2.0 Alpha)
+Referenced by issue #92787, Cursor jumping to edge of screen when lifting pen from tablet area (wintab)
