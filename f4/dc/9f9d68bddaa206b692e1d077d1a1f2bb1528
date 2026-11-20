@@ -49,3 +49,4 @@ Referenced by issue #66936, blender se cerro inesperadamente
 Referenced by issue #66859, Incorrectly displayed colors, Cycles render.
 Referenced by issue #66717, Cannot undo transform changes
 Referenced by issue #66529, [Cycles] Motion Blur of fast rotating objects "randomly" glitches
+Referenced by issue #66495, Blender interface is not displaying it's current state with the latest NVIDIA drivers.
