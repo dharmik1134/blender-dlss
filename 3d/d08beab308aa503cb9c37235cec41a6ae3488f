@@ -1,1 +1,2 @@
 Referenced by commit bc0b86797cc, Fix #94125: Collada: not all edit mode changes are exported
+Referenced by issue #145444, STL and OBJ export doesn't work properly in sculpt mode
