@@ -6,3 +6,4 @@ Referenced by issue #166451, Regression: face snapping an object with children g
 Referenced by issue #165581, Fix #165575: Remove filtering out non-mesh objects from snapping.
 Referenced by issue #165575, The snapping by points and edges to the object with the geometry node modifier is not working.
 Referenced by issue #165515, Fix #165453: Snapping a curve to a mesh oscillates randomly
+Referenced by issue #165453, Snapping Oscillates Randomly
