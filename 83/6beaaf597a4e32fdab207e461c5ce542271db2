@@ -21,3 +21,4 @@ Referenced by issue #152696, Nested object doesn't FBX export correctly when usi
 Referenced by issue #152635, The viewport is lagging in 4K resolution in Shading
 Referenced by issue #152636, Moving nodes in 4K resolution doesn't work.
 Referenced by issue #152598, Face Orientation Display [Not Working]
+Referenced by issue #152486, Crash when rendering with EEVEE / glsl: qualified actual parameter #1 cannot be converted to less qualified parameter
