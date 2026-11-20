@@ -45,3 +45,4 @@ Referenced by issue #39914, "Save Screenshot" doesn't share "Save as Image" sett
 Referenced by issue #39908, All text become unreadable when I deselect "Load UI" before opening a file
 Referenced by issue #39877, sketchfab problems
 Referenced by issue #39866, blender sculpt mode brush dynamic topology crash
+Referenced by issue #39872, COLLADA Export Doesn't Support Bezier Interpolation
