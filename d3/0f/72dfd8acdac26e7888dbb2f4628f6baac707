@@ -21,3 +21,4 @@ Referenced by issue #65992, Trying to edit a bezier curve with solidify and beve
 Referenced by issue #65993, Cycles - Volume rendering fails with Principle Volume Shader, when Film Transparent is on
 Referenced by issue #65972, Crashes while enterting edit mode for joined bezier curves
 Referenced by issue #65974, Workbench transparency rendering broken
+Referenced by issue #65976, Incorrect button/icon state for viewport render mode when switching from EeeVee to Workbench
