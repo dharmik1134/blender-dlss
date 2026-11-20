@@ -2,3 +2,4 @@ Referenced by commit 2e487125080, Fix #115829: Add Metal <-> OpenGL fallbacks fo
 Referenced by issue #116861, Fix #115829: Add Metal <-> OpenGL fallbacks for userpref.
 Referenced by issue #115829, Regression: userpref.blend file are not complatible between macOS and Windows
 Referenced by issue #114156, Animation player crashes upon launch on Metal backend
+Referenced by issue #114033, Second UV map crash Blender
