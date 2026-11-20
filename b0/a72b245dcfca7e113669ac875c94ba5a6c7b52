@@ -80,3 +80,4 @@ Referenced by issue #144890, Crashes when saving file every 4 saves or so when w
 Referenced by issue #144891, Cycles Render: Blender crashes when editing shaders/textures and layoting in Render Preview mode.
 Referenced by issue #144885, vulkan causes blender to freeze on startup
 Referenced by issue #144876, Semi-transparent materials not fully transparent in a holdout collection
+Referenced by issue #144863, Double-clicking with Pro Pen not working in 4.5
