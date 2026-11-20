@@ -31,3 +31,4 @@ Referenced by issue #164486, Python API: bpy.context.temp_override(window=None, 
 Referenced by issue #164465, 5.2 LTS header bytes don't contain BLENDER and version
 Referenced by issue #164432, VSE Mask modifier has incorrect result due to modified Blur strip as mask input
 Referenced by issue #164426, Crash when changing the action of an armature object whose pose was never evaluated
+Referenced by issue #164227, Update All removes wheel dependencies of extensions that are not being updated
