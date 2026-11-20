@@ -1,3 +1,4 @@
 Referenced by commit e01713be7c3, Fix #129135: Automasking topology doesn't work with certain brushes
 Referenced by issue #129135, Sculpt: Automask topology option affecting outside vertices
 Referenced by issue #129139, Fix #129135: Automasking topology doesn't work with certain brushes
+Referenced by issue #126175, Bones change the size after export to the USD format
