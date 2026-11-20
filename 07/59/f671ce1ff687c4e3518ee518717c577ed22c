@@ -49,3 +49,4 @@ Referenced by issue #102360, Custom "color" property cannot be "Copy as New Driv
 Referenced by issue #102277, Crash when baking anything
 Referenced by issue #102251, Regression: Grease Pencil: Drawing lines appear after releasing the mouse
 Referenced by issue #102166, Ghosting effect in EEVEE Viewport.
+Referenced by issue #102168, Edge slide does not snap correctly to vertex.
