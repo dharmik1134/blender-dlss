@@ -6,3 +6,4 @@ Referenced by issue #93555, Crash When Muting Group Nodes Containing Join Geomet
 Referenced by issue #93557, [Blender 3.0] Line art is Flickering
 Referenced by issue #93558, Navigation Flickering - Tablet Input
 Referenced by issue #93560, Regression: Crash when undoing Image Paint when showing Material tab in Properties Editor
+Referenced by issue #93552, Mesh blinking (like X-ray enable/disable) while adding edge loop
