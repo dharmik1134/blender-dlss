@@ -1,0 +1,1 @@
+Referenced by issue #161681, Crash in CombinedKeyingResult::generate_reports due to fmt failure when autokeying
