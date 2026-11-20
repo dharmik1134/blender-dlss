@@ -24,3 +24,4 @@ Referenced by issue #65524, Undo in Dyntopo was broken
 Referenced by issue #65507, Blender Crashes
 Referenced by issue #65508, eevee artifacts in render
 Referenced by issue #65512, Snap Selection to Cursor going to wrong location after Follow Path.
+Referenced by issue #65514, armature modifier affect shading
