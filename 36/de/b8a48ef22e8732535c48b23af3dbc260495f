@@ -8,3 +8,4 @@ Referenced by issue #86730, Grease Pencil Line Art trouble with overlapping edge
 Referenced by issue #86732, Instanced wire objects are hidden in solid mode instead wire appearance
 Referenced by issue #86733, Hidden user for Geometry node group
 Referenced by issue #86721, Dither does not apply to PNG and TIFF output
+Referenced by issue #85771, Geometry Node boolean with empty collection
