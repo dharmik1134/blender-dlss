@@ -1,1 +1,2 @@
 Referenced by commit b994ec727bf, Fix: error in 3D text character spacing
+Referenced by issue #160037, Regression: String to Curve got new text offset
