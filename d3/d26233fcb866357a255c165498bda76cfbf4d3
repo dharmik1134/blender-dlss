@@ -20,3 +20,4 @@ Referenced by issue #130376, Grease Pencil Outline modifier traces a stroke with
 Referenced by issue #130377, Crash on launch - failure to handle asset catalogue problem?
 Referenced by issue #130381, GPv3: Layers panel jumps to default size after tab switch
 Referenced by issue #130365, Brush Assets:  Hard to read brush names in Blender Light theme
+Referenced by issue #130369, Regression: Broken selection state inside geometry nodes
