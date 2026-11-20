@@ -61,3 +61,4 @@ Referenced by issue #99828, Random crash with no error pop-up
 Referenced by issue #99818, Node Connections fade out in node editor
 Referenced by issue #99804, Materials add-on missing for adding image textures
 Referenced by issue #99792, linked object custom properties not editable - is library overridable checked and make library override done
+Referenced by issue #99797, Extrude along normals doesn't work in script
