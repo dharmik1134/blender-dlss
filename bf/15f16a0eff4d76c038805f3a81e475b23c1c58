@@ -1,3 +1,4 @@
 Referenced by issue #160455, Crash building a rigid-body with NAN vertex coordinates
 Referenced by issue #160451, Crash: bridging pairs of loops in edit-mode with NAN values
 Referenced by issue #160435, Crash setting a lattice parent type to a non-lattice
+Referenced by issue #160437, Assertion/hang in debug builds when radial loops exceed `BM_LOOP_RADIAL_MAX`
