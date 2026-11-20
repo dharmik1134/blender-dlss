@@ -8,3 +8,4 @@ Referenced by issue #71552, Material view and Eevee Rendered View display glitch
 Referenced by issue #71556, Object.to_mesh() does not apply modifier if the object is disabled from the viewport
 Referenced by issue #71530, some strange checkboxes in the user preferences window
 Referenced by issue #71532, Hair Particles Not Adopting The Colour Of The Surface They Are On (when named UVMap node is used)
+Referenced by issue #71517, Undo when sculpting with dyntopo ON, turns off dyntopo if brush changed
