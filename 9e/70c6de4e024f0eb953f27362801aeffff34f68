@@ -18,3 +18,4 @@ Referenced by issue #128614, GPv3: Grease Pencil texture brushes don't show up w
 Referenced by issue #128616, UI: Move Split Area doesn't work as expected when used with a shortcut.
 Referenced by issue #128618, Crash to desktop when using cloth brushes together with 'Auto-Masking' tools and 'Multires'
 Referenced by issue #128608, Vulkan: Cycles: Blender crash
+Referenced by issue #128601, Crash to desktop when in sculpt mode user moves an object
