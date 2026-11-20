@@ -3,3 +3,4 @@ Referenced by commit 7bc7b7743bb, Fix #147984: "Open Image" button always create
 Referenced by issue #149574, Fix #149566: Library brush textures can't load relative image
 Referenced by issue #149566, Regression: Brushes can't load textures while texture path is set to relative path
 Referenced by issue #148106, Fix #147984: "Open Image" button always creates absolute file path
+Referenced by issue #147984, "Open Image" button always creates absolute file path
