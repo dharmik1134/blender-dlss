@@ -7,3 +7,4 @@ Referenced by issue #147407, Blender Persistently Crashing After Importing 4.5LT
 Referenced by issue #147412, Opening "Randomize Color" sub-panel makes "Modes" disappear
 Referenced by issue #147413, Timeline Marker vertical line is now tied to "Line Width" setting and obscures keyframes at "Thick" setting
 Referenced by issue #147386, Blur Attribute doesn't work well in Sample Nearest Surface without Capture
+Referenced by issue #147387, Crash when switching to Edit Mode after converting duplicated curve to mesh via Python API
