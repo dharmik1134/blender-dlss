@@ -55,3 +55,4 @@ Referenced by issue #163863, In camera movement (shift + ¬) UI glitch.
 Referenced by issue #163838, Unwarranted "broken reference to Skin Primary collection" warning by rigify
 Referenced by issue #163840, Rigify's limbs.spline_tentacle does not respect numbered suffix
 Referenced by issue #163841, Drivers don't update when the referenced custom property name is changed
+Referenced by issue #163842, Windows: Save As dialog becomes stuck in the file browser address bar after entering a forward slash
