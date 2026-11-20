@@ -1,3 +1,4 @@
 Referenced by issue #112335, The color attribute from Particle Instance Modifier is incorrect
 Referenced by issue #110205, vse separate image after import not working
 Referenced by issue #108211, Cycles All Transmission Render Passes wrong over bright image data with GlassBSDF
+Referenced by issue #106012, Incorrect viewport display of polygons not in loop order when more than 1 material slot
