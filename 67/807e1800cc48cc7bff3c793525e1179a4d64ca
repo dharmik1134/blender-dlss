@@ -61,3 +61,4 @@ Referenced by issue #148994, auto crash blender
 Referenced by issue #148997, X-Symmetry used in RNA access to bone properties (such as "head") but not in bone functions (such as "align_roll") causing unexpected behaviour in scripts
 Referenced by issue #148980, macOS: Value slider gets stuck while dragging
 Referenced by issue #148982, Append Link greyed out - cannot be used - in blender 4.5.3 LTS
+Referenced by issue #148961, Blender Crash after activating VDM Brush Baker & Trying to save the VDM Brush
