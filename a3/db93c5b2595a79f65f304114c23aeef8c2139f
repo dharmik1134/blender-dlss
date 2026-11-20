@@ -6,3 +6,4 @@ Referenced by issue #165007, 4.5 LTS: crash when a scene is removed in the Pytho
 Referenced by issue #164486, Python API: bpy.context.temp_override(window=None, screen=None) crashes Blender
 Referenced by issue #164426, Crash when changing the action of an armature object whose pose was never evaluated
 Referenced by issue #164325, Child objects parented to an Empty (Plain Axes) do not correctly reflect the rotation inherited from their parent.
+Referenced by issue #164181, Meshy Plug-in won't install.
