@@ -15,3 +15,4 @@ Referenced by issue #87707, Smoke doesn't work correctly
 Referenced by issue #86683, Nonfunctional "Vertex Weight Proximity" Modifier's Influence Mask Inversion
 Referenced by issue #86665, subdivision modifier behaving incorrectly.
 Referenced by issue #85337, Assigning material to faces
+Referenced by issue #85287, Generated Grid image textures deadlock background Cycles renders.
