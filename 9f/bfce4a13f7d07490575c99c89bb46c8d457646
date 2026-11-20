@@ -5,3 +5,4 @@ Referenced by issue #125692, Cycles: Crash after undo
 Referenced by issue #125530, grease pencil shows through mesh when overlays are turned off
 Referenced by issue #124379, EEVEE: Soft virtual Sun shadows suddenly sharpen when emulating bokeh shadows
 Referenced by issue #124217, Blender crash when importing EXR from other DDC (e.g with Deep ID channels) and does not recognize passes.
+Referenced by issue #124070, Crash when accessing screen from depsgraph_update_pre
