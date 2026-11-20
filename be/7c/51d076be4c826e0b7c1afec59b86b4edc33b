@@ -6,3 +6,4 @@ Referenced by issue #75985, Texture paint brush gradients results in wrong color
 Referenced by issue #75992, Ctrl Z strange behavior
 Referenced by issue #75976, Smoke Flow force field inconsistency
 Referenced by issue #75978, Undo crashes Blender
+Referenced by issue #75964, changing an object's viewport display color does not auto update in viewport render mode.
