@@ -27,3 +27,4 @@ Referenced by issue #80286, Seemingly random objects in project have become corr
 Referenced by issue #80280, Bone Constraints disappear after Undo
 Referenced by issue #80282, Sequencer: Preview range waits for the virtual playhead to reach it's start before playing
 Referenced by issue #80264, Cycles crash
+Referenced by issue #80269, The material in the Complex mode in the Solidify modifier is wrong
