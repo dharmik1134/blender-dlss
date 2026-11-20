@@ -18,3 +18,4 @@ Referenced by issue #80189, Blender becomes unresponsive (spinning beachball) wh
 Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data" after Averaging Face Area
 Referenced by issue #80148, Frame node not working in alpha build
 Referenced by issue #80138, Node Editor: Add Frame turns background gray
+Referenced by issue #80121, Forcefield F-curve modifier changes don't reset frames in memory
