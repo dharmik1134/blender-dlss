@@ -19,3 +19,4 @@ Referenced by issue #69972, [OpenGL Driver Bug] X-ray causes viewport artifacts 
 Referenced by issue #69974, faulty .blend file causes crash when creating new scene, reverting, opening file and even closing Blender
 Referenced by issue #69963, GPencil: Hotkeys (1,2,3) do not work to switch Select Mode in Edit Mode
 Referenced by issue #69964, GPencil: Fill options are not shown on a properties editor
+Referenced by issue #69965, GPencil: Hotkeys of Tools is not consistent when Draw Tool is active
