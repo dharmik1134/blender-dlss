@@ -6,3 +6,4 @@ Referenced by issue #130061, While in pose mode, pressing alt+e will disable wir
 Referenced by issue #130048, Brush palette popup not aligned with cursor properly
 Referenced by issue #130007, Blender Crashes when renaming an Asset Browser catalog
 Referenced by issue #130009, Dyntopo crashes on mouse over the object
+Referenced by issue #130011, Changes to switching node editor contexts break some addons
