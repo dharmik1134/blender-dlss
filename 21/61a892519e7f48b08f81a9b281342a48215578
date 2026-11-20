@@ -7,3 +7,4 @@ Referenced by issue #99079, taking too long to load blend files,some time cant s
 Referenced by issue #99009, field at index position confusion
 Referenced by issue #98949, Deleting an attribute node affects other attributes.
 Referenced by issue #98926, Windows Store Blender 3.2 version config folder not in appdata\roaming folder
+Referenced by issue #98911, Voxel  Bug Holes after Remesh
