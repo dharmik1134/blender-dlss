@@ -1,3 +1,4 @@
 Referenced by issue #152388, Compositor nodes: Corner Pin clips translated images
 Referenced by issue #147559, Grease Pencil Low FPS in Blender 5.0
 Referenced by issue #147507, Regression: GN: Crash on changing spline type to Nurb
+Referenced by issue #144403, Adding Custom Normal Data Followed by Separating Vertices or Edges from Mesh Causes Blender to Become Unresponsive
