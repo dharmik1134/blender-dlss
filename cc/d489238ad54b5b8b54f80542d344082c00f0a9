@@ -1,2 +1,3 @@
 Referenced by issue #164105, GLTF Export - Crash exporting Unlit material with UDIM texture
 Referenced by issue #156117, Crash in v5.1 when marking Mesh Object as an Asset
+Referenced by issue #156096, 5.2: Render and image size translations are not adjusted to account for longer translations
