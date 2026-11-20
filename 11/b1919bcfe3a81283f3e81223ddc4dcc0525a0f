@@ -2,3 +2,4 @@ Referenced by issue #124457, Add-on not loaded: "bl_ext.blender_org.looptools", 
 Referenced by issue #124391, Blender Crash with Complex Geometry Nodes Group
 Referenced by issue #124335, Compositor (?) Crash in Rendered Mode when Using Animation Nodes / Scripts
 Referenced by issue #124307, EEVEE NEXT make blender not responding
+Referenced by issue #124311, Toggling overlays on/off triggers EEVEE viewport update
