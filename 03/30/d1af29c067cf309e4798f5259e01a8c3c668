@@ -73,3 +73,4 @@ Referenced by issue #81582, Snap not working in proportional editing
 Referenced by issue #81576, Eevee samples + Motion blur steps = different behaviour compared to 2.90alpha
 Referenced by issue #81558, Can't Render!!!!!!!!!!!!!!!!
 Referenced by issue #81536, Viewport lags since 451.77-desktop-win10-64bit drivers.
+Referenced by issue #81511, Overlays broken on Curve Modifier (crazyspace with "On Cage" option)
