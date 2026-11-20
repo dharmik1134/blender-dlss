@@ -48,3 +48,4 @@ Referenced by issue #130417, Incorrect memory usage report in blender
 Referenced by issue #130419, Viewport Render Error: "Illegal address in CUDA queue copy... "
 Referenced by issue #130424, Regression: Solidify Modifier Overrides Subdivision Surface Wireframe Optimal Display
 Referenced by issue #130413, Blender crash
+Referenced by issue #130399, When i start blender for new project it opens with my previous saved file but when i open new project it opens My project with named Unsaved this is happening when im trying to make new file but it opens my Some project file in to it with that file data
