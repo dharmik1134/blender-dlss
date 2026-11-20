@@ -1,1 +1,2 @@
 Referenced by issue #121629, EEVEE-Next: Orthographic viewport performance drop with transparent object at close range
+Referenced by issue #118299, liboverride_troubleshoot_operation(): fails with context incorrect, even with screen.areas.type == 'OUTLINER'
