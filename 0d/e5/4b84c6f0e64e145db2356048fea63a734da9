@@ -1,2 +1,3 @@
 Referenced by commit 2db23d38ca4, Fix #107826: Missing defaults for principlied volume string sockets
 Referenced by commit 179c4191152, Fix #107608 : Changing color for simulation zone doesn't save
+Referenced by issue #112477, Reading an attribute from `Capture Attribute` after simulation nodes does not work. Bug?
