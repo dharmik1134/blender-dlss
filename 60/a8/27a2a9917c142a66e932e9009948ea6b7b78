@@ -6,3 +6,4 @@ Referenced by issue #70426, Spline IK bones distortion on FBX export
 Referenced by issue #70413, 2.81 crash on startup - does not get as far as the splash screen
 Referenced by issue #70414, EEVEE 2.81 VIEWPORT CRASH - having 2 viewports and UV edit window crashes blender
 Referenced by issue #70415, Video Editor: Proxy clips will play with poor performance if used as proxies, but not when added to the sequencer-timeline
+Referenced by issue #70419, alt + mouse click for  editing parameter of multiple selected object not work.
