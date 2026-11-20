@@ -1,3 +1,4 @@
 Referenced by commit 9dbd20b3691, UI: Hide NLA Scrollbars When Very Short
 Referenced by issue #135834, UI: Hide NLA Scrollbars When Very Short
 Referenced by issue #129840, Sculpt: Various Mesh Filter modes do not work with hidden elements
+Referenced by issue #126908, 3D viewport background color affects attribute text color.
