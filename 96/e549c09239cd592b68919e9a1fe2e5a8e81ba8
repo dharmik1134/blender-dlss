@@ -3,3 +3,4 @@ Referenced by commit 9e44e975c18, Fix #142006: Grease Pencil color jitter settin
 Referenced by commit 36e52ba8537, Fix #142006: Color Jitter produces black points in Material mode
 Referenced by commit b4725708751, Fix #140998: Grease Pencil stroke-level color jitter doesn't work
 Referenced by commit d23e3b38635, Fix invalid blend-file writing logic in "Add color jitter support"
+Referenced by issue #148664, Compositor: Grouping a node with animation data (and removing sockets) leaves values without animation
