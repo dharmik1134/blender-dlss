@@ -9,3 +9,4 @@ Referenced by issue #60830, Keyframes don't allow changing
 Referenced by issue #60755, Eevee render and area light rotation = freezed shadow
 Referenced by issue #60738, Blender 2.8 won't render Freestyle lines when a collection is selected
 Referenced by issue #60724, Subdivision Surface modifier doesn't works proper in 2.80
+Referenced by issue #60731, CYCLES BAKE STILL CRASHING.  RECEIVED EMAIL SAYING IT WAS RESOLVED AND IT IS CLEARLY NOT RESOLVED.
