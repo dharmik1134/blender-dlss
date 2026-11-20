@@ -1,2 +1,3 @@
 Referenced by issue #60817, Selection menu for properties does not preselect current item.
 Referenced by issue #60815, Drag and drop causes null pointer exception
+Referenced by issue #54581, Motion Clip editor doesn't update to current frame when returning from maximized region view
