@@ -1,3 +1,4 @@
 Referenced by issue #85354, Color wheel disappears after adjusting the color despite the mouse is still within the color wheel region
 Referenced by issue #82828, Crash with Cycles and rendered viewport shading
 Referenced by issue #82816, Undo in Armature EditMode ignores changes to other IDs
+Referenced by issue #82821, Feature change: Shading workspace should use Solid mode initially to prevent random crashes
