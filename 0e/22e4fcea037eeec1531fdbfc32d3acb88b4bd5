@@ -77,3 +77,4 @@ Referenced by issue #130093, Assign Shortcut to Brush in Sculpt Mode Causes Cras
 Referenced by issue #130075, image de référence
 Referenced by issue #130054, HDRI Preview rendering black if no visible mesh is in the scene and reload scripts gets executed
 Referenced by issue #130062, Cuda Errors
+Referenced by issue #130050, Add Single Vertex not available in Object Mode
