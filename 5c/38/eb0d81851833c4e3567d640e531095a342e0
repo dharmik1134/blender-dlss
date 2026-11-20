@@ -1,2 +1,3 @@
 Referenced by issue #131044, 'Undo History' can no longer be searched for in the operator search box (F3)
 Referenced by issue #127715, Creating NLA Strips crashes blender
+Referenced by issue #127671, Sculpt: using scrape multiplane brush causes part of the mesh to disappear
