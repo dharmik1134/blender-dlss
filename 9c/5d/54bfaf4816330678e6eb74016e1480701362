@@ -15,3 +15,4 @@ Referenced by issue #66083, Hair Info -> Tangent Normal still not working proper
 Referenced by issue #66087, OBJ file import does not show edges until entering edit mode
 Referenced by issue #66088, modifier keys are ignored for mouse actions when window does not have focus
 Referenced by issue #66089, "i" hotkey to insert keyframe doesn't work in color picker
+Referenced by issue #66090, Properties and Outliner pane (and others?) do not automatically scroll when contents are hidden
