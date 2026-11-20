@@ -1,1 +1,2 @@
 Referenced by commit 65a1abb6a0d, Fix: Render: Deadlock drawing render with render stats handler
+Referenced by issue #163574, Fix: Cycles: Random ui_test_render.animation_rendering_and_player hangs
