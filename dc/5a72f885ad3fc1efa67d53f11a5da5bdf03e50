@@ -1,1 +1,2 @@
 Referenced by commit e3ccaa382d9, Fix: BMesh normal from cloud: Potential NaNs in sorting
+Referenced by issue #157631, F3 Search Menu crashes Blender
