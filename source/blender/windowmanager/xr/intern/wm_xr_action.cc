@@ -16,6 +16,7 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 
 #include "GHOST_Xr-api.hh"
 
@@ -331,9 +332,9 @@ bool WM_xr_action_binding_create(wmXrData *xr,
                                  const char *profile_path,
                                  const ListBaseT<XrUserPath> *user_paths,
                                  const ListBaseT<XrComponentPath> *component_paths,
-                                 const float *float_thresholds,
-                                 const eXrAxisFlag *axis_flags,
-                                 const wmXrPose *poses)
+                                 const float float_threshold,
+                                 const eXrAxisFlag axis_flag,
+                                 const wmXrPose pose)
 {
   const uint count = uint(user_paths->count());
   BLI_assert(count == uint(component_paths->count()));
@@ -353,16 +354,10 @@ bool WM_xr_action_binding_create(wmXrData *xr,
     subaction_paths[i] = const_cast<char *>(user_path->path);
 
     binding_info->component_path = component_path->path;
-    if (float_thresholds) {
-      binding_info->float_threshold = float_thresholds[i];
-    }
-    if (axis_flags) {
-      binding_info->axis_flag = axis_flags[i];
-    }
-    if (poses) {
-      copy_v3_v3(binding_info->pose.position, poses[i].position);
-      copy_qt_qt(binding_info->pose.orientation_quat, poses[i].orientation_quat);
-    }
+    binding_info->float_threshold = float_threshold;
+    binding_info->axis_flag = axis_flag;
+    copy_v3_v3(binding_info->pose.position, pose.position);
+    copy_qt_qt(binding_info->pose.orientation_quat, pose.orientation_quat);
   }
 
   GHOST_XrActionProfileInfo profile_info{};
@@ -400,7 +395,7 @@ bool WM_xr_active_action_set_set(wmXrData *xr, const char *action_set_name, bool
   if (delayed) {
     /* Save name to activate action set later, before next actions sync
      * (see #wm_xr_session_actions_update()). */
-    STRNCPY(xr->runtime->session_state.active_action_set_next, action_set_name);
+    STRNCPY_UTF8(xr->runtime->session_state.active_action_set_next, action_set_name);
     return true;
   }
 

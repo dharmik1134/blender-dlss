@@ -1546,6 +1546,9 @@ static void std_node_socket_interface_draw(ID *id,
       ui::Layout *sub = &col->column(true);
       sub->prop(&ptr, "min_value", DEFAULT_FLAGS, IFACE_("Min"), ICON_NONE);
       sub->prop(&ptr, "max_value", DEFAULT_FLAGS, IFACE_("Max"), ICON_NONE);
+      sub = &col->column(true);
+      sub->prop(&ptr, "step", DEFAULT_FLAGS, IFACE_("Step"), ICON_NONE);
+      sub->prop(&ptr, "precision", DEFAULT_FLAGS, IFACE_("Precision"), ICON_NONE);
       break;
     }
     case SOCK_INT: {
@@ -2326,7 +2329,9 @@ static bool node_link_is_field_link(const SpaceNode &snode, const bNodeLink &lin
   if (!link.fromsock) {
     return false;
   }
-  if (!nodes::socket_type_supports_fields(link.fromsock->type)) {
+  if (!nodes::socket_type_supports_fields(link.fromsock->type) &&
+      link.fromsock->type != SOCK_DYNAMIC)
+  {
     /* Normally, StructureType::Dynamic would result in dashed links. We override that for socket
      * types we know currently can't be used as fields. */
     return false;
