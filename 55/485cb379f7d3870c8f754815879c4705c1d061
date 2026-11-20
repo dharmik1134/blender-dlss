@@ -27,3 +27,4 @@ Referenced by issue #109254, Voronoi Distance Output Clamps at 8.0 with low Mink
 Referenced by issue #108918, Blender closes in wireframe mode
 Referenced by issue #108813, Issue with what monitor Blender starts on
 Referenced by issue #108516, crash when rendering with optics
+Referenced by issue #108455, Crash without warning when opening material properties panel.
