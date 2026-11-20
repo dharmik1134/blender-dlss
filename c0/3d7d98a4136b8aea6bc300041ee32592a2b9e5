@@ -1,1 +1,2 @@
 Referenced by issue #151541, Can not drag by move gizmo handles if there is operator in N-Panel with updated property
+Referenced by issue #146403, Segfault when using triangulate geometry node on 4.5.3 LTS
