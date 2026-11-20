@@ -1,2 +1,3 @@
 Referenced by issue #71334, Changing Render Slots Breaks Render View Window
 Referenced by issue #71325, Odd Eevee performance issue
+Referenced by issue #71156, Backface culling and selection buffer consistency
