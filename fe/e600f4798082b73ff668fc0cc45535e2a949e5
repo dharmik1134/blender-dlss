@@ -28,3 +28,4 @@ Referenced by issue #65324, Array modifier shows wrong array number of objects i
 Referenced by issue #65309, Narrow (1 px or 2 px) but long (larger than 256 pixels) images don't work correctly
 Referenced by issue #65310, Blender 2.8 Cycles Image Texture node missing Color/Non-Color data option
 Referenced by issue #65311, Crash when right click on buttons
+Referenced by issue #65312, CTRL + Z (Undo) not working in object mode
