@@ -1,11 +1,8 @@
-/* SPDX-FileCopyrightText: 2023 Blender Authors
+/* SPDX-FileCopyrightText: 2026 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #pragma once
-
-#include "BLI_assert.hh"
-#include <utility>
 
 /**
  * Algorithms to work with Set<T> as defined in BLI_set.hh.
@@ -50,7 +47,7 @@ template<typename Set> void intersect_inplace(Set &a, const Set &b)
      * The |a| > 2|b|+10 check for 'significantly larger' is fairly arbitrary, and is there to
      * avoid constructing new sets when there is only a small difference in size between the two.
      */
-    a = std::move(intersect(b, a));
+    a = intersect(b, a);
     return;
   }
 
