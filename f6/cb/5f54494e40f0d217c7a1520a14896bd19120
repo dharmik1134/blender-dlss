@@ -16,3 +16,4 @@ Referenced by issue #93968, Crash in 2D animation
 Referenced by issue #90858, Window gets freezed
 Referenced by issue #90257, Problem in rigging
 Referenced by issue #88979, Awkward material  preview
+Referenced by issue #86312, Drivers driven by hide_viewport (Disable in Viewports) objects in the outliner require a dependency update.
