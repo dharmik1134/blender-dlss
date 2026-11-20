@@ -15,3 +15,4 @@ Referenced by issue #60677, GP vertex groups get messed up, when deleting a grou
 Referenced by issue #60678, GP, smoothing a stroke's weights multiple times will lead to unweightable points
 Referenced by issue #60679, Blender became crashed if try to render the scene (Cycles render)
 Referenced by issue #60680, Visualization problems in 3D view with macbook air 2012
+Referenced by issue #60661, Grease Pencil displays strange dark areas on my lines when I draw using a tablet
