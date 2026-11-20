@@ -89,3 +89,4 @@ Referenced by issue #136560, Grease Pencil: Darkened outline on texture stamp br
 Referenced by issue #136541, Blender bug report
 Referenced by issue #136543, Report message from previous run persists in successive run of the same operator
 Referenced by issue #136525, Intel iGPU - Blender freeze when switching to Material Preview in viewport
+Referenced by issue #136514, Alembic attribute not read in Blender 4.3 / 4.4
