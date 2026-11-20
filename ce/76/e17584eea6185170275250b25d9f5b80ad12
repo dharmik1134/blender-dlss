@@ -16,3 +16,4 @@ Referenced by issue #76564, Material not displays properly on curved mesh [no de
 Referenced by issue #76565, Array modifier is crazy, when using "object offset" pointed to empty, which is parented to curve
 Referenced by issue #76568, Sample texture color dialog isn't dismissed after use
 Referenced by issue #76277, Enabling Viewer Border in Compositor Crashes Blender
+Referenced by issue #74243, Workbench x-ray, wireframe and anti-aliasing artifacts on NVIDIA / Linux
