@@ -60,3 +60,4 @@ Referenced by issue #111477, Real Time Compositor Doesn't Work with Image Viewer
 Referenced by issue #111409, SIGFPE when using HIP rendering in Cycles with a Vega GPU
 Referenced by issue #111392, Error: Illegal address in CUDA queue copy_from_device
 Referenced by issue #111365, Shape keys for surface not working - no active option
+Referenced by issue #111322, Insert keyframe wrong with cycle-aware keying after deleting end frame
