@@ -1,2 +1,3 @@
 Referenced by issue #155060, Crash when using Vulkan and adding a subdivision surface modifier that produces a lot of geometry
 Referenced by issue #145673, Fix #144980 - glTF - Fix importing empty glTF files, without nodes or scenes
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
