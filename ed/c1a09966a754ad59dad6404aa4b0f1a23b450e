@@ -7,3 +7,4 @@ Referenced by issue #110747, Linked objects which are overriden but missing stil
 Referenced by issue #110749, Blender is extremely crash happy with linked overriden objects
 Referenced by issue #110750, Clearing library overrides from the object menu differs from the outliner
 Referenced by issue #110717, Library overriden linked collection cannot be made local
+Referenced by issue #110662, Blender 3.6.1 laggy in the render preview
