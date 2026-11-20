@@ -3,3 +3,4 @@ Referenced by issue #155503, Regression: VSE: Cache glitches when slipping strip
 Referenced by issue #155504, VSE: Reset retiming operator does not work
 Referenced by issue #155487, Memory leak with opensubdiv+rendered viewport manipulation
 Referenced by issue #155477, Blender Crash with 4.5.7 scene (using linked scenes)
+Referenced by issue #154739, Crash When Editing Mesh with Geometry Nodes and Armature
