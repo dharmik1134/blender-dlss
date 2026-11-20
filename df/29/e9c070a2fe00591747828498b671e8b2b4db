@@ -1,0 +1,1 @@
+Referenced by issue #72174, heavypoly mesh,  a  box of selected vertices + proportional editing causes a bottleneck that prevents vertex movement.
