@@ -1,3 +1,4 @@
 Referenced by issue #158161, Inpaint Not working with cryptomatte Image
 Referenced by issue #158015, Ray Portal BSDF in EEVEE search
 Referenced by issue #157932, crush
+Referenced by issue #157916, Crash in ColorSpaceSet::getColorSpaceNameByIndex with invalid read at 0x3A0000003A
