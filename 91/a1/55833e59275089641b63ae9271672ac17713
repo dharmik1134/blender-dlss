@@ -3,3 +3,4 @@ Referenced by issue #61962, Dragging/rotating a hidden object crashes Blender 2.
 Referenced by issue #60742, crashes when putting particles Along a Curve Without Curve Guide
 Referenced by issue #60708, Shift + Middle Mouse Button doesn’t work when Blender window is inactive
 Referenced by issue #60674, Blender Streaming with 3rd-Party Application
+Referenced by issue #60617, [Texture baking] Baking Diffuse from Metal Object makes texture black
