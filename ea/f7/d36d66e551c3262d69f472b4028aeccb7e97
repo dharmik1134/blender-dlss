@@ -3,3 +3,4 @@ Referenced by issue #76842, Multires & Undo & Frame Change causes weird behaviou
 Referenced by issue #76845, Keyframes don't show up in timeline/dope sheet/graph editor
 Referenced by issue #76851, Grease Pencil Behavior changes Brush when going in and out of Drawing mode
 Referenced by issue #76833, Eyedropper in object selection box doesn't work
+Referenced by issue #76837, Blender closing when clicking TAB after I hide object
