@@ -1,1 +1,2 @@
 Referenced by issue #130147, GPv3: Undoing a stroke_material_set causes a crash when "Autolock Inactive Layers" is enabled
+Referenced by issue #130057, Regression: Asset Shelf : Custom click drag operator no longer work in 4.3
