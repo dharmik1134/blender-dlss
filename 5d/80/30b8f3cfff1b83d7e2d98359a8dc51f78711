@@ -5,3 +5,4 @@ Referenced by issue #63854, Grease Pencil strokes appear too thick in the viewpo
 Referenced by issue #63765, Value's driver not working with expression based on that same value.
 Referenced by issue #63752, Eevee instancer shadows not updating
 Referenced by issue #63741, Enable 3 mouse emulation breaks icons on left
+Referenced by issue #63717,  Bug in the viewport
