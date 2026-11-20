@@ -14,3 +14,4 @@ Referenced by issue #64530, Blender 2.8 crashes on de-selecting verts in mesh ed
 Referenced by issue #64511, Crash when select/deselect faces in 3D_viewport when UV_editor is opened
 Referenced by issue #64517, Old and standard behavior gone from navigation while Gizmo's active.
 Referenced by issue #64519, Crash when pressing "A"  in UV Image Editor
+Referenced by issue #64500, Preferences are saved as soon as a change is made, not only when saved manually
