@@ -9,3 +9,4 @@ Referenced by issue #59824, Multi-resolution modifier does not save data when bt
 Referenced by issue #59799, Texture paint mode crash
 Referenced by issue #59800, Crash when unwrapping UV on object imported from .stl and entering texture paint mode.
 Referenced by issue #59802, Preferences window opening behind main window when in fullscreen mode
+Referenced by issue #58686, Blender 2.8 Crashing on Alembic export of fluid animation past 80 frames
