@@ -86,3 +86,4 @@ Referenced by issue #79274, 3D Viewport Jitters with multiple screens
 Referenced by issue #79259, OptiX render with fisheye camera is different to CUDA
 Referenced by issue #79253, obj not showing
 Referenced by issue #79238, Batch-Generate Previews operator does not work
+Referenced by issue #79243, Broken graphics in viewport since 2.82 / Unable to operate with saved files
