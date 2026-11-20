@@ -1,1 +1,2 @@
 Referenced by issue #96984, Loading UDIM from file is broken if opening into an already loaded tiled image
+Referenced by issue #96030, Image Editor doesn't update when image is changed unless user moves the view
