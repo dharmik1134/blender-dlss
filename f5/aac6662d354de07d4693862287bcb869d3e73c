@@ -4,3 +4,4 @@ Referenced by issue #101307, Rip Vertices and Extend tearing the geomertry, leav
 Referenced by issue #101059, Instancing Vertices, change normal of parent doesn't reflect on instances
 Referenced by issue #100992, “move” a child object back to its parent by clearing its origin
 Referenced by issue #100642, Attributes Captured on Instances not preserved through Instance on Points node
+Referenced by issue #100494, Regression: Erratic undo behaviors with hidden faces in Sculpt and Vertex/Weight Paint modes
