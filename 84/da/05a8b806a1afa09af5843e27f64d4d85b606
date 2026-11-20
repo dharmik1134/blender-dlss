@@ -62,3 +62,4 @@ Referenced by issue #90284, Boolean modifier does not work with geometry nodes i
 Referenced by issue #90266, Measuring Tool used when hovering over mesh while rotating camera
 Referenced by issue #90253, CTRL + Z while File Browser is open removes it's buttons
 Referenced by issue #90235, Smooth brush has no effect on vertex with two edges
+Referenced by issue #90236, Move brush with topology enabled does not work correctly
