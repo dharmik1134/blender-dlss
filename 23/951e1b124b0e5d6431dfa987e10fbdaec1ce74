@@ -1,2 +1,3 @@
 Referenced by commit 633ca37641c, Sculpt: Revert recently introduced brush strength curve changes
 Referenced by commit 42b75c2cc46, Fix #140120: Multiplane Scrape behaves incorrectly
+Referenced by commit ddcd314df46, Fix: Silence warning in `BKE_brush_calc_curve_factors`
