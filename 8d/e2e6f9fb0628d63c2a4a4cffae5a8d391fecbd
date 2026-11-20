@@ -3,3 +3,4 @@ Referenced by commit 87f0d3c695e, Fix #147014: Crash when manually typing object
 Referenced by issue #148351, Fix #148000: Open BlendFile Asset button is disabled
 Referenced by issue #148000, Open BlendFile Asset button is disabled.
 Referenced by issue #147042, Changing Object Dimensions in N-Panel Causes Blender Crash
+Referenced by issue #147017, Fix #147014: Crash when manually typing object dimension
