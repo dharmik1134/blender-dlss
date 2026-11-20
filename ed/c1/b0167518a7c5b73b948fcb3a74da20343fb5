@@ -1,2 +1,3 @@
 Referenced by issue #64398, some meshes with flipped normals when Importing .fbx or .obj files into a scene
 Referenced by issue #63804, Cursor "normal" alignment ignores the face orientation (tangent) in object mode
+Referenced by issue #63716, Low Roughness Value on Glass Material Causes Artifacts with GPU+CPU Renders
