@@ -2,3 +2,4 @@ Referenced by issue #71443, Camera in ortographic mode ignore  "Lock camera to V
 Referenced by issue #71413, Reference Image Size Breaks when part of a Collection Instance
 Referenced by issue #71401, WEBM/VP9 Render Performance Issues
 Referenced by issue #71393, Library Override: selection and visibility problem with overriden hook empties
+Referenced by issue #71397, Lattice UVW input Glitch
