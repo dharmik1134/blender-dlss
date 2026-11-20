@@ -1,2 +1,3 @@
 Referenced by commit a3b04dffbcd, Fix #129798: GPv3: Selection to Cursor/Grid missing immediate update
 Referenced by issue #133448, Grease Pencil: "Cursor to Selection" and "Selection to Cursor" don't work with Bezier handles selected
+Referenced by issue #129848, Fix #129798: GPv3: Selection to Cursor/Grid missing immediate update
