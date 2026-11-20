@@ -31,3 +31,4 @@ Referenced by issue #48028, GPU Compute in Cycles is broken on AMD stable driver
 Referenced by issue #47991, Smoke preview in viewport not showing up on some Mac systems
 Referenced by issue #47996, Bug Hair (particles) Density/Length texture in Cycles
 Referenced by issue #47971, Blender 2.77 Crash When Rigid Body Cache 'Bake' Clicked
+Referenced by issue #47921, Blender crashes when trying to select an object
