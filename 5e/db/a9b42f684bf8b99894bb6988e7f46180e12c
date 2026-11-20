@@ -4,3 +4,4 @@ Referenced by issue #81727, Painting across different resolution UDIM tiles in i
 Referenced by issue #81688, Use of deprectated PyEval_ReleaseLock() causes crash when Blender built against Python 3.9.0
 Referenced by issue #81479, Hiding in the Outliner and hiding in the 3D viewport bug
 Referenced by issue #77348, Blender LTS: Maintenance Task 2.83
+Referenced by issue #73489, wrong assumptions about running OpenCL kernels on GPU device
