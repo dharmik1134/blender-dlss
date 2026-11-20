@@ -1,3 +1,4 @@
 Referenced by commit 098928cf115, Fix #151787: UV Editor freezes with skin & subdivision surface modifiers
 Referenced by commit c7cdc9451fa, Fix: Workbench color attribute check null optional dereference
 Referenced by commit 89ccded634e, Fix #149206: Dupli-face instancing crashes in edit-mode
+Referenced by commit 4c25b7f263d, Fix #148859: Crash in particle system draw cache
