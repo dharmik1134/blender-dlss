@@ -16,3 +16,4 @@ Referenced by issue #80811, i had a broblem with all 2.8 versions the edges rend
 Referenced by issue #80301, Title: CTRL-Z from edit into sculpt mode causes crash if mesh has shape-keys
 Referenced by issue #80250, "Deform" toggle for bones turns all bones off, does not toggle
 Referenced by issue #79619, Sequencer window not updating whilst playing animation
+Referenced by issue #79621, Region Overlap does not work on VSE editors
