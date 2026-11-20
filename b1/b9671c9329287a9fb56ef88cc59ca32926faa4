@@ -4,3 +4,4 @@ Referenced by issue #86017, Blender crashes when clicking on extrusion manifold 
 Referenced by issue #86019, Geometry nodes Point scale not working
 Referenced by issue #86024, Geometry Nodes: Using Attribute Vector Math to write to UVMap makes UVMap empty
 Referenced by issue #86005, Non deterministic edge order after extrude/spin on bmesh
+Referenced by issue #86015, Crash undoing in certain scenario (disabling  Global Undo)
