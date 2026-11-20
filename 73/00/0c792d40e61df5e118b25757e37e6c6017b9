@@ -3,3 +3,4 @@ Referenced by issue #106705, Regression: Glossy Direct pass produce different re
 Referenced by issue #104586, Regression: Blender 3.5: Hair: Cycles render passes GlossDir, GlossInd, GlossCol, TransDir, TransInd, and TransCol
 Referenced by issue #104041, Baked diffuse color is too bright with sheen.
 Referenced by issue #90544, Diffuse color pass - faded color due to Principled BSDF sheen
+Referenced by issue #87028, Glossy Direct/Indirect pass multiplied by the Glossy Color pass using Principled BSDF (Cycles and EEVEE)
