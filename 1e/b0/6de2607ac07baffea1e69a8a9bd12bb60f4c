@@ -75,3 +75,4 @@ Referenced by issue #90527, Blender does not use the GPU on Ryzen 5 with AMD Ren
 Referenced by issue #90528,  screen freezes after pressing any button
 Referenced by issue #90504, Texture Painting - refuses to properly paint when Graphics Tablet device is used for input, "deletes" parts of the model?
 Referenced by issue #90509, Image sequences blinking Pink
+Referenced by issue #90510, Splitted movie clips show wrong section
