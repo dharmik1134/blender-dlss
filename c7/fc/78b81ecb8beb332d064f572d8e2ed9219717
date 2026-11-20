@@ -72,3 +72,4 @@ Referenced by issue #110997, Cycles cash with lib override boolean modifier with
 Referenced by issue #110972, Strange Cycles Area Light artifact when using Motion Blur in animation
 Referenced by issue #110977, Inconsistency in ordering of objects in the Outliner and Brush Collection under Dynamic Paint
 Referenced by issue #110961, User's layout is destroyed when a Maximized Area Render is called with the wrong area
+Referenced by issue #110925, mirror modifier and subdivision surface.on_cage enabled crashes blender
