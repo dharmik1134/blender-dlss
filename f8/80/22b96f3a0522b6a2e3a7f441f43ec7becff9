@@ -7,3 +7,4 @@ Referenced by issue #69259, Brick texture in Eeeve - crash when changing paramet
 Referenced by issue #69262, VIEWPORT RENDER IMAGE dont render quad view images
 Referenced by issue #69266, [ Material > Viewport Display > Color ] no longer saved with the scene
 Referenced by issue #69248, no edit the mesh in alembic animation
+Referenced by issue #69251, Subdivision Surface- Edge Crease - BUG
