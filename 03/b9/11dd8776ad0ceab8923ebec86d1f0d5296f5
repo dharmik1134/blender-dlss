@@ -2,3 +2,4 @@ Referenced by issue #76384, Blender 2.9 graphics wipes out desktop entirely, for
 Referenced by issue #76362, Flipped matcaps in workbench render engine don't show up in viewport rendered preview
 Referenced by issue #76342, [VSE] "Sync Visible Range" not working
 Referenced by issue #76320, Video Editor: seq_prefetch_cache_is_full while undoing
+Referenced by issue #76312, Liquid simulation Particle/Mesh vanishes - Only Domain is rendered
