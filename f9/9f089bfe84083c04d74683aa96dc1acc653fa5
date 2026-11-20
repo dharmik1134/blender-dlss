@@ -6,3 +6,4 @@ Referenced by issue #156603, Sharp Edges No Longer Work Properly
 Referenced by issue #155798, subdiv broken
 Referenced by issue #155551, High CPU usage during playback in 5.0 compared to 3.6 with rigged character + subdivision surface
 Referenced by issue #155217, NLA UI refresh issue
+Referenced by issue #155220, NLA filter issue: World shader display
