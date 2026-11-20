@@ -1,3 +1,4 @@
 Referenced by issue #95661, Stereoscopy crash on Cycles when tiling is on
 Referenced by issue #95637, crash when trying to editing a curve
 Referenced by issue #95638, Vertex Paint is not showing when you set viewport mode color to vertex
+Referenced by issue #91871, Symmetrize Armature should symmetrize transform of custom bone shape
