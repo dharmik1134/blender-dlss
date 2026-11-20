@@ -39,3 +39,4 @@ Referenced by issue #100838, Geometry node - setting lacunarity to 0 crashes Ble
 Referenced by issue #100825, UI panels are blackedout and preference panel is bugged
 Referenced by issue #100803, Smoke artefacts when baking smoke simulation based on particles
 Referenced by issue #100818, Arrow keys work like tilde
+Referenced by issue #100793, Blender infinitely freezes after audio clip ends
