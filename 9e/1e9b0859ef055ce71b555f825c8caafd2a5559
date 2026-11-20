@@ -9,3 +9,4 @@ Referenced by issue #139199, Grease Pencil Data Pass is Not Available in Composi
 Referenced by issue #139170, Regression: The Linked Node Group Socket Name is Editable
 Referenced by issue #139114, Regression: Auto-offset Not working in a case where the node is inside a Frame
 Referenced by issue #139064, Resizing render region in EEVEE can cause a crash
+Referenced by issue #139055, Geometry Nodes: Muted Group Node is mal-functioning
