@@ -1,1 +1,2 @@
 Referenced by issue #148425, Lattice modifier causing object to shrink when piking lattice object in certain modifier stack form
+Referenced by issue #148073, Crash switching to sculpt mode with a multi-resolution modifier and a mesh with no geometry
