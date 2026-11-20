@@ -3,3 +3,4 @@ Referenced by issue #112357, Changing the position for Index Of Nearest does not
 Referenced by issue #112348, Removing a quick favorite leaves sub-levels of enum menus open
 Referenced by issue #112310, NodeSocketInterfaces are not created via Api. Bug?
 Referenced by issue #112302, Unexpected space between enum in pie.
+Referenced by issue #112211, X-Ray with MatCap and layered geometry gives strange distortion.
