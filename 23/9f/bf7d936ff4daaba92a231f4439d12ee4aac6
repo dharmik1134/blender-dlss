@@ -51,3 +51,4 @@ Referenced by issue #78996, Metaballs particles with drag force disapearing
 Referenced by issue #78998, Cycles slow rendering with multiview
 Referenced by issue #78973, Occasional crash when updating shader parameters from script
 Referenced by issue #78956, Subdivision Surface Modifier causes vertex color map to display a lot of banding in cycles. (Eevee is fine)
+Referenced by issue #78963, Blender 2.83 Cycles Render Crash when OpenCL is active
