@@ -5,3 +5,4 @@ Referenced by issue #93256, Geometry Nodes: Instances to points doesn't generate
 Referenced by issue #93190, Appending grease pencil brushes creates "fake user" unintentionally
 Referenced by issue #93180, Selection outline of instances in edit mode
 Referenced by issue #93157, T93153
+Referenced by issue #93153, Values don't apply
