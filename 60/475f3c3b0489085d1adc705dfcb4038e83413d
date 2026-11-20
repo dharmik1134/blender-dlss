@@ -2,3 +2,4 @@ Referenced by issue #149775, Deleting the Empty between two connected Rigid Bodi
 Referenced by issue #149497, 5.0 with UV Sync enabled, Select Linked Operator does not expand from shared-vertex UVs
 Referenced by issue #149486, Crash When In Edit Mode While Viewing In X-Ray
 Referenced by issue #149458, Geometry Nodes: `Curve to Tube` has misaligned caps with nurbs curves type
+Referenced by issue #149443, HIP RT or OIDN leads to crashing on newer AMD GPU drivers
