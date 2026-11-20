@@ -2,3 +2,4 @@ Referenced by issue #137610, Motion Paths don't auto-update
 Referenced by issue #129232, Click drag to set/unset animate property dont work upward
 Referenced by issue #129204, View/Area Normal auto-masking is not working on Multires
 Referenced by issue #129198, Moving object to collection not possible from Outliner that diesn't show collections
+Referenced by issue #129199, Ctrl clicking on Outliner icons will also affect linked collections
