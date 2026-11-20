@@ -3,3 +3,4 @@ Referenced by issue #87898, Alembic constraint fails with library overrides
 Referenced by issue #87727, Geometry Nodes: Boolean Node crashes computer
 Referenced by issue #87693, Setting render path defaults to absolute even if relative paths are set in prefs
 Referenced by issue #87695, Driver on override crashes
+Referenced by issue #87466, Cycles "Persistent Data" animation test problem [ 2.93 Apha ]
