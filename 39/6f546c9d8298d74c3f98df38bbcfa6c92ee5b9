@@ -33,3 +33,4 @@ Referenced by issue #129231, Grless key not supported on WAYLAND UI
 Referenced by issue #129185, Missing contextual flag for Eevee probe behaviour
 Referenced by issue #129123, Slow performance of UIList with many items
 Referenced by issue #129081, 'Scene Time' Node cause lag when playing an animation (constant & unjustified update signal)
+Referenced by issue #129040, F key to resize the brush having issue while the pivot is in the center of the object
