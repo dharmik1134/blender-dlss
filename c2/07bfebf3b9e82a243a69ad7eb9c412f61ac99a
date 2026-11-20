@@ -1,1 +1,2 @@
 Referenced by commit 44c25a91f5c, Fix: GPU: Texture Views regressions and missing cases
+Referenced by commit bede93dccb2, Fix: invalid logging format string in GLBackend::log_workarounds
