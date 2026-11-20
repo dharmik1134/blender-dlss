@@ -12,3 +12,4 @@ Referenced by issue #141112, Plane Probe is cut off in camera view if Shift X/Y 
 Referenced by issue #141109, Render Layers node's unused sockets are constantly un-hiding
 Referenced by issue #141099, Copy [all/single] to Selected greyed out in quick shortcuts
 Referenced by issue #140817, gltf exported not specifying "skeleton" property in "skins" array. Could add unwanted offsets to exported meshes
+Referenced by issue #140721, FBX Export doesnt store Rest/Bindpostions/Stance
