@@ -3,3 +3,4 @@ Referenced by issue #92858, [Unexpected Behavior] Console remains open even afte
 Referenced by issue #92839, viewport denoiser
 Referenced by issue #92848, Geometry Nodes: Attribute Capture crash when joining curves
 Referenced by issue #92450, Cycles Transparent Shading BUG
+Referenced by issue #81785, Implementation: Modal Key Manipulation Operators
