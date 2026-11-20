@@ -2,3 +2,4 @@ Referenced by issue #47890, Masking vertices in weight paint doesn't work with s
 Referenced by issue #47517, "Show Weights" in Edit mode does not work in conjunction with a "Vertex Weight Proximity" Modifier
 Referenced by issue #47385, Subsurf texture display broken in weight paint mode
 Referenced by issue #47218, Open gl render objects transparent
+Referenced by issue #47051, Cycles viewport textured shadeless issue
