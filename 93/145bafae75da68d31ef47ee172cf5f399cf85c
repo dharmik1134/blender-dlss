@@ -1,3 +1,4 @@
 Referenced by commit 38b62279b88, Fix: assert opening a file from an unsaved session
 Referenced by issue #164058, Modifier Gizmos fight with active tool gizmos
 Referenced by issue #164060, Renaming a brush asset and making it active in a second Blender session causes crash
+Referenced by issue #164053, Fillet curve in Geometry Nodes has changed
