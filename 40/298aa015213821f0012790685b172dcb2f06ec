@@ -11,3 +11,4 @@ Referenced by issue #154076, Blender is Deleting Compositor Scenes/NodeGroups af
 Referenced by issue #154077, String to Curves: Word output increments incorrectly with Text Box
 Referenced by issue #154063, Texture Paint Crash When Ctrl+Z
 Referenced by issue #154069, Error rendering file, kernel won't compile
+Referenced by issue #154058, [Grease Pencil] - Fill with Surface Stroke Placement no longer ignores unselectable objects, possible regression
