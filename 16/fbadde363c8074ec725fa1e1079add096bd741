@@ -11,3 +11,4 @@ Referenced by issue #109070, Regression: Python primitive operator (e.g. Torus p
 Referenced by issue #109060, Regression: Crash when enabling Mask modifier Smooth option
 Referenced by issue #109043, Regression: Mask modifier's smoothing option is broken
 Referenced by issue #107480, Regression: mesh data fails to load in 3.6 (alpha)
+Referenced by issue #107095, Multires: Spikes on base mesh verts when sculpting on lower levels
