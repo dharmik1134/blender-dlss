@@ -1,2 +1,3 @@
 Referenced by issue #89283, Workbench: shadow/face still visible at clipped side of view
 Referenced by issue #89176, Blender Crash in weight paint mode when wireframe overlay is activated on a mesh with Solidify Modifier
+Referenced by issue #89159, Clip end is not stored and collections are created irregardles
