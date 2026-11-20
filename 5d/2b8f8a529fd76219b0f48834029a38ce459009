@@ -1,1 +1,2 @@
 Referenced by commit 4c8c5d2395a, Fix #161119: Cycles: Wrong colorspace with Exif and texture cache
+Referenced by commit 274afa5e365, Fix: Cycles: Build error without OpenColorIO
