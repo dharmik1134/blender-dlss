@@ -21,3 +21,4 @@ Referenced by issue #166229, Raycasting with Mix Shader Node between transmissiv
 Referenced by issue #166209, Cycles: shading seam at a sharp edge with a baked tangent-space normal map
 Referenced by issue #166213, [GLTF2] Material texture coordinate exported as -1 when no UV map exist when specs define field as >= 0
 Referenced by issue #166200, Crash in Cycles viewport sync (BKE_object_is_modified) after Join / Outliner Delete in a Full Copy scene
+Referenced by issue #166178, 5.2.3 LTS doesn't detect my GPU for Optix (only CUDA) on CachyOS.
