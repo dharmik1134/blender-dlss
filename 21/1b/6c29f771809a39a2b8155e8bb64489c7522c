@@ -49,3 +49,4 @@ Referenced by issue #78556, Inconsistent behavior in Dynamic Paint when moving C
 Referenced by issue #78560, Cloth Brush Bug in 2.83+
 Referenced by issue #78492, Application Template: Without userpref.blend provided saving preferences overrides main preferences
 Referenced by issue #78495, 2.83 shader editor mouse wheel zoom performance regression
+Referenced by issue #78466, Sculpt mode _ Masking bug
