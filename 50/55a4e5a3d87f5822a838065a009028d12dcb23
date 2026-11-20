@@ -1,2 +1,3 @@
 Referenced by issue #138887, Clay Strips brush is ignoring all Auto-Masking settings
 Referenced by issue #138541, Grease Pencil Geometry on the Default Cube is not Visible until a GP object is created
+Referenced by issue #138509, Cycles BVH2: Point clouds do not render properly when using `spatial splits`
