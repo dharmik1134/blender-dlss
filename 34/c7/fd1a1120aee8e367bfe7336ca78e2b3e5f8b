@@ -1,1 +1,2 @@
 Referenced by issue #53246, Carve Boolean solver crash when joining meshes
+Referenced by issue #38918, Boolean modifers crashes when using specific topology
