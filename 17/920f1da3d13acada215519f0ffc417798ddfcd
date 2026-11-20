@@ -1,1 +1,2 @@
 Referenced by commit b59c99c9a48, Fix: Color Management: Add back blender prefix for g24_rec2020_display
+Referenced by issue #163347, Assert when toggle edit mode on empty mesh
