@@ -4,3 +4,4 @@ Referenced by issue #113726, Unable to open N panel for the first time with clic
 Referenced by issue #113479, Blender crashes if there is an error after `modal_handler_add()`
 Referenced by issue #113415, Unlimited time for calculating entered values
 Referenced by issue #113387, Edit Mode: Memory Leak for Separate By Loose Parts
+Referenced by issue #113340, Geometry Nodes: Output socket name inconsistency `Points` node
