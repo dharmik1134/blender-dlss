@@ -77,3 +77,4 @@ Referenced by issue #163679, Crash after less than a minute
 Referenced by issue #163662, Blender cli: asset_listing download fails with a python AttributeError
 Referenced by issue #163652, Grid is broken
 Referenced by issue #163645, BLENDER CRASH
+Referenced by issue #163635, Most text strip properties are set to zero when reset to default
