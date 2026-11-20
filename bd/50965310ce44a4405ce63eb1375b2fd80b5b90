@@ -1,1 +1,2 @@
 Referenced by issue #160125, Limit texture size in the preferences does not work as expected on non-square pictures
+Referenced by issue #159959, Vulkan: Crash rendering stereo EEVEE tests
