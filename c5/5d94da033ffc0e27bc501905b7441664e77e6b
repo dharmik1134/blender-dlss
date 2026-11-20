@@ -1,1 +1,2 @@
 Referenced by commit 200b3212442, Fix: GPU: Shader Tool: Uninitialized AST node debug info in shader tool
+Referenced by issue #162925, Compositor: Frame cache gets invalidated when scrubbing
