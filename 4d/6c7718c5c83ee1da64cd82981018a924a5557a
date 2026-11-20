@@ -1,2 +1,3 @@
 Referenced by commit dcac328db32, Fix #157384: Cycles attribute breaks under certain conditions
 Referenced by issue #157410, Fix #157384: Cycles attribute breaks under certain conditions
+Referenced by issue #157384, Avoiding buffer allocation for single value attributes can break attribute retrieval
