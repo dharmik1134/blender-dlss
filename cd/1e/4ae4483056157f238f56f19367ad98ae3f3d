@@ -1,1 +1,2 @@
 Referenced by issue #100044, feature request: GN: if i select two nodes with boolean outputs, it would be great if ctrl-0 (join) could join those two and instead of a join node would set a boolean math node in
+Referenced by issue #99839, Rendering animation of point clouds generated with geometry nodes results in random frames having random objects moved/removed
