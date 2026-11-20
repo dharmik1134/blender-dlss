@@ -1,2 +1,3 @@
 Referenced by issue #126595, Regression: Group ID in Fill Curve Evaluate inconsistantly
 Referenced by issue #121458, Crash if `draw_buttons_ext()` for `GeometryNodeBake` from `invoke_popup()`
+Referenced by issue #121311, Eyedropper for float prop. Bug?
