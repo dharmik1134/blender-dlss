@@ -57,3 +57,4 @@ Referenced by issue #114968, -Interpolate Hair Curves- default node doesn't work
 Referenced by issue #114946, Calling Mesh.clear_geometry results in a crash when the object has a Points to Volume geometry node
 Referenced by issue #114858, Crash in nvcuda64.dll - "Freeing memory after the leak detector has run." Blender 3.6.5 / 4.0.0 - Windows 11 / RTX 4090 laptop
 Referenced by issue #114852, GP Offset Modifier doesn't update properly with multiple linked animations
+Referenced by issue #114801, scene.use_audio parameter's boolean seems to function wrong way round in Blender 3.6.5
