@@ -34,3 +34,4 @@ Referenced by issue #112747, Realize Instances Node resets the rotational inform
 Referenced by issue #112613, Outliner Floating window Drag & Drop to Geometry Nodes editor not working
 Referenced by issue #112614, Outliner Floating window Drag & Drop to Modifier stack input
 Referenced by issue #112612, Save UI Settings not respected when Floating windows from Python
+Referenced by issue #112600, Blocky VDB shadows.
