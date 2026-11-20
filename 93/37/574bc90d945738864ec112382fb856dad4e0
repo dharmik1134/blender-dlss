@@ -47,3 +47,4 @@ Referenced by issue #41786, misiing and doubled objects in BMVert.link_* sequenc
 Referenced by issue #41788, bmesh.utils.loop_separate() and bmesh.utils.face_vert_separate() always return None
 Referenced by issue #41792, Rotating and Scaling Don't Work
 Referenced by issue #41753, sculpting performance in viewport
+Referenced by issue #41735, material type changings end s with wrong preview .
