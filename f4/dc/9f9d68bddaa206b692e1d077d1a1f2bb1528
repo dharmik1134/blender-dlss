@@ -56,3 +56,4 @@ Referenced by issue #65978, Cycles Ray Visibility trick for motion blur on objec
 Referenced by issue #65847, 2.79: Relationship Lines Not Visible for Stick/B-Bone/Envelope & Wire Bone Types
 Referenced by issue #65853, Render does not work
 Referenced by issue #65772, Solidify Modifier produces rim surfaces with faces but no edges
+Referenced by issue #65642, Selecting the "State" Actuator Dropdown in the logic editor causes Blender to Crash
