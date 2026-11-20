@@ -1,3 +1,4 @@
 Referenced by commit 6c4b1f7b45d, Fix: UI: Make Button.flag storage and search path fully int64_t
 Referenced by commit aff9fb4c516, Refactor: UI: Merge Button flags enums
 Referenced by issue #160516, Fix: UI: Make Button.flag storage and search path fully int64_t
+Referenced by issue #160399, Refactor: UI: Merge Button flags enums
