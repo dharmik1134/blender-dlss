@@ -66,3 +66,4 @@ Referenced by issue #41554, Segments Value in Bevel Tool doesn't do anything whe
 Referenced by issue #41556, Joystick Button Sensor dosn't listen on overlayed Scene
 Referenced by issue #41560, Multiple loop subdivide
 Referenced by issue #41546, Rendering to PNG sequences only does zero padding up to 9999 (four digits)
+Referenced by issue #41535, Other Objects is flickering when emitter are disabled on particle system
