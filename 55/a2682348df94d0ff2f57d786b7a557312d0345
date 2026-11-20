@@ -6,3 +6,4 @@ Referenced by issue #75958, Blender Crashes when an Object is selected after unc
 Referenced by issue #75962, After opening File explorer with export shortcut the window doesn't ignore the first click from selecting something behind it
 Referenced by issue #75967, visual artifacts with GPU but not CPU using cycles
 Referenced by issue #75968, Sculpt Mode active vertex precision issues
+Referenced by issue #75919, Undo system: Debug assert while undoing several operations
