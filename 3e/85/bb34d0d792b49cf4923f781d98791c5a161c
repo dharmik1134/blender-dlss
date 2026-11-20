@@ -1,3 +1,4 @@
 Referenced by issue #154087, Crash when quickly scrolling objects with modifier panels visible
 Referenced by issue #121153, Crashes When Opening Specific File
 Referenced by issue #120446, UI: bool props toggled only once when double-clicked inside popup dialogs
+Referenced by issue #115542, On error in the text editor, the last word is invisibly selected when the line consists of two words
