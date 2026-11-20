@@ -1,1 +1,2 @@
 Referenced by issue #105153, Fix #104906: GPU: Fix signed/unsigned mismatches in shader code
+Referenced by issue #103026, C++ / GLSL code reuse
