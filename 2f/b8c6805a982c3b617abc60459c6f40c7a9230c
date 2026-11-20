@@ -1,3 +1,4 @@
 Referenced by issue #95495, CMD is not closed after I render image via command line. (after I updated to Blender 3.0)
 Referenced by issue #93648, Curve tilt angle is uncertain.
 Referenced by issue #93606, drawing of (addon defined) gizmos, while a modal operator runs
+Referenced by issue #93573, Regression: Selection outline of curves in edit mode
