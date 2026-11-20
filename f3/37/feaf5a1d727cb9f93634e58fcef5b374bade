@@ -57,3 +57,4 @@ Referenced by issue #47716, Cycles fresnel textures display texture normals wron
 Referenced by issue #47720, First or second frame messes up in movie clip editor.
 Referenced by issue #47699, VSE - FLAC stips play continuously instead of seeking from cursor
 Referenced by issue #47702, Freestyle not fully drawing edge marked lines in Blender Render
+Referenced by issue #47698, Mirroring objects breaks boolean modifier
