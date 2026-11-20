@@ -13,3 +13,4 @@ Referenced by issue #85909, A Mix Shader bug in EEVEE
 Referenced by issue #85911, Adding video or audio to VSE Sequencer crashes Blender
 Referenced by issue #85875, Crash Audio
 Referenced by issue #85865, Crash when selecting Image texture node
+Referenced by issue #85860, Crash when entering wireframe mode
