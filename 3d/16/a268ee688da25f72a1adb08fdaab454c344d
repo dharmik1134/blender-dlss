@@ -4,3 +4,4 @@ Referenced by issue #61345, Creating a texture crashes Blender
 Referenced by issue #61347, Crashes while turning on preview in the light property tab. 2.80 beta
 Referenced by issue #61338, Crash when creating new material for new object
 Referenced by issue #61342, segfault when clicking Use Nodes in 2D workspace
+Referenced by issue #61323, 2.8 Blender Crash - adding material
