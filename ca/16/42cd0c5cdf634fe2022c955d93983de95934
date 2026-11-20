@@ -2,3 +2,4 @@ Referenced by issue #113377, Regression: Geometry Nodes: Access Violation Except
 Referenced by issue #111411, Regression: Crash when selecting an object with an orphaned geo node link
 Referenced by issue #103063, Realtime Compositor: Crash if first enable compositor and after this create node tree
 Referenced by issue #103064, Realtime Compositor: Crash on undo after dissolve node
+Referenced by issue #102482, GN: Crash with Shift+A when editing files containing node group assets
