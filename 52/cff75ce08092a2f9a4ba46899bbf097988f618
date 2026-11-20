@@ -5,3 +5,4 @@ Referenced by issue #120699, Assets: Speed up iterating over asset libraries
 Referenced by issue #120602, Unable to modify Asset Catalogs
 Referenced by issue #120586, Eevee Next - Long Recompiles when changing Mix Node parameter
 Referenced by issue #120593, Blender 4.2 Dyntopo sculpt fist stroke performance is very laggy
+Referenced by issue #120579, Rergression: Capture Attribute inside a Node Group + Mix Node is not working correctly
