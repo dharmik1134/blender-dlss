@@ -1,1 +1,2 @@
 Referenced by issue #89599, DepsGraph: Disabled objects referenced by other disabled object still get evaluated
+Referenced by issue #89581, Crash in preparation steps of rendering on some frames of a Sprites file - seems related to OpenVDB and/or TBB
