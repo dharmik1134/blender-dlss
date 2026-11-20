@@ -77,3 +77,4 @@ Referenced by issue #144942, Liquid simulation doesn't work until "Is Planar" se
 Referenced by issue #144949, Render Animation job stalls when render preview window not focused
 Referenced by issue #144921, Crash when dragging outliner object into status bar
 Referenced by issue #144890, Crashes when saving file every 4 saves or so when working on high poly sculpt.
+Referenced by issue #144891, Cycles Render: Blender crashes when editing shaders/textures and layoting in Render Preview mode.
