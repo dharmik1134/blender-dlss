@@ -4,3 +4,4 @@ Referenced by issue #141513, GP: Strokes duplicated when joining strokes from di
 Referenced by issue #141496, Dropping images into image editor fails
 Referenced by issue #141489, GP: Converted strokes from text vanish when strokes are moved to different layers
 Referenced by issue #141465, Discrepancy in Normal Map Rendering Between Cycles and Eevee Causes Hard Edge Artifacts
+Referenced by issue #141455, Sidebar tabs wiggle when resizing and enabling/disabling them
