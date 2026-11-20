@@ -5,3 +5,4 @@ Referenced by issue #61410, Driver-controlled renderability unpredictable, and n
 Referenced by issue #61372, Crash on Add Curve
 Referenced by issue #61354, Material Preview blurred if Clearcoat is >0 in PBSDF shader
 Referenced by issue #61269, Crash when entering Particle Edit Mode with macOS + NVIDIA
+Referenced by issue #61213, Edge Seam not displayed
