@@ -3,3 +3,4 @@ Referenced by issue #160256, Cycles GPU Compute crashes in Custom Camera View wh
 Referenced by issue #159947, Grease Pencil Fill tool fills unintended areas when editing multiple frames in 2D Animation mode
 Referenced by issue #159712, Blender 5.2.0 beta freezes when open old version huge files (Lots of collections)
 Referenced by issue #159675, Copy-pasting 'Scene' strips always fails
+Referenced by issue #159669, Crash when attempting to exit edit mode after running a cloth sim on object that was in edit mode
