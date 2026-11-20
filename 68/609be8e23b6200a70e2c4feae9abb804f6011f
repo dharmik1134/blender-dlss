@@ -1,1 +1,2 @@
 Referenced by issue #165011, Cycles: Performance regressions and GPU timeouts in Blender 5.3 on Titan X Maxwell with OptiX
+Referenced by issue #164580, Geometry Nodes: Realize Instances fails to apply the negative scale flipped normals correction
