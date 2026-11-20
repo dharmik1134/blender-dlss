@@ -7,3 +7,4 @@ Referenced by issue #141805, Vulkan: Control points do not show up on Bézier cu
 Referenced by issue #141806, NVIDIA Vulkan: Blender 4.5 crash on startup with MSI Afterburner/RivaTuner Statistic Server
 Referenced by issue #141810, Crash when using cryptomatte node with image sequence having different sizes
 Referenced by issue #141795, broken view
+Referenced by issue #141798, Vertex color information for an object is inaccessible in the shader when adaptive subdivision is on.
