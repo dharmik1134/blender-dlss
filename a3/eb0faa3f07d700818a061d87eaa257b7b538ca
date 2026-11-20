@@ -7,3 +7,4 @@ Referenced by issue #135945, (Grease Pencil) The "Use Selection" option after ap
 Referenced by issue #135946, Viewport flicker when switching to Position Data pass (EEVEE)
 Referenced by issue #135947, Viewport Shading, XRay Opacity always resets to 0.5
 Referenced by issue #135948, Disapearing Geometry with unregistered GeometryNodeCustomGroup class
+Referenced by issue #135937, Vulkan: Blender crashes
