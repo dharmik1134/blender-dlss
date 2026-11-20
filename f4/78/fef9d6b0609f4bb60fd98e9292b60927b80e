@@ -1,1 +1,2 @@
 Referenced by issue #72515, When the soft Body simulates baking, the CPU only works in a single thread
+Referenced by issue #72396, Wire color shift (too dark, too bright, never the same as tuned)
