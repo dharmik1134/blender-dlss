@@ -3,3 +3,4 @@ Referenced by issue #103724, Regression: Disappearing mesh with cloth brush fres
 Referenced by issue #103108, Regression: NODE_OT_add_search ignores NodeItems entries
 Referenced by issue #102555, Regression: Node editor Add menu - nodes gets created offset when adding from the Search operator
 Referenced by issue #102520, Regerssion: Search menu not working correctly in node editors
+Referenced by issue #101711, Regression: Geometry Node: Delete points created from curve will broken radius attribute
