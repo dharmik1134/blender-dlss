@@ -4,3 +4,4 @@ Referenced by issue #97894, Crash adding Curve-To-Mesh on hair curves
 Referenced by issue #97865, Texture Coordinate node not working
 Referenced by issue #97859, bpy.data,library didn't return right material when running in background
 Referenced by issue #97847, Suzanne Model has overlapping faces
+Referenced by issue #97848, [Eevee / Viewport] Normal Maps Broken
