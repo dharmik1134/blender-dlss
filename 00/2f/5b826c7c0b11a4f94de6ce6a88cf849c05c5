@@ -3,3 +3,4 @@ Referenced by issue #73009, The checkbox for flip fluids is "fakely" enabled whe
 Referenced by issue #73000, Particle System on a Rigid Body object spawns incorrectly under specific conditions: with small particle number and different start frame.
 Referenced by issue #73001, Shader Node properties controlled by driver not updating when driver property is animated
 Referenced by issue #73004, Bones in Pose Mode have weird viewing behaviour
+Referenced by issue #71713, Mantaflow gas emission by texture image sequences not updating
