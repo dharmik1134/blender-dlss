@@ -8,3 +8,4 @@ Referenced by issue #98435, VSE autokeying transforms in preview dont respect ke
 Referenced by issue #98355, Line Art: Crash when switching to editmode in current master
 Referenced by issue #98339, Regression: GPU subdivision - Mesh does not immediately count viewport statistics
 Referenced by issue #98342, Duplicate please delete this task.
+Referenced by issue #98343, Strange shading on Mixamo model in material preview render mode.
