@@ -1,2 +1,3 @@
 Referenced by issue #110282, Geometry Nodes Volumetric Wave Modifier
 Referenced by issue #109327, Regression: Copy of eval mesh may keep shape keys
+Referenced by issue #109313, Shape keys missing from `bpy.data.meshes.new_from_object()` even when the mesh Object is not evaluated
