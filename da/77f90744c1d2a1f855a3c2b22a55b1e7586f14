@@ -1,1 +1,2 @@
 Referenced by issue #117620, Crash when moving bones to another collection in linked Armature
+Referenced by issue #117553, Extrude Mesh node crashes when vertex group is present
