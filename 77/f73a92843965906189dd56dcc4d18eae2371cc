@@ -1,2 +1,3 @@
 Referenced by commit c4f3475612b, Cleanup: update comment from 77f73a92843965906189dd56dcc4d18eae2371cc
 Referenced by issue #85154, Text Object Edit Cursor nearly invisible in 2D Animation or Light Background
+Referenced by issue #85140, the viewport doesn't refresh when a viewport shading parameter changes.
