@@ -5,3 +5,4 @@ Referenced by issue #148993, Array caps disappear with certain modifier combinat
 Referenced by issue #148258, Specific Othographic Camera and Viewport setup crashes Blender
 Referenced by issue #147389, 4.2 can import brush assets, but you can't control whether it's a asset or not.
 Referenced by issue #147357, `make update` in github mirror clone  now requires user to type github username and password
+Referenced by issue #147306, Fix: Node Wrangler: "Add Reroutes" operator creates new sockets for certain nodes
