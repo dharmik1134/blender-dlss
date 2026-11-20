@@ -1,2 +1,3 @@
 Referenced by commit 5d5cf530812, Fix T89484: NLA "Remove Empty Animation Data" missing Outliner refresh
 Referenced by issue #84586, Use-after-free when expanding hierarchy in Outliner after deleting NLA track
+Referenced by issue #84486, When a strip is cut and edited in nla editor, the strip returns to its original length without the cut. blender 2.92 alpha
