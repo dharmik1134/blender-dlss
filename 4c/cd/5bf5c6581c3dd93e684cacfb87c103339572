@@ -2,3 +2,4 @@ Referenced by issue #80745, Texture painting - Erase alpha creates dark halo aro
 Referenced by issue #80746, Image blur in compositor creates halo from alpha
 Referenced by issue #80645, Active UV Set Behavior
 Referenced by issue #80626, Crash switching to sculpting tab after saving
+Referenced by issue #80630, Use-after-free when rendering material previews
