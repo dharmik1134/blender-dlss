@@ -19,3 +19,4 @@ Referenced by issue #157135, Target sockets remain hidden from Group Node links 
 Referenced by issue #157029, Blender (5.1.0-5.2.0) crashes on launch / freezes system when using Vulkan backend
 Referenced by issue #157018, Vulkan device loss (VK_ERROR_DEVICE_LOST) when editing Easy Tree geometry in Blender-v5.1-release
 Referenced by issue #157007, UV Edit: 'Project from View' -> 'Correct Aspect' not working
+Referenced by issue #156997, Clickable area for collapsing modifiers is inconsistent
