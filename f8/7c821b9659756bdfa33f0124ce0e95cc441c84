@@ -4,3 +4,4 @@ Referenced by issue #140998, Blender 4.5b - Grease Pencil randomize per stroke n
 Referenced by issue #140830, Stylized Tree Generator test - Blender 4.5 beta is a little "brittle" when generating some tests
 Referenced by issue #140641, Cycles ：view window crash
 Referenced by issue #140428, Vulkan Eevee Crash in a heavy scene
+Referenced by issue #140404, Issue Vram in vulkan not in OpenGL
