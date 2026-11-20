@@ -52,3 +52,4 @@ Referenced by issue #143778, Elevated Viewport latency on Vulkan
 Referenced by issue #143751, installing matcap files return error
 Referenced by issue #143664, Panel pins disappear when changing editor type / save-load
 Referenced by issue #143652, Vr scene inspection, Always crashes. “EXCEPTION_ACCESS_VIOLATION”
+Referenced by issue #143551, Crash when setting default_value for a color socket on a material node group
