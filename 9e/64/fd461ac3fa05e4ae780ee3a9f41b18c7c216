@@ -7,3 +7,4 @@ Referenced by issue #90070, Cannot Select in Viewport or drag nodes in shading o
 Referenced by issue #90079, render.use_lock_interface property ignored during render_init and render_complete handlers, causing ACCESS VIOLATION due to those handlers not being on the main  python thread.
 Referenced by issue #90043, Thread race condition with lock interface enabled
 Referenced by issue #90030, Overlays ( Face orientation, weight maps etc ) z-fight with underlying mesh
+Referenced by issue #90032, frame change handlers stop getting triggered after rendering more than 3 to 5 times.
