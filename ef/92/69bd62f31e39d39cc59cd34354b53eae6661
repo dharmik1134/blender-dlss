@@ -1,2 +1,3 @@
 Referenced by issue #92480, geo nodes group hide value doesnt work on modifier interface.
 Referenced by issue #92438, EEVEE is ghosting with viewport denoising enabled.
+Referenced by issue #92442, enabling motion blur in EEVEE stops cryptomatte object from working.
