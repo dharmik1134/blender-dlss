@@ -3,3 +3,4 @@ Referenced by issue #139869, Blender runs but is permanently stuck at its "loadi
 Referenced by issue #139679, Vulkan crash on startup
 Referenced by issue #139670, Regression: Cycles CPU+GPU Crash rendering hair
 Referenced by issue #139675, Mesh analysis crashes blender when there are instances
+Referenced by issue #139665, Switching solid lighting mode causes crash.
