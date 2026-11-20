@@ -3,3 +3,4 @@ Referenced by issue #85456, EXCEPTION_ACCESS_VIOLATION atio6axx.dll With AMD Veg
 Referenced by issue #85458, Blue dot in the middle of the screen
 Referenced by issue #85459, Viewport render gives black background when overlays are turned off.
 Referenced by issue #85448, Side panel on the right side of file browser always closes after clicking on a file.
+Referenced by issue #85427, crush import FBX, Obj
