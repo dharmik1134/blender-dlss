@@ -24,3 +24,4 @@ Referenced by issue #45547, Crash when go to File-User Preferences-System or cho
 Referenced by issue #45376, viewport doesn't refreshes animated colors in node groups
 Referenced by issue #45283, Blender crashes when trying to do anything with specific type of transparent image.
 Referenced by issue #45267, Disabling 'Use Material Caching' causes Blender to crash when calling LibLoad
+Referenced by issue #45259, Blender Game Engine Logic bricks material collision bug
