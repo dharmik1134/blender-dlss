@@ -7,3 +7,4 @@ Referenced by issue #159721, Crash after undoing `bpy.ops.nla.duplicate()`
 Referenced by issue #159701, original mesh is not visible in edit mode under geonodes modifier
 Referenced by issue #159683, Cloth doesn't work in the beta version
 Referenced by issue #159637, Texture Cache: ERROR Shader graph: out of SVM stack space, shader "Terrain_material.007" too big.`
+Referenced by issue #159615, Window.screenshot crashes Blender on Windows
