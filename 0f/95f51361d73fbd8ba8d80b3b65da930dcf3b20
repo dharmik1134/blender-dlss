@@ -4,3 +4,4 @@ Referenced by commit 133966423aa, Revert "Depsgraph: Remove redundant copy-on-wr
 Referenced by commit cd24712c2c5, Fix T84717: Missing viewport update after shading changes
 Referenced by issue #102199, Regression: Armatures [in front] overlay doesn't update properly (toggling overlay ON and OFF)
 Referenced by issue #89629, Objects with "In Front" don't appear when overlays are reenabled until viewport update
+Referenced by issue #85543, Mesh Object Types Visibility not working right
