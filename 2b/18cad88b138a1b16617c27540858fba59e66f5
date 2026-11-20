@@ -12,3 +12,4 @@ Referenced by issue #141750, Input image is scaled down in compositor in Blender
 Referenced by issue #141319, Eevee Render Crashing PC – Only Happens With Eevee, Not Cycles
 Referenced by issue #140943, "Apply camera image" under texture painting not respecting the frame method.
 Referenced by issue #140400, Regression: Text Editor poor performance with Word Wrap or Syntax Highlight enabled
+Referenced by issue #139657, Normalize simply does not work on Grease Pencil object during Weight Paint mode
