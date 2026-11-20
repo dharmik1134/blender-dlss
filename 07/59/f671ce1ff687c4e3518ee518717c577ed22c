@@ -6,3 +6,4 @@ Referenced by issue #111202, Array Modifier does not show caps for objects with 
 Referenced by issue #109199, Sculpt Mode: Mesh hidden when Active UV Layer is selected (fixed already request for 3.3 LTS backport)
 Referenced by issue #108914, Mouse leaves window during walk navigation
 Referenced by issue #106455, Object does not appear in the render
+Referenced by issue #106022, Missing object in rendering(while still shows in viewport)
