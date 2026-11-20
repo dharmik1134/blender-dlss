@@ -1,1 +1,2 @@
 Referenced by commit af8e35b8343, Fix #163605: Viewport pick selection of motion tracks fails
+Referenced by issue #164168, Crash selecting bone in Armature Edit Mode when Mesh selectability is disabled
