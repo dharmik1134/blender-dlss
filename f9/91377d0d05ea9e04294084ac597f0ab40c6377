@@ -1,3 +1,4 @@
 Referenced by issue #140485, Breakdown tool not working in newer 4.5.0 builds
 Referenced by issue #140396, bmesh.ops.dissolve_edges() - keeps verts even with use_verts arg set
 Referenced by issue #140082, Regression: Collection Instances are ignored by Grease Pencil Line Art modifier
+Referenced by issue #140052, 4.5 Beta seemingly random crash on heavier files
