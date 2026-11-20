@@ -471,6 +471,7 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
       case SOCK_GEOMETRY:
       case SOCK_MATRIX: {
         set_input_type_if_not(GeometryNodesInputType::Fallback);
+        break;
       }
       case SOCK_TEXT_ID:
       case SOCK_CUSTOM:
