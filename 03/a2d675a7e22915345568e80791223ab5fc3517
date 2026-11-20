@@ -12,3 +12,4 @@ Referenced by issue #134764, New node placement is inaccurate on very large node
 Referenced by issue #134746, Action Editor Action Slot "summary" shows keyframes of hidden bones [that cannot be interacted with properly]
 Referenced by issue #134681, Minor attention required in the interface
 Referenced by issue #134665, Broken "File -> External Data -> Pack Linked Libraries"
+Referenced by issue #134616, Cycles: Render artifacts in volume shadow
