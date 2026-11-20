@@ -52,3 +52,4 @@ Referenced by issue #72956, Edge Bevel does not work properly with non-uniform o
 Referenced by issue #72869, Keyed Particles don't render as expected
 Referenced by issue #72836, SVG import breaks down and gives error message (Blender 2.81)
 Referenced by issue #72838, Having a second window open makes top bar dissapear after switching workspaces
+Referenced by issue #72839, Texture Paint: Shortcut 'Shift + S' Does Not Save an Image
