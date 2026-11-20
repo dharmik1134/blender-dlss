@@ -2,3 +2,4 @@ Referenced by issue #82118, Library Override: can't add to Collection properties
 Referenced by issue #80990, Wrong placing of "Add primitive" icon in the editor's header
 Referenced by issue #80925, DDS Image files are not displayed correctly outside of Cycles/Thumbnails
 Referenced by issue #80909, Bevel Profile geometry for bezier curves explodes when increasing the Resolution in another Bevel Mode
+Referenced by issue #80911, Touchpad Left Click Delay when switching Object to Edit mode
