@@ -1,2 +1,3 @@
 Referenced by issue #119019, Geometry Nodes: Instance Index can't be used for Group ID of Split to Instances
 Referenced by issue #118706, Ctrl-X between Vector and Rotation will not preserve the linkage
+Referenced by issue #118643, Regression: Tooltip translation in properties tab is affected
