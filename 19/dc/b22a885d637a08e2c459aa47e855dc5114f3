@@ -3,3 +3,4 @@ Referenced by issue #65996, metaballs converted to meshes appear to render at an
 Referenced by issue #65855, B3d 2.8 can't import textblock as module in interactive console.
 Referenced by issue #65648, Recent halo fix appears to bug out with glare node and NLM denoising
 Referenced by issue #65534, Eevee don't respect active UVmap
+Referenced by issue #65525, UI: In sculpt, pressing modifier keys for opposite/smooth action doesn’t change the cursor color until the mouse button is pressed
