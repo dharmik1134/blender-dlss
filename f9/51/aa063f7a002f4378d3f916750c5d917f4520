@@ -2,3 +2,4 @@ Referenced by commit 0606adceb3b, UI: String Search: Add an optional weight para
 Referenced by issue #158725, Fuzzy Search breaks/changes order in Asset Browser "Sort By: Name" with numbers (prefers short items)
 Referenced by issue #157920, Fuzzy Search breaks/changes order in Pop-over searchable menu (prefers short items)
 Referenced by issue #90555, Noise Node Placement in Search
+Referenced by issue #86891, Scene drop-down orders by length instead of alphabetically (stable) without query
