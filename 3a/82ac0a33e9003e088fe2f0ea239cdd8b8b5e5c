@@ -1,1 +1,2 @@
 Referenced by commit 41c8aa5054f, Fix #163762: Mesh merge doesn't propagate multires data
+Referenced by commit 47b975422d0, Fix #155985: Mesh merge doesn't propagate legacy particle system data
