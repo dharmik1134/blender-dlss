@@ -50,3 +50,4 @@ Referenced by issue #85351, Character wont render
 Referenced by issue #85339, Origin Gizmo Bug
 Referenced by issue #85324, failed to create cuda context (misaligned address)
 Referenced by issue #85313, Using curves as bevel profiles causes unexpected issues with scale
+Referenced by issue #85273, Bake glossy map does not work correctly
