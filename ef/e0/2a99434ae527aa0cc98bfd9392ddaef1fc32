@@ -12,3 +12,4 @@ Referenced by issue #134978, HIP MNEE rendering artifacts - Windows RDNA1
 Referenced by issue #134979, HIPRT MNEE locks up GPU driver - Windows RDNA1
 Referenced by issue #134955, Mesh to grease pencil conversion does not retain connected vertices
 Referenced by issue #134956, GPv3: 'Merge by Distance' inadequately named
+Referenced by issue #134924, Compositor: Render Result is not updated if it's not visible
