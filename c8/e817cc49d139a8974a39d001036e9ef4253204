@@ -1,1 +1,2 @@
 Referenced by issue #161827, "Render Audio" produces bad sound file (when called from scripts)
+Referenced by issue #158068, Access Violation (0xc0000005) in device_free_image when rendering frames back-to-back in heavy multi-layer scenes
