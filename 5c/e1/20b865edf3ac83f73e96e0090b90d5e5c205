@@ -1,2 +1,3 @@
 Referenced by issue #51144, Alembic export with multires and hair crash blender
 Referenced by issue #51112, Bezier local View strange behavior
+Referenced by issue #49465, Cycles OpenCL throws CL_INVALID_BUILD_OPTIONS on AMD R9 280x on Linux
