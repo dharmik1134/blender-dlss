@@ -57,3 +57,4 @@ Referenced by issue #129658, VERTEX - RIP VERTEX AND FILL not working correctly
 Referenced by issue #129630, Markers selection seems inconsistent
 Referenced by issue #129620, Failed to retain CUDA context
 Referenced by issue #129457, I can't configure the number of vertices of the different geometries.
+Referenced by issue #129314, Hooked Curve doesnt inherit scale from Bone [bl.4.1.1]
