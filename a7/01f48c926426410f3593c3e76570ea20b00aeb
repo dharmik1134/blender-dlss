@@ -8,3 +8,4 @@ Referenced by commit 5e4e0d0cc2f, Fix: GPU: Shader Tool: BSL struct layout count
 Referenced by commit bfae003d04f, Fix: GPU: Shader Tool: Invalid union setter for builtin type members
 Referenced by commit ce2fd2437fe, Fix: GPU: Shader Tool: BSL descendants iteration walks the whole AST for
 Referenced by commit a2f906c24c4, Fix: GPU: Shader Tool: BSL misplaced static keyword silently truncates
+Referenced by commit b347c2cef04, Fix: GPU: Shader Tool: BSL declares smoothstep with the wrong signature
