@@ -46,3 +46,4 @@ Referenced by issue #80153, color picker in the overlay panel is broken
 Referenced by issue #80157, The view_settings.look value show strange on different computer
 Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data" after Averaging Face Area
 Referenced by issue #80161, Particles apears in preview but DO NOT apear in the final render
+Referenced by issue #80163, Magenta (Pink) color in Eevee
