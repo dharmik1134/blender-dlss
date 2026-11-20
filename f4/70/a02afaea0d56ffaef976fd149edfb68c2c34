@@ -3,3 +3,4 @@ Referenced by issue #81088, system reload scripts doesn't work for addons stored
 Referenced by issue #81074, access violation when aligning origin to view
 Referenced by issue #81053, Blender Crash
 Referenced by issue #80995, Axis constraint guides are too big - graphical glitch
+Referenced by issue #81002, Images drawn with the Python gpu module no longer draw on top in the Image Editor
