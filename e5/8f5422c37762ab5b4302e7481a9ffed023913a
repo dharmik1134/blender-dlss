@@ -1,3 +1,4 @@
 Referenced by commit 841020dba25, Fix active/default color names not being editable
 Referenced by issue #103274, Animation crash in Mac Studio iOS 13
 Referenced by issue #103204, Crashing while viewing animation in Cycles
+Referenced by issue #103072, Crash on Geometry Nodes Mesh Boolean
