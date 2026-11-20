@@ -3,3 +3,4 @@ Referenced by issue #110904, Fluid Simulation: Crash on a high resolution
 Referenced by issue #110755, Overriden material on profile curve does not stick
 Referenced by issue #110742, Library overrides get reset when the linked file changes
 Referenced by issue #110744, Creating a linked duplicate of a linked collection, removes all empties on re-load
+Referenced by issue #110747, Linked objects which are overriden but missing still only shows overriden icon
