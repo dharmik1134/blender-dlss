@@ -1,1 +1,2 @@
 Referenced by commit 60bf5c900c0, Fix: Grid view scroll reads uninitialized rect when button not built
+Referenced by issue #161176, Fix: Grid view scroll reads uninitialized rect when button not built
