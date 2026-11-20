@@ -68,3 +68,4 @@ Referenced by issue #111092, Segmentation fault then trying to select vertex in 
 Referenced by issue #111098, When "orbit around selection" is enabled, the camera orbits around world origin instead of selected object's origin while nothing is selected in edit mode
 Referenced by issue #111090, Regression: Selection is broken in edit mode with on cage enabled when using armature modifier
 Referenced by issue #111008, CommandBuffer Failed: cycles_metal_prefix_sum
+Referenced by issue #110997, Cycles cash with lib override boolean modifier with object outside of root collection.
