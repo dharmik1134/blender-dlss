@@ -2,3 +2,4 @@ Referenced by commit 27649fab259, Fix: Image: Don't request ImBuf 'for_write' bu
 Referenced by commit 2ed366bd80e, Fix #161018: Crash using Stencil mapping in Texture Paint
 Referenced by commit 58e904cba32, Fix: Sequencer can use potentially wrong color space
 Referenced by issue #161122, Fix: Image: Don't request ImBuf 'for_write' buffers during save
+Referenced by issue #161032, Fix #161018: Crash using Stencil mapping in Texture Paint
