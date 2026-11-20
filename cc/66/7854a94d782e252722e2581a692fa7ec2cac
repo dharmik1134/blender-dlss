@@ -2,3 +2,4 @@ Referenced by issue #66641, Certain drivers fail to copy when copying a full sce
 Referenced by issue #66450, Multires modifier artifacts
 Referenced by issue #66431, VSE - Audio Caching Bug
 Referenced by issue #66405, reminder of details
+Referenced by issue #66372, Convert to mesh with subdivision breaks topology
