@@ -14,3 +14,4 @@ Referenced by issue #116349, GPv3: `Connected Only` option not working for propo
 Referenced by issue #116335, Eevee Next - Soft Shadows edge incorrect behavior.
 Referenced by issue #116342, GP3: Blender crashes when moving grease pencil keyframe in timeline
 Referenced by issue #116343, GP3: Drawing on frame without keyframe with auto-keying off gives error
+Referenced by issue #116325, Assigning `material.paint_active_slot` after copying nodes crashes Blender
