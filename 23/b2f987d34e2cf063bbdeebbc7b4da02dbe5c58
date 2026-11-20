@@ -4,3 +4,4 @@ Referenced by issue #141178, GP: Interpolation works only for Poly curve type
 Referenced by issue #141180, GP: Curves are displayed as lines in Weight Paint mode
 Referenced by issue #141021, Custom Brush Pack Loses Material (4.5 beta)
 Referenced by issue #140732, Texture painting with image editor results in lag after each stroke
+Referenced by issue #140693, Switching to override in color mangement setting when saving image causes crash
