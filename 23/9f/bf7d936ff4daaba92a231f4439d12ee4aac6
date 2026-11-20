@@ -56,3 +56,4 @@ Referenced by issue #78946, hdri problems
 Referenced by issue #78947, viewport shading in material preview mode
 Referenced by issue #78955, Cannot bake normal map from dynamic paint using Workbench or any other render engine
 Referenced by issue #78927, Affect origins indicator gizmo is not affected by unit scale
+Referenced by issue #78928, Software crashes on undo
