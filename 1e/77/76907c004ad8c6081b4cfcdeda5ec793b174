@@ -1,3 +1,4 @@
 Referenced by issue #102912, Cycles area light beam shape spread angle wrongly effects reflection.
 Referenced by issue #102087, Edge snapping doesn't properly lock axis when moving.
 Referenced by issue #101925, Regression: Cycles Don`t updated Color Attributes
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
