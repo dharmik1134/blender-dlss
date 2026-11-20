@@ -2,3 +2,4 @@ Referenced by issue #134280, Assets and Catalogs stay in "All Libraries" after r
 Referenced by issue #134263, Renaming a catalog in a file from an asset library causes an error
 Referenced by issue #134264, Cannot undo asset catalog changes to before initial file save
 Referenced by issue #134265, Saving catalogs to an asset library after undoing brings back just undone catalog changes
+Referenced by issue #134267, Adding catalogs to an asset library without a `blender_assets.cats.txt` file creates it in the wrong location
