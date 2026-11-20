@@ -4,3 +4,4 @@ Referenced by issue #147815, 5.0 Beta Vulkan Viewport Performance Issue
 Referenced by issue #147789, Regression: Cycles: Unable to compile OptiX kernels at runtime
 Referenced by issue #147777, Changing Frame Rate from 24 to 60 fps, e.g, will cause strip overlapping.
 Referenced by issue #147778, Changing Frame Rate from 60 to 24 fps, e.g, may cause strips to disappear.
+Referenced by issue #147780, VES:Video clip properties and modifiers cannot be displayed in the N panel
