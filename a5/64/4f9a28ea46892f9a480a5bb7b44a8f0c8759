@@ -5,3 +5,4 @@ Referenced by issue #97771, Regression: light gizmos not working (Windows + NVid
 Referenced by issue #97773, Inconsistent behavior of the Subdivide Edge Ring and Subdivide actions on meshes with shape keys
 Referenced by issue #97774, Hair Curves crash if no tool is selected
 Referenced by issue #97768, Color Filter: Inverted Hue filter type is broken
+Referenced by issue #97739, Regression: Improper rendering of camera and light objects in viewport
