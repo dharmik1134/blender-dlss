@@ -27,3 +27,4 @@ Referenced by issue #131751, Crash when closing area from header menu using ASAN
 Referenced by issue #131629, UV: Correct Aspect in Project from View not working
 Referenced by issue #131571, Grey Screen Startup Glitch on HP Omen Laptops: HOW TO FIX IT
 Referenced by issue #131561, Status bar icon overlapping during mesh 'point_normals' operation
+Referenced by issue #131213, Blender is taking awhile to load
