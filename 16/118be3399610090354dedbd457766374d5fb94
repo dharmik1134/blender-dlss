@@ -7,3 +7,4 @@ Referenced by issue #146679, Node Wrangler: Add Principled Setup plugs bump text
 Referenced by issue #146681, [Compositor] Node clicking + dragging and inserting behavior is inconsistent or not working
 Referenced by issue #146683, Crash when swtich to cylces and move view
 Referenced by issue #146655, UV Brushes cause deprecation warnings to be printed
+Referenced by issue #146661, Error in node editor when when using ctrl+shift+LMB to invoke viewer node.
