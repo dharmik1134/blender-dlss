@@ -1,3 +1,4 @@
 Referenced by issue #112184, Regression: Geometry Nodes Points of Curve is Outputting Unknown Result
 Referenced by issue #111500, CPU Usage spike to 100 percent randomly during render causing crash.
 Referenced by issue #110969, Missing pixels in Texture painting
+Referenced by issue #110902, Strange behavior of cloth simulation animation with hook
