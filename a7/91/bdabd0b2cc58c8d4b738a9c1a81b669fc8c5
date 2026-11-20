@@ -28,3 +28,4 @@ Referenced by issue #93216, Unexpected straight vertical lines for particle chil
 Referenced by issue #93224, Laggin Cycles when i'm turn on Optix denoiser
 Referenced by issue #93188, Python API : OBJECT_OT_convert can't be fully abstracted from context with override
 Referenced by issue #93101, Blender is continuously crashing
+Referenced by issue #93103, Crash on Changing Repeat value to -1 in Corrective Smooth modifier
