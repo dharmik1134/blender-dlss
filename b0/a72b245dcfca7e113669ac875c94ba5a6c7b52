@@ -95,3 +95,4 @@ Referenced by issue #144815, Viewport compositor executes unreachable code
 Referenced by issue #144791, Blender won't open when set to Vulkan on latest NVIDIA drivers
 Referenced by issue #144785, Vertex Paint with Blending Mode set to Subtract affects unwanted Color Channels
 Referenced by issue #144771, Vulkan: Object Outline not visible in X-Ray mode (3D Viewport)
+Referenced by issue #144778, Lagging interface
