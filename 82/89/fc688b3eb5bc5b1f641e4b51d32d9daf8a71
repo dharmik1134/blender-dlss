@@ -82,3 +82,4 @@ Referenced by issue #78354, Importing 2.82 settings with custom keymap to 2.83 o
 Referenced by issue #78356, UV seams not show
 Referenced by issue #78360, Text disappears from menus when changing Preferences->Interface options
 Referenced by issue #78337, GPencil, edit mode: merge points do nothing
+Referenced by issue #78327, The Junk Shop fails to render in optix or cuda gpu render CUDA_ERROR_ILLEGAL_ADDRESS in cuStreamSynchronize
