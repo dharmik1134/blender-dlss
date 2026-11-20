@@ -6,3 +6,4 @@ Referenced by issue #158901, Vulkan Validation Error: incorrect image layout tra
 Referenced by issue #158904, Vulkan Validation Error: READ-AFTER-WRITE when dynamic rendering local read is used.
 Referenced by issue #158905, Vulkan Validation Error: incorrect image aspect is specified when dynamic rendering local read is enabled
 Referenced by issue #158883, Cryptomatte uses numbers instead of asset names when asset is in linked collection from other files
+Referenced by issue #158873, X and Y axes are desaturated and brighter
