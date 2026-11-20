@@ -1,3 +1,4 @@
 Referenced by commit 61cf76071b0, Fix #142785: Sculpt mode multires fast navigate artifacts
 Referenced by commit beb062949be, Fix #142814: Incorrect object mode UV overlay with GPU subdivision
 Referenced by issue #142891, Fix #142785: Sculpt mode multires fast navigate artifacts
+Referenced by issue #142814, Object mode UV overlay incorrect with subdivision modifier
