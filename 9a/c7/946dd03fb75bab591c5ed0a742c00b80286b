@@ -1,2 +1,3 @@
 Referenced by issue #87548, Propagate Pose, Next Keyframe
 Referenced by issue #87458, Rigid Body Physics forces no longer restricted to specific layers/collections
+Referenced by issue #87219, Limit scale bone constraint: "affect transform" doesn't seem to work
