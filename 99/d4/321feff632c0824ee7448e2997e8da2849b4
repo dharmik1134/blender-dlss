@@ -11,3 +11,4 @@ Referenced by issue #63090, ANIM_OT_keyframe_delete_v3d  Invalid Error/Warning w
 Referenced by issue #63091, displace modifier with procedural noise texture updates noise every frame
 Referenced by issue #63099, F12 doesn't render View Layers correctly (with Grease Pencil Objects)
 Referenced by issue #63101, Blender crashes on adding any object to collection duplicated with added scene
+Referenced by issue #63084, Cycles - Panoramic lenses break bump mapping
