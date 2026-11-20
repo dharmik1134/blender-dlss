@@ -1,3 +1,4 @@
 Referenced by issue #76700, cant bake normal maps from multires 2.83 or 2.9
 Referenced by issue #76643, Object coordinates in driver script not updated on animation render
 Referenced by issue #76618, Adjust Last Operation panel is grayed out
+Referenced by issue #76558, Decreasing Viewport Anti-Aliasing levels makes cube whiter
