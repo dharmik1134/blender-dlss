@@ -2,3 +2,4 @@ Referenced by issue #76902, face sets checkbox broken
 Referenced by issue #76787, Lose camera focus when panning the view if Blender does not have the focus
 Referenced by issue #76792, Motion Blur issue with GPU on individual frames in Cycles
 Referenced by issue #76780, Freestyle pass for one scene not accessible in compositor in other scenes
+Referenced by issue #71040, Ocean modifier crashes blender.
