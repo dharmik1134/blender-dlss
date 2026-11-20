@@ -1,1 +1,2 @@
 Referenced by issue #70805, Pose Bones rotate from wrong pivot when translated by Action Constraints.
+Referenced by issue #70739, Make Library Override doesn't re-target Armature constraints
