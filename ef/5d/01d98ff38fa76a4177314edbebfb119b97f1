@@ -7,3 +7,4 @@ Referenced by issue #94918, Subdivision: EEVEE/Workbench with GPU option uses vi
 Referenced by issue #94919, Subdivision: different shading with GPU option enabled
 Referenced by issue #94881, Subdivision: GPU Subdivision shows corrupt geometry on high polycount objects
 Referenced by issue #94867, Regression: Cycles viewport render not updating when editing form fields of ColorRamp node
+Referenced by issue #94852, Crash with Geometry Proximity node if input is points
