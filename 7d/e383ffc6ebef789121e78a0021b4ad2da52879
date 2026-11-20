@@ -1,2 +1,3 @@
 Referenced by issue #126695, Geometry Nodes: cone primitive's origin is not centered
 Referenced by issue #126544, Gpencil: Fill tool produces undesired images, user gets promted on blender exit
+Referenced by issue #126507, GPv3: modifier panel not available after linking/appending GPv2 grease pencil element
