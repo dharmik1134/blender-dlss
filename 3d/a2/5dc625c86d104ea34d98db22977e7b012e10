@@ -2,3 +2,4 @@ Referenced by issue #89430, Instanced curves arent realised after point instance
 Referenced by issue #89359, Grease Pencil: smaller objects have an export SVG-PDF Issues
 Referenced by issue #89323, Ctrl-R loop cut and LMB click doesn't always slide
 Referenced by issue #89306, Grease Pencil: Point selection doesn't work correctly with modifiers
+Referenced by issue #89302, Curve profile is broken after converting mesh to curves
