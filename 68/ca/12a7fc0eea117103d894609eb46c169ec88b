@@ -1,1 +1,2 @@
 Referenced by issue #97650, Artefacts with volume motion blur
+Referenced by issue #96283, GPU subdivision: Last subsurf modifier is always used for GPU subdivision, even when disabled.
