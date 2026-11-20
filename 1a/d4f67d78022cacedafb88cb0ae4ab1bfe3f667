@@ -8,3 +8,4 @@ Referenced by issue #107956, Delta Time doesn't update after frame rate change w
 Referenced by issue #107942, Hue correct node does not match other hsv nodes
 Referenced by issue #107943, hsv nodes shifting color with aces and agx profiles
 Referenced by issue #107944, Blender 3.6 alpha blank UI, no menu, no icons, no panels and it's unusable!
+Referenced by issue #107913, Hard Crash Opening Blender File With Library Overrides
