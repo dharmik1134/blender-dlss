@@ -10,3 +10,4 @@ Referenced by issue #66727, Corner Pin widget movement output value per mouse mo
 Referenced by issue #66729, Theme UI .xml file not saved to interface_theme directory
 Referenced by issue #66732, CRASH when click "Viewport Shading - Rendered" icon
 Referenced by issue #66737, CRASH when "Metallic" property is set to maximum (anything above 0.999~)
+Referenced by issue #66738, CRASH when any imported HDRI is clicked in "Dev Look" viewport shading
