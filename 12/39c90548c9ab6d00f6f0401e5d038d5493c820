@@ -1,1 +1,2 @@
 Referenced by commit 8e16c62cf1e, Fix: Vulkan: Invalid image views without format feature flags 2
+Referenced by issue #166312, Fix: Vulkan: Invalid image views without format feature flags 2
