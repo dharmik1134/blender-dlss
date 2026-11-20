@@ -1,3 +1,4 @@
 Referenced by issue #45612, Blender crashes when I change it to object-mode after having edited the object which multires modifier was set in sculpt-mode.
 Referenced by issue #45610, Bridge tool; Loop pairs option cannot handle grid of faces facing each other
 Referenced by issue #45600, recent files are still selectable although deleted
+Referenced by issue #45539, Blender crashes when trying to display an OpenEXR Multilayer (created with the File Output Node)
