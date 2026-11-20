@@ -1,2 +1,3 @@
 Referenced by commit a0fec2a8e42, Fix #142864: Cannot grab playhead in invisible marker region
 Referenced by issue #148633, Fix #142864: Cannot grab playhead in invisible marker region
+Referenced by issue #142864, Regression: Area to grab playhead is smaller when using markers
