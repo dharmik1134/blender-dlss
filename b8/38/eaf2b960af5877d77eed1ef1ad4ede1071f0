@@ -17,3 +17,4 @@ Referenced by issue #92593, Asset browser doesn't update previews
 Referenced by issue #92594, Cycles preview Optix denoiser is broken
 Referenced by issue #92583, Sculpt shading not updating with each stroke
 Referenced by issue #92575, Cycles: With PMJ black pixels appear in the "Monster" scene while rendering ground truth
+Referenced by issue #92562, UI: template_ID_preview reduced preview size
