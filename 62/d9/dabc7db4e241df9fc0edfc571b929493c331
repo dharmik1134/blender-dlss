@@ -9,3 +9,4 @@ Referenced by issue #89865, Asset Browser header keeps flipping to top upon file
 Referenced by issue #89829, Geometry Nodes: Crash when selecting attribute name
 Referenced by issue #89781, Geometry Nodes crash when using Material Assign node on instanced Bezier object during render.
 Referenced by issue #89771, Cloth disk cache is not read on library overrides when original linked data is already set to use 'Disk Cache'
+Referenced by issue #89773, Shortcut F to link nodes in geometry nodes does not work with multi input sockets (Join Geometry node)
