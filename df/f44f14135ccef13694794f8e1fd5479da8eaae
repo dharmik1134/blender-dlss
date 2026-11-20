@@ -10,3 +10,4 @@ Referenced by issue #141165, Intel Arc OpenGL: Light probes don't interpolate
 Referenced by issue #141166, Windows Intel Arc Vulkan: VDB volumes render incorrectly
 Referenced by issue #141171, oneAPI: Rendering artifacts in barbershop scene
 Referenced by issue #141158, White fullscreen boot on vulkan
+Referenced by issue #141160, Geometry Nodes: Dragging from a string output socket resulted in an option to add a string constant node
