@@ -43,3 +43,4 @@ Referenced by issue #134604, Intel Arc: The text of the interface is displayed i
 Referenced by issue #134510, HIP-RT objects render incorrectly with motion and vector render passes
 Referenced by issue #134479, When a hair particle converted from a hair curve is edited in particle editing, the line becomes distorted.
 Referenced by issue #134467, Alt key does not work for simultaneous configuration of multiple objects after the "selectable" checkbox is unchecked.
+Referenced by issue #134282, Affect only origins for reference images does not work
