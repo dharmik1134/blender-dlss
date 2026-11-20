@@ -3,3 +3,4 @@ Referenced by issue #74633, Can't keyframe material attribute when image sequenc
 Referenced by issue #74274, Blender 2.82a proposed revisions
 Referenced by issue #74265, Using the colorchooser crashes blender
 Referenced by issue #74206, Crashes when selecting Material Properties tab.
+Referenced by issue #74166, CUDA error; out of memory when render using Cycles; crash in second frame
