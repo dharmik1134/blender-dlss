@@ -6,3 +6,4 @@ Referenced by issue #89955, Blender crashing in Edit mode.
 Referenced by issue #89942, Sculpt: Grid overlay for Grab active point do not work.
 Referenced by issue #89900, Geometry Nodes: Copied reroutes revert to default type, prompting "Node group cycles" error
 Referenced by issue #89881, Geometry Nodes: Switch Node gives ERROR (bke.modifier): ........Node group has cycles
+Referenced by issue #78505, OptiX Denoiser crashes OPTIX_ERROR_CUDA_ERROR in optixDenoiserComputeMemoryResources
