@@ -1,0 +1,1 @@
+Referenced by issue #101339, Nodes: Animation (e.g. driver) jumps to another socket when the socket order changes (socket move up/down or when a socket gets removed)
