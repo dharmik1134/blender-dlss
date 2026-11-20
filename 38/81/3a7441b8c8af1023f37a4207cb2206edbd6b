@@ -1,1 +1,2 @@
 Referenced by commit 1c703eac2e3, Cleanup: use single declare function for all group nodes
+Referenced by issue #116671, Regression: Factor and Length inputs is both visible in Simple Curve node
