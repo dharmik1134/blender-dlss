@@ -5,3 +5,4 @@ Referenced by issue #124183, Wanderer scene does not display and render properly
 Referenced by issue #124171, Tree Creature scene cannot be displayed/rendered in 4.2 properly.
 Referenced by issue #124174, Blender 2.90 scene does not display properly in 4.2 compared to 4.1.1
 Referenced by issue #124175, Blender 2.91 splash screen does not display/render the same as 4.1.1
+Referenced by issue #124132, Viewport rendering image problem, the color deviation of the rendered image is large
