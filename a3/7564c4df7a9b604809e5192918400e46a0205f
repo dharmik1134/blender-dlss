@@ -53,3 +53,4 @@ Referenced by issue #154588, Grease Pencil: Fill tool gap closure size can not b
 Referenced by issue #154579, export usd press Export USD button crashes
 Referenced by issue #154508, Blender crashing on mac when rendering with gpu; 2nd report
 Referenced by issue #154234, Keyframe Insertion can cause bone's transforms to be out of sync with keyframe that was just inserted
+Referenced by issue #154221, Asset Shelf Flickering When Hidden
