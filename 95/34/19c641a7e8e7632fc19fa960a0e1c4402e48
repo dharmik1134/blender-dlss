@@ -2,3 +2,4 @@ Referenced by issue #66166, blender fails to change NLAtrack text color(using st
 Referenced by issue #66106, 'hide collection' selection hides the wrong one
 Referenced by issue #66026, CTest/Cycles subdiv related failures
 Referenced by issue #66030, [CRASH] Modifying Normals with Skin Modifier
+Referenced by issue #66018, Blender 2.80 Crashes when adding Loop cut and sliding while sub surf modifier is present.
