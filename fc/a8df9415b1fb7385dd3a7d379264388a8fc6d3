@@ -5,3 +5,4 @@ Referenced by issue #113898, Regression: New Principled BSDF does not load keyfr
 Referenced by issue #113763, Spline attribute not rendered in Cycles (regression from 3.6)
 Referenced by issue #113089, Incorrect Outline selected
 Referenced by issue #113090, Conflicts of identical attributes api complicate life.
+Referenced by issue #112929, Incorrect layout using script
