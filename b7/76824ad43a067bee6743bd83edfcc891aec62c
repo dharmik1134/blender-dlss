@@ -2,3 +2,4 @@ Referenced by commit 63c91c767b8, Cleanup: Unused vars.
 Referenced by issue #165588, libraries.write crashes copying a newly created scene with an unsynchronized view layer
 Referenced by issue #158386, Access violation if certain node groups are deleted after rendering
 Referenced by issue #158225, Crash in a presence of a pointer to a scene in 5.2 Alpha
+Referenced by issue #156835, Blender 5.1.0 (MacOS): Reproducible HARD CRASH on "Mark as Asset"
