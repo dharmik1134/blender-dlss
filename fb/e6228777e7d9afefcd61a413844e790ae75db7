@@ -64,3 +64,4 @@ Referenced by issue #163428, Remesh modifier "Scale" precision in UI inconsisten
 Referenced by issue #163410, Node frames can be muted, and it only impacts the colour of node timings
 Referenced by issue #163403, Render of subdiv modifier uses edit-mode visibility toggle when viewport is in edit mode instead of using the render toggle.
 Referenced by issue #163396, Reset to default value sets black color in VSE modifiers
+Referenced by issue #163358, Paint Filter Node Red Screen Flash
