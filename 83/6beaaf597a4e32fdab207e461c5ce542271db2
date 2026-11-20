@@ -39,3 +39,4 @@ Referenced by issue #151974, Strange material slot synchronization behavior betw
 Referenced by issue #151904, my pc got crashed just when i work with blender
 Referenced by issue #151840, OSL: Material index cannot be retrieved via trace() in Cycles
 Referenced by issue #151829, Regression: Newly created Action data incorrectly initializes with User Count 2 (Duplicate & Make Single User) in 4.5.5
+Referenced by issue #151760, Asset Browser operators resets Pose Asset preview
