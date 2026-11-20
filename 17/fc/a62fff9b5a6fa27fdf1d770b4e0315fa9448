@@ -1,3 +1,4 @@
 Referenced by issue #88005, Grease pencil. Inverse fill leaves unwanted line at viewport edge.
 Referenced by issue #87984, Grease pencil. Artefacts at beginning of strokes
 Referenced by issue #87970, crash when changing viewport shading to wireframe mode
+Referenced by issue #87893, Grease Pencil: Editing of strokes locked even if layer is unlocked
