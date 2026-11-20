@@ -7,3 +7,4 @@ Referenced by issue #115941, Overrides: Overridable Python Properties don't get 
 Referenced by issue #115942, Eevee-Next Intel Arc: Switching to Eevee-next causes Blender to stop redrawing
 Referenced by issue #115925, Accessing material panel after switching to EEVEE Next crashes Blender
 Referenced by issue #115162, Cycles: Blurry Volumetric & Very Long Render Time in 4.0
+Referenced by issue #112617, Intel GPUs: Crash on initializing Eevee rendered view
