@@ -1,3 +1,4 @@
 Referenced by issue #90455, Transparent Object intersecting shows artefacts in Render, but not in VP preview render
 Referenced by issue #81096, G X and type in numbers modifies the z axis as well
 Referenced by issue #80774, Mac/Linux Not freed memory blocks showing version from command line
+Referenced by issue #80777, Library Override from the Objects property panel doesn't works properly
