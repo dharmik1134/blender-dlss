@@ -1,1 +1,2 @@
 Referenced by issue #165364, Geometry Nodes: freeze (dead-lock) when several Rasterize Points nodes are evaluated in parallel
+Referenced by issue #165252, Cycles OptiX + OSL: OPTIX_ERROR_PIPELINE_LINK_ERROR in optixPipelineCreate (5.3 beta, RTX 40 and 50 series)
