@@ -3,3 +3,4 @@ Referenced by issue #113752, The explode modifier edge cut  option is completely
 Referenced by issue #113710, Certain shader nodes are inaccessible
 Referenced by issue #113683, Blender Dark theme imported from 3.6.4 results in same colour for UIList active item and text selection
 Referenced by issue #113687, Pose labels are hidden in the asset shelf when region overlap is off
+Referenced by issue #113662, Node Tool deletes Shape Keys
