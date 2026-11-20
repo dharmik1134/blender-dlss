@@ -1,1 +1,2 @@
 Referenced by issue #164001, Cycles: DLSS viewport denoising breaks down when the scene contains a shadow catcher
+Referenced by issue #153077, Cycles: Add NVIDIA DLSS support for viewport denoising
