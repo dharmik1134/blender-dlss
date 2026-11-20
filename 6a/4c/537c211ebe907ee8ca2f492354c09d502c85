@@ -3,3 +3,4 @@ Referenced by issue #120231, Crash on `bpy.ops.uv.pack_islands` for certain geom
 Referenced by issue #110199, 初期画面
 Referenced by issue #109974, GLTF exporter does not obey linked asset "Renderable"
 Referenced by issue #109528, Bake actions operator converting F-curves to linear
+Referenced by issue #109400, panning the viewport on touchpad is inverted
