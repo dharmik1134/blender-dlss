@@ -55,3 +55,4 @@ Referenced by issue #81855, Crashes while trying to render viewport with cycles
 Referenced by issue #81798, Viewport 'display as' option ineffective when set to solid
 Referenced by issue #81756, Relinking input group node
 Referenced by issue #81731, Texture paint bump map in 3D viewport banding
+Referenced by issue #81712, Nodes Object field still contains object after actual object is deleted
