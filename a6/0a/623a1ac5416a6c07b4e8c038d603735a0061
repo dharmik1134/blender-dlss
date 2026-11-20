@@ -1,1 +1,2 @@
 Referenced by issue #73365, Objects set to "start deactivated" in rigid body move before touching passive object
+Referenced by issue #73328, Adding very weak emissions to the scene weakens the highlights in cycles render
