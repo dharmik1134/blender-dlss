@@ -5,3 +5,4 @@ Referenced by issue #148105, FBX Exporter emits the wrong number of normals for 
 Referenced by issue #143599, EEVEE: HDRI lighting does not illuminate correctly compared to previous version
 Referenced by issue #141501, Transparency of Marker/Scrubbing regions - unexpected behaviour
 Referenced by issue #141455, Sidebar tabs wiggle when resizing and enabling/disabling them
+Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when opening Material or Shading tabs
