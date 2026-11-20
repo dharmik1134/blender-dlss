@@ -1,2 +1,3 @@
 Referenced by issue #158733, Can no longer rename Essential asset catalogs
 Referenced by issue #158734, Crash when deleting a light probe while baking
+Referenced by issue #158735, Crash saving a brush asset to a catalog that ends with a `/`
