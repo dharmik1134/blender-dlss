@@ -8,3 +8,4 @@ Referenced by issue #141060, Crash after splitting edges
 Referenced by issue #141034, Grease Pencil: Pasted fill are not displayed in some cases
 Referenced by issue #141039, Blender crashed distributing points with GeoNodes
 Referenced by issue #141040, Procedural custom normals can appear broken in Cycles
+Referenced by issue #141026, Degenerate Dissolve crashes Blender
