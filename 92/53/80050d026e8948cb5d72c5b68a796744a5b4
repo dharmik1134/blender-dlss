@@ -14,3 +14,4 @@ Referenced by issue #58535, blender crashes when loading the file
 Referenced by issue #58517, Multiview not working with OpenGL render using scene settings
 Referenced by issue #58518, Make single user crashes blender
 Referenced by issue #58519, Cycle render crashes when using multiview
+Referenced by issue #58526, Subdivision modifier (simple mode) breaks UV map
