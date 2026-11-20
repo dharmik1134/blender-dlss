@@ -13,3 +13,4 @@ Referenced by issue #148794, Linux Clipboard: CTRL-C a float, hexadecimal or any
 Referenced by issue #147935, VSE: Retiming keys can be moved while inactive
 Referenced by issue #147585, Objects randomly shift or disappear when rendering in cycles
 Referenced by issue #146949, Geometry Nodes Modifier - vertical scrolling very laggy when large node tree with many unused sockets
+Referenced by issue #146828, Re-Generate rig (Rigify) migration from version 4.3.2 to more than 4.3 broke the keyframes
