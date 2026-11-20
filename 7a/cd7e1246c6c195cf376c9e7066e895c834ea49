@@ -1,3 +1,4 @@
 Referenced by commit 7684bbedb8a, Fix: Assets: Previews of local IDs not showing in asset shelf
 Referenced by commit 9a8779e0d85, Fix #134025: Crash displaying asset from current file in asset shelf
 Referenced by issue #139043, Asset shelf icons do not update when a thumbnail is edited
+Referenced by issue #136254, Assets Reload After each Save which makes it Invisible in the Search List for a second
