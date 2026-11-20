@@ -8,3 +8,4 @@ Referenced by issue #121235, Regression: File browser shows all folders as empty
 Referenced by issue #121209, Geometry Nodes: Menu Switch node doesn't have 4x4 Matrix as selectable data type
 Referenced by issue #121217, Region sockets in mouse position node returns incorrect value
 Referenced by issue #121107, Regression: Box Hide occasionally causes artifacts
+Referenced by issue #76428, GHOST/Wayland Support
