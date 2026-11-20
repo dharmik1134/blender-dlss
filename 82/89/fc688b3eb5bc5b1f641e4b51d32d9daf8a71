@@ -19,3 +19,4 @@ Referenced by issue #78998, Cycles slow rendering with multiview
 Referenced by issue #78903, Case where Blender crashes when entering edit mode for UV layout
 Referenced by issue #78870, Volume Absorption hangs RenderPreview w Cycles in Viewport when GPU Compute AMD
 Referenced by issue #78843, Unable to select Move/Rotate/Scale Tools manipulator
+Referenced by issue #78852, Bevel Custom profile becomes unmodifiable after opening a new window
