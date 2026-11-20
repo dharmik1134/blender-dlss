@@ -1,3 +1,4 @@
 Referenced by issue #114028, Cycles: Displacement splits flat-shaded faces
 Referenced by issue #113987, Tooltips do not appear while playing animation
 Referenced by issue #113973, Rest Position prevents exporting animations
+Referenced by issue #113963, EEVEE Next: Volume render does not count procedurally modified meshes properly
