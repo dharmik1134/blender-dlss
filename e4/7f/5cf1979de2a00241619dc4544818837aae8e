@@ -3,3 +3,4 @@ Referenced by issue #87868, Plane with transparent scattered as particle generat
 Referenced by issue #87412, White artifacts in Blender EEVEE 2.93Alpha
 Referenced by issue #87178, Sculpt brush with texture breaks sculpt tiling
 Referenced by issue #87034, Bushing under the Displace modifier will change the primitive mesh
+Referenced by issue #87019, UVMap attributes unstable when using object info node.
