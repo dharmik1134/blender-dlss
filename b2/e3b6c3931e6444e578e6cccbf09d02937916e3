@@ -9,3 +9,4 @@ Referenced by issue #124518, Crash when modifying material and marking it as an 
 Referenced by issue #124502, VSE: Scene Strip w. Sequencer as input causes audio error
 Referenced by issue #124504, Collection exporter uses preset properties that the user can not change
 Referenced by issue #124486, Material Library install gives error each time
+Referenced by issue #124467, Right click+alt lazy connect shortcut doesn't work with capture attribute.
