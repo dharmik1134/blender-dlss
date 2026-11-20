@@ -3,3 +3,4 @@ Referenced by issue #159102, Pose bone selection cycling order dictated by creat
 Referenced by issue #159103, Fix #159102: Pose bone selection cycling order wrong
 Referenced by issue #158055, Box selecting origin in pose mode selects first bone in armature
 Referenced by issue #148608, With Overlay-Next, opaque "in front" images hide edit mode geometry
+Referenced by issue #147721, Window freezes when in edit mode
