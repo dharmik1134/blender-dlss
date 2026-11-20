@@ -1,2 +1,3 @@
 Referenced by issue #61806, Simulations not beeing rendered correctly
 Referenced by issue #61767, duplicate-move doesn't work on parented objects
+Referenced by issue #59789, Region below transparent sidebar panels captures mouse input
