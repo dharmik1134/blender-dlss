@@ -4,3 +4,4 @@ Referenced by issue #145951, Fix #144035: Image Editor ignores face selection
 Referenced by issue #145833, Fix #145770: UVs hide when deslecting UVs in UV Editor or faces in edit mode with uv sync active
 Referenced by issue #145600, UV Editor: Opening Text Object in UV editor Crashes Blender
 Referenced by issue #145601, Fix #145600: UV Editor crash with Text objects
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
