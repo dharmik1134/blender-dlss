@@ -4,3 +4,4 @@ Referenced by commit fc5943bf752, Fix: Assert/UB when downloading online asset l
 Referenced by issue #164169, Fix #164155: Annotations do not show up in viewport renders/playblasts
 Referenced by issue #164155, Annotations do not show up in viewport renders/playblasts
 Referenced by issue #159515, Fix #159503: XR: Crash on WM error report when no OpenXR runtime is setup
+Referenced by issue #159503, Crash trying to start VR while no VR headset/runtime is setup
