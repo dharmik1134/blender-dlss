@@ -1,2 +1,3 @@
 Referenced by issue #88348, Blender crashes every time my Mac comes out of sleep
 Referenced by issue #88088, The "Vector Rotate" shader node behaves differently in Cycles and Eevee
+Referenced by issue #87706, Boolean Modifier doesn't detect meshes.
