@@ -1,2 +1,3 @@
 Referenced by commit 50e6b115aae, Fix #148916: Freezing Cycles render when using Vulkan
 Referenced by issue #148943, Fix #148916: Freezing Cycles render when using Vulkan
+Referenced by issue #148916, Vulkan: Freeze when rendering Cycles
