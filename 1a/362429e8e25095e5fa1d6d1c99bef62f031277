@@ -10,3 +10,4 @@ Referenced by issue #134081, Grease Pencil:  "Delete Breakdowns" Option Absent f
 Referenced by issue #134070, UI: rendering progress bar is not working
 Referenced by issue #134061, UI: Icon in Viewer node header in compositor gets resized by zoom level
 Referenced by issue #134066, VSE: Undo does not work in VSE Preview
+Referenced by issue #134067, VSE: Transform Menu is exposed twice in Preview
