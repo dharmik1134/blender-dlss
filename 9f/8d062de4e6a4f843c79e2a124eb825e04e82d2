@@ -3,3 +3,4 @@ Referenced by issue #111988, Crash with Hydra as Render Engine with object witho
 Referenced by issue #111975, Crash on save
 Referenced by issue #111963, Duplicated node sockets cannot be linked
 Referenced by issue #111966, Setting node socket I/O type to "Both" ejects lower sockets from panel
+Referenced by issue #111969, Node group panel padding
