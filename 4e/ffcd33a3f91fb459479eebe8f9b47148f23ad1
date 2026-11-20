@@ -3,3 +3,4 @@ Referenced by issue #117317, GPU Compositor: Defocus node outputs alpha when Z v
 Referenced by issue #117318, GPU Compositor: Defocus node outputs black when max blur is less than 1.0
 Referenced by issue #117126, Clay brush creates subtle artifacts
 Referenced by issue #117121, Ubuntu: unable to close the window
+Referenced by issue #117082, EEVEE-Next crash
