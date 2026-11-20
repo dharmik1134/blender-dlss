@@ -6,3 +6,4 @@ Referenced by issue #131118, Regression: Camera overlay artifacts
 Referenced by issue #131097, Color space settings of >8bpp movie images do not work [4.4 regression]
 Referenced by issue #131105, Adding primitive from Extra curve objects addon crashes Blender
 Referenced by issue #130160, Fix #129926: Crash creating fluid domain with Python 3.12 and up
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
