@@ -2,3 +2,4 @@ Referenced by issue #160620, Normal Attribute stored from GN when used as normal
 Referenced by issue #160549, Bl 5.2B - Python - Unexpected intrusive warning message while looping on Sequencer area regions
 Referenced by issue #160533, VSE: Scene strips set to "Camera" input only include audio if corresponding "Sequencer" strip present
 Referenced by issue #160523, Vulkan: the command builder doesn't store image layouts correctly for depth images.
+Referenced by issue #160507, Blender5.2  When rendering at a resolution of 8000x4000 with a panoramic camera, the rendered result is black.
