@@ -1,1 +1,2 @@
 Referenced by issue #134707, Dynamic paint broken in last 4.5 alpha
+Referenced by issue #134366, obj.closest_point_on_mesh() always returns null vectors
