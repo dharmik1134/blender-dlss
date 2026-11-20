@@ -4,3 +4,4 @@ Referenced by issue #71156, Backface culling and selection buffer consistency
 Referenced by issue #71029, animation nodes close blender when you render animation
 Referenced by issue #71030, Library Override: Lots of operators allow to add objects to overridden collections, which is not currently supported (lost on save)
 Referenced by issue #71032, Render screen.
+Referenced by issue #71019, Thumbnails in Filebrowser disappearing, Splitting the Filebrowser Area Window chrashes Blender
