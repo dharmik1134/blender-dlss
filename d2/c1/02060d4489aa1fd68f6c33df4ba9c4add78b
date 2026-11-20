@@ -4,3 +4,4 @@ Referenced by issue #82503, Add Support of PointCaches to Library Overrides
 Referenced by issue #82495, Assert entering edit mode with a generate modifier followed by a cast modifier.
 Referenced by issue #82497, Cycles - the new tile stealing has problems in conjunction with adaptive sampling
 Referenced by issue #82498, Strange rendering results
+Referenced by issue #82480, Can't undo in sculpt project
