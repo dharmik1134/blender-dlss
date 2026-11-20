@@ -86,3 +86,4 @@ Referenced by issue #157690, Grease Pencil: Selection in stroke selection mode i
 Referenced by issue #157694, "Import SVG as Grease Pencil" not working correctly in 5.1 (file that worked in 5.0)
 Referenced by issue #157668, Grease Pencil: Transform center ignores layer transform
 Referenced by issue #157664, Grease Pencil: Stroke Select Mode has issues with Bezier Strokes (selecting only handles, depends on Handle Display type)
+Referenced by issue #157665, Grease Pencil: Proportional editing ignores layer transform
