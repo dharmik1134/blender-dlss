@@ -3,3 +3,4 @@ Referenced by issue #130083, Convert to Grease Pencil not working
 Referenced by issue #130066, Grease Pencil history evaluation crash with a record of joined GP objects
 Referenced by issue #130045, Grease Pencil Length modifier behaviour issue
 Referenced by issue #130018, Visual artifacts and crashes with Vulkan backend using GPU for compositor
+Referenced by issue #129481, Apply a Geometry node in a Grease pencil object don't works
