@@ -1,3 +1,4 @@
 Referenced by commit d6d78953c7e, Merge branch 'blender-v4.1-release'
 Referenced by issue #119587, Set base point does't work with rotation
 Referenced by issue #119578, Node tool crash if first output is not geometry
+Referenced by issue #119557, Nodes: XYZ labels on vector outputs missing if Single Value disabled
