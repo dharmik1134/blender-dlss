@@ -2,3 +2,4 @@ Referenced by issue #147357, `make update` in github mirror clone  now requires 
 Referenced by issue #146377, [4.4.2-5.0] Light Group Not Updating with Persistent Data
 Referenced by issue #146345, Geometry Nodes: Assertion in value trace on ungroup
 Referenced by issue #146297, file output node vector socket dimensions don't automatically match the source socket.
+Referenced by issue #146246, Compositor: Undistort followed by Distort does not return original clip
