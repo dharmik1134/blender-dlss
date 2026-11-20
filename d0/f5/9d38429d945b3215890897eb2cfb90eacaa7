@@ -3,3 +3,4 @@ Referenced by issue #85298, Cycles: Noisy image output is drastically different 
 Referenced by issue #85259, Multiscatter GGX artefacts for rough glass
 Referenced by issue #85265, Bevel harden normals affects value of the random per island geometry node
 Referenced by issue #85225, A.N.T. Landscape broken mesh generation
+Referenced by issue #85220, Geometry Node cannot have two group output nodes at the same time
