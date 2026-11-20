@@ -1,0 +1,1 @@
+Referenced by issue #72246, changing the file format of the file output node in the compositor loses all the input names :(
