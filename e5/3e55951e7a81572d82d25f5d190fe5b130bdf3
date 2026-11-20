@@ -97,3 +97,4 @@ Referenced by issue #112240, Cycles Renderpasses cycling causes Image Texture Er
 Referenced by issue #112216, crash on rendering
 Referenced by issue #112203, project automatically turning purple after closing and opening again.
 Referenced by issue #112204, Object Info node random output doesn't work properly
+Referenced by issue #112211, X-Ray with MatCap and layered geometry gives strange distortion.
