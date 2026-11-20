@@ -1,1 +1,2 @@
 Referenced by issue #85606, "event.type" prints warning when accessing unknown key types (e.g. UNKNOWNKEY)
+Referenced by issue #84651, Weight Paint Gradient Tool doesn't consider Auto-Normalize
