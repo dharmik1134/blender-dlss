@@ -1,1 +1,2 @@
 Referenced by issue #94135, Cycles Hair Shadow Repetition with Transparent BSDF
+Referenced by issue #93303, boolean node creates incorrectly name uv map which makes it difficult to map textures to both original and new faces simultaneously
