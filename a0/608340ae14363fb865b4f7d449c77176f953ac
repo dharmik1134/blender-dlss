@@ -1,3 +1,4 @@
 Referenced by issue #66144, If you change the shading in weight paint mode, Blender will go down with high probability.
 Referenced by issue #65733, Grease pencil strokes are not closed properly
 Referenced by issue #65740, Scrollbars still scroll scene even if scrollbars aren't moving.
+Referenced by issue #65721, Crash on start
