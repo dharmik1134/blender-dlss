@@ -66,3 +66,4 @@ Referenced by issue #72839, Texture Paint: Shortcut 'Shift + S' Does Not Save an
 Referenced by issue #72802, VR Animation (Quill) alembic file mesh morphing
 Referenced by issue #72803, Texture Paint: Shortcut 'Shift + S' Does Not Save an Image
 Referenced by issue #72790, Crash on collection visibility toggle
+Referenced by issue #72757, Groupped nodes produce different result in Cycles than in Eevee
