@@ -1,3 +1,4 @@
 Referenced by commit 733e4d827ac, Refactor: Use asset representation from context instead of asset handle
 Referenced by commit d973cc7992e, Assets/BPY: Remove unnecessary asset handle related RNA members
 Referenced by commit 591a1ae323a, Assets: Remove (almost) all usages of asset handle in Python scripts
+Referenced by issue #112536, Assets: Replace most asset handle usages in BPY with asset representation
