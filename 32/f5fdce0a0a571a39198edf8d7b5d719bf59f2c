@@ -38,3 +38,4 @@ Referenced by issue #140748, In Front display interferes with Face Orientation o
 Referenced by issue #140713, Right Click in object mode doesn't work
 Referenced by issue #140501, crashes when importing image mac
 Referenced by issue #140383, Texture Paint Editor not updating painting
+Referenced by issue #140332, Blender crashes running certain python code in background
