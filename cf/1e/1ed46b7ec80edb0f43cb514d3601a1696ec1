@@ -40,3 +40,4 @@ Referenced by issue #115823, Global Undo isn't global
 Referenced by issue #115794, VSE frame end visual inconsistency with other spaces
 Referenced by issue #115694, Can't get OptiX to work in 4.0 Linux
 Referenced by issue #115654, "Make Local" of linked files crashes blender
+Referenced by issue #115642, Settings windows broken in 3.6 after running project that was saved in 4.0.1
