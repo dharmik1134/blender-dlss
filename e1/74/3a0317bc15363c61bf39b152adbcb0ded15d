@@ -13,3 +13,4 @@ Referenced by issue #146905, Color Ramp's Color Picker covers the gradient previ
 Referenced by issue #146268, 'Face Set from Edit Mode Selection' unreliable when other face sets are hidden
 Referenced by issue #145178, No Lights Working in Eevee when Shadow is On
 Referenced by issue #144901, Issue for node editor
+Referenced by issue #143885, Wrong generated coordinates on animated object with subdivision modifier
