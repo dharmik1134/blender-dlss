@@ -3,3 +3,4 @@ Referenced by issue #92978, "Make Single User" does not unlink object from other
 Referenced by issue #92856, Geometry Nodes: Cycles is not updating instanced lights
 Referenced by issue #92793, File - > Append crashes every time on 2.93.6 (ARM)
 Referenced by issue #89516, Appending crashes
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
