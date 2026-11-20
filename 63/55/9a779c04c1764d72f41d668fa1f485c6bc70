@@ -10,3 +10,4 @@ Referenced by issue #90787, Geometry nodes editor: attribute search do not appea
 Referenced by issue #90789, Video editor doesn't playback.
 Referenced by issue #90782, UV: unwrap. Margin size is not related to any useful measure
 Referenced by issue #90786, Geometry nodes: editor do not refresh immediately if GN modifier clicked out of icon.
+Referenced by issue #90688, VSE UI: Adjust Last Operation popover is covering the horizontal scrollbar
