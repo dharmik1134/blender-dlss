@@ -1,2 +1,3 @@
 Referenced by commit d1202bd641c, Fix T95620: Crash When Entering Edit Mode on a Curve
 Referenced by issue #106064, Frame Selected does not respect GN output if it has different type from input
+Referenced by issue #95620, Crash When Entering Edit Mode on a Curve
