@@ -1,2 +1,3 @@
 Referenced by issue #94237, VSE: Any video with 854x480 dimensions have a glitch on its left edge in both preview and render output
 Referenced by issue #89213, PyAPI: Some modifier properties have wrong subtype
+Referenced by issue #88650, blender viewport overlays break
