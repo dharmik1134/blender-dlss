@@ -4,3 +4,4 @@ Referenced by issue #61184, linked curves with curve modifiers arent drawn corre
 Referenced by issue #61171, Cycles: Different result when a procedural noise map used as displacement versus a material blend map.
 Referenced by issue #61175, Object changes rotation when parented to a bone
 Referenced by issue #61158, (2.8) Bendy Bones properties clear with Clear User Transforms.
+Referenced by issue #61146, Wheigt painting tools on imported models odd behavior
