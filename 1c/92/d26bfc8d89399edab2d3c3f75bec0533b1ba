@@ -2,3 +2,4 @@ Referenced by issue #123666, Blender Crashes when moving the viewport around a r
 Referenced by issue #122977, Failure to launch
 Referenced by issue #122787, Grid snap in UV Editor also snap to vertices
 Referenced by issue #122769, Issue while custom extensions are getting unregistered through "register_submodule_factory" method
+Referenced by issue #122763, Dropping Transform Point Between Vector Linkage Doesn't work
