@@ -24,3 +24,4 @@ Referenced by issue #93315, glColor stated in python reference but is not in Ope
 Referenced by issue #93298, Rigid body crossing cloth
 Referenced by issue #93284, Python custom empty scale overwrite to 1,1,1
 Referenced by issue #93263, Cycles bug
+Referenced by issue #93216, Unexpected straight vertical lines for particle childs without roundness
