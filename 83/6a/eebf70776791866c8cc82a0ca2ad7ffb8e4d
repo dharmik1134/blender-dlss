@@ -1,3 +1,4 @@
 Referenced by issue #90999, Geometry nodes crash involving point translation and points to volume
 Referenced by issue #90391, Node edge scroll ignores locked axes
 Referenced by issue #90394, blender 3.0 Alpha error while loading shared libraries: libOpenGL.so.0:
+Referenced by issue #90398, Node edge scroll affects cancel position
