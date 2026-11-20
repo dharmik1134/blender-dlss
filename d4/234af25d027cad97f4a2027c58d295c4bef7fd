@@ -6,3 +6,4 @@ Referenced by issue #159138, Statistics do not show mesh statistics if a non mes
 Referenced by issue #159139, Linked duplicates break scene stats
 Referenced by issue #159123, Crash When Removing Socket From Index Switch Node
 Referenced by issue #159125, Render crash in 5.2
+Referenced by issue #159130, GeoNodes Switch Not Working With Boolean List Input
