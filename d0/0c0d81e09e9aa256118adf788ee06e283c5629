@@ -1,1 +1,2 @@
 Referenced by commit 4479776677b, Anim: Show posing tools in Object Mode
+Referenced by issue #164985, [Regression] "In-Betweens" tools fail to insert keyframes for unchanged channels (properties with identical start/end values)
