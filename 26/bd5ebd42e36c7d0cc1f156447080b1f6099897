@@ -28,3 +28,4 @@ Referenced by issue #73416, Blender crashes if you undo immediately after loadin
 Referenced by issue #73391, Lattices fails Soft Body Physics
 Referenced by issue #73378, Animation of rig with unapplied Subsurface Modifier is slow
 Referenced by issue #73371, Appending Collections to a new empty file and trying to save that file causes Blender to crash [cause identified!]
+Referenced by issue #73348, Surface Deform modifier - distortion on bind (depending on scale)
