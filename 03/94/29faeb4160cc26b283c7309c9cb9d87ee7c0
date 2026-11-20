@@ -3,3 +3,4 @@ Referenced by issue #102299, Mesh disappearing in sculpt mode if certain modifie
 Referenced by issue #101502, Regression: Artifacts/crash when sculpting with Dyntopo
 Referenced by issue #101478, Regression: Crash when Sculpt Mode is selected.
 Referenced by issue #101467, Regression: Sculpt Mode: Hiding Face Sets will cause glitches
+Referenced by issue #101453, Regression: Immediate crash when switching to sculpt mode
