@@ -24,3 +24,4 @@ Referenced by issue #91298, Alignment issue on IK-Rig - "Apply pose as rest pose
 Referenced by issue #91099, Spline IK constraint (Y Scale Mode: Bone Original) behaves erratically when the spline gets moved away from it's origin
 Referenced by issue #90742, GPencil: Ghost point on selection
 Referenced by issue #90635, After deleting all animation keys and creating new keys is created new ArmatureAction
+Referenced by issue #90396, Blender sudden shut down with high power usage.
