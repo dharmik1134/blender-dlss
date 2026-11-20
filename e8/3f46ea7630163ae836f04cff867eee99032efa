@@ -1,3 +1,4 @@
 Referenced by commit f41dc909258, Mesh: Rewrite split edges algorithm
 Referenced by issue #116729, Refactoring: Geometry Nodes: Rewrite Ico Sphere mesh primitive
 Referenced by issue #110661, Mesh: Rewrite split edges algorithm
+Referenced by issue #107932, Instant crash by clicking the Data Tab for Volumes --MacOS--
