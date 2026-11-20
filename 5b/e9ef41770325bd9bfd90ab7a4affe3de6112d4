@@ -41,3 +41,4 @@ Referenced by issue #85951, Blender 2.91.2 VSE MPEG-4 video outputs are being re
 Referenced by issue #85927, WRONG edge lenght after SCALE in object mode
 Referenced by issue #85933, Object masking via Boolean Difference leads to damaged object.
 Referenced by issue #85935, Crash on Tracking Footage
+Referenced by issue #85924, Viewport fail to draw object with transparent materials with "material" mode display.
