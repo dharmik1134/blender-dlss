@@ -9,3 +9,4 @@ Referenced by issue #134716, Bone Spline IK Constraint Option settings are missi
 Referenced by issue #134447, Compositor: Render Animation (CPU) of EXR sequence will cause random magenta images
 Referenced by issue #134378, Blender completely freezes while in weight paint mode
 Referenced by issue #134252, In grease pencil 2  Weight paint mode Tool switching with the ctrl key doesn't work
+Referenced by issue #134253, Grease Pencil 2 : Inconsistent functionality with Weight painting and Locked Materials
