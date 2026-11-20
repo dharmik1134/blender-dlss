@@ -7,3 +7,4 @@ Referenced by issue #93241, 3D viewport UI flickering when using other on-screen
 Referenced by issue #93243, Neon/bright colours while rendering
 Referenced by issue #93244, only one GPU rendering with HIP
 Referenced by issue #93246, OpenVDB volume artifacts with transparent plane in front
+Referenced by issue #85855, Graph Editor too thin red line.
