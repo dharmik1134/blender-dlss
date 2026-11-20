@@ -92,3 +92,4 @@ Referenced by issue #127944, Normal rotates in wrong direction
 Referenced by issue #127949, Keyframes get hidden in the timeline when panned in the up direction
 Referenced by issue #127950, Manual Bevel behavior changed at small values
 Referenced by issue #127916, OneAPI: Crash when rendering with almost full GPU memory
+Referenced by issue #127919, UI: Buttons extend outside the panel
