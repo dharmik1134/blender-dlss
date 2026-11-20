@@ -1,2 +1,3 @@
 Referenced by issue #45369, Temp-full screen layout kept saved without user "knowledge"; also giving troubles with layout navigation/ui freezing.
 Referenced by issue #45256, A console screen shows a nonsense warning message.
+Referenced by issue #45258, Deleting brush closes Paint panel and creates duplicate brush when re-entering a Paint Mode
