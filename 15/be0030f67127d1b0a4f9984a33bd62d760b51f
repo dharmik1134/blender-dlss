@@ -4,3 +4,4 @@ Referenced by issue #128938, Crash on duplicate particle system
 Referenced by issue #128940, Crease Sharp Brush move topology when draw back toward view
 Referenced by issue #128925, GPv3: Vertex group option to restrict effect is missing in the Hook modifier
 Referenced by issue #128926, GPv3: Vertex group option to restrict effect is missing in the Lattice modifier
+Referenced by issue #128930, Resizing areas can be cancelled by pressing esc, but not right-click
