@@ -7,3 +7,4 @@ Referenced by issue #89487, Crash adding Rigid Body to object with shared mesh d
 Referenced by issue #89417, Only one instance shown if object being instanced consists only of verts and edges
 Referenced by issue #89356, Blender crashes if AMD GPU is set on Compute mode.
 Referenced by issue #89340, Dimensions reported by Add Primitive Tools do not match actual dimensions.
+Referenced by issue #89327, Geometry nodes: Cube and Ico Sphere mesh primitives lack UVs
