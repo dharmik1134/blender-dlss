@@ -22,3 +22,4 @@ Referenced by issue #65521, Graph Editor - AutoMerge Keyframes does not happen w
 Referenced by issue #65523, Dyntopo + Snake tool produce weird artifacts after grab tool
 Referenced by issue #65524, Undo in Dyntopo was broken
 Referenced by issue #65507, Blender Crashes
+Referenced by issue #65508, eevee artifacts in render
