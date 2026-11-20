@@ -1,3 +1,4 @@
 Referenced by commit de1f846f507, Fix #161520: crash when editing name of IDProperty from Python
 Referenced by issue #161988, Fix #161520: crash when editing name of IDProperty from Python
 Referenced by issue #152115, VSE crash when displaying thumbnails
+Referenced by issue #145682, UI elements treat PropertyGroup w/ `name: StringProperty(get=some_getter)` inconsistently
