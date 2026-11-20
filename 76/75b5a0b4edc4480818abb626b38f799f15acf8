@@ -3,3 +3,4 @@ Referenced by issue #127085, Crash with "Extrude Mesh" geometry node on from_pyd
 Referenced by issue #127087, GPv3 layer attribute contains random data after adding/copying layer
 Referenced by issue #127077, Sculpt: Editing voxel size unpredictable with large/small meshes (disapears, cannot be edited in a meaningful way)
 Referenced by issue #127053, AMD HIP Render crash when using mesh to volumes
+Referenced by issue #127045, Regression: Dragging Assets from the Library no longer transfers attached empties
