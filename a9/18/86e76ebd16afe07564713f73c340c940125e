@@ -8,3 +8,4 @@ Referenced by issue #59691, Crash blender 2.80 when I delete data-block video or
 Referenced by issue #59674, Right-Click in all animation editor summary areaa gives a missing menu error message
 Referenced by issue #59675, Motion path incorrectly displays the number of frames and key frames.
 Referenced by issue #59676, unable to see curve ojects in Object mode
+Referenced by issue #59678, Built in Add-on "Extra Curves"  not drawing some curves
