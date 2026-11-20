@@ -33,3 +33,4 @@ Referenced by issue #40238, F-Curve Modifiers change currently selected curve wh
 Referenced by issue #40228, World multiple importance sample CUDA error
 Referenced by issue #40200, A few borked frames when rendering via command line
 Referenced by issue #40168, A big crash
+Referenced by issue #40166, Dupligroup made out of a linked file object do not render on network.
