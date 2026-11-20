@@ -44,3 +44,4 @@ Referenced by issue #130474, My whole system crashes when I open the Task Manage
 Referenced by issue #130436, Can't move group panel up in stack
 Referenced by issue #130428, copy paste between blend files will not take parents into object count on copy but on paste
 Referenced by issue #130430, Backface culling + show face orientation won't cull face orientation overlay in material preview
+Referenced by issue #130417, Incorrect memory usage report in blender
