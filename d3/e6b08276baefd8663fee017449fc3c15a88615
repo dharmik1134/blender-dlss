@@ -20,3 +20,4 @@ Referenced by issue #112800, 上部から、「編集」>「プリファレン�
 Referenced by issue #112801, Vector Transform Material Node has Unexpected Behavior with Geometry Node Instances
 Referenced by issue #112784, Object moved on camera set to view
 Referenced by issue #112755, Vertex Group Issues
+Referenced by issue #112750, Attribute lost after join in some case
