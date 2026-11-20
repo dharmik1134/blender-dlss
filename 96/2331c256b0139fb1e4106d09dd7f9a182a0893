@@ -1,1 +1,2 @@
 Referenced by issue #109004, Append: in `localize All` case, LibOverrides does not behave properly and will leave Main data in invalid state.
+Referenced by issue #108989, Crash of simulation demo file related to bevel modifier on a simulated mesh
