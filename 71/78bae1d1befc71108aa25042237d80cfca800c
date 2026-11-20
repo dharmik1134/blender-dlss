@@ -7,3 +7,4 @@ Referenced by issue #152609, UX Issue: Line art 'Depth Offset' is far too sensit
 Referenced by issue #152395, Some pixels are saved black when using Rec2020, with colour management looks, with pixels of inf brightness
 Referenced by issue #152373, Artifacts in glossy render passes when using Metallic BSDF
 Referenced by issue #152374, OptiX OSL error with materials using many closures
+Referenced by issue #152348, Illegal address in cuMemcpyHtoD_v2((CUdeviceptr)device_pointer, host_pointer, size) (intern/cycles/device/cuda/device_impl.cpp:565)
