@@ -4,3 +4,4 @@ Referenced by issue #122713, Area outside of pixels is being calculated by compo
 Referenced by issue #122417, Armature 3D viewport "Wire Edges" -VS- "Material Preview mode"
 Referenced by issue #122291, EEVEE-Next: Reflections black spot
 Referenced by issue #122292, EEVEE next crashing immediately
+Referenced by issue #122285, EEVEE-Next: Broken overscan in Viewport Render Image
