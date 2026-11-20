@@ -1,3 +1,4 @@
 Referenced by issue #145631, Recent daily releases crash
 Referenced by issue #145618, Crash on opening
 Referenced by issue #145455, Vulkan backend doesn't work on Nvidia driver 580.76.05
+Referenced by issue #145443, The "Quick Favorites" menu doesn't close after selecting a tool from a submenu using an accelerator key.
