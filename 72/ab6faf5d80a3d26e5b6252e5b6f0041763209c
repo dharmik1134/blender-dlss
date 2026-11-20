@@ -2,3 +2,4 @@ Referenced by commit 9dc0adb07d8, Fix: Remove usage of deprecated Image fields
 Referenced by commit 6385296e568, Fix #127651: Properly load generated UDIM image tiles in Cycles
 Referenced by commit 0c0885d3239, Fix #117411: In memory UDIMs fail to pack correctly
 Referenced by commit 4130cad4891, Fix T101607: Changing Image source inadvertently clears file path
+Referenced by issue #154390, Fix: Remove usage of deprecated Image fields
