@@ -44,3 +44,4 @@ Referenced by issue #138331, Blender Crashes Randomly
 Referenced by issue #138321, Alpha visible Sequencer Clip
 Referenced by issue #138288, cannot see custom properties of bones in item tab
 Referenced by issue #138279, Geometry Nodes: Realize Instance on nested Collections / Instances with vertex groups causes freeze
+Referenced by issue #138281, cannot remove area in weight mode using brush with 0 weight
