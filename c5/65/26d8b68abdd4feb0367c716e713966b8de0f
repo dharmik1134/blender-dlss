@@ -4,3 +4,4 @@ Referenced by issue #73127, Eevee: reflection plane preview can not be seen in v
 Referenced by issue #73128, Extremely slow vertex paint, depending on mesh polycount and not on brush size.
 Referenced by issue #73129, Sculpt mode: freezes after each stroke
 Referenced by issue #73123, Eevee Reflection Plane glitches when zoomed into and fades the edges of the view while doing so as well (2.8x)
+Referenced by issue #73111, Bake data of fluid causes crash of Blender
