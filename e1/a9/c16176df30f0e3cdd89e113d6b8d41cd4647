@@ -5,3 +5,4 @@ Referenced by issue #101394, Importing file after making a new collection active
 Referenced by issue #101192, python script - newly created object isn't in ViewLayer so cannot select
 Referenced by issue #101172, Cant unhide mesh in weight paint mode
 Referenced by issue #101128, Regression: Torus Adding Error (can't be selected because it is not in View Layer)
+Referenced by issue #101108, Positioning bug with instance on point with geonodes and a decimate modifier on base mesh.
