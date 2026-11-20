@@ -2,3 +2,4 @@ Referenced by issue #159987, Dense Hair doesn't render in EEVEE
 Referenced by issue #157211, Curve Hair Radius Setting Not Working After Initial Drawing
 Referenced by issue #153732, Curves Info > Intercept broken under EEVEE in specific circumstances
 Referenced by issue #151270, Deleting hair in sculpting mode causes Blender to crash
+Referenced by issue #149671, Curves resolution attribute causes trimming when changed via Python API
