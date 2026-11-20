@@ -11,3 +11,4 @@ Referenced by issue #65399, Apply Quick Effect Crash Report
 Referenced by issue #65401, Corrupted normals on fluid mesh at bake.
 Referenced by issue #65406, Edge selection obscured by overlay wireframe when using mirror modifier
 Referenced by issue #65388, texture paint mode: visual bug, mesh objects without textures
+Referenced by issue #65391, Drag Threshold instead of Mouse Drag Threshold for Mouse Input
