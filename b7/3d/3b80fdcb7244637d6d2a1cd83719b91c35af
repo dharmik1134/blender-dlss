@@ -1,3 +1,4 @@
 Referenced by commit 28656293c62, Cleanup: Clang tidy, use braces
 Referenced by issue #96241, 3.1: Potential candidates for corrective releases
 Referenced by issue #95479, GN mesh to curve to mesh causes hard crash with cage display
+Referenced by issue #94334, Close Area crashes Blender (3.0.0 and 3.0.1)
