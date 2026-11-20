@@ -1,3 +1,4 @@
 Referenced by commit ac68f44b8a0, fix shader editor errors when showing world shader tree
 Referenced by issue #59421, Rigid body
 Referenced by issue #59224, Blender 2.8 Crashes when adding a circle on edit mode
+Referenced by issue #59047, glTF exporter problem with high poly mesh
