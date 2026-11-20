@@ -3,3 +3,4 @@ Referenced by issue #166420, Dropping end of repeat node pair on a link creates 
 Referenced by issue #166228, 3D Viewport performance regression when 20,000 objects in the scene
 Referenced by issue #166206, Geometry Nodes "Join In New Frame" doesn't short keyboard shortcut ("F")
 Referenced by issue #166207, Bevel Weight and Crease "Edge Data" UI element does not apply to multiple objects in Edit Mode
+Referenced by issue #166210, Crash in DepsgraphNodeBuilder::build_materials on the preview job thread when the scene is mutated while asset_generate_preview() jobs are in flight
