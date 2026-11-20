@@ -1,1 +1,2 @@
 Referenced by issue #161270, Vertex Groups on Library Overridden lattice objects aren't saved (same root cause as #127683)
+Referenced by issue #161272, Vertex Groups on Library Overridden Grease Pencil objects aren't saved (same root cause as #127683)
