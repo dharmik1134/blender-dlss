@@ -4,3 +4,4 @@ Referenced by issue #119300, Bones are snapping child mesh
 Referenced by issue #116117, Viewport "in front" doesn't seem to work on objects other than Armatures
 Referenced by issue #116097, Curve modifier and intersecting geometry breaks Grease Pencil
 Referenced by issue #116072, Line Art Modifier not  working with an open curve
+Referenced by issue #115978, FCurve extrapolation ignored in whenever anything is present in the NLA
