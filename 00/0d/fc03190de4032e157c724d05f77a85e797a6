@@ -56,3 +56,4 @@ Referenced by issue #44949, Object Mode (global) Undo deletes Edit Mode undo ste
 Referenced by issue #44941, Ctrl+Alt+U crash while in fullscreen (F11)
 Referenced by issue #44930, Loading an image with bpy.data.images.load(path) Freezes the add-on panel in the 3D tool shelf
 Referenced by issue #44917, blender crash on selecting the high density mesh
+Referenced by issue #44919, KX_GameObject pyattr getters leak memory
