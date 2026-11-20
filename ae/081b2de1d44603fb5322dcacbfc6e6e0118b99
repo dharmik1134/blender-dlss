@@ -2,3 +2,4 @@ Referenced by issue #115486, Content from linked scenes disappears after reopeni
 Referenced by issue #102891, instance on points,when apply it,lost models
 Referenced by issue #102894, Eevee: Volume Sampling for Purely Emissive Shader Behaves Strangely
 Referenced by issue #102878, Regression: UI texpaintslot/color attributes/attributes name filtering broken
+Referenced by issue #102866, Cycles Metal GPU 'rendered 3Dview'render issue. --MacOS 13.0.1--
