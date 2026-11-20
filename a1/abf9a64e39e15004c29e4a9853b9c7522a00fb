@@ -3,3 +3,4 @@ Referenced by commit 77e700a081a, Fix #145295: Crash if not finding the linked d
 Referenced by issue #150702, Fix #150638: Crash on relocate linked file.
 Referenced by issue #150638, Crash on relocate linked file
 Referenced by issue #145544, Illegal address when rendering with a custom camera in 4.5
+Referenced by issue #145340, 4.5.3 regression - bpy behavior change on evaluated mesh with SK
