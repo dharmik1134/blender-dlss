@@ -95,8 +95,6 @@ class IMAGE_MT_view(Menu):
         layout.operator("image.view_center_cursor", text="Center View to Cursor")
 
         layout.menu("IMAGE_MT_view_zoom")
-        if sima.is_render_view:
-            layout.prop(sima, "show_viewer", text="Viewer Node")
 
         layout.separator()
 
@@ -906,9 +904,7 @@ class IMAGE_HT_header(Header):
 
         IMAGE_HT_header.draw_xform_template(layout, context)
 
-        if sima.is_render_view:
-            layout.prop(sima, "show_viewer", text="Viewer Node", toggle=True)
-        else:
+        if not sima.is_render_view:
             layout.template_ID(sima, "image", new="image.new", open="image.open")
 
         if show_maskedit:
@@ -927,24 +923,12 @@ class IMAGE_HT_header(Header):
                 panel="IMAGE_PT_proportional_edit",
             )
 
-        if not show_render:
+        if not show_render and not sima.is_render_view:
             layout.prop(sima, "use_image_pin", text="", emboss=False)
 
-        layout.separator_spacer()
-
-        # Gizmo toggle & popover.
-        row = layout.row(align=True)
-        row.prop(sima, "show_gizmo", icon='GIZMO', text="")
-        sub = row.row(align=True)
-        sub.active = sima.show_gizmo
-        sub.popover(panel="IMAGE_PT_gizmo_display", text="")
-
-        # Overlay toggle & popover
-        row = layout.row(align=True)
-        row.prop(overlay, "show_overlays", icon='OVERLAY', text="")
-        sub = row.row(align=True)
-        sub.active = overlay.show_overlays
-        sub.popover(panel="IMAGE_PT_overlay", text="")
+        # In the Render View, the image layers are centered instead.
+        if not sima.is_render_view:
+            layout.separator_spacer()
 
         if show_uvedit:
             mesh = context.edit_object.data
@@ -965,9 +949,28 @@ class IMAGE_HT_header(Header):
             # layers.
             layout.template_image_layers(ima, iuser)
 
+        if sima.is_render_view:
+            layout.separator_spacer()
+            layout.prop(sima, "show_viewer", text="Viewer", icon='NODE_COMPOSITING')
+
+        if ima:
             # draw options.
             row = layout.row()
             row.prop(sima, "display_channels", icon_only=True)
+
+        # Gizmo toggle & popover.
+        row = layout.row(align=True)
+        row.prop(sima, "show_gizmo", icon='GIZMO', text="")
+        sub = row.row(align=True)
+        sub.active = sima.show_gizmo
+        sub.popover(panel="IMAGE_PT_gizmo_display", text="")
+
+        # Overlay toggle & popover
+        row = layout.row(align=True)
+        row.prop(overlay, "show_overlays", icon='OVERLAY', text="")
+        sub = row.row(align=True)
+        sub.active = overlay.show_overlays
+        sub.popover(panel="IMAGE_PT_overlay", text="")
 
 
 class IMAGE_MT_editor_menus(Menu):
