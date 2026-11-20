@@ -12,3 +12,4 @@ Referenced by issue #164335, Memory leak during animation rendering in Vulkan
 Referenced by issue #163178, Fix #162957: Grease pencil missing in displayed render result
 Referenced by issue #162957, Regression: Grease Pencil not rendering
 Referenced by issue #160617, Fix #160588: EEVEE sampling does not converge with missing image texture
+Referenced by issue #160588, EEVEE: Volumes samples accumulation never stops in mr Elephant
