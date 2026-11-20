@@ -3,3 +3,4 @@ Referenced by commit f8a592a7f03, Fix #147905: No radius indicator for proportio
 Referenced by issue #155055, Fix #155031: Proportional edit overlay not shown in clip editor mask mode
 Referenced by issue #155031, Proportional edit overlay not shown in movie_clip editor mask mode
 Referenced by issue #151799, VSE: Snap line does not draw
+Referenced by issue #149469, VSE: Snap line is missing in 5.0
