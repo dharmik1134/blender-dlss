@@ -1,3 +1,4 @@
 Referenced by commit 68c470a2eb7, Fix #153986: Objects from appended scene are added to current scene.
 Referenced by commit c4e029c4cae, Fix (unreported) mistake in recent link/append instanciate changes.
 Referenced by issue #162729, Appending compositor nodes also imports hidden selected objects
+Referenced by issue #156234, 5.1: Appending Object with Geometry Nodes instancing a collection will import the object(s) from the instanced collection if Instance Collections is ticked
