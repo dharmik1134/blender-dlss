@@ -1,3 +1,4 @@
 Referenced by issue #106756, Autosave breaks camera tracking
 Referenced by issue #106552, Regression: Memory leak during rendering #105148 part 2 and crash guide.
 Referenced by issue #106473, Zoom in image viewer full screen is very laggy.
+Referenced by issue #106474, Application freezes and needs force quitting when moving with cycles viewport render active.
