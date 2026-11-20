@@ -4,3 +4,4 @@ Referenced by issue #91596, Lights Volume Scatter option in ray visibility not w
 Referenced by issue #91520, cycles.is_holdout no longer works in 3.0
 Referenced by issue #91532, File format is not supported in file and File written by newer Blender binary (300.11), expect loss of data!
 Referenced by issue #91509, Problem with addons version names if numbers and dots
+Referenced by issue #91507, Blender crashes if user right clicks on confirm button ('Save Startup File' dialog)
