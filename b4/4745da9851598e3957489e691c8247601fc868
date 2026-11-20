@@ -1,1 +1,2 @@
 Referenced by issue #153531, Nodes: `node.height` in bpy always return 100
+Referenced by issue #153519, Crash: Using Node Tool and deleting mesh right after.
