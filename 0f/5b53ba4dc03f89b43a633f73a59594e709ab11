@@ -49,3 +49,4 @@ Referenced by issue #58405, Inconsistent Color management behavior for textures 
 Referenced by issue #58406, Render mode shortcuts are listed as "O"
 Referenced by issue #58398, Keymap editor overwrites settings in non-active keymaps
 Referenced by issue #58372, Cycles GPU+CPU Render crashes
+Referenced by issue #58209, 3D cursor not respecting orientation setting if other tools are active.
