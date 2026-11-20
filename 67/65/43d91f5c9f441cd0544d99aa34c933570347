@@ -6,3 +6,4 @@ Referenced by issue #66706, Crash when opening the viewport shading dropdown men
 Referenced by issue #66713, Walk Teleport and other movements do not take into account the unit scale of the Scene
 Referenced by issue #66714, Face center dots appear in X-ray mode despite settings
 Referenced by issue #66694, Pick camera focus distance not work in 2.8
+Referenced by issue #66699, Material Preview "World" option doesn't work in Eevee
