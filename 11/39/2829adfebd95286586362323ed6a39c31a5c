@@ -7,3 +7,4 @@ Referenced by issue #92818, passing load_ui=True to read_homefile() or open_main
 Referenced by issue #92812, Default Startup Has "Standard" As View Transform Instead of "Filmic"
 Referenced by issue #92794, texture-paint 3d-view-error
 Referenced by issue #92795, Python API: created property is not recognized
+Referenced by issue #92799, File Can't be Opened at all When the Linked File Can't be Found.
