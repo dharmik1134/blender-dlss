@@ -7,3 +7,4 @@ Referenced by issue #115304, Node Tools sometimes stop executing at all for no a
 Referenced by issue #115310, Bone collections can be added to system-overridden (i.e. non-user-editable) armatures
 Referenced by issue #115298, Sculpt mask gets removed with undo involving mode change
 Referenced by issue #115303, Node Tools: Reverting file results in missing tools
+Referenced by issue #115288, EEVEE Next: SSGI illuminates occluded space
