@@ -9,3 +9,4 @@ Referenced by issue #65408, In Grease Pencil Weight Paint, strength and falloff 
 Referenced by issue #65397, Assigning shortcut to editor properties gives errors
 Referenced by issue #65399, Apply Quick Effect Crash Report
 Referenced by issue #65401, Corrupted normals on fluid mesh at bake.
+Referenced by issue #65406, Edge selection obscured by overlay wireframe when using mirror modifier
