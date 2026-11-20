@@ -12,3 +12,4 @@ Referenced by issue #128900, Applying a geonodes modifier that implements baking
 Referenced by issue #128903, Key duplication in the dopesheet editor enables snapping in 3D viewport
 Referenced by issue #128893, Dirty Vertex Colors redo panel works incorrectly if Color Attribute data was touched by user
 Referenced by issue #128864, macOS EEVEE - "Error: Shadow buffer full, may result in missing shadows and lower performance"
+Referenced by issue #128819, Cycles: Highly anisotropic volume has fireflies with multiple scattering
