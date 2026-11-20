@@ -34,3 +34,4 @@ Referenced by issue #129598, Geometry Nodes: Bad alignment of float4x4 in Resamp
 Referenced by issue #129443, bpy.ops.paint.sample_color has a ‘merge’ parameter but doesn't seem to take Alpha into account
 Referenced by issue #129420, Cycles Light Tree: Artifact on the principled volume shader when sun angle is "0"
 Referenced by issue #129407, Exporting glb file with full backing, and a step different than 1, crashes
+Referenced by issue #129393, Python API: Can not assign bpy.types.Collection as PointerProperty
