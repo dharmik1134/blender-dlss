@@ -2,3 +2,4 @@ Referenced by issue #152381, Blender 5.0 duplicates custom properties
 Referenced by issue #151629, VSE: Adjustment layer set to replace can lead to crash
 Referenced by issue #150341, UI: Can not select UIList item by clicking in readonly property element
 Referenced by issue #147978, Custom properties for child bones in parent-child relationships created in Blender 4.5 disappear in Blender 5.0 Beta
+Referenced by issue #147776, Cropping misaligned when proxy_render_size is not 100%
