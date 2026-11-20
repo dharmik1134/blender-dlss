@@ -1,2 +1,3 @@
 Referenced by commit 489f35c6ea2, Fix: Obsolete liboverrides could survive a library override resync
 Referenced by issue #162262, Fix: Obsolete liboverrides could survive a library override resync
+Referenced by issue #162135, Anim: node socket versioning code incorrectly deals with embedded node trees
