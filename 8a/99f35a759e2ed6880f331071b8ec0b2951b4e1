@@ -3,3 +3,4 @@ Referenced by issue #158831, Sculpt: Mask from Boundary operator affects scene v
 Referenced by issue #158832, Adjust Last Operation can remove previous stroke for Sculpt, Vertex & Weight paint
 Referenced by issue #158812, EEVEE plane probe - pink rendering glitch
 Referenced by issue #158802, Geometry Nodes: Tool registration failing on duplicate identifier is not verbose enough
+Referenced by issue #158798, Undoing an action on a strip type then trying to access a python variable referencing it causes crash
