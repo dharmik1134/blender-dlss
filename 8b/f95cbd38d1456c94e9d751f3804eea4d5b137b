@@ -11,3 +11,4 @@ Referenced by issue #158061, Blender 4.5.9 — Vulkan crash (EXCEPTION_ACCESS_VI
 Referenced by issue #157990, Overlapping selection when using more than two mirror modifiers
 Referenced by issue #157985, Vertex weights do not transfer from base object to lineart object properly if instances are used
 Referenced by issue #157735, Grease Pencil Material tab in Properties Editor crashes (OpenGL backend)
+Referenced by issue #157704, Blender crashes when attempting to edit a mesh that has a Geometry Nodes modifier.
