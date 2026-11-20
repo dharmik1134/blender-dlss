@@ -51,3 +51,4 @@ Referenced by issue #104142, crashes when changing a shape key and other
 Referenced by issue #104122, UVs are broken after applying the bevel modifier
 Referenced by issue #104065, Hide by face set and switch between objects not working in SCULPT Mode INDUSTRY COMPATIBLE
 Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
+Referenced by issue #103961, when I click Shift+Z it crashes sometime!
