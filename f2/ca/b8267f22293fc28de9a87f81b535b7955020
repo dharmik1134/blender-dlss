@@ -5,3 +5,4 @@ Referenced by issue #68952, Blender crashes when trying to add loopcut with ctrl
 Referenced by issue #68943, GP time offset modifier, frame offset value changes to -2147483647 when using the inc/dec icons
 Referenced by issue #68944, When I connect the new Denoise Node it appears in Black
 Referenced by issue #68931, Nested Collections cannot be made Local
+Referenced by issue #68911, blender2.81 crashes in edit mode by clicking left mouse button default instalation
