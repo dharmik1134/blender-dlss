@@ -3,3 +3,4 @@ Referenced by issue #165588, libraries.write crashes copying a newly created sce
 Referenced by issue #158386, Access violation if certain node groups are deleted after rendering
 Referenced by issue #158225, Crash in a presence of a pointer to a scene in 5.2 Alpha
 Referenced by issue #156835, Blender 5.1.0 (MacOS): Reproducible HARD CRASH on "Mark as Asset"
+Referenced by issue #156117, Crash in v5.1 when marking Mesh Object as an Asset
