@@ -1,2 +1,3 @@
 Referenced by commit 481094ff5cf, Fix #114760: new attribute does not get active for some domains
 Referenced by issue #146350, Crash when using "reverse colors"
+Referenced by issue #114797, Fix #114760: new attribute does not get active for some domains
