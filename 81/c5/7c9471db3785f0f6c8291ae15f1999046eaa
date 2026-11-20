@@ -5,3 +5,4 @@ Referenced by issue #84240, Blender 2.92 Alpha crashes when using Cloth Brush af
 Referenced by issue #84241, Cycles OptiX crash because of OptiX denoising
 Referenced by issue #84231, OptiX denosier with CPU rendering crashes
 Referenced by issue #84237, Auto smooth disables motion blur in render
+Referenced by issue #84218, Scaling object with wrapping the mouse snaps object scale back to screen size
