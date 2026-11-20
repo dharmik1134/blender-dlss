@@ -7,3 +7,4 @@ Referenced by issue #116498, Vector Pass and Motion Blur don't register objects 
 Referenced by issue #113686, Overlay Next: Sculpt masks do not appear even with 'Sculpt Show Mask' enabled
 Referenced by issue #113615, Walk Navigation cannot turn left infinitly
 Referenced by issue #113559, Regression: "Search for nodes" field doesn't work for custom nodes.
+Referenced by issue #113542, Cycles does not render non-face corner 2D vector attributes
