@@ -1,3 +1,4 @@
 Referenced by commit cf9ea111bf4, macOS: remove deprecated touch event API call
 Referenced by issue #70477, Eevee/Workbench: Only the first material is visible
 Referenced by issue #70441, Crash after delete material
+Referenced by issue #70252, BL 2.81 Instant crash OSX 10.11.6
