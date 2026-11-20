@@ -1,1 +1,2 @@
 Referenced by commit 011de28348b, Fix #138730: Crash setting 3D texts font to None
+Referenced by issue #138730, Setting text object font to None using python causes Blender to crash
