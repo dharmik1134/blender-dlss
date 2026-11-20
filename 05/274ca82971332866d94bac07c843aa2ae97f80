@@ -1,3 +1,4 @@
 Referenced by issue #76582, X mirror behviour inconsistency
 Referenced by issue #76223, 2.83 Crash using compositing nodes
 Referenced by issue #76206, Standard and OptiX denoising not applying to progressive refine images if stopped prematurely
+Referenced by issue #76214, Compositor crash in Blender 2.83 latest build
