@@ -1,1 +1,2 @@
 Referenced by commit 3bc41b4175a, Fix: File browser "asset" context query not ensuring file is asset
+Referenced by commit a37c5e7d6c9, Fix: API doc build error after adding `asset` to context
