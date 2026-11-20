@@ -8,3 +8,4 @@ Referenced by issue #65052, "convert to mesh from curve" fail if the curve has a
 Referenced by issue #65042, Hair Info Tangent Normal -> Principled BDSF Normal not working correctly
 Referenced by issue #65030, Blender 2.8: Effects don't affect Grease Pencil
 Referenced by issue #64998, Multi window spin tool crash
+Referenced by issue #64999, FBX export fails with empty material slot
