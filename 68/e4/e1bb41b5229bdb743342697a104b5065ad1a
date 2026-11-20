@@ -2,3 +2,4 @@ Referenced by issue #87825, Regression: Sculpt branch, sculpt mode, smooth mode 
 Referenced by issue #87815, Sculpt Brush, Curve mode + scene related spacing do not work properly
 Referenced by issue #87816, Sculpt, Brush in curve mode do not have exposed dash setting, despite it use em
 Referenced by issue #87821, Sculpt mode: annotation and unhide conflicts with Multiresolution modifier
+Referenced by issue #87756, Sculpt mode. Dash size are view and depth related despite brush size is scene related
