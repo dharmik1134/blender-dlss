@@ -1,2 +1,3 @@
 Referenced by commit 4c4ccdfa366, RNA: Add warning to float percentage property definition
 Referenced by issue #89027, After applying the Pose Breakdowner, the Factor in the popup menu does not work.
+Referenced by issue #82070, Ratio displayed with a % sign in the Decimate Keyframes Adjust Last Operation panel.
