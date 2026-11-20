@@ -10,3 +10,4 @@ Referenced by issue #63447, Particle system does not spawn particles after switc
 Referenced by issue #63448, dragging in Image changes the resolution to square
 Referenced by issue #63424, Normal map node doesn't works with curve objects (or any object without UVs) in EEVEE
 Referenced by issue #63401, Set P
+Referenced by issue #63405, Object texture coordinate updates in viewport only if material has animation data
