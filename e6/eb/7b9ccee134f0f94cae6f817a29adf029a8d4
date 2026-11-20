@@ -1,3 +1,4 @@
 Referenced by issue #62488, Can delete collection from indirect linked library
 Referenced by issue #62494, blender python addon:  unexpected result of object join
 Referenced by issue #62481, cycles crash and say : CUDA error: Illegal address in mem_alloc_result, line 850
+Referenced by issue #62483, Cursor "jumps" after basic actions, due to xorg's TransformationMatrix option
