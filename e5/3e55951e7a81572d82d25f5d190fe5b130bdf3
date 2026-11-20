@@ -74,3 +74,4 @@ Referenced by issue #112372, Set Material Index node does not work on some GN-cr
 Referenced by issue #112354, Problem with the display of vertex weight values in Blender 3.6.2
 Referenced by issue #112356, HIP doesn't work
 Referenced by issue #112357, Changing the position for Index Of Nearest does not work.
+Referenced by issue #112358, Error importing FBX file
