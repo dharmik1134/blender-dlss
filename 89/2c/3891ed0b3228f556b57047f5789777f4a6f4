@@ -3,3 +3,4 @@ Referenced by issue #71303, Mouse input ignored after right-click outside of con
 Referenced by issue #71201, eevee/blender freezing  for a few seconds when renaming a few materials via python
 Referenced by issue #71174, Dependency graph cycles report only in the console
 Referenced by issue #71141, 2.81 Voronoi node stuck between two states with specific settings in EEVEE
+Referenced by issue #71130, Alembic split normal export issue
