@@ -1,3 +1,4 @@
 Referenced by issue #153398, Crash when using threads in python (the supported way)
 Referenced by issue #120231, Crash on `bpy.ops.uv.pack_islands` for certain geometry with `shape_method='CONVEX'`
 Referenced by issue #110199, 初期画面
+Referenced by issue #109974, GLTF exporter does not obey linked asset "Renderable"
