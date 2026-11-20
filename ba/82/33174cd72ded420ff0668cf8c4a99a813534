@@ -4,3 +4,4 @@ Referenced by issue #81784, 2D Gizmo glitch when using glEnable/glDisable (Blend
 Referenced by issue #81769, GPU hungs after start cycle rendering
 Referenced by issue #81771, Ctrl Click doesn't create handles to create masks
 Referenced by issue #81775, Crash on Exiting Texture Paint With Multiresolution (Image Editor involved)
+Referenced by issue #81776, Sculpt: Line Project tool not working with transformed objects
