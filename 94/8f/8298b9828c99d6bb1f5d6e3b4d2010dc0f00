@@ -2,3 +2,4 @@ Referenced by issue #108883, VSE unable to display contents of some .mkv files.
 Referenced by issue #108067, Override Linked armature with bone constraint inconsistent behaviour
 Referenced by issue #108061, (Fresh and 'unactivated') Windows 10 version turns Blender's default instructions for manually recovering startup and preferences files useless
 Referenced by issue #107910, Bevel Modifier pulling vertex
+Referenced by issue #107289, VSE audio strips are broken, overlapping strips
