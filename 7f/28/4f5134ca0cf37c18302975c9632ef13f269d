@@ -1,2 +1,3 @@
 Referenced by issue #101262, Segfault entering Edit mode while Spreadsheet Open
 Referenced by issue #101235, Segfault on open of blend or append of objs/collections
+Referenced by issue #101138, UV editor: Console warning when hovered over tools
