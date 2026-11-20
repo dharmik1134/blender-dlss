@@ -1,2 +1,3 @@
 Referenced by issue #99124, Changed behavior of transform operator
 Referenced by issue #99109, Unit Scale Defaults to 0 instead of 1
+Referenced by issue #98874, Wavefront (.OBJ) Experimental ignoring polygroup/vertex group attributes
