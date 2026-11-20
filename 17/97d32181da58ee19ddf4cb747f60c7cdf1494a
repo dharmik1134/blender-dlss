@@ -1,1 +1,2 @@
 Referenced by commit 17768b707ef, Fix: Incorrect RNA struct type for Field to List node items
+Referenced by issue #153323, Fix: Incorrect RNA struct type for Field to List node items
