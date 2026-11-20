@@ -1,3 +1,4 @@
 Referenced by commit 6b8911eb588, Fix #149100: Grease Pencil Draw Fill Guides issues
 Referenced by issue #165583, Fix #149100: Grease Pencil Draw Fill Guides issues
 Referenced by issue #143937, The SHIFT key for freehand drawing with the Fill tool no longer works
+Referenced by issue #142779, Regression: Grease Pencil: Fill Tool crash with HOLDOUT material
