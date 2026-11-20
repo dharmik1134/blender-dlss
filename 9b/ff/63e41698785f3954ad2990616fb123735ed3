@@ -1,1 +1,2 @@
 Referenced by issue #124011, EEVEE: Glass and Refraction get a diffuse tint when Ray Tracing is on with subprocess shader compilation
+Referenced by issue #123769, Assert when saving a file with deleted workspaces
