@@ -7,3 +7,4 @@ Referenced by issue #91791, Inefficient use of GPU?
 Referenced by issue #91794, Keymap priorities are different
 Referenced by issue #91774, Using viewport visibility as a driver doesn't work without constantly updating it in the driver property
 Referenced by issue #91775, Work of Attribute statistic with Object info node
+Referenced by issue #91784, Crash on undo
