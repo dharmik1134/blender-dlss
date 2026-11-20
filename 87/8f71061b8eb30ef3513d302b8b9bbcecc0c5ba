@@ -22,3 +22,4 @@ Referenced by issue #118890, Enable/Disable shortcuts does it for all keymaps
 Referenced by issue #118891, Restoring keymaps does it for all keymaps
 Referenced by issue #118707, processing issues with the GPU
 Referenced by issue #118621, Obj Importer does not handle inline comments correctly
+Referenced by issue #118442, Edges of black emissive object visible against background when viewed through reflection
