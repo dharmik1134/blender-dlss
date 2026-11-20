@@ -2,3 +2,4 @@ Referenced by issue #79646, Eevee's ground truth motion blur (steps) no longer w
 Referenced by issue #79344, Crash in material preview when subdividing mesh plane
 Referenced by issue #78869, 2.90 : Large Denoise Data rendering time regression (CPU)
 Referenced by issue #78616, Active workspace UV Editing (segmentation fault)
+Referenced by issue #78424, Individual Origins + Normal = Broken Again (works in 2.90, broken in 2.83 LTS)
