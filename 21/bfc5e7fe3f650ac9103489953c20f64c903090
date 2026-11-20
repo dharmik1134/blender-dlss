@@ -41,3 +41,4 @@ Referenced by issue #113796, GN: Mesh Boolean intersection between sphere and pl
 Referenced by issue #113754, Principled BSDF Shader, Subsurface Radius [default value(1 , 0.2,0.1)], when I use combine XYZ(1,1,1) to input the value, it doesn't work
 Referenced by issue #113712, Volume-type geometries always seem to use the object material while mesh primitives are unpredictable
 Referenced by issue #113684, Wayland and Xwayland mouse pointer stuttering
+Referenced by issue #113691, Interpolate Curves node crashes blender when zero input curves
