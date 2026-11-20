@@ -21,3 +21,4 @@ Referenced by issue #58658, Texture coordinate from another object seems does no
 Referenced by issue #58636, "Repeat Image" button in UV/Image Editor not working
 Referenced by issue #58639, Mouse wheel not responding when under side panels/tool shelf
 Referenced by issue #58647, Micro freezing when GPU usage 0-3% on a Hi_dpi screen (4k monitor in my case)
+Referenced by issue #58630, New Preferences drop down in Input tab  disappears when creating custom keymap
