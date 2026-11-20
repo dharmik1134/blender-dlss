@@ -4,3 +4,4 @@ Referenced by issue #64688, "N" Panel Spin Tool Steps Size doesn't seem to work
 Referenced by issue #64662, Whole hierarchy selection/deselection by Click+SHIFT+Parent object doesn't work
 Referenced by issue #64663, Child desselect after I make a copy
 Referenced by issue #64651, color space for textures
+Referenced by issue #64654, rendering hidden objects
