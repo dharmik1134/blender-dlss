@@ -1,2 +1,3 @@
 Referenced by issue #100182, Geometry Node: Cycles render new hair curve depend radius with load
 Referenced by issue #100168, Regression: Sculpt mode undo not working properly
+Referenced by issue #100160, Segfaulting on exit when rendering with command line and HIP GPU compute on linux
