@@ -4,3 +4,4 @@ Referenced by issue #151896, Blender 5.0 and 5.1 low FPS on Vulkan, But in 4.5.5
 Referenced by issue #151897, Overlay: Curves are not occluded in edit mode
 Referenced by issue #151803, Menu Search with Developer Extras crashes Blender
 Referenced by issue #151787, UV Editing tab click causes freeze if the combination of skin modifier and subdivision surface modifier is present
+Referenced by issue #151762, Regression: Auto Depth interaction incorrectly affected by new grid
