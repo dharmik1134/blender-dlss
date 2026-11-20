@@ -1,2 +1,3 @@
 Referenced by commit f3ef6318c95, Fix #154848: Python Gizmo.target_set_prop() misses undo
 Referenced by issue #154869, Fix #154848: Python Gizmo.target_set_prop() misses undo
+Referenced by issue #154848, Python Gizmo.target_set_prop() Doesn't Support Undo
