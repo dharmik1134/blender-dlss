@@ -7,3 +7,4 @@ Referenced by issue #159471, Interleaved stereoscopy does not consistently keep 
 Referenced by issue #159447, Unnecessary Section Divider in geometry nodes simulation add menu
 Referenced by issue #159425, Compact side bar tabs are system preferences, while looking like local settings
 Referenced by issue #159426, Float Pin Group in Cloth Dynamics is broken
+Referenced by issue #159398, bl_icon_value is now broken for panels
