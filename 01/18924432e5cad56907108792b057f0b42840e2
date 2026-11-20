@@ -26,3 +26,4 @@ Referenced by issue #157003, Sculpt Mode: Expand doesn't snap to all vertices on
 Referenced by issue #157004, Sculpt Mode: Expanding a mask and snapping to a face set is sharp when in Multires
 Referenced by issue #157005, UDIM: Path field shows for generated image
 Referenced by issue #156989, Grease Pencil: Crash because of type mismatch for start/end_cap attribute
+Referenced by issue #156993, Sculpt Mode: Create Mask button in Auto-Masking panel is creating an inverse mask
