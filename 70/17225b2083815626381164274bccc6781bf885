@@ -1,2 +1,3 @@
 Referenced by commit fa1afe8f2ba, Fix: pose sliding with identically named bones in multiple armatures
 Referenced by issue #160211, Fix: pose sliding with identically named bones in multiple armatures
+Referenced by issue #119411, Pose Sliding Tools Dont work as expected when Mirror is On.
