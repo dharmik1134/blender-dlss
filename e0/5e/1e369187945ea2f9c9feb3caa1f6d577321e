@@ -70,3 +70,4 @@ Referenced by issue #99656, Crash when adding materials
 Referenced by issue #99657, Loop Cut tool issue
 Referenced by issue #99658, loop cut tool
 Referenced by issue #99645, Blender Shuts down automatically
+Referenced by issue #99647, mouse events from ui gets to running modal operator when should not
