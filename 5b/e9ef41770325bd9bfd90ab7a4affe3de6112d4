@@ -58,3 +58,4 @@ Referenced by issue #85788, Blender sculpt glitch
 Referenced by issue #85781, Simplify F-curve in 2.91 - Not working
 Referenced by issue #85785, Curve deform modifier affect tilt
 Referenced by issue #85765, Slow performance in Edit Mode
+Referenced by issue #85772, Image scale is reset after rendering in background mode
