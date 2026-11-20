@@ -8,3 +8,4 @@ Referenced by issue #55866, Blender 2.8 : ctrl+tab crashes blender if scene is e
 Referenced by issue #55855, Blender crashes
 Referenced by issue #55819, render crashes Blender
 Referenced by issue #55805, f12 render crash eevee
+Referenced by issue #55808, material & lamp properties crash
