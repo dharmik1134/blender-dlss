@@ -1,2 +1,3 @@
 Referenced by issue #143390, mathutils.geometry.box_fit_2d produces incorrect results for certain coordinates
 Referenced by issue #113906, Boolean (Bool Tool)
+Referenced by issue #110751, Blender segfault if Bake Line Art
