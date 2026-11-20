@@ -3,3 +3,4 @@ Referenced by issue #74800, Bevel modifier generates vertex group weight > 1.0 o
 Referenced by issue #74793, 3dconnexion controls are going crazy
 Referenced by issue #74777, UDIM issue when switch from Tiled to Single and back to Tiled
 Referenced by issue #74782, Drawing in 3D viewport changes object colors
+Referenced by issue #74763, Mantaflow: Animating smoke color affects existing smoke
