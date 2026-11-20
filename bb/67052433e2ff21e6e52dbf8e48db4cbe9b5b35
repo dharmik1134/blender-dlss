@@ -3,3 +3,4 @@ Referenced by issue #165037, Skin Modifier created in 5.3 does not work in 5.2
 Referenced by issue #162950, Artifacts when rendering the Barbershop interior scene
 Referenced by issue #162502, Vulkan rendering crash on Qualcomm
 Referenced by issue #162339, Modeling: Select Mirror does not select all geometry
+Referenced by issue #162297, Modeling: Topology Mirror causes face along wrong axis to be transformed.
