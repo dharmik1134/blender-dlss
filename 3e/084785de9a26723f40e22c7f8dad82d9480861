@@ -3,3 +3,4 @@ Referenced by issue #165911, Clicking on the gear icon in the asset browser libr
 Referenced by issue #165013, EEVEE Regression: Intel Alchemist does not render lights in specular reflections on smooth surfaces
 Referenced by issue #165014, GPU Compositor Regression: Some compositor setups produces the wrong result on Intel Alchemist with OpenGL
 Referenced by issue #165015, GPU Compositor: Integer math nodes do not work properly on Intel Alchemist with OpenGL
+Referenced by issue #164982, Regression: Skin modifier after subdivision surface modifier behaves differently in 5.3
