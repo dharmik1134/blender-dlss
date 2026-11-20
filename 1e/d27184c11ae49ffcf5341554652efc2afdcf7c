@@ -2,3 +2,4 @@ Referenced by issue #135243, Crash on 4.4.0 beta with message saying "Code marke
 Referenced by issue #135200, 4.4 Light Linking and Light Tree causing more noise and brightness when disabling a light
 Referenced by issue #135185, 4.4 Beta crashing when removing pose asset from asset library
 Referenced by issue #135186, 4.4 Asset library requires refresh after saving pose asset.
+Referenced by issue #135152, Crash -  blender crashes when trying to move the gizmo after closing the Geometry Nodes Editor window
