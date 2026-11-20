@@ -2,3 +2,4 @@ Referenced by issue #139499, Significant increase of rendertime with GPU denoisi
 Referenced by issue #137426, Density input in "mesh to volume" gives error when used with noise/gradient or other spatial textures
 Referenced by issue #137319, import FBX issue
 Referenced by issue #137289, add on installation problem
+Referenced by issue #136931, 4.2.8 LTS Does not recognize my GPU
