@@ -19,3 +19,4 @@ Referenced by issue #76040, Cosmetic bug in Splash Screen
 Referenced by issue #75850, Liquid simulation, cache type "Replay", doesn't recognize objects created after Domain creation, doesn't update
 Referenced by issue #74416, Background image and Xray mode produces checkered pattern
 Referenced by issue #74243, Workbench x-ray, wireframe and anti-aliasing artifacts on NVIDIA / Linux
+Referenced by issue #57570, 2.8x, unreliable GL_LINE_SMOOTH / GL_POLYGON_SMOOTH behavior
