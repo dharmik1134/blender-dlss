@@ -6,3 +6,4 @@ Referenced by issue #60842, Selecting edge loops doesn't work properly
 Referenced by issue #60827, Edit mode can generate an unwanted x-ray veiw with x-ray off.
 Referenced by issue #60822, Extend Vertices (Alt-D) doesn't support "Redo"
 Referenced by issue #60825, Strange jumping while moving an object using grab and MMB
+Referenced by issue #60806, CUDA error: Launch failed in cuCtxSynchronize(), line 1679
