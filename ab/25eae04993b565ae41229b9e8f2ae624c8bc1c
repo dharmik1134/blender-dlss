@@ -75,3 +75,4 @@ Referenced by issue #145846, Chronic problems with Blender 4.5.1 and 4.5.2 on Ma
 Referenced by issue #145831, Randomly file Explorer disappears from just clicking buttons
 Referenced by issue #145827, material pasted reversed with blenderkit
 Referenced by issue #145818, Python API: GPU module compute shader local group size defaults to -1 instead of 1 on Vulkan/OpenGL
+Referenced by issue #145801, Scene pinning doesn't work if you have any popped up window (Shift + Drag)
