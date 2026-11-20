@@ -15,3 +15,4 @@ Referenced by issue #115434, Custom pose bone colors invisible in Stick Mode
 Referenced by issue #115325, Cloth Physics 'stuck' when is followed by a subdivision modifier
 Referenced by issue #115329, problem
 Referenced by issue #114718, Blender crashes when baking a fluid sim
+Referenced by issue #114671, Cycles slows down gradually when rendering multiple times(not related to temperature)
