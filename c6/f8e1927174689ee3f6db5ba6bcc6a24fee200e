@@ -2,3 +2,4 @@ Referenced by issue #154881, Manifold boolean kills edge sharpness on intersecte
 Referenced by issue #154850, UnicodeDecodeError on UVMap Name
 Referenced by issue #154776, USD importer does not scale positions anymore
 Referenced by issue #154753, Nodes: Add shortcut to 'Cut' operator
+Referenced by issue #154737, PyGPU: EXCEPTION_ACCESS_VIOLATION when used in async thread
