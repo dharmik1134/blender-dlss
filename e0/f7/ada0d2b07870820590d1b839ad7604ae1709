@@ -1,1 +1,2 @@
 Referenced by issue #69723, Crash with mask expand operator  while in rendered or material view
+Referenced by issue #69724, Drivers not updating correctly when multiple drivers are relying on single property value change (viewport issue only)
