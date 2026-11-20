@@ -82,3 +82,4 @@ Referenced by issue #149560, Crash when using eevee
 Referenced by issue #149561, Error during the attempt to create the 2D-animation
 Referenced by issue #149541, User count corruption by bpy.ops.object.make_single_user
 Referenced by issue #149525, Blender 4.5.4 LTS  always crash when hit render
+Referenced by issue #149526, crash blender 4.54.
