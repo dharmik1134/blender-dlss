@@ -20,3 +20,4 @@ Referenced by issue #40669, BHV cache is not freed, and Copy Previous Settings t
 Referenced by issue #40671, two linked 'Child of - constraint' causes object to jump at 180 degree rotation
 Referenced by issue #40638, Crash in Particle System, Connect Hair
 Referenced by issue #40644, 2.71rc Crashes out when extruding bones
+Referenced by issue #40627, Tiles (image game property) not working in BGE and GLSL 3D view
