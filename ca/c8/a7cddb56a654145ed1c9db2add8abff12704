@@ -3,3 +3,4 @@ Referenced by issue #82441, Blender freezes in response to tablet navigation
 Referenced by issue #82382, Wacom tablet not working
 Referenced by issue #82355, Wacom problem on 2.92 since the 1 november build
 Referenced by issue #82288, Wintab walk navigation erratic (regression)
+Referenced by issue #82296, Rebuild Subdivisions in Multires loses the detail of SculptVertexColor
