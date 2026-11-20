@@ -1,1 +1,2 @@
 Referenced by commit fc6ee9a7896, Cleanup: Redundant Cycles GPU paths adjustment
+Referenced by issue #165281, Free memory used for Cycles GPU state growth is incorrect, leading to high VRAM usage and poor performance when rendering with two Blender instances
