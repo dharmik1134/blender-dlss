@@ -36,3 +36,4 @@ Referenced by issue #129420, Cycles Light Tree: Artifact on the principled volum
 Referenced by issue #129407, Exporting glb file with full backing, and a step different than 1, crashes
 Referenced by issue #129393, Python API: Can not assign bpy.types.Collection as PointerProperty
 Referenced by issue #129383, macOS HiDPi: dragging to the right in the animation player while in full screen doesn't go to the final frame of the video
+Referenced by issue #129322, rtx 3060 not working in blender  not visible in rendering cycles cuda says no compatible gpu found for cycles please help as im opening a clothing brand and i mainly use blender for my 3d animations
