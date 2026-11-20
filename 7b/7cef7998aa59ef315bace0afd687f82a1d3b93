@@ -1,2 +1,3 @@
 Referenced by issue #114461, Geometry Nodes: Glitch when connecting a socket to the Group Input
 Referenced by issue #114180, There is no smoothing of shadows in EEVEE  NEXT.
+Referenced by issue #114123, Crash: repeatedly selecting Cycles while Optix Denoiser is enabled
