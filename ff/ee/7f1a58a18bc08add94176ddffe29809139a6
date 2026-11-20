@@ -1,1 +1,2 @@
 Referenced by commit d21018b3340, Fix T44065: fixed vehicle constraint
+Referenced by issue #44065, Commit ffee7f1a58a18bc08add94176ddffe29809139a6 breaks classic usage of vehicleWrapper
