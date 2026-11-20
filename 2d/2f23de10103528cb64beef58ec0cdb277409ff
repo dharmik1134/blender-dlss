@@ -1,2 +1,3 @@
 Referenced by commit df4345dbaaf, Fix #135655: Crash when setting Interpolate Sequences curve
 Referenced by issue #135730, Fix #135655: Crash when setting Interpolate Sequences curve
+Referenced by issue #55348, Esc while naming marker doesn't work
