@@ -4,3 +4,4 @@ Referenced by issue #151295, Fix #151274: Lattice artifacts whith the "Outside" 
 Referenced by issue #151274, Artifacts on latice when it is subdivided
 Referenced by issue #150556, Multires mesh with wireframe mode and hidden faces results in corrupt display
 Referenced by issue #143858, Fix #143738: Broken lines overlay in curve overlay
+Referenced by issue #143738, Curve Overlay Drawing: rogue lines going to object origin
