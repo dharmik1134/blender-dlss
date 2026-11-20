@@ -14,3 +14,4 @@ Referenced by issue #75106, Can't see wireframe (vertex, selected components) th
 Referenced by issue #75087, Crash: Divide By Zero with workbench depth of field when antialiasing disabled
 Referenced by issue #75016, Culled backfaces flicker during viewport navigation when auto-depth is enabled
 Referenced by issue #74990, Sculpt mask darkens when interacting with the UI
+Referenced by issue #74957, Matcap flip function does not work in 2.83
