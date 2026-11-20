@@ -64,3 +64,4 @@ Referenced by issue #67102, Grease Pencil Python Command (bpy.ops.material.new()
 Referenced by issue #67104, a click through gizmos to select an object behind is not working again.
 Referenced by issue #67089, Solve camera motion generates "Solve error: nan"
 Referenced by issue #67091, Sculpt mask not showing with deformation modifiers
+Referenced by issue #67095, Particles animation dont show
