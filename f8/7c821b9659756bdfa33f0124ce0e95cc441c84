@@ -9,3 +9,4 @@ Referenced by issue #140381, Regression: Crash when deleting a node group after 
 Referenced by issue #140376, Transfer Mesh Data - Always giving warning even though the operator works as intended
 Referenced by issue #140312, 3d cursor doesn't respect its tool's orientation setting when placed with shift_click
 Referenced by issue #140320, Single Frame Video in Video Sequencer is Shown as a Black Bar and is Unclickable
+Referenced by issue #140303, Blender 4.5 with Vulcan active crashes during opening of the file with large number of Hi-res (2k) texture
