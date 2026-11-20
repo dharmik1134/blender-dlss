@@ -86,3 +86,4 @@ Referenced by issue #67022, Glitchy pixels in lookdev / eevee
 Referenced by issue #67023, Knife tool not working properly on multi-object edit mode.
 Referenced by issue #67024, Text not visible
 Referenced by issue #67025, Viewport Clipping Not Visible in Wireframe Mode
+Referenced by issue #67027, Multiple numerical values are not changing together in Motion tracking workspace
