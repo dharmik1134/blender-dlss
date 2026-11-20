@@ -15,3 +15,4 @@ Referenced by issue #124558, Regression: Crash when unhiding node options while 
 Referenced by issue #124565, Regression: Environment pass is not rendered (or rendered black) with 4.2 EEVEE
 Referenced by issue #124549, Can't change viewport text overlay color
 Referenced by issue #124552, Incorrect snap symbol
+Referenced by issue #124540, Display as Bounds still renders mesh in EEVEE
