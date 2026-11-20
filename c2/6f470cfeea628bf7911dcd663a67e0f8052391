@@ -2,3 +2,4 @@ Referenced by issue #75337, Texture mismatch in solid mode with color as texture
 Referenced by issue #75106, Can't see wireframe (vertex, selected components) through semi-transparent object
 Referenced by issue #74805, Back faces flicker when Auto Depth and Backface Culling is enabled
 Referenced by issue #74794, Fluid simulation stopping collide after pause/resume
+Referenced by issue #74780, Parts of the mesh disappear in Sculpt and in Edit mode but not in objec
