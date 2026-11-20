@@ -8,3 +8,4 @@ Referenced by issue #79792, Eevee Not Rendering with Transparent Background
 Referenced by issue #79774, Enabling Dyntopo crashes Blender 2.91
 Referenced by issue #79778, Quadriflow remesh unwelds vertices on symmetry axis
 Referenced by issue #79779, Pick shortest path separates faces
+Referenced by issue #79765, GPencil. Fills created in previous versions are missing when opened in new version
