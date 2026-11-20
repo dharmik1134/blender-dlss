@@ -20,3 +20,4 @@ Referenced by issue #66071, 3dview axes navigation gizmo gets stuck on and toolt
 Referenced by issue #66075, Memory leak in Cycles render
 Referenced by issue #66079, All graphics corrupted as colourful gradients
 Referenced by issue #66070, Viewport render image not work in image editor mode
+Referenced by issue #66041, Cycles Cuda error
