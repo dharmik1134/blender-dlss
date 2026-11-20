@@ -4,3 +4,4 @@ Referenced by issue #65643, Lack of selection methods for Outliner objects or co
 Referenced by issue #65281, The viewport eevee does not update at some angles with Principled Volume in World
 Referenced by issue #65214, Shape Key animations do not render if user is in edit mode when beginning the render.
 Referenced by issue #65124, Blender 2.8. New shadow glitches in Workbench engine mode.
+Referenced by issue #64815, Blender crash/quit
