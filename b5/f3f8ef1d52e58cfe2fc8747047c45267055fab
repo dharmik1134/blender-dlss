@@ -1,2 +1,3 @@
 Referenced by issue #97151, Regression: Crash: Vertex Parent + SimpleDeform modifier with origin / Apply on Spline
 Referenced by issue #97053, GPU subdivision: On cage option displaying new subdivided edges like actual edges
+Referenced by issue #96965, Blender crashes when typing a number while in Graph Editor -> Slider Operators -> Breakdown
