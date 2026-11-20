@@ -1,3 +1,4 @@
 Referenced by issue #94101, Transform gizmo disappears when up very close
 Referenced by issue #73701, Stereo render display significantly slows down rendering
 Referenced by issue #73638, Handle of 'depsgraph_update_post' requires 3 arguments
+Referenced by issue #73604, Using undo after resizing a reference image resets previously changed settings as well
