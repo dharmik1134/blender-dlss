@@ -6,3 +6,4 @@ Referenced by issue #113745, No PointerProperty for the bpy.types.NodeTreeInterf
 Referenced by issue #113734, UVMap Socket of Mesh Primitive Nodes not detected as UVMap when Stored
 Referenced by issue #113736, Add modifier list is empty on nurb surface objects
 Referenced by issue #113729, Editing armatures with In Front property set have visual artifacts
+Referenced by issue #113710, Certain shader nodes are inaccessible
