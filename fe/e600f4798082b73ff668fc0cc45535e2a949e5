@@ -26,3 +26,4 @@ Referenced by issue #65317, crash on apply wave deformer with modifier texture
 Referenced by issue #65321, Blender crashes when I switch from sculpting mode to object mode
 Referenced by issue #65324, Array modifier shows wrong array number of objects in edit mode of linked objects
 Referenced by issue #65309, Narrow (1 px or 2 px) but long (larger than 256 pixels) images don't work correctly
+Referenced by issue #65310, Blender 2.8 Cycles Image Texture node missing Color/Non-Color data option
