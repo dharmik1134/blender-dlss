@@ -12,3 +12,4 @@ Referenced by issue #115821, right click context menu doesn't work on menus open
 Referenced by issue #115617, Eyedropper (also drag and drop) ignores unselectable IDs (e.g. objects marked unselectable in the Outliner or objects other than armatures in posemode with XRay turned ON)
 Referenced by issue #115488, EEVEE Next: Cannot Disable Material nor Object Shadowing.
 Referenced by issue #115460, EEVEE: shader UV map input is broken for hair curves
+Referenced by issue #115444, Regression: Text editor does not correctly display accented keys
