@@ -18,3 +18,4 @@ Referenced by issue #93472, Camera name is overlapped to marker name when binded
 Referenced by issue #93452, Cannot enable the GPU rendering x
 Referenced by issue #93460, Middle mouse orbit malfunction
 Referenced by issue #93377, cannot disable mirror in texture painting mode
+Referenced by issue #93373, tweak option deselect on nothing
