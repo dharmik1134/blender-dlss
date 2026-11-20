@@ -47,3 +47,4 @@ Referenced by issue #146232, Python API: GPU module on MacOS/Metal fails to comp
 Referenced by issue #146215, Blender crashes on linked collection reloading
 Referenced by issue #146218, An object with linked data, modifiers, shapes key is making Blender incredibly slow in Material Preview mode
 Referenced by issue #146123, hair curves shading issue in "Control Point" selection mode
+Referenced by issue #146105, Animation is not deleting when Bake Simulation was used
