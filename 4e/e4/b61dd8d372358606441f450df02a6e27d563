@@ -5,3 +5,4 @@ Referenced by issue #96088, Subdivision surface modifier crash
 Referenced by issue #96080, GPU subdivision: Hiding verts/edges and faces is not working with GPU subdiv
 Referenced by issue #96085, Constant Evaluation of Geometry Node Tree When Viewer node + Spreadsheet + Modifier present together
 Referenced by issue #93051, Some shortcuts dont work with french keyboard layout
+Referenced by issue #76405, Assigning shortcuts on MacBook Pro Keyboard : Key unknown
