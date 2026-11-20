@@ -22,3 +22,4 @@ Referenced by issue #148025, UV Overlap Select doesn't work after new UV Sync
 Referenced by issue #148026, Select Pinned selects vertices without pins with sync selection ON
 Referenced by issue #148000, Open BlendFile Asset button is disabled.
 Referenced by issue #146410, Animation FPS Progressively Slower From Blender 4.3.2 to 4.5.3 LTS (second case)
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
