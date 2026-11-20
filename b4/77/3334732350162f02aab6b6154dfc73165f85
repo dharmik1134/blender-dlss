@@ -3,3 +3,4 @@ Referenced by issue #90979, 3D viewport is see through
 Referenced by issue #90931, Geometry Nodes
 Referenced by issue #90889, Wintab temporarily lacks pressure when switching windows
 Referenced by issue #90880, EDIT_MESH object invisible to scene.raycast in Blender 3.0
+Referenced by issue #90854, Normal maps broken in master... again
