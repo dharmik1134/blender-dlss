@@ -27,3 +27,4 @@ Referenced by issue #66502, point light won't emit light after duplicate of 128
 Referenced by issue #66482, Render->View Animation gives error
 Referenced by issue #66489, Camera Background Image interferes with object selection
 Referenced by issue #66282, Make Instances Real: Keep Hierarchy option has no effect when duplicates are collection instances
+Referenced by issue #58592, Keyboard shortcut cut links (Ctrl + click) don't work in the Shader Editor
