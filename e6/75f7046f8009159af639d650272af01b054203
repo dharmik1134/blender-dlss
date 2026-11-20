@@ -1,2 +1,3 @@
 Referenced by commit 8def4d2da31, Fix: (unreported) Core: Invalid memory access at readfile time.
 Referenced by commit b596d466a4a, Revert "Fix (unreported) Core: Invalid memory access at readfile time."
+Referenced by issue #156601, Crash when relocating a linked library
