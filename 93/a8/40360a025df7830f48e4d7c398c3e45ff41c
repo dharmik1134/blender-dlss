@@ -1,2 +1,3 @@
 Referenced by issue #104762, Triangulate node cancels geometry transforms of a Set Position node
 Referenced by issue #104322, viewport shading shadows overlay options displayed incorrectly on M1 Max Metal Backend
+Referenced by issue #104137, Broken HIP device detection in master
