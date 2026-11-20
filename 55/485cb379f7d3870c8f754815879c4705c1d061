@@ -52,3 +52,4 @@ Referenced by issue #107078, Autosave doesn't save crease and bevel data on comp
 Referenced by issue #107027, collection iteration and renaming, output unpredictable results
 Referenced by issue #107028, Viewport camera movement gets reset by RMB (zoom) when using industry compatible keybinds preset
 Referenced by issue #107029, Pivots are in a wrong positions after FBX import
+Referenced by issue #107000, not responding
