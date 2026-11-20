@@ -4,3 +4,4 @@ Referenced by issue #138175, EEVEE crash when sculpting a multiresolution mesh w
 Referenced by issue #137121, Vertex Flickering in X-Ray View
 Referenced by issue #135472, Curve to Mesh Error
 Referenced by issue #133458, Regression: Add tool doesn't work when editing Particle System-hair
+Referenced by issue #133183, Python  scripting - According to the order of inheritance, instancing a class may or may not succeed
