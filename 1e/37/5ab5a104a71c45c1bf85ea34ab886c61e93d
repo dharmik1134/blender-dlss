@@ -2,3 +2,4 @@ Referenced by issue #70107, Blender crashes using Irradiance Volume with Curve i
 Referenced by issue #70103, Can't select extruded Vertex.
 Referenced by issue #69841, function ImagePreviewCollection.__del__ at 0x000001D6ACC7FA68
 Referenced by issue #69812, Sub-collections on/off state not remembered if parent collection is switched off and then on
+Referenced by issue #69797, Shear widget is not update when the pivot point changes
