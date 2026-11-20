@@ -11,3 +11,4 @@ Referenced by issue #59269, Grease Pencil Connected Proportional Editing works l
 Referenced by issue #59274, Sculpt brush circle disappears after saving in Sculpt workspace
 Referenced by issue #59255, Select Tool and Box Select Tool are not working as expected in Armature Edit Mode
 Referenced by issue #59256, FCurve modifiers are not autonomous on Nodes
+Referenced by issue #59263, 2.8 The display of wireframes in front of background images seems to be working incorrectly
