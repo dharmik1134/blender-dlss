@@ -13,3 +13,4 @@ Referenced by issue #92373, Raycast node frequently crashes
 Referenced by issue #92374, Huge visual difference between SSS algorithms in Cycles
 Referenced by issue #92361, Resizing a node shifts socket label text 'eating' characters
 Referenced by issue #92363, OptiX kernels fail to load when Ambient Occlusion node is used
+Referenced by issue #63736, Unify blend file thumbnail extraction
