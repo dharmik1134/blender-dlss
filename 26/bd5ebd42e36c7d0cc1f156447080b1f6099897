@@ -51,3 +51,4 @@ Referenced by issue #73005, 2.81 outline side scroll bar missing inf full screen
 Referenced by issue #72956, Edge Bevel does not work properly with non-uniform object scale
 Referenced by issue #72869, Keyed Particles don't render as expected
 Referenced by issue #72836, SVG import breaks down and gives error message (Blender 2.81)
+Referenced by issue #72838, Having a second window open makes top bar dissapear after switching workspaces
