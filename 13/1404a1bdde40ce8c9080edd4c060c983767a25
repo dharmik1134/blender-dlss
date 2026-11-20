@@ -1,1 +1,2 @@
 Referenced by commit f7796404022, Nodes: further optimize socket usage inferencing for many group inputs
+Referenced by issue #144756, Geometry Nodes significantly slower than in Blender 4.4
