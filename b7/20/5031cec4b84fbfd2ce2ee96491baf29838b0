@@ -10,3 +10,4 @@ Referenced by issue #93349, Eevee shader compilation completely freezes user int
 Referenced by issue #93289, 3D Paint Mode stencil disappears when panning viewport.
 Referenced by issue #93275, Nodes connector cannot be seen
 Referenced by issue #93276, Nodes connector cannot be seen
+Referenced by issue #93277, Nodes connector cannot be seen
