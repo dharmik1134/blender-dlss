@@ -1,3 +1,4 @@
 Referenced by issue #76471, Crash on BLI_assert(sfile->previews_timer == NULL);
 Referenced by issue #76478, GPencil: Linking Modifier Data not supported
 Referenced by issue #76397, Sculpt mask pie menu issue
+Referenced by issue #76113, Crash closing file browsers with AMD GPUs
