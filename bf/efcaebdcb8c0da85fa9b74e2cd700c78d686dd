@@ -1,1 +1,2 @@
 Referenced by issue #161419, uv.select_less broken on face selection
+Referenced by issue #161411, Mesh to Points nodes generate empty point cloud data and cause crashes in simulations
