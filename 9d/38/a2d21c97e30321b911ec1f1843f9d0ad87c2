@@ -3,3 +3,4 @@ Referenced by issue #100205, Volumetrics bug
 Referenced by issue #100045, Blender crash when i deleted rigidbody constraint and press play.
 Referenced by issue #100029, Status bar's Report flickers when nagivating in 3D View
 Referenced by issue #99812, Audio scrubbing freezes Blender 3.2.1
+Referenced by issue #99678, Regression: Blender crash when trying to apply a none-existing modifier through python script.
