@@ -3,3 +3,4 @@ Referenced by issue #96378, Selection of Bones is broken/very difficult, on move
 Referenced by issue #96360, UI: Corner window splitter won't appear at a specific corner
 Referenced by issue #96331, Render animation cycles-x bug March 11, 2022
 Referenced by issue #96334, Node Wrangler 'Mesh Line' input sockets not connecting properly using Alt+Shift+RMB drag
+Referenced by issue #96312, Regression: Image Editor Flip option isn't working
