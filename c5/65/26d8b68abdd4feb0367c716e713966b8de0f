@@ -7,3 +7,4 @@ Referenced by issue #73123, Eevee Reflection Plane glitches when zoomed into and
 Referenced by issue #73111, Bake data of fluid causes crash of Blender
 Referenced by issue #72969, Pose Brush causing Blender to crash in the latest build
 Referenced by issue #72720, When using multiple desktops on Windows 10 and Blender is in full-screen mode on a desktop, desktop switching makes Blender act weirdly
+Referenced by issue #71329, Asymmetrical bevel output from symmetrical input.
