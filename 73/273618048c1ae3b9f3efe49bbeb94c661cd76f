@@ -1,3 +1,4 @@
 Referenced by issue #149380, VSE does not playback Scene track audio
 Referenced by issue #149268, Blender 5.0 Beta : Asset Browser Crash or Bug when Drag & Drop objects in 3D viewport
 Referenced by issue #149229, Blender crashes when using the Boundary Brush (Deformation Smooth) + Multiress Modifier
+Referenced by issue #149219, reroute nodes affect node output + muting mix node regression
