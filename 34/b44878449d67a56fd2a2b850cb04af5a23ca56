@@ -1,1 +1,2 @@
 Referenced by commit 710d168e30e, Fix #121666: Modifying UVs of duplicate affects the original object
+Referenced by commit 2fac2228d05, Cycles: Use Blender headers to access geometry data, avoid copy
