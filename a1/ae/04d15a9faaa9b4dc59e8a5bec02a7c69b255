@@ -15,3 +15,4 @@ Referenced by issue #61016, Camera's should have selectable focus objects while 
 Referenced by issue #61018, SVG Import Error
 Referenced by issue #61023, Workbench shading bugs out when using partially transparent materials,studio lighting and view clipping at the same time.
 Referenced by issue #61009,  'Open Recent' remembers 'Load UI' setting from last file opening
+Referenced by issue #60992, Can't choose an object when trying to bevel a bezier curve
