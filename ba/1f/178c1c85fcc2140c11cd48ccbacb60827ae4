@@ -4,3 +4,4 @@ Referenced by issue #59463, The adaptive domain shifts the simulation.
 Referenced by issue #59420, Problem with Zoom In Zoom Out Gizmo
 Referenced by issue #59408, Render error: system crash
 Referenced by issue #59413, Unable to use image sequence shader in Eevee.
+Referenced by issue #59401, Multires; Objects altered by sculpts will see slow corruption of tangents whenever the 'subdivide' and 'apply base' buttons are pressed.
