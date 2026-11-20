@@ -7,3 +7,4 @@ Referenced by issue #64228, insert_keyframe and bpy.ops from bpy.app.timers, now
 Referenced by issue #64226, Weight paint - non uniform behaviour
 Referenced by issue #64217, Blender 2.80 UI bug
 Referenced by issue #64139, Crash when loading file
+Referenced by issue #63046, Crashing loading .blend file with missing paint tool slots
