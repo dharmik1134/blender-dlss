@@ -1,1 +1,2 @@
 Referenced by commit cba1a5e438e, Fix: Shader Nodes: math nodes have unused inputs after inlining
+Referenced by issue #166337, Fix: Shader Nodes: math nodes have unused inputs after inlining
