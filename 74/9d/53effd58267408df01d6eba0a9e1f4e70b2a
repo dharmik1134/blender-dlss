@@ -8,3 +8,4 @@ Referenced by issue #65660, Bevel modifier  harden normals Weird when add mirror
 Referenced by issue #65636, Crash using blender_debug_log.cmd and "Reload Scripts" in Cycles preview render
 Referenced by issue #65637, cycles gpu render crash
 Referenced by issue #65638, memory leak - modifiers on curves
+Referenced by issue #65640, Wrong axis location on bones with custom widgets
