@@ -11,3 +11,4 @@ Referenced by issue #159495, Compositor hangs at "Cancelling..."
 Referenced by issue #159496, Crash when selecting a specific language with Scene Duration on
 Referenced by issue #159123, Crash When Removing Socket From Index Switch Node
 Referenced by issue #158868, Blender - Steam: Can't Delete Folders from File Browser
+Referenced by issue #158814, Intel Linux: GL_INVALID_VALUE error due to missing check of glGetUniformBlockIndex for GL_INVALID_INDEX
