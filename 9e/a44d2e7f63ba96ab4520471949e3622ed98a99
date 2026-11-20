@@ -6,3 +6,4 @@ Referenced by issue #156003, Benchmark: Bisecting performance regressions
 Referenced by issue #155963, Odd entries in the Keymap dropdown
 Referenced by issue #155764, Regression: CPU Subdivision Surface mangles color attributes
 Referenced by issue #155670, Duplicated scenes are marked as unused data, leading to a crash
+Referenced by issue #155605, Precision control of camera focal length is not avaliable if the adjustment is started from context menu
