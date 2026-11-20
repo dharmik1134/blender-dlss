@@ -1,3 +1,4 @@
 Referenced by issue #166894, Using Header in Comment changes the font thickness of Frame titles
 Referenced by issue #166722, Missing 3.0->3.1 versioning for Cycles `Noisy Image` socket adjustments
 Referenced by issue #166667, Switch Node in the Shader Editor links to the Geometry Node's entry when pressing "Online Manual"
+Referenced by issue #166663, Crashes When Apply Shape Keys with Drivers to Basis
