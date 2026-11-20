@@ -6,3 +6,4 @@ Referenced by issue #73280, Weight paint expands far from brush radius to anothe
 Referenced by issue #73265, Grease Pencil Delete Active Frame operator throws error to console when first frame
 Referenced by issue #73252, Crash with links and Make proxy
 Referenced by issue #73253, Clipping Border Crashes Blender
+Referenced by issue #73232,  Mantaflow: Adaptive Domain breaks Dissolve if 'slow' is checked
