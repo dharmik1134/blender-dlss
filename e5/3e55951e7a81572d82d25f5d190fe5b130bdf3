@@ -47,3 +47,4 @@ Referenced by issue #112642, When double clicking to selecting text the first ch
 Referenced by issue #112629, Viewport animation renders take progressively longer if there is a split in the scene!
 Referenced by issue #112632, File->Data Preview->Batch Generate Preview    failed
 Referenced by issue #112617, Intel GPUs: Crash on initializing Eevee rendered view
+Referenced by issue #112620, Comb Issue in Hair Sculpting mode
