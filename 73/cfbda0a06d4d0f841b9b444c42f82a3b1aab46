@@ -1,2 +1,3 @@
 Referenced by issue #164907, Shader compilation error when swapping Add Shader outside LightAccumulation with RepeatZone and Light nodes
 Referenced by issue #164368, Node tools: adding a mesh to a point cloud object in edit mode crashes
+Referenced by issue #164376, Trying to Select GN Mesh components in Edit mode cause a Crash (when Object Info node is used)
