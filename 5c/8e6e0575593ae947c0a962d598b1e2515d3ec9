@@ -1,0 +1,1 @@
+Referenced by issue #148794, Linux Clipboard: CTRL-C a float, hexadecimal or any value causes Steam to Segfault. Blender hard locks when relaunching Steam.
