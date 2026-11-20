@@ -1,3 +1,4 @@
 Referenced by issue #84889, EnumProperty with ENUM_FLAG causes a crash
 Referenced by issue #82854, Bevel modifier custom profile handle type crash
 Referenced by issue #82857, Crash on GP toggle select mode
+Referenced by issue #82843, inverted GL_DEPTH_TEST behavior depending on object selection or presence of non-geo object
