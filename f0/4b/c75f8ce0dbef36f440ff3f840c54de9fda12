@@ -3,3 +3,4 @@ Referenced by commit fc32c267227, Fix #141323: Copy to Selected doesn't properly
 Referenced by commit 08e0b35b314, Fix C-style formatting characters shown in operator reports
 Referenced by commit fbf47b9a126, Refactor: Use std::string for keymap string return values
 Referenced by issue #141394, Fix #141323: Copy to Selected doesn't properly update on some Bone props
+Referenced by issue #117785, Refactor: Use std::string for keymap string return values
