@@ -20,3 +20,4 @@ Referenced by issue #79220, Color value limited to 4.875
 Referenced by issue #79191, 3D Cursor stop following if keymap changed
 Referenced by issue #79181, Disappearing UI Text
 Referenced by issue #79169, Blender file viewer filter not working properly
+Referenced by issue #79170, Blender freezes the whole system of MacOS
