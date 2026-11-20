@@ -1,2 +1,3 @@
 Referenced by issue #65316, Mode switching pie menu (Ctrl-Tab ) fails for armatures
 Referenced by issue #65305, Object Texture Coordinates missing refresh for Eevee
+Referenced by issue #65306, Vector UI widget clips when zooming in
