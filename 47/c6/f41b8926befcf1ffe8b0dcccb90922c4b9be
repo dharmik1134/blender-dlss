@@ -2,3 +2,4 @@ Referenced by commit 40edb84dcf4, Revert "Fix T77564: VSE (and compositor backgr
 Referenced by commit d5b5b228e4d, UI: Fix protential stray GPU state preventing correct drawing
 Referenced by issue #80184, VSE: Crash when switching on Preview as Backdrop
 Referenced by issue #79940, VSE Editor crash when opening a different scene as a strip
+Referenced by issue #79934, Protruding curves on RGB Curves node
