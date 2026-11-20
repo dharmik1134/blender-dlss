@@ -2,3 +2,4 @@ Referenced by issue #161104, Sort list Crashes in certain cases
 Referenced by issue #159725, Weight Painting Auto Normalization doesn't work with disabled Armature modifier
 Referenced by issue #159730, Ambient Occlusion for Eevee broken in 5.2 on material that uses many textures
 Referenced by issue #159717, Blender's Cloth Dynamics node causes crash if collider collection contains a light or camera object
+Referenced by issue #159710, Opening/closing panels reevaluates geometry nodes modifier
