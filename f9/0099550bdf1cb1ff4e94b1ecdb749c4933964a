@@ -4,3 +4,4 @@ Referenced by issue #135022, `TypeError: EnumProperty ...` when re-registering t
 Referenced by issue #134967, Property not found, although it should be.
 Referenced by issue #134821, `update` is called for a node that has neither a property nor an `update` when property is changed by multi-edit
 Referenced by issue #134735, Widgets can be interact through nodes for the first click.
+Referenced by issue #134612, Memory leaks with Vulkan Backend
