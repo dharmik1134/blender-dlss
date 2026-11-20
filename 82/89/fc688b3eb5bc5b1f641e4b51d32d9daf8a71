@@ -1,1 +1,2 @@
 Referenced by issue #80276, Not clear if Blender's glb-exporter can save scene-set mesh-order. Correct order is needed for glb-import to WebGL development [I consider it a bug if it cannot do this]
+Referenced by issue #80137, Batch Rename's "Clean Digits" removes a digit from first even when the value is set to 0.
