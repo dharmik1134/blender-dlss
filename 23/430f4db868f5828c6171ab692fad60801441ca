@@ -1,1 +1,2 @@
 Referenced by commit 0599d0dbbc9, CMake: Disable vcpkg for msbuild based builds of Cycles
+Referenced by issue #154038, CMake: Disable vcpkg for msbuild based builds of Cycles
