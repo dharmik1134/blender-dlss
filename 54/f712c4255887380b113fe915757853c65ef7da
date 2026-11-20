@@ -1,2 +1,3 @@
 Referenced by issue #149729, Join two volume will lose all data
 Referenced by issue #149651, Field to Grid is getting wired result
+Referenced by issue #149112, Difference boolean using exact solver crashes if resulting mesh is empty
