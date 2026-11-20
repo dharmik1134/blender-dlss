@@ -39,3 +39,4 @@ Referenced by issue #91014, Extremely small size of Origins Transform manipulato
 Referenced by issue #91017, TimeLine Sound playing incorrectly in the timeline
 Referenced by issue #91021, Crashes when using .hdri or .exr
 Referenced by issue #91002, Freestyle - Stroke along curve modifier: Curve - doesn't work
+Referenced by issue #91008, Hair particles won't follow instaced position under 2 level nested collections.
