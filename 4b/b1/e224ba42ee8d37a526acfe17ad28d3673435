@@ -24,3 +24,4 @@ Referenced by issue #50125, Shortcut keys missing in menus for Clear Location, R
 Referenced by issue #50067, Any image with the extension .PNG, after loaded and unwrapped in Cycles is shown as 'missing texture'
 Referenced by issue #49962, Switch to Camera Perspective Misaligned
 Referenced by issue #49955, "Make Vertex Parent" missing from Mesh->Vertex Menu
+Referenced by issue #49935, Mesh deform modifier binding took forever
