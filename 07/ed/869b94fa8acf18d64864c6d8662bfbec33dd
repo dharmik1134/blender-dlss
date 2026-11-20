@@ -1,0 +1,1 @@
+Referenced by issue #95801, Outliner/Depsgraph: Driver on hide_render doesn't evaluate when hide_viewport=True
