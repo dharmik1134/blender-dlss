@@ -1,1 +1,2 @@
 Referenced by issue #131506, Overlay+GP disappear in EEVEE when resolution scale > 1.78
+Referenced by issue #116579, bl_i18n_utils - `dump_addon_messages` is missing addon's operator data and has redundant strings
