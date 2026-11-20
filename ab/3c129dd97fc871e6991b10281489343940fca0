@@ -2,3 +2,4 @@ Referenced by commit 8801af6042f, Fix: 'By Active Tool' Filter shows no brushes 
 Referenced by issue #140419, EEVEE "High Quality Normals" option prevents edges from being highlighted in Edit mode
 Referenced by issue #140148, Fix: 'By Active Tool' Filter shows no brushes in asset shelf
 Referenced by issue #140120, Multiplane Scrape sculpting messes up mesh surface
+Referenced by issue #140016, HIP-RT and HIP have issues with Radeon 8060S (RDNA3.5 gfx1151) 'Strix Halo' on Linux 6.14
