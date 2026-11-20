@@ -8,3 +8,4 @@ Referenced by issue #166094, Input sockets connected to muted nodes don't work p
 Referenced by issue #166096, Animated geometry nodes exposed values get an empty f-curve parenthesis
 Referenced by issue #165956, macOS (Metal): top bar drawn black after creating a compositor node group with a Render Layers node from Python
 Referenced by issue #165961, Append modal unexpectedly changes to save modal
+Referenced by issue #165947, Flatten doesn’t work on edges.
