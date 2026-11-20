@@ -3,3 +3,4 @@ Referenced by commit 9e5aae4215d, Asset: Merge asset library/list refresh operat
 Referenced by issue #92850, Geometry nodes Curve Profile (node: Curve to Mesh) Translates curve insted of giving Profile if a Curve with no conected Points is used as Profile
 Referenced by issue #92815, Geometry Nodes "Set Material" and Cuve to Mesh
 Referenced by issue #92677, VSE do not hear audio when playing in edit mode
+Referenced by issue #92646, Weird padding and scaling of menu items
