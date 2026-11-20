@@ -23,3 +23,4 @@ Referenced by issue #130365, Brush Assets:  Hard to read brush names in Blender 
 Referenced by issue #130369, Regression: Broken selection state inside geometry nodes
 Referenced by issue #130371, typing dbl in keymap produces no results
 Referenced by issue #130372, Shortcuts to change "Editor Type" does not remember previous choice
+Referenced by issue #130374, Black artefacts in semitransparent billboard stack
