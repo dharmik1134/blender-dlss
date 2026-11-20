@@ -1,2 +1,3 @@
 Referenced by issue #90880, EDIT_MESH object invisible to scene.raycast in Blender 3.0
 Referenced by issue #90847, Add cube/cone/etc. surface snapping is broken in edit mode
+Referenced by issue #90644, Inconsistency on toggling triangulate option of Decimate modifier
