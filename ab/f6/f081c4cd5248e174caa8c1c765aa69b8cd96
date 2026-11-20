@@ -39,3 +39,4 @@ Referenced by issue #49288, Ease drivers don't migrate to new Bendy Bones (datap
 Referenced by issue #49298, Normal Map node breaks Glass/Refraction Shaders in Cycles
 Referenced by issue #49239, Huion Graphics Tablet
 Referenced by issue #49214, Crash Blender 2.77 in Win7x64amd card
+Referenced by issue #49186, Volume Shaded object partially cancels out faces of other objects that touch its own faces
