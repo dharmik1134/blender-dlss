@@ -7,3 +7,4 @@ Referenced by issue #157428, Blender 5.1.1 crash when opening the attached file
 Referenced by issue #155452, Mesh to curve node does not convert faces anymore
 Referenced by issue #155323, Grease Pencil Vertex Paint does not work as expected with joined fills islands
 Referenced by issue #153807, Grease Pencil 5.1 - Drawing primitives can produce wrong colors
+Referenced by issue #153771, Grease Pencil: Export fills with holes
