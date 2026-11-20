@@ -4,3 +4,4 @@ Referenced by issue #90283, Documentation is not following the reality of the so
 Referenced by issue #90271, VSE stops after moving one frame
 Referenced by issue #90254, blender does not  response (Crash) after click in  "Toggle System Console" window
 Referenced by issue #90127, GPencil: Merge down doesn't take the transform location into account
+Referenced by issue #90105, Texture Paint tools lead to incorrect colors on bright HDR textures in 3D
