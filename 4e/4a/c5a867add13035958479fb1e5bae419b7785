@@ -1,0 +1,1 @@
+Referenced by issue #90893, Restoring a key in the keymap editor doesn't work if the key is only disabled.
