@@ -1,3 +1,4 @@
 Referenced by issue #96368, Group input number value does not sync to other PBR material
 Referenced by issue #96243, Workbench screnspace cavity not rendered in batch through command line
 Referenced by issue #94738, Blender crashing when geometry nodes with a large animated image sequences are used
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
