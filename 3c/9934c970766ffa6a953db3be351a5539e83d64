@@ -1,0 +1,1 @@
+Referenced by commit c2ff2a1f6bc, Fix: GPU: Shader Tool: Crash on constexpr INT_MIN division by -1
