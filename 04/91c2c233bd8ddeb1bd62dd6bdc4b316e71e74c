@@ -2,3 +2,4 @@ Referenced by issue #138354, UI elements can flicker while rendering
 Referenced by issue #138319, Vulkan: Motion blur artifacts
 Referenced by issue #138320, EEVEE: Moving an object while rendering, has inconsistent motion blur results
 Referenced by issue #138304, Vulkan: Crash changing area size
+Referenced by issue #138291, Python API: 3D cursor draws behind triangles drawn by GPU module
