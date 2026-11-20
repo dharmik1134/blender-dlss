@@ -4,3 +4,4 @@ Referenced by issue #89900, Geometry Nodes: Copied reroutes revert to default ty
 Referenced by issue #89907, Simple way to make Blender crash........
 Referenced by issue #89881, Geometry Nodes: Switch Node gives ERROR (bke.modifier): ........Node group has cycles
 Referenced by issue #89860, Mantaflow crashes if the scene has auto running script which disables an addon.
+Referenced by issue #89865, Asset Browser header keeps flipping to top upon file reloading
