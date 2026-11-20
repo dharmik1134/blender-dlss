@@ -8,3 +8,4 @@ Referenced by issue #89864, Adding an asset referencing other objects adds it to
 Referenced by issue #89865, Asset Browser header keeps flipping to top upon file reloading
 Referenced by issue #89829, Geometry Nodes: Crash when selecting attribute name
 Referenced by issue #89781, Geometry Nodes crash when using Material Assign node on instanced Bezier object during render.
+Referenced by issue #89771, Cloth disk cache is not read on library overrides when original linked data is already set to use 'Disk Cache'
