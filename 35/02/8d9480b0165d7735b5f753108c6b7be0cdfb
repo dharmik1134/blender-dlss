@@ -1,1 +1,2 @@
 Referenced by issue #117410, Regression: Applying data transfer modifier does not  add the normal's to the object
+Referenced by issue #117399, Adding assets (modifiers, such as Smooth by Angle) not working in background Python script because Asset list might not be fully loaded yet
