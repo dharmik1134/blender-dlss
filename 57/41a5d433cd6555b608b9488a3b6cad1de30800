@@ -1,2 +1,3 @@
 Referenced by commit a70953242d4, Cleanup: Calm Warning
 Referenced by issue #117081, Baking roughness affected by base color (Principled BSDF)
+Referenced by issue #116985, Regression: Smoke is not visible in XRAY anymore
