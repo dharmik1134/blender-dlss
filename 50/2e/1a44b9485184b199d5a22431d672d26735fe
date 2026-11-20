@@ -1,2 +1,3 @@
 Referenced by issue #98526, Regression: GPU Subdivision Surface Produces Artifacts
 Referenced by issue #98168, VSE meta strips do not copy animation over to another scene
+Referenced by issue #98146, Sculpt: bad strokes and strength change with steeper angle
