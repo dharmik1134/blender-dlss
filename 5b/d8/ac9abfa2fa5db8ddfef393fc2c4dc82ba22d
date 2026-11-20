@@ -73,3 +73,4 @@ Referenced by issue #54089, Pass Index in Object Info node does not refresh in N
 Referenced by issue #54095, Smoke colour (flame_smoke_color) ignored
 Referenced by issue #54096, Subdivision Surface + Boolean Modifiers + Transform = crash
 Referenced by issue #54063, End clip show back wall of the mesh in Edit mode
+Referenced by issue #54072, Blender crashes when changing "Edge Angle" option on Edge Split modifier
