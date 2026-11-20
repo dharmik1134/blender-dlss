@@ -1,1 +1,2 @@
 Referenced by issue #113988, Issue with weight painting a mesh (with a displacement modifier that results in non-manifold geometry) in Blender 4.0
+Referenced by issue #113961, Regression: Blender 4.0.0 Beta on Fedora Linux with Wayland limits / compresses  the main Blender window in height
