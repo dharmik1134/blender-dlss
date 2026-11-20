@@ -1,3 +1,4 @@
 Referenced by issue #95347, Assert accidentally left in after refactoring.
 Referenced by issue #95349, "Fix T92953: Tool Settings: Drag on Tweak fails with LMB select" overrides default keymap entries
 Referenced by issue #95350, "Fix T92953: Tool Settings: Drag on Tweak fails with LMB select" overrides default keymap entries
+Referenced by issue #95328, New 3.1 wavefront .obj exporter does not export custom vertex normals
