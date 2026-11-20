@@ -45,3 +45,4 @@ Referenced by issue #73933, Unexpected Translation from the Copy Location Constr
 Referenced by issue #73923, Freestyle > "Render Animation" uses only the widest keyframed focal length for all the frames
 Referenced by issue #73895, Linked Mesh Editing Doesn't Work As Expected When Using Data Transfer Modifier
 Referenced by issue #73855, Driver on NodeGroup input slot breaks when changing slots.
+Referenced by issue #73847, Changing camera orthographic scale moves background image
