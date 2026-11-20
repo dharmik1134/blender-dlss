@@ -60,3 +60,4 @@ Referenced by issue #90651, Crash selecting 3D tracking marker
 Referenced by issue #90638, Inconsistent object data behavior when link-duplicating collections.
 Referenced by issue #90622, snap tool
 Referenced by issue #90609, Can't export as FBX
+Referenced by issue #90612, User interface bug when importing something with the File Browser with the Status bar hidden.
