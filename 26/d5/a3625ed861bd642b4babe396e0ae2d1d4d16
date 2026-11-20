@@ -29,3 +29,4 @@ Referenced by issue #58316, Crash when rendering in Cycles
 Referenced by issue #58306, Proportional Editing in Extrude along normals working only with Flip Normals checked.
 Referenced by issue #58315, shader editor doesn't full screen
 Referenced by issue #58297, Unable to add new object to scene
+Referenced by issue #58299, Removed Auto Perspective in preferences but Blender re-enables subsequently
