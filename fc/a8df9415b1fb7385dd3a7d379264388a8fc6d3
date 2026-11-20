@@ -14,3 +14,4 @@ Referenced by issue #112735, Quick Favourites in Image Editor aren't universal f
 Referenced by issue #112630, Should grave quotations be selecting by double-clicking as part of a word? Bug?
 Referenced by issue #112554, Principal BSDF Specular gives an incorrect result
 Referenced by issue #112555, changing to wireframe immediate crash.  Seems related to autosave
+Referenced by issue #112541, Crash when hovering "Set Tool by Name" in popup menu
