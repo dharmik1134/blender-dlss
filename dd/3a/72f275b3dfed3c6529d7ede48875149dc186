@@ -4,3 +4,4 @@ Referenced by issue #94425, Volume artifacts when transparent interfaces are in 
 Referenced by issue #94416, Possibly recursive freeze
 Referenced by issue #94421, JPG Marked as Filmic Log in Image Editor has Worse Quality than Staight Output in Compositor
 Referenced by issue #94402, Viewport flickering after prolonged use on M1 Max
+Referenced by issue #94384, No volume render in Cycles
