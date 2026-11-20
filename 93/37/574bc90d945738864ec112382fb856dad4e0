@@ -31,3 +31,4 @@ Referenced by issue #41907, Channel Group Color in the Action Editor is difficul
 Referenced by issue #41909, Doubleclick event bug
 Referenced by issue #41910, GPU render not working with Nvidia GTX 970
 Referenced by issue #41899, Driver to node tree not working
+Referenced by issue #41903, cycles renders slow with viewport multi-sampling
