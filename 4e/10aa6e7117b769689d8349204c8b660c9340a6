@@ -1,3 +1,4 @@
 Referenced by commit 91f0368fe21, Fix #120871: VSE crashes when sound strip has hold start offset larger than start
 Referenced by issue #120891, Fix #120871: VSE crashes when sound strip has hold start offset larger than start
 Referenced by issue #120871, Regression: VSE crashes blender
+Referenced by issue #114706, 4.0: Candidates for corrective releases
