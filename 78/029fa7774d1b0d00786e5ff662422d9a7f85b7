@@ -1,2 +1,3 @@
 Referenced by issue #148213, Crash when switching object instancing from None to Vertices
 Referenced by issue #148179, Node group description tooltip disappear
+Referenced by issue #147863, Sequencer compositor: Invert color produces the wrong result
