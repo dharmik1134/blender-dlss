@@ -28,3 +28,4 @@ Referenced by issue #64943, I can't select some gpencil objects.
 Referenced by issue #64944, Blender EEVEE crashes in e78770039397 while baking indirect lighting
 Referenced by issue #64945, Bake Indirect Lighting Crashes Blender
 Referenced by issue #64946, Inconsistent viewport display of Stroke objects with visual effects
+Referenced by issue #64947, OpenGL Viewport Render transparent alpha artifacts
