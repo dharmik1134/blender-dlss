@@ -2,3 +2,4 @@ Referenced by issue #107028, Viewport camera movement gets reset by RMB (zoom) w
 Referenced by issue #106925, 3.5.1 (Metal GPU Backend) Cycles Viewport intensely flashes on AMD FirePro D500 macOS Monterey
 Referenced by issue #106909, Import obj + new UVMap + go to object mode, blender closes
 Referenced by issue #106551, Blender on Mac freezes when working on shader nodes
+Referenced by issue #106258, 3.5: Candidates for corrective releases
