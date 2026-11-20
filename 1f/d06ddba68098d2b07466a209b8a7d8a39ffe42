@@ -1,3 +1,4 @@
 Referenced by commit 9e4812417e2, Collectiom Import: Remove confirmation on deletion.
 Referenced by commit 21f4519c777, Fix: Cycles oneAPI fails on MNEE regression test
 Referenced by issue #164458, Python: When Creating a Mask Spline the 1st Point is Not Fully Initialized
+Referenced by issue #164451, brush_type Can't be Set When Creating a Custom WorkSpaceTool
