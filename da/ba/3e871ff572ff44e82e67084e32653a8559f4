@@ -1,3 +1,4 @@
 Referenced by issue #70109, Crash with the Data Transfer Modifier (with any 'Edge Data' option)
 Referenced by issue #69669, 2.81 Crash when trying to File-Open, File-Save, etc.
 Referenced by issue #69442, Linking external scene with audio with input Sequencer only works if the scene is NOT also linked with input Camera
+Referenced by issue #69444, VSE Scene with audio with input Sequencer only works if the scene is NOT also present with input Camera
