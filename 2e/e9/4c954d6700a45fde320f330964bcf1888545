@@ -5,3 +5,4 @@ Referenced by issue #77259, Glitchy triangle-like pixelated highlight of faces i
 Referenced by issue #77247, extrude dissolve and intersect is leaving behind verts on ngons.
 Referenced by issue #77239, Snap 3D cursor in edit mode doesn't work.
 Referenced by issue #77243, Creating custom orientation fails in seemingly random situations
+Referenced by issue #77225, colour data is being added to the noisey diffuse direct and indirect instead of the colour pass if sheen is enabled in the shader.
