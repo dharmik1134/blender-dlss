@@ -38,3 +38,4 @@ Referenced by issue #67585, "add mesh" return deleted geometry
 Referenced by issue #67586, Grid Fill - Span doesn't work
 Referenced by issue #67570, Grid fill not working properly.
 Referenced by issue #67576, New File After Save Does Not Create New File
+Referenced by issue #67580, Regular crashes when working in Sculpting window
