@@ -12,3 +12,4 @@ Referenced by issue #125380, Viewport Compositor: Noticeable performance impact 
 Referenced by issue #125383, Eevee: Unused nodes with time-dependent driver slow down playback performance
 Referenced by issue #125268, Fix #125157: Sculpt multires crashes on box mask and duplicated stroke
 Referenced by issue #125061, VSE: Line between two strips draws as multiple pixels randomly although there is no gap
+Referenced by issue #124546, Node Tools: Using redo panel resets inputs after renaming
