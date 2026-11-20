@@ -90,3 +90,4 @@ Referenced by issue #79243, Broken graphics in viewport since 2.82 / Unable to o
 Referenced by issue #79217, Loop selection issue
 Referenced by issue #79221, Brush cursor stuck on the edge of sidebar and toolbar
 Referenced by issue #79211, Mirror threshold too high, values less than 0.00002 are snapped to center
+Referenced by issue #79192, Wrong black shading on cube with cycles
