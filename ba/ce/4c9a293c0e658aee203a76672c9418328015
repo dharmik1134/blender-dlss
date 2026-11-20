@@ -6,3 +6,4 @@ Referenced by commit 5463dd1f69d, Cleanup: Rename mesh extraction file
 Referenced by issue #121265, Normals of faceless vertices are not displayed anymore
 Referenced by issue #120781, 3D Viewport wireframes can anti-alias in a wonky way
 Referenced by issue #119571, Weight Painting: vertex selection mode has no visual difference
+Referenced by issue #118798, Regression: Weight Paint overlay not working
