@@ -2,3 +2,4 @@ Referenced by commit b2510b9e20a, Fix T89271: Selecting all vertices doesn't sel
 Referenced by issue #95165, Regression: Custom Normals tools dont update immediately (when started with Auto Smooth OFF)
 Referenced by issue #89323, Ctrl-R loop cut and LMB click doesn't always slide
 Referenced by issue #89293, Edit Mesh Mode - selection regression
+Referenced by issue #89303, UVs do not always show up in UV editor
