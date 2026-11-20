@@ -2,3 +2,4 @@ Referenced by commit a7c65ef4cbb, Fix T96498: Modifiers affect multiple curve ob
 Referenced by commit edcbf741df2, Refactor: Evaluate surface objects as mesh components
 Referenced by commit 0f1a200a67e, Fix T92682: EEVEE motion blur crash with curve objects
 Referenced by issue #165027, Viewport: improve object visibility/selectability behavior
+Referenced by issue #103514, Regression: 3.0.0: The curve is not hidden in the Viewport if there is a Bevel value
