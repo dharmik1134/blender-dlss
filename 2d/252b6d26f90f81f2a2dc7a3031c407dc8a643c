@@ -2,3 +2,4 @@ Referenced by issue #85706, Lack of workspace font size update when the window c
 Referenced by issue #85626, Multiple Objects edge (loops) sliding issue
 Referenced by issue #85582,  temporary visual UI glitch when Having two monitors with different windows scaling
 Referenced by issue #85550, Bake to Vertex Colors causes Blender to crash (app completely disappears)
+Referenced by issue #85543, Mesh Object Types Visibility not working right
