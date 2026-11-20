@@ -19,3 +19,4 @@ Referenced by issue #139869, Blender runs but is permanently stuck at its "loadi
 Referenced by issue #139831, Rendering material preview again with irrelevant changes (name for example)
 Referenced by issue #139780, Transport buttons missing from dopesheet in 2D animation view
 Referenced by issue #139738, View layer drag-n-drop collection highlight stay even when mouse leaves outliner
+Referenced by issue #139705, Undo Step Not Created When Canceling Join in Named Frame Operation (Press F Key ) via Right-Click or Esc Key
