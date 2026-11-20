@@ -1,2 +1,3 @@
 Referenced by issue #77157, VSE annotations not "per scene"
 Referenced by issue #77165, Solidify Modifier Stacks Improperly With Itself When Using Multiple Solidifies and Vertex Groups To Isolate Parts
+Referenced by issue #77064, Backface culling setting applies in Material Preview shading and affects selectability
