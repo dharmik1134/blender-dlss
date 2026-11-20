@@ -1,3 +1,4 @@
 Referenced by issue #135672, Drag and drop does not work on Windows 10 from P4V, but does in other DCC Tools
 Referenced by issue #135473, Offset points in curve node now gets points from other curves.
 Referenced by issue #135469, UI: Panels with the same name are expanded/collapsed simultaneously
+Referenced by issue #135441, Crash with large displacement texture
