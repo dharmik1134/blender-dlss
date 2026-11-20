@@ -15,3 +15,4 @@ Referenced by issue #137507, File path of collection exporter incorrectly says r
 Referenced by issue #137509, Vulkan backend freezes, crashes, etc when I turn on shadows in eevee
 Referenced by issue #137500, Crash after redoing multiresolution unsubdivide
 Referenced by issue #137493, "Active Spline" panel missing for Surface objects
+Referenced by issue #137472, Incorrect bone damping constraints when opening motion blur rendering video
