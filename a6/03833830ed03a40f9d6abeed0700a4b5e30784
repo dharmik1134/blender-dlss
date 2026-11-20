@@ -1,2 +1,3 @@
 Referenced by commit df3bf14d1d8, Fix #165585: Grease Pencil: Overlay: Error in wire draw cache index
 Referenced by issue #165608, Fix #165585: Grease Pencil: Overlay: Error in wire draw cache index
+Referenced by issue #165585, GP: Fills can create glitchy visuals in wireframe view
