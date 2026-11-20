@@ -1,2 +1,3 @@
 Referenced by issue #77744, SculptDraw brush does not work; shows trailing red line
 Referenced by issue #77690, Shrinkwrap bug
+Referenced by issue #77667, GPencil: Layers used as mask and with viewlayer filter applied are rendered in all passes.
