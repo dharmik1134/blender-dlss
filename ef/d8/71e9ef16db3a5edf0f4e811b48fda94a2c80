@@ -8,3 +8,4 @@ Referenced by issue #139666, Weight Painting Auto Normalize doesn't work on Grea
 Referenced by issue #139653, "Save As Asset" cancels with "No asset found at path..." when duplicating essentials asset
 Referenced by issue #139643, Cycles: Koro benchmark slowdown with SDK 6.4
 Referenced by issue #139645, Asset Browser: Incorrect rendering of preview if it is made with Capture Screenshot Preview
+Referenced by issue #139646, gpu.state.scissor_test_set does not work properly
