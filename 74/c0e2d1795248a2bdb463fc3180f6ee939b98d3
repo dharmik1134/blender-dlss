@@ -2,3 +2,4 @@ Referenced by issue #157067, Regression: VSE: Working Color Space ignores settin
 Referenced by issue #156952, Error if Brushstroke Tools add-on is enabled
 Referenced by issue #156930, Weird float curve in Geometry nodes  💀
 Referenced by issue #156878, X-ray duplication on multiple meshes, using OpenGL on Linux with Intel
+Referenced by issue #156882, Blender texture cache makes the texture really blurry and messes up the shader
