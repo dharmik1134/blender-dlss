@@ -1,2 +1,3 @@
 Referenced by issue #118693, Regression: Crash on linking collection, then undoing and re-doing operation
 Referenced by issue #110302, Crash for unknown reasons when connecting a socket via api in a specific .blend
+Referenced by issue #108732, "Samples" sub panel in Rigify glitch when changed to edit mode.
