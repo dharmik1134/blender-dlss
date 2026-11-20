@@ -13,3 +13,4 @@ Referenced by issue #66246, Blender crashing on pressing the "D" / "S" keys on t
 Referenced by issue #66231, Performance degradation of Principled Shader in Eevee when metallic is turned off
 Referenced by issue #66232, Object that renders in Eevee disappears in Cycles
 Referenced by issue #66205, Importing Alembic (.abc) file crashes Blender 2.8
+Referenced by issue #64894, Cycles slow CPU render when using CPU + GPU with GCC 8.3 build
