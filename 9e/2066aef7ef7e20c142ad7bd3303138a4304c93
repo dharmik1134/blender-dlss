@@ -31,3 +31,4 @@ Referenced by issue #164119, Cycles: Textures loaded into memory from Data linke
 Referenced by issue #164121, Crash (EXCEPTION_ACCESS_VIOLATION) when setting Icosphere Subdivisions to 10
 Referenced by issue #164095, Blender 5.2.1 random crash in Vulkan/Cycles GPU display interop
 Referenced by issue #164071, wm.search_menu and wm.search_operator no longer highlight the first option upon keyboard input. Mouse cursor takes priority
+Referenced by issue #164051, Texture set to 'extend' on texture panel is extended weirdly to the top and right.
