@@ -1,3 +1,4 @@
 Referenced by issue #95647, Bezier Curve, switch to edit mode cause close Blender Task  / crash
 Referenced by issue #95651, GPU error (Invalid graphics context in cuGraphicsUnregisterResource)
 Referenced by issue #95631, VRAM is not being freed when rendering (Invalid graphics context in cuGraphicsUnregisterResource)
+Referenced by issue #95570, Blender Freezes When Scrolling Values in Geometry Nodes
