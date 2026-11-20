@@ -1,1 +1,2 @@
 Referenced by issue #70200, Text fields don't allow to enter language specific text like Umlauts "öäü" on X11
+Referenced by issue #70159, environment texture node broken in eevee
