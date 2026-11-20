@@ -2,3 +2,4 @@ Referenced by commit 48bb6eca3a8, Fix #155555: Subdiv: Avoid redundant processin
 Referenced by commit 19801f7c880, Fix #152277: Shading errors with harden normals in bevel operator
 Referenced by commit 29a1e7a20c4, Fix: Dangling pointers in subdiv TLS
 Referenced by commit 911300a7f9e, Fix #149689: Subdiv does not propagate skin modifier data
+Referenced by issue #161055, 5.1 regression: loading 2.93 model causes null dereference mix_attr on subdivision
