@@ -26,3 +26,4 @@ Referenced by issue #65187, [Grease Pencil] Overlay, subtract, multiply and divi
 Referenced by issue #65194, Impossible to type certain characters while editing a text object (3D viewport, edit mode)
 Referenced by issue #65195, error in mesh view in sculpt mode
 Referenced by issue #65173, load factory settings (temporary) makes Blender slow
+Referenced by issue #65178, Semi-transparent textures show artifacts in viewport
