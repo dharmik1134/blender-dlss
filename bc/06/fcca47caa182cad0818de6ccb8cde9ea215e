@@ -2,3 +2,4 @@ Referenced by issue #102181, Integer type attribute not passed from GN to Attrib
 Referenced by issue #102042, GN small color pick bug
 Referenced by issue #101980,  Unstable mesh boolean behavior
 Referenced by issue #101981, The video sequencer does not correctly decode an AVI file
+Referenced by issue #101983, Cycles render defect (with GN use)
