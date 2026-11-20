@@ -1,2 +1,3 @@
 Referenced by issue #102849, 'prop_search' used in operator custom draw function: The 'bpy.ops.ui.button_string_clear' button causes the Redo panel of the Active Operator to close
 Referenced by issue #102160, Regression: GPencil gradient fill not working
+Referenced by issue #102134, Wrong Chinese display in blender 3.4
