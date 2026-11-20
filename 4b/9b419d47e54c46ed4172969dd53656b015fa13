@@ -7,3 +7,4 @@ Referenced by issue #159742, Baked Result Loses Instance Performance Benefit
 Referenced by issue #159700, With Unknown Step and Cause, Ctrl+X in Node Editor can cause Crash
 Referenced by issue #159693, Different Height of a Viewer Node due to hidden Node Options
 Referenced by issue #159665, Combine Bundle and Separate Bundle are not Synced when going via Geometry Bundle
+Referenced by issue #159627, VSE: compositor transform nodes are broken for Compositor effect strip
