@@ -1,2 +1,3 @@
 Referenced by commit ee4f3065096, Fix T85844: high pressure at start of line.
 Referenced by commit 37afeb7eaa8, Fix T85844: high pressure at start of line.
+Referenced by issue #85645, Wacom issues with pen mode after 2.91 builds
