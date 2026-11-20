@@ -8,3 +8,4 @@ Referenced by issue #166860, Fix #166815: Data Transfer modifier misses some 3.1
 Referenced by issue #166862, Fix #166815: Data Transfer "data_types_loops" wrong in pre-3.2 files
 Referenced by issue #154507, Fix #154462 : Mesh Data Transfer UI misses mapping options for colors
 Referenced by issue #154462, Mesh Data Transfer UI misses face corner / vertex mapping options for colors
+Referenced by issue #114797, Fix #114760: new attribute does not get active for some domains
