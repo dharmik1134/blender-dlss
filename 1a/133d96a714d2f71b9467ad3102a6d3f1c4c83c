@@ -1,2 +1,3 @@
 Referenced by issue #130854, EEVEE improperly mixes subsurface shader and DiffuseShader connected to Shader to RGB node
 Referenced by issue #130832, Vulkan: Texture painting freezes Blender
+Referenced by issue #130774, Overlay-Next: Edit Mode Zero Weights overlay broken - NVIDIA
