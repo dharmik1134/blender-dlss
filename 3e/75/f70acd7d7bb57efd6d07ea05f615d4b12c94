@@ -8,3 +8,4 @@ Referenced by issue #92499, Duplicating geometry nodes modifier causes Blender t
 Referenced by issue #92503, OSL: Blender crashes when activating object with OSL material
 Referenced by issue #92462, Render crashes on "computing shadow transparency cube" with EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #92467, Path Selection broken when Drag is set to Tweak
+Referenced by issue #92468, Annotation Drag option broken in Node Editors
