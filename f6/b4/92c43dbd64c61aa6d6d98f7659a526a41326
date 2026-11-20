@@ -1,2 +1,3 @@
 Referenced by issue #108108, Regression: Crash when try to add remesh modifier
 Referenced by issue #107821, "Use Self" not working in Driver Expressions
+Referenced by issue #107759, Regression: Crash when running modal operator in load_post handler
