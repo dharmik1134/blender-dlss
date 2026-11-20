@@ -24,3 +24,4 @@ Referenced by issue #140002, Compositor Scale Render Size doesn't match actual R
 Referenced by issue #138338, Portable (zip) Blender no longer recognizing Config Folder symbolic links (Junction) directing to selected Parent Config Folder during start up.
 Referenced by issue #138181, EEVEE: White halo around objects in front of Grease Pencil objects in Viewport Shading: Rendered
 Referenced by issue #136997, Geometry Nodes Don't reevaluate Vertex group information
+Referenced by issue #136329, Indent eror preset operator [bl4.1]
