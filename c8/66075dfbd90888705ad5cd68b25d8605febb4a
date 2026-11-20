@@ -1,1 +1,2 @@
 Referenced by commit 89ffdad0f35, Fix misuse of alloc inside a loop
+Referenced by issue #162135, Anim: node socket versioning code incorrectly deals with embedded node trees
