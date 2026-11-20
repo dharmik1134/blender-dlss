@@ -25,3 +25,4 @@ Referenced by issue #79156, Network render add on not install
 Referenced by issue #79145, Ortographic View of Front, Side, Top seems to be not correct in viewport.
 Referenced by issue #79146, Sculpt mode. Performance issues after enable/disable dyntopo with zoom
 Referenced by issue #79150, Python bvh tree - find_nearest (or raycast), gives bad result on object with Shrink Wrap modifier.
+Referenced by issue #79154, Vertex Normals Not Facing Correct Direction
