@@ -1,3 +1,4 @@
 Referenced by issue #96111, Terminate called after throwing an instance of ‘Manta::Error’
 Referenced by issue #96097, Image, UV Editor: Repeat image not working.
 Referenced by issue #96062, Severe lag in UV Editor/Image Editor when dragging the workspace around or Texture Painting
+Referenced by issue #95428, Regression: 3.1 & 3.2 Image/UV Editor poor performance (Byte textures, window dragging, maximizing area)
