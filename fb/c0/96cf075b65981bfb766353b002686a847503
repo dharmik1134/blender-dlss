@@ -6,3 +6,4 @@ Referenced by issue #70508, Wrong snapping default in Node Editor
 Referenced by issue #70515, I can not export active collection only
 Referenced by issue #70516, Metaball cause selection of other mesh objects in viewport
 Referenced by issue #70502, Crash When Rigid-Body Physics Are Baked
+Referenced by issue #70503, Changing active object with arrow keys in outliner changes selected object but leaves active object unchanged
