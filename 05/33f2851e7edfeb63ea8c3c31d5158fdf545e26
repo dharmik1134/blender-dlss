@@ -17,3 +17,4 @@ Referenced by issue #93076, shade smooth doesn't work.
 Referenced by issue #93061, proximity node doesnt work in point mode.
 Referenced by issue #93067, paste driver option missing.
 Referenced by issue #93024, CUDA 11.5 not supported
+Referenced by issue #93032, Eevee Shadow cascade has artifacts near edge
