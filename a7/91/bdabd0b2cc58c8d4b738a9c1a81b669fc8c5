@@ -25,3 +25,4 @@ Referenced by issue #93298, Rigid body crossing cloth
 Referenced by issue #93284, Python custom empty scale overwrite to 1,1,1
 Referenced by issue #93263, Cycles bug
 Referenced by issue #93216, Unexpected straight vertical lines for particle childs without roundness
+Referenced by issue #93224, Laggin Cycles when i'm turn on Optix denoiser
