@@ -6,3 +6,4 @@ Referenced by issue #87406, Grease pencil. Stroke color do not match to object`s
 Referenced by issue #87386, Crash on "Lock Camera to View" gizmo after Reload Scripts
 Referenced by issue #87392, Modifier: Copy to selected does not do anything
 Referenced by issue #87279, External OSL scripts are not compiled anymore
+Referenced by issue #85771, Geometry Node boolean with empty collection
