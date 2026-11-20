@@ -6,3 +6,4 @@ Referenced by issue #72444, Crash when ctrl-selecting vertices
 Referenced by issue #72428, Blender crashes on rendering demo Blender 2.81 Splash Screens
 Referenced by issue #72431, Cube mapping is broken, texture shows up as pink or black.
 Referenced by issue #72432, Texture details lost in EEVEE render/viewport while zooming out
+Referenced by issue #72416, Bevel tool settings fail to apply to next operation, when using the Bevel gizmo
