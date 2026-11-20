@@ -1,1 +1,2 @@
 Referenced by commit bfb60f0b219, Fix: GPU: Pipeline compilation not detected during fast playback
+Referenced by commit 7a6ccda0402, Fix: GPU: Shader compilation job reported running forever in background
