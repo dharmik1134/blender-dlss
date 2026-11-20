@@ -20,3 +20,4 @@ Referenced by issue #93593, Crashing After Saving and Importing Image Texture
 Referenced by issue #93594, Regression: Header transform options hide on modal operation
 Referenced by issue #93529, Sculpting tool not working
 Referenced by issue #93510, Baking a material does not compute the ambient occlusion node in the node tree..
+Referenced by issue #93511, Unable to undo subdivision with Multiresolution modifier
