@@ -1,2 +1,3 @@
 Referenced by issue #98053, Doublicate Geometry nodes Tree in Modifyer tab in object properties does not work as expected
 Referenced by issue #96966, 'Frame selected' with 'Lock To 3D Cursor' sets weird focus
+Referenced by issue #96791, BMesh.free causes crash under curtain conditions
