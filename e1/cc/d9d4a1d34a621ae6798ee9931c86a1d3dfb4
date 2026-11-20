@@ -25,3 +25,4 @@ Referenced by issue #113616, bpy.msgbus.subscribe_rna Cannot be triggered
 Referenced by issue #113209, Graph Editor: "Only selected keyframes Handles" option does not work
 Referenced by issue #112756, Blender won't open on mac
 Referenced by issue #112691, VDB slowing down animation playing even when visibility is turned off
+Referenced by issue #112598, UI: Unexposed shortcut-keys in the VSE/UI housekeeping
