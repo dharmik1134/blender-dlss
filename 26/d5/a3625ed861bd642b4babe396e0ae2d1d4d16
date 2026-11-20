@@ -3,3 +3,4 @@ Referenced by issue #60062, Memory leak on fluid simulation
 Referenced by issue #59947, Animated texture node (in Compositor) remains static in render
 Referenced by issue #59594, Crash when setting Surface Deform target & Dynamic Paint brush particle system
 Referenced by issue #59574, Prop_search fails to set objects from scene
+Referenced by issue #58951, Subdivision not displaying correctly in edit mode
