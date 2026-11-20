@@ -1,1 +1,2 @@
 Referenced by issue #89649, Alembic is exporting objects with geometry nodes as empty objects.
+Referenced by issue #89629, Objects with "In Front" don't appear when overlays are reenabled until viewport update
