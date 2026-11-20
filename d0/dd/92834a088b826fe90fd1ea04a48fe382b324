@@ -28,3 +28,4 @@ Referenced by issue #117520, Data Transfer modifier not working with Vertex Grou
 Referenced by issue #117375, Graph Editor - Only selected curve keyframes [Edited title]
 Referenced by issue #117359, Shading Artifact (in Glossy Direct pass)
 Referenced by issue #117296, 360° Renders - Compositor Effects cut off
+Referenced by issue #117104, Cycles: motion blur on native fluid simulation
