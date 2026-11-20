@@ -21,3 +21,4 @@ Referenced by issue #91334, Vertex Connect Errors
 Referenced by issue #91338, Mouse input captured but keyboard input not on MacOS when Blender window is not focused.
 Referenced by issue #91317, Overridden properties colors (teal blue) is quite close to the blue color of enabled boolean properties.
 Referenced by issue #91295, Cyclic Strip Time not work with non-zero Action Clip Start Frame
+Referenced by issue #91228, "Select by active material slot" can not be mapped to a shortcut
