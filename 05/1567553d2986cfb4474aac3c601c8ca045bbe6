@@ -3,3 +3,4 @@ Referenced by issue #90954, Mantaflow does not maintain color on Noise enabled (
 Referenced by issue #90791, Knife project leaks memory each time a text, curve, or surface object is used for cutting
 Referenced by issue #90209, Eevee Alpha Blend artifacts in lookdev and VR with Viewport Denoising enabled
 Referenced by issue #89243, Render With Glitch Particles
+Referenced by issue #89201, Blender 2.93 Crashes on Launch on macOS Mojave 10.14.6
