@@ -7,3 +7,4 @@ Referenced by issue #145733, Sculpt: undo doesn't work with multires modifier
 Referenced by issue #145735, Blender freezes when trying to render with Vulkan on a Qualcomm device
 Referenced by issue #145736, GP3 - Moving to layer tool doesnt work if the the target layer is locked
 Referenced by issue #145715, VSE: from 4.5 right click select doesn't work with Blade Tool
+Referenced by issue #145681, Blender crashes when unlinking indirectly used objects from the Outliner
