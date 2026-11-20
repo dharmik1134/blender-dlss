@@ -1,3 +1,4 @@
 Referenced by issue #165588, libraries.write crashes copying a newly created scene with an unsynchronized view layer
 Referenced by issue #163829, Cycles: Crash rendering a certain material with bump mapping
 Referenced by issue #162582, Crash rendering at very small resolution using Cycles with both GPU & CPU
+Referenced by issue #162455, Linked geometry nodes modifiers ignore "Default Attribute"
