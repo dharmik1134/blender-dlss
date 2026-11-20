@@ -3,3 +3,4 @@ Referenced by issue #124211, Float Curve node generates NAN's if the handle type
 Referenced by issue #121936, Sculpt transform issue
 Referenced by issue #121400, Invisible & Crashing bone widgets with GPU Subdivision
 Referenced by issue #121160, EEVEE-Next: Blender crashes when using Nishita Sky Texture
+Referenced by issue #121155, Regression: Weight paint with brush tool does not work
