@@ -13,3 +13,4 @@ Referenced by issue #140085, Blender 4.5 Tooltip Bug or UI Mistake In Blender 4.
 Referenced by issue #140072, UV Stretch ANGLE Overlay always shows green in 4.5 beta (works correctly in 4.4)
 Referenced by issue #140075, Grease Pencil Softness Artifacts
 Referenced by issue #140076, Blender 4.5 beta crashes when entering Edit Mode and selecting vertices/edges/faces (Vulkan only)
+Referenced by issue #140078, Regression: Sculpt vertex paint brushes produce NaN values
