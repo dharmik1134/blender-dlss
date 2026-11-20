@@ -6,3 +6,4 @@ Referenced by issue #63661, Unstable back color in menues/ titlescreen.  shiftin
 Referenced by issue #63645, plane - simple deform - bend issue
 Referenced by issue #63647, Multiresolution modifier breaks in tight creases
 Referenced by issue #63654, Alembic - Aplly scale doesn't work with the Mesh Sequence and hair
+Referenced by issue #63634, Node Wrangler does not set relative paths for images using Add Texture Setup (Ctrl+Shift+T)
