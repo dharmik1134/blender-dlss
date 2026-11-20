@@ -1,1 +1,2 @@
 Referenced by issue #105652, Exact Boolean (Union & Self Intersections -- to remove inside geometry) bad performance/memory footprint
+Referenced by issue #105282, Crash on 3.5 Beta version latest when using the new hair nodes essentials - When searching hair node groups
