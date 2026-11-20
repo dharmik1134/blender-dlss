@@ -14,3 +14,4 @@ Referenced by issue #70452, Crash when clicking "Solve Camera Motion" in Motion 
 Referenced by issue #70453, Bsurfaces crashes Blender
 Referenced by issue #70434, Invisible Cube when open Blender and The Disruption when create new mesh
 Referenced by issue #70435, Smoke emits in the wrong place
+Referenced by issue #70439, Isolate selection works randomly
