@@ -1,2 +1,3 @@
 Referenced by issue #134848, Vulkan: Button display and input fields are broken in Vulkan
 Referenced by issue #132659, Vulkan: Mesh edge selection not working
+Referenced by issue #132618, Greasepencil gradient fill changing positions depending on stroke position and direction.
