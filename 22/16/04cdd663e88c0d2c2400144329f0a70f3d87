@@ -1,3 +1,4 @@
 Referenced by issue #80095, blender hangs while using Sub Division Modifier
 Referenced by issue #80097, Blender takes a long time to subdivide this mesh
 Referenced by issue #79360, Baking diffuse map generates black image if the UV is not on UDIM tile 1001
+Referenced by issue #79228, Geometry is completely broken and unusable in Viewport
