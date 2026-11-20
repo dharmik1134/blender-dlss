@@ -6,3 +6,4 @@ Referenced by issue #146677, Crash when using Viewer node on instances (5.0 Alph
 Referenced by issue #146679, Node Wrangler: Add Principled Setup plugs bump textures into filter width
 Referenced by issue #146681, [Compositor] Node clicking + dragging and inserting behavior is inconsistent or not working
 Referenced by issue #146683, Crash when swtich to cylces and move view
+Referenced by issue #146655, UV Brushes cause deprecation warnings to be printed
