@@ -3,3 +3,4 @@ Referenced by issue #97021, Viewroll doesn't respect QuadView's 'Lock Rotation'
 Referenced by issue #97010, Artifacts on Grease Pencil
 Referenced by issue #97002, Reversed order on multi-input sockets when duplicating node while keeping it's inputs
 Referenced by issue #97006, Cycles not working / crashing driver for Vega 64 on Windows
+Referenced by issue #96992, MNEE caustics are treated as "direct light" when they should be "indirect light"
