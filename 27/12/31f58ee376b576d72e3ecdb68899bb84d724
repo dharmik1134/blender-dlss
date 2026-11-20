@@ -1,1 +1,2 @@
 Referenced by commit 61bffa565ec, Fix T90412: Inconsistency in mask strip color
+Referenced by issue #74908, Volume Object Data Render Step Size cannot be reset back to 0 once changed.
