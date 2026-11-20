@@ -7,3 +7,4 @@ Referenced by issue #135650, 3D Viewport shading not updating instantly after ch
 Referenced by issue #135652, Grid and Axis overlays displaying in front of mesh in Texture & Vertex Paint modes in EEVEE and Cycles
 Referenced by issue #135605, Crash baking lightprobe cache
 Referenced by issue #135606, Grease Pencil: Area select modes do not deselect if you click in empty space
+Referenced by issue #135607, Grease Pencil trim does not create a keyframe
