@@ -1,3 +1,4 @@
 Referenced by issue #67123, Blender shuts down when playing a Rigid Body animation in a linked scene
 Referenced by issue #66748, EEVEE Reflection glitch
 Referenced by issue #66715, Metaball names with digits in the end are invisible (also issue with renaming/duplicating metaballs)
+Referenced by issue #66723, Blender closes whenever I put in x-ray or wireframe mode
