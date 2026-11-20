@@ -5,3 +5,4 @@ Referenced by issue #140728, Fix: Theme: Properties editor missing region style
 Referenced by issue #140714, Snap pie menu inconsistency
 Referenced by issue #140716, Crash in UV Editor with Grid snapping
 Referenced by issue #140685, Switching from CPU to GPU compositing modes results in unwanted Image and Mask node behavior
+Referenced by issue #140689, Grease Pencil: Crash when switching to Weight Paint mode with GP object parented to armature
