@@ -1,2 +1,3 @@
 Referenced by commit 884ab7beb6e, Fix: Use correct callback for unified paint setting updates
 Referenced by issue #144886, Fix #144281: Missing redraw for Unified Paint Setting toggles
+Referenced by issue #144830, Fix: Use correct callback for unified paint setting updates
