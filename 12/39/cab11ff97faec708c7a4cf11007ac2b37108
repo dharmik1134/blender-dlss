@@ -2,3 +2,4 @@ Referenced by issue #77249, Operators that create library data without being fla
 Referenced by issue #76993, user site-packages path no longer in sys.path, resulting in modules installed there can no longer be imported any more by Blender's python
 Referenced by issue #76541, OpenGl Depth Picking not selecting the front-most object
 Referenced by issue #76542, Crash with OpenGl Depth Picking turned off
+Referenced by issue #75810, Child bone frozen when both Auto IK and X-Axis mirror are used
