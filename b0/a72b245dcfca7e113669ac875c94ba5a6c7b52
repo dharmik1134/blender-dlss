@@ -61,3 +61,4 @@ Referenced by issue #145293, Blender Crashes during Applying Maps
 Referenced by issue #145278, Material usercount increased on every save if material is set as a default value for the Material socket in the geonode (can also crash)
 Referenced by issue #145245, Impossible to add drivers via library overrides when linked object has animdata
 Referenced by issue #145223, CLI: -S/--scene argument is changing the current scene after render
+Referenced by issue #145213, NVIDIA RTX 50 series laptops - Cycles viewport regularly freezes
