@@ -12,3 +12,4 @@ Referenced by issue #151695, The baked volume data in the geometric nodes cannot
 Referenced by issue #150977, VSE Audio waveform vizualization in video sequencer isn't synced with audible audio while scrubbing
 Referenced by issue #150260, Projected triangulated topology on top of a shader
 Referenced by issue #150104, Bake Position: values are off by a factor of 80
+Referenced by issue #149870, View aligned rotation gizmo seems to be inverted
