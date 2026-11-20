@@ -4,3 +4,4 @@ Referenced by issue #125787, Textures don't load for brushes when using "Use Rel
 Referenced by issue #125692, Cycles: Crash after undo
 Referenced by issue #125375, Blender crashes when undoing during sculpting on duplicate object
 Referenced by issue #124408, Sculpt: Crash when switching brush falloff to custom
+Referenced by issue #124401, Colorspace inconsistency between color sampling operators
