@@ -3,3 +3,4 @@ Referenced by commit 154195eeb0e, Fix #141911: Geo Nodes Input Panel crashing wh
 Referenced by commit d47175d6fd3, Fix #141448: Geometry Nodes: UI panel property name trimming logic Fix
 Referenced by issue #146973, Fix #146413: Truncate socket names only if space is present after prefix
 Referenced by issue #146413, Regression: Socket name is truncated when nested in a panel
+Referenced by issue #141919, Fix #141911: Geo Nodes Input Panel crashing when name is deleted
