@@ -91,3 +91,4 @@ Referenced by issue #137941, Blender ui sluggish on rtx5090 with ubuntu
 Referenced by issue #137935, Remeshing breaks non-manifold objects
 Referenced by issue #137899, 4.4.0 Node Wrangler ~ Saving Image on Preview Node returns screen to the Geometry Node Editor
 Referenced by issue #137903, blender4.1 asset crash
+Referenced by issue #137854, Different noise handling with exposure on film and on color management
