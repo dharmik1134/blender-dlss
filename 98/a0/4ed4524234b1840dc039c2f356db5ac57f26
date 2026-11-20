@@ -8,3 +8,4 @@ Referenced by issue #97940, Bevel profile incorrect when using arc for inner mit
 Referenced by issue #97930, Baking to vertex colours does not respect the active layer (blender 3.2 and 3.3)
 Referenced by issue #97932, Overlapping shadows of MNEE Caustics and filter glossy caustics produce incorrect result
 Referenced by issue #97921, MNEE Caustics ray depth is incorrect
+Referenced by issue #97922, Various Light path node outputs don't work on lights.
