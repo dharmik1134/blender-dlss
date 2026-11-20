@@ -4,3 +4,4 @@ Referenced by issue #77118, Negative numeric transforms are broken
 Referenced by issue #77067, GPencil: Object without materials cannot use Vertex Color mode
 Referenced by issue #77073, Collections: Exclude From ViewLayer toggle will leave the object in multiple modes (e.g. unable to set as active object)
 Referenced by issue #77074, Collections: Exclude From ViewLayer toggle crashes when in particle editmode
+Referenced by issue #77015, box select doesnt select cameras when zoomed out, lasso and circle select do work.
