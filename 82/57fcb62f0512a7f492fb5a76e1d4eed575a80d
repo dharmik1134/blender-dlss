@@ -4,3 +4,4 @@ Referenced by issue #139401, Geometry Nodes: 'Index of Nearest' does not work wi
 Referenced by issue #139402, Weird bevel holes
 Referenced by issue #139391, Join Geometry node incorrectly merge vertex weights
 Referenced by issue #139383, The input method cannot input text normally, it may be that blender/blender#139007 is not completely fixed
+Referenced by issue #139388, Regression: Nodes: Frame node with text has wrong margins and line breaks
