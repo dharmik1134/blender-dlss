@@ -24,3 +24,4 @@ Referenced by issue #64582, mirror + bevel modifier problem
 Referenced by issue #64585, Timeline - Mouse cursor jumps to the bottom when scrubbing the timeline at the top
 Referenced by issue #64491, Cycles Sun Light is missing some light
 Referenced by issue #64483, Blender crash when we close the render window if we have selected Blener File in Outliner.
+Referenced by issue #64449, Crash when clicking bones in pose mode with specific custom shapes
