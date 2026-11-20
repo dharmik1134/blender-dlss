@@ -2,3 +2,4 @@ Referenced by issue #72682, Moving Animation Markers no longer allows snapping
 Referenced by issue #72486, Inconsistent behaviour with Scale and Rotate tools when Tool Fallback is enabled
 Referenced by issue #72450, the New gizmos in the UV Editor are too much in the way.
 Referenced by issue #72440, Crash when drag & drop Color in the Image Editor
+Referenced by issue #72444, Crash when ctrl-selecting vertices
