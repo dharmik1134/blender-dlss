@@ -10,3 +10,4 @@ Referenced by issue #93274, Assigning asset catalog doesn't mark file as modifie
 Referenced by issue #93279, The asset manager put all the .blend files together
 Referenced by issue #93266, Geometry Nodes > Alembic Velocity
 Referenced by issue #92816, Crash in rendered mode when jumping to another frame (Cycles)
+Referenced by issue #92090, macOS Catalina 10.15.7: Eevee crash with Intel HD 4000
