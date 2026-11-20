@@ -5,3 +5,4 @@ Referenced by issue #66260, Compositor animated nodes won't update in the viewer
 Referenced by issue #66226, 2.8 bevel + subdivision = lag
 Referenced by issue #66211, Crash related to library linked assets
 Referenced by issue #66201, Images dissappearing
+Referenced by issue #66159, Crash when opening Material tab with GTX 750Ti
