@@ -4,3 +4,4 @@ Referenced by issue #149542, VSE text strip can't have bold/italic removed once 
 Referenced by issue #149536, Debug assert when creating an empty PointCloud object (accesses an empty std::optional)
 Referenced by issue #149527, Blender crash when I open a new template
 Referenced by issue #149503, Crash when Switching to Cycles render
+Referenced by issue #149496, EEVEE: Bump node bump strength in EEVEE is stronger than in Cycles
