@@ -11,3 +11,4 @@ Referenced by issue #105343, id.make_local() doesn't work for overridden data
 Referenced by issue #105230, Regression: Blender crashes when you reload a linked library if the active scene is from that library
 Referenced by issue #105008, Custom Properties on Collections from Asset Library not Carried Over
 Referenced by issue #105002, GPencil: Parented Layers will not work when its parent that has its Viewport visibility set to hidden.
+Referenced by issue #104927, OptimalDisplayWon'tTurnOffBUG
