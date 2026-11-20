@@ -1,2 +1,3 @@
 Referenced by issue #86355, sequences.new_effect() parameter frame_end always gets treated as 0
 Referenced by issue #86097, EEVEE Subsurface Node give blurry edges
+Referenced by issue #86082, Bevel messes UVs up
