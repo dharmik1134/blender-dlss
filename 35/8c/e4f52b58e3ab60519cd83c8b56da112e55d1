@@ -1,1 +1,2 @@
 Referenced by issue #107583, HSV in viewport compositor give different result than on CPU.
+Referenced by issue #107584, hvs node changing input colors with viewport compositor
