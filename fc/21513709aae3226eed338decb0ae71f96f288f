@@ -5,3 +5,4 @@ Referenced by issue #114187, shortcut not working (ctrl+SpaceBar)
 Referenced by issue #113998, debug samples always 1
 Referenced by issue #113895, view animation from the render menu opens up the player, but then it disapears immediately.
 Referenced by issue #113896, old bug of not being able to assign menu items with sub menus a shortcut has re-appeared.  Existing shortcuts no longer work.
+Referenced by issue #113787, Paste Pose Flipped not inserting Flipped Key
