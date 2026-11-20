@@ -94,3 +94,4 @@ Referenced by issue #129921, Sync to Audio on Playback menu breaks the shortcut 
 Referenced by issue #129922, Blender crashes on linux mint rendering an image with the cycles render engine, but not with the other 3
 Referenced by issue #129895, Cycles issues with GPU rendering when launched through Steam - Linux
 Referenced by issue #129898, Blender suddenly crashes randomly whatever the project - I can't find out why, could you help me? - Windows10
+Referenced by issue #129884, Regression: bpy.ops.extensions.package_install_files() crashes Blender in 4.2.3
