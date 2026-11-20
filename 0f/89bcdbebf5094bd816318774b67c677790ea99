@@ -16,3 +16,4 @@ Referenced by issue #95356, Blender crashes when renaming bone in Edit Mode, Sav
 Referenced by issue #95288, Shrinkwrap selection broken in edit mode.
 Referenced by issue #95165, Regression: Custom Normals tools dont update immediately (when started with Auto Smooth OFF)
 Referenced by issue #94230, Crash rendering with EEVEE in mesh edit-mode
+Referenced by issue #93963, Inconsistent displaying object data in a Viewport between scenes
