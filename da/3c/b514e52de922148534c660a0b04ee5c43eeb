@@ -7,3 +7,4 @@ Referenced by issue #75291, Trouble importing module from location added via sys
 Referenced by issue #75296, Popover missing "down arrow"
 Referenced by issue #75299, Rendering default cube with CUDA on GPU hangs after 2.80 on GTX 1060
 Referenced by issue #75268, Optix Render Tiles Opacity Problem
+Referenced by issue #75262, Can't refresh when Setting Viewport Anti-Aliasing samples
