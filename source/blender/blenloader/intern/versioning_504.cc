@@ -11,7 +11,11 @@
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
 #include "DNA_mesh_types.h"
+<<<<<<< HEAD
 #include "DNA_modifier_types.h"
+=======
+#include "DNA_screen_types.h"
+>>>>>>> main
 
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
@@ -19,6 +23,7 @@
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_screen.hh"
 
 #include "readfile.hh"
 
@@ -156,6 +161,25 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 8)) {
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &sl : area.spacedata) {
+          if (sl.spacetype != SPACE_SEQ) {
+            continue;
+          }
+          ListBaseT<ARegion> *regionbase = (area.spacedata.first() == &sl) ? &area.regionbase :
+                                                                             &sl.regionbase;
+          if (ARegion *timeline_region = BKE_region_find_in_listbase_by_type(regionbase,
+                                                                             RGN_TYPE_WINDOW))
+          {
+            timeline_region->v2d.align &= ~V2D_ALIGN_NO_NEG_Y;
+          }
+        }
+      }
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 9)) {
     for (Object &object : bmain->objects) {
       for (ModifierData &md : object.modifiers) {
         if (md.type == eModifierType_DataTransfer) {
