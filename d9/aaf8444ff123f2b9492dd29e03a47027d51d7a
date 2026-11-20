@@ -1,1 +1,2 @@
 Referenced by issue #158064, instant access violation when using the f3 search menu to launch operators with inadequate poll functions.
+Referenced by issue #157952, menus draw incorrectly if they contain multiple items per row
