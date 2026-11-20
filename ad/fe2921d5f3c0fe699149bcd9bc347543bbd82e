@@ -62,3 +62,4 @@ Referenced by issue #158032, Multires crash on unsubdivide if a mesh has mirror 
 Referenced by issue #158033, bpy: Instant crash on setting active mesh attribute of an object to None
 Referenced by issue #158017, Infinite scale instances can cause rendering artifacts or freezes
 Referenced by issue #157986, The vertex group weights of the mesh object cannot be transferred to the vertex group weights of the Grease Pencil.
+Referenced by issue #157977, Joining multiresolution meshes breaks the sculpted data.
