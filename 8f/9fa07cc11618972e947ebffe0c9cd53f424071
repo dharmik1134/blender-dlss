@@ -2,3 +2,4 @@ Referenced by issue #122070, GPU compositor mode crashes Blender when the scene 
 Referenced by issue #122076, path highlighted error
 Referenced by issue #122067, EEVEE-Next: Visibility issue with planar lightprobe
 Referenced by issue #122057, Blender crashes in Sculpt mode when invoking the sculpt tools pop up menu
+Referenced by issue #122042, Crash on load in preview image code
