@@ -1,1 +1,2 @@
 Referenced by issue #96623, Large soft shadows converge to an incorrect result in EEVEE viewport.
+Referenced by issue #96604, Multiscatter GGX Glass and Principled BSDF shows a seam in rendering that shouldn't be there
