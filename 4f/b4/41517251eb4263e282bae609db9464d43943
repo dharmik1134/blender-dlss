@@ -1,3 +1,4 @@
 Referenced by issue #65641, Arrow keys work in the opposite direction to the expected when browsing collections
 Referenced by issue #65625,  Blender closes when I click on the material tab, in the properties window
 Referenced by issue #65619, Crash using Quixel Bridge to Export Material Assets
+Referenced by issue #65118, Eevee: ludicrous high value fireflys AO+Bent normals
