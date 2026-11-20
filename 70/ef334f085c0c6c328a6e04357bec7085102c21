@@ -1,3 +1,4 @@
 Referenced by issue #106264, Fedora/Wayland : color picking broken
 Referenced by issue #102053, Set material geometry node and mesh primitives break depth buffer
 Referenced by issue #101771, Viewport particles are broken
+Referenced by issue #101772, Animation Editors: Modifier keys cancel out dragging handles
