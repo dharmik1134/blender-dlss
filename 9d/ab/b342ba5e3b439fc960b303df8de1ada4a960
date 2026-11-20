@@ -4,3 +4,4 @@ Referenced by issue #90540, NoneType object error with entering grease pencil dr
 Referenced by issue #89275, File that makes blender 2.93 crash
 Referenced by issue #89029, Baking to Vertex colors causes Blender shutdown/crash
 Referenced by issue #88608, Bump shader node not working with tangents node texture coordinate.
+Referenced by issue #88330, Undoing using undo history in sulpt rendered mode won't work.
