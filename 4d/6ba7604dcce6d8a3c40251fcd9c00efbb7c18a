@@ -7,3 +7,4 @@ Referenced by issue #124731, Failure to connect to online repository on WIN32: c
 Referenced by issue #124732, After Finding the Missing File, material is still pink in Eevee only
 Referenced by issue #124720, Large VDB files crashing Blender 4.2 RC - macOS Metal
 Referenced by issue #124724, [EEVEE] Shadows visibility and position not updates in the viewport
+Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashes in Blender 4.2 RC
