@@ -7,3 +7,4 @@ Referenced by issue #75851, Liquid simulation, cache type "Modular", forgets eff
 Referenced by issue #75855, Blender 2.83 beta OSX Hair Crash
 Referenced by issue #75840, Solidify modifier - Only Rim crash in Complex mode
 Referenced by issue #75843, Blender 2.83 beta April 16,2020
+Referenced by issue #75845, Particle system doesn't update immediately according to texture properties
