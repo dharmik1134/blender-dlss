@@ -3,3 +3,4 @@ Referenced by issue #55730, Shift + c not working to center the cursor to 0,0,0
 Referenced by issue #55733, Sculpt mode display bug with subsurf modifier
 Referenced by issue #55727, Crashes when "s" is pressed while dragging 3d cursor
 Referenced by issue #55708, LookDev with World Shader Editor open Crashes on Object Select (OSX)
+Referenced by issue #55717, Crash when render/lookdev view activated in EEVEE (No GPU)
