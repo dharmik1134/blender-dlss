@@ -1,3 +1,4 @@
 Referenced by commit 691f9218b5e, Fix #161197: Auto IK regression
 Referenced by commit a28091feec7, Fix #157474: Blender crash when using undo while editing pose
 Referenced by issue #161216, Fix #161197: Auto IK regression
+Referenced by issue #161197, Regression: Auto IK tool isn't limiting to connected bones anymore
