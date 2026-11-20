@@ -1,3 +1,4 @@
 Referenced by commit 434bb0c93f5, Fix #108754: remove overactive color management assert
 Referenced by issue #117914, Fix #108754: remove overactive color management assert
 Referenced by issue #105042, Regression: Curves: Sculpt mode density overlay does not display
+Referenced by issue #105026, Curves: Edit mode texture space transform operators do not work
