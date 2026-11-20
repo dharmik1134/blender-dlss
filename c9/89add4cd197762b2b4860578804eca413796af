@@ -1,3 +1,4 @@
 Referenced by issue #151602, VSE rendered audio distorted when editing the volume with keyframes with pitch preservation
 Referenced by issue #147287, RTX 2080 ti No compatible GPUs found (CUDA)
 Referenced by issue #147269, Sequencer: Pitch correction makes no sound
+Referenced by issue #147274, Sequencer: VSE compositor Mask input changing colors of the whole scene
