@@ -3,3 +3,4 @@ Referenced by issue #145007, Various GeoNodes Missing Node Title Tooltip
 Referenced by issue #144910, Cycles OptiX: When adjusting material properties that enables shader ray tracing, the material will momentarily render incorrectly
 Referenced by issue #144916, Blender crashes when snapping after aligning in edit mode
 Referenced by issue #144886, Fix #144281: Missing redraw for Unified Paint Setting toggles
+Referenced by issue #144879, Icon Viewer broken after activating text filter
