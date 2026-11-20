@@ -1,3 +1,4 @@
 Referenced by issue #91599, Cycles CUDA Illegal Address when unhiding an object with volumetric material
 Referenced by issue #91602, FFMPEG: Video crashing since last FFMPEG SVN lib update
 Referenced by issue #91597, Cycles regression: Light visible in volume when ray visibility for volumes is disabled
+Referenced by issue #91598, Cycles regression: Decreasing sample count below current viewport samples causes viewport to reset
