@@ -5,3 +5,4 @@ Referenced by issue #156029, Fix #155897: Cycles crash with object level materia
 Referenced by issue #155897, Crash when rendering specific object in Cycles (viewport and final render)
 Referenced by issue #155876, Fix #155851: Cycles crash with background scene
 Referenced by issue #155851, Cycles always crash with Background Scene
+Referenced by issue #153138, Fix #153093: Cycles: Adaptive subdivision ignores viewport display option
