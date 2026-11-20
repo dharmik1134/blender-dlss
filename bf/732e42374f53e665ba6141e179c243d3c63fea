@@ -1,1 +1,2 @@
 Referenced by issue #133664, Weightpainting: 'Auto Normalize' not working if an object doesn't have an armature connected (armature modifier)
+Referenced by issue #133667, Weightpainting: 'Auto Normalize' not working with weight operators (e.g. Set weight)  and vertex group assignments
