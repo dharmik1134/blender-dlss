@@ -21,3 +21,4 @@ Referenced by issue #42318, 2.72(a) crash on unwrap of subdivided mesh
 Referenced by issue #42285, Crash of Blender in Gameengine/Physicsengine concerning ApplyForce
 Referenced by issue #42269, Edges tends to go out of place
 Referenced by issue #42270, Renderbug Cycles preview
+Referenced by issue #42250, Add Tree issue. Errors when changing some settings.
