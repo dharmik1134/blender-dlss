@@ -4,3 +4,4 @@ Referenced by issue #59579, Grease Pencil copy buffer loses material information
 Referenced by issue #59583, Hair Dynamics: entering particle edit mode with baked cache crashes blender
 Referenced by issue #59560, Blender 2.8 Beta Crash
 Referenced by issue #59565, Cycles viewport render crashes with principled hair bsdf
+Referenced by issue #59496, Movie Clip Editor does not display metadata
