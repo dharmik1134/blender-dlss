@@ -5,3 +5,4 @@ Referenced by issue #108819, Regression: Mesh Deform modifier is broken in 4.0 f
 Referenced by issue #107826, Regression: Volumes not rendering (EEVEE & Cycles)
 Referenced by issue #107634, Hair Curves Select>Random randomizes a second time, ignoring operator settings
 Referenced by issue #107570, Regression: Can`t select ruler or click it to make andgular ruler.
+Referenced by issue #107548, Corner Pin in real time compositor doesn't need z value parameter
