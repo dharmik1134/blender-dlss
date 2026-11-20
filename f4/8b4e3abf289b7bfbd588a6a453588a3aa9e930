@@ -1,1 +1,2 @@
 Referenced by commit 223aca77039, Build: Fix overzealous line wrap for COMPILER_CODE_COVERAGE_CXXFLAGS
+Referenced by issue #138379, Build: Fix overzealous line wrap for COMPILER_CODE_COVERAGE_CXXFLAGS
