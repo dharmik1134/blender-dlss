@@ -25,3 +25,4 @@ Referenced by issue #114072, Delta number in 3D View-> Zoom View  no work
 Referenced by issue #114035, CUDA error on RTX 4090 if using Volumetrics in scene
 Referenced by issue #114040, Shader Editor and Vertex Paint Color pickers give different Hex values
 Referenced by issue #114043, blender crash when switch to view modes
+Referenced by issue #114009, Gap between ground object and shadows
