@@ -154,6 +154,9 @@ using SocketMakeNodesInputSrnaFunction = void (*)(const bNodeTree &tree,
                                                   StructRNA &srna,
                                                   const bNodeTreeInterfaceSocket &io_socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated);
+using SocketEnsureNodesInputPropsFunction = void (*)(const bNodeTree &tree,
+                                                     const bNodeTreeInterfaceSocket &io_socket,
+                                                     PointerRNA &input_ptr);
 
 /**
  * \brief Defines a socket type.
@@ -216,6 +219,7 @@ struct bNodeSocketType {
   const SocketValueVariant *geometry_nodes_default_value = nullptr;
 
   SocketMakeNodesInputSrnaFunction make_geometry_nodes_input_srna = nullptr;
+  SocketEnsureNodesInputPropsFunction ensure_geometry_nodes_input_props = nullptr;
   SocketMakeNodesInputSrnaFunction make_compositor_nodes_input_srna = nullptr;
   SocketMakeNodesInputSrnaFunction make_scene_compositor_effect_input_srna = nullptr;
 };

@@ -58,6 +58,12 @@ bool socket_type_has_attribute_toggle(eNodeSocketDatatype type);
  */
 bool input_has_attribute_toggle(const bNodeTree &node_tree, const int socket_index);
 
+/**
+ * Ensure that the input property values are in a valid state and properly updated based on the
+ * node tree where necessary.
+ */
+void ensure_geometry_nodes_input_props(const bNodeTree &btree, PointerRNA &properties_ptr);
+
 bke::GeometrySet execute_geometry_nodes_on_geometry(const bNodeTree &btree,
                                                     const PointerRNA &properties_ptr,
                                                     const ComputeContext &base_compute_context,

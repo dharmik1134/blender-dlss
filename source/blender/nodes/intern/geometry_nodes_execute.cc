@@ -76,6 +76,24 @@ bool input_has_attribute_toggle(const bNodeTree &node_tree, const int socket_ind
   return ELEM(structure_type, StructureType::Field, StructureType::Dynamic);
 }
 
+void ensure_geometry_nodes_input_props(const bNodeTree &btree, PointerRNA &properties_ptr)
+{
+  btree.ensure_interface_cache();
+  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
+  for (const bNodeTreeInterfaceSocket *io_input : btree.interface_inputs()) {
+    const bke::bNodeSocketType *typeinfo = io_input->socket_typeinfo();
+    if (!typeinfo || !typeinfo->ensure_geometry_nodes_input_props) {
+      continue;
+    }
+    PropertyRNA *input_prop = RNA_struct_find_property(&inputs_ptr, io_input->identifier);
+    if (!input_prop || RNA_property_type(input_prop) != PROP_POINTER) {
+      continue;
+    }
+    PointerRNA input_ptr = RNA_property_pointer_get(&inputs_ptr, input_prop);
+    typeinfo->ensure_geometry_nodes_input_props(btree, *io_input, input_ptr);
+  }
+}
+
 template<typename T>
 [[nodiscard]] static std::optional<bke::SocketValueVariant> load_attribute_field_input(
     PointerRNA &input_props_ptr)

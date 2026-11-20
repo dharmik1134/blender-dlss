@@ -56,6 +56,7 @@
 #include "NOD_geometry.hh"
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"
+#include "NOD_geometry_nodes_execute.hh"
 #include "NOD_geometry_nodes_srna.hh"
 #include "NOD_menu_value.hh"
 #include "NOD_node_declaration.hh"
@@ -983,6 +984,52 @@ static void make_common_fallback_props(StructRNA &srna,
                         r_generated);
 }
 
+static void ensure_input_type(PointerRNA &input_ptr,
+                              const Span<nodes::GeometryNodesInputType> valid_types,
+                              const nodes::GeometryNodesInputType fallback_type)
+{
+  BLI_assert(valid_types.contains(fallback_type));
+  PropertyRNA *prop = RNA_struct_find_property(&input_ptr, "type");
+  if (!prop) {
+    return;
+  }
+  const auto old_type = nodes::GeometryNodesInputType(RNA_property_enum_get(&input_ptr, prop));
+  if (!valid_types.contains(old_type)) {
+    RNA_property_enum_set(&input_ptr, prop, int(fallback_type));
+  }
+}
+
+static void ensure_common_value_props(const bNodeTree & /*tree*/,
+                                      const bNodeTreeInterfaceSocket & /*socket*/,
+                                      PointerRNA &input_ptr)
+{
+  ensure_input_type(
+      input_ptr, {nodes::GeometryNodesInputType::Value}, nodes::GeometryNodesInputType::Value);
+}
+
+static void ensure_common_value_and_attribute_props(const bNodeTree &tree,
+                                                    const bNodeTreeInterfaceSocket &socket,
+                                                    PointerRNA &input_ptr)
+{
+  if (!nodes::input_has_attribute_toggle(tree, tree.interface_input_index(socket))) {
+    ensure_common_value_props(tree, socket, input_ptr);
+    return;
+  }
+  ensure_input_type(
+      input_ptr,
+      {nodes::GeometryNodesInputType::Value, nodes::GeometryNodesInputType::Attribute},
+      nodes::GeometryNodesInputType::Value);
+}
+
+static void ensure_common_fallback_props(const bNodeTree & /*tree*/,
+                                         const bNodeTreeInterfaceSocket & /*socket*/,
+                                         PointerRNA &input_ptr)
+{
+  ensure_input_type(input_ptr,
+                    {nodes::GeometryNodesInputType::Fallback},
+                    nodes::GeometryNodesInputType::Fallback);
+}
+
 static void data_block_pointer_update(Main *bmain, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
   DEG_relations_tag_update(bmain);
@@ -1013,6 +1060,16 @@ static bke::bNodeSocketType *make_socket_type_bool()
   };
   static SocketValueVariant default_value{false};
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props =
+      [](const bNodeTree &tree, const bNodeTreeInterfaceSocket &socket, PointerRNA &input_ptr) {
+        if (is_layer_selection_field(socket)) {
+          ensure_input_type(input_ptr,
+                            {nodes::GeometryNodesInputType::Layer},
+                            nodes::GeometryNodesInputType::Layer);
+          return;
+        }
+        ensure_common_value_and_attribute_props(tree, socket, input_ptr);
+      };
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1092,6 +1149,7 @@ static bke::bNodeSocketType *make_socket_type_rotation()
   };
   static SocketValueVariant default_value{math::Quaternion::identity()};
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_and_attribute_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1167,6 +1225,7 @@ static bke::bNodeSocketType *make_socket_type_matrix()
   };
   static SocketValueVariant default_value{float4x4::identity()};
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_fallback_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1198,6 +1257,7 @@ static bke::bNodeSocketType *make_socket_type_bundle()
   };
   static SocketValueVariant default_value = SocketValueVariant::from(nodes::BundlePtr());
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_fallback_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1229,6 +1289,7 @@ static bke::bNodeSocketType *make_socket_type_closure()
   };
   static SocketValueVariant default_value = SocketValueVariant::from(nodes::ClosurePtr());
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_fallback_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1274,6 +1335,7 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
   };
   static SocketValueVariant default_value{0.0f};
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_and_attribute_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1357,6 +1419,7 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
   };
   static SocketValueVariant default_value{0};
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_and_attribute_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1436,6 +1499,7 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
   };
   static SocketValueVariant default_value{float3(0, 0, 0)};
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_and_attribute_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1574,6 +1638,7 @@ static bke::bNodeSocketType *make_socket_type_rgba()
   };
   static SocketValueVariant default_value{ColorGeometry4f(0, 0, 0, 0)};
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_and_attribute_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1652,6 +1717,7 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
   };
   static SocketValueVariant default_value{std::string()};
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1764,6 +1830,7 @@ static bke::bNodeSocketType *make_socket_type_menu()
   };
   static SocketValueVariant default_value = SocketValueVariant::from(nodes::MenuValue());
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1839,6 +1906,7 @@ static bke::bNodeSocketType *make_socket_type_object()
   static SocketValueVariant default_value = SocketValueVariant::from(
       static_cast<Object *>(nullptr));
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1903,6 +1971,7 @@ static bke::bNodeSocketType *make_socket_type_geometry()
   };
   static SocketValueVariant default_value = SocketValueVariant::from(bke::GeometrySet());
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_fallback_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1937,6 +2006,7 @@ static bke::bNodeSocketType *make_socket_type_collection()
   static SocketValueVariant default_value = SocketValueVariant::from(
       static_cast<Collection *>(nullptr));
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -1980,6 +2050,7 @@ static bke::bNodeSocketType *make_socket_type_texture()
   };
   static SocketValueVariant default_value = SocketValueVariant::from(static_cast<Tex *>(nullptr));
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2019,6 +2090,7 @@ static bke::bNodeSocketType *make_socket_type_image()
   static SocketValueVariant default_value = SocketValueVariant::from(
       static_cast<Image *>(nullptr));
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2063,6 +2135,7 @@ static bke::bNodeSocketType *make_socket_type_material()
   static SocketValueVariant default_value = SocketValueVariant::from(
       static_cast<Material *>(nullptr));
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2107,6 +2180,7 @@ static bke::bNodeSocketType *make_socket_type_font()
   static SocketValueVariant default_value = SocketValueVariant::from(
       static_cast<VFont *>(nullptr));
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2224,6 +2298,7 @@ static bke::bNodeSocketType *make_socket_type_sound()
   static SocketValueVariant default_value = SocketValueVariant::from(
       static_cast<bSound *>(nullptr));
   socktype->geometry_nodes_default_value = &default_value;
+  socktype->ensure_geometry_nodes_input_props = ensure_common_value_props;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
