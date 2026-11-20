@@ -1,1 +1,2 @@
 Referenced by issue #91664, VSE Transform Tools: Drag options in the sidebar are not working
+Referenced by issue #87995, Blender crashed when eevee render started. ExceptionCode         : EXCEPTION_ACCESS_VIOLATION
