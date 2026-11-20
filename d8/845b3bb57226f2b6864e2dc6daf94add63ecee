@@ -40,3 +40,4 @@ Referenced by issue #138420, Grease Pencil Add Operator Ignores 'Show In Front' 
 Referenced by issue #138378, Grease Pencil: Grease Pencils from Geometry Nodes don't render without other Grease Pencil Objects
 Referenced by issue #138348, Enabling the UV Render Pass in a Rendered Viewport Display scrambles UVs
 Referenced by issue #138338, Portable (zip) Blender no longer recognizing Config Folder symbolic links (Junction) directing to selected Parent Config Folder during start up.
+Referenced by issue #138331, Blender Crashes Randomly
