@@ -22,3 +22,4 @@ Referenced by issue #166815, Data Transfer modifier loses legacy vertex color tr
 Referenced by issue #166800, Grease Pencil: SVG export broken for non-uniform stroke widths
 Referenced by issue #166801, Crashes
 Referenced by issue #166802, Random crashing upon selecting an object
+Referenced by issue #166785, Cycles Metal: MTLCompilerService crashes (XPC_ERROR_CONNECTION_INTERRUPTED) compiling PSO_GENERIC with MetalRT on macOS 27.2.1, then hangs at Sample 0
