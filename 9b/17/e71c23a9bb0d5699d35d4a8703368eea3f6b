@@ -9,3 +9,4 @@ Referenced by issue #84404, In edit mode, when one vertice is selected, then by 
 Referenced by issue #84387, Crash Changing Size of Cube
 Referenced by issue #84398, Multiview images show only one view
 Referenced by issue #84400, Bug in color wheel when choose value of color.
+Referenced by issue #84327, outliner.id_copy/paste doesn't work with hierarchy if it not expanded
