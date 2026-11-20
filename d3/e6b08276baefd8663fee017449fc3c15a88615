@@ -12,3 +12,4 @@ Referenced by issue #112843, Error when editing displacement values: Illegal add
 Referenced by issue #112844, In  3.6.3, Jump to keyframe buttons are greyed out and don't work
 Referenced by issue #112838, Regression: Crashes default cube scene when rendering
 Referenced by issue #112829, help!!!  disappeared the “Jump to Keyframe”
+Referenced by issue #112832, EEVEE - Render passes DOF linked to motion blur steps
