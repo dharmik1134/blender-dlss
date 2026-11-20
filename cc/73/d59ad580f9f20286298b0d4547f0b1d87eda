@@ -9,3 +9,4 @@ Referenced by issue #63357, Blender ignores Auto Save Settings
 Referenced by issue #63358, Parent to armature with automatic weights seems to be broken in latest Blender 2.8
 Referenced by issue #63361, Eevee crashing on render
 Referenced by issue #63348, Use after free bug - file browser
+Referenced by issue #63354, bug on make parent function- CTRL-P
