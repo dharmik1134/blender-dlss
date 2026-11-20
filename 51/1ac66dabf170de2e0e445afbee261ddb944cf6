@@ -1,3 +1,4 @@
 Referenced by issue #106469, Regression: Cycles: unstable triangulation of mesh in viewport
 Referenced by issue #105953, Regression: QuadriFlow Remesh Crash
 Referenced by issue #105164, QuadriFlow Remesh Crash
+Referenced by issue #102696, Python error when enabling caustic casters on Cycles and MACOS 13.0.1
