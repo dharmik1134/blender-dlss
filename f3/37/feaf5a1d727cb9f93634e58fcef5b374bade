@@ -67,3 +67,4 @@ Referenced by issue #47575, OSX Blender causes display failure
 Referenced by issue #47581, Sliding UI vertically outward when cursor is moving in sidebars
 Referenced by issue #47557, Several issues with constraints in a negative scaled armature
 Referenced by issue #47543, Select more/less functions do not work for curves.
+Referenced by issue #47544, "Path Steps" draw option in Particle Edit mode incorrectly draws 2 steps when set to 1. / Also cannot be set to 0 steps.
