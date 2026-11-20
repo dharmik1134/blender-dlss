@@ -64,3 +64,4 @@ Referenced by issue #90612, User interface bug when importing something with the
 Referenced by issue #90616, Mix Shaders with three principled shaders
 Referenced by issue #90588, Export Grease Pencil as SVG or as PDF doesn't work.
 Referenced by issue #90593, Undo takes several seconds just to move default cube within scene containing panorama if viewport shows materials
+Referenced by issue #90599, Cycles viewport Render doesn't update studiolights
