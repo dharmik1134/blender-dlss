@@ -3,3 +3,4 @@ Referenced by issue #95345, Extrude with Axis constraints
 Referenced by issue #82777, Current transform orientation not taken into account when using 'Align to transform orientation' AGAIN
 Referenced by issue #82416, API regression (2.83.5 -> 2.90.1)
 Referenced by issue #81825, Basic extrude Command on Axis (press E and then (x,y,z for respective axis)) not working accurately
+Referenced by issue #80937, Face Extrude with Constrain to Axis incorrectly defaults to Normal Orientation
