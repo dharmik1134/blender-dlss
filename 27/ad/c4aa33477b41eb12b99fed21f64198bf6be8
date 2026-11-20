@@ -5,3 +5,4 @@ Referenced by issue #66623, Add "set origin" and "convert to" in Quick favorites
 Referenced by issue #66597,  delay during undo crashes Blender
 Referenced by issue #66578, WHEN HEADERS ARE NOT TRANSPARENT - RIGHT CLICKING ON HEADER STILL SHOWS 3DVIEWPORT RIGHT CLICK MENU
 Referenced by issue #66567, Weight painting after adding vertex group in armature modifier
+Referenced by issue #66570, Viewport Material Overlay Color Mode not working when using material nodes
