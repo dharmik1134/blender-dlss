@@ -13,3 +13,4 @@ Referenced by issue #95052, 3DViewport is missing overlay.
 Referenced by issue #95039, Blender quitting on startup (macos)
 Referenced by issue #94997, Rendering 30000x24000 crash after denoise  finish
 Referenced by issue #94988, Cycles doesn't display generic attribute with name "color"
+Referenced by issue #94967, Sculpt mode crashes with missing normals
