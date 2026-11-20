@@ -31,3 +31,4 @@ Referenced by issue #64476, Average Islands Scale not work for multiple objects
 Referenced by issue #64478, Wrong location Snap Selection to Cursor after set camera Follow the path.
 Referenced by issue #64479, Reloading the script breaks the interface
 Referenced by issue #64460, Applying cloth modifier moves object without simulation
+Referenced by issue #64461, 3dview 'N' panel allows pinning of sub-panels to no effect.
