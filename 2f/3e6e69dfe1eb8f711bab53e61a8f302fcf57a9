@@ -6,3 +6,4 @@ Referenced by issue #146843, 5.0: Normalize All Vertex Groups claims all groups 
 Referenced by issue #146813, AO With Shader To RGB in Eevee Breaks Scene (Everything Goes Pink) 5.0 Alpha and 4.5.4 RC
 Referenced by issue #146795, Grease Pencil: Reproject Strokes is not working
 Referenced by issue #146796, Renaming a brush doesn't save that name change
+Referenced by issue #146802, Property min/max constraints broken in 5.0 Alpha
