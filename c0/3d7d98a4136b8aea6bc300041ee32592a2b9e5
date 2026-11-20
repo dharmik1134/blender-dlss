@@ -44,3 +44,4 @@ Referenced by issue #129133, Toggling Hide Viewport (eye icon) gives strange pyt
 Referenced by issue #129113, the data saved not responding or not show,
 Referenced by issue #129090, Move Rotate Scale hotkeys do not work when pressed.
 Referenced by issue #129091, opening any window causes Blender to hang for a few seconds
+Referenced by issue #129078, Actions bound to mouse side buttons don't work
