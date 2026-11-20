@@ -2,3 +2,4 @@ Referenced by commit 3d3569852fe, Animation: Change channel selection key prefer
 Referenced by commit 6c4da68ad23, Fix #107718: Extend channel selection not working due to key conflicts
 Referenced by commit 3ed297633d5, Fix unintended fall-through in ANIM_is_active_channel
 Referenced by issue #108790, Animation: Change channel selection key preferences in IC keymap
+Referenced by issue #107718, Ctrl click does not select channels
