@@ -3,3 +3,4 @@ Referenced by issue #61963, Node Editor: value stuck after setting a keyframe an
 Referenced by issue #60900, Node values visually reset when changed
 Referenced by issue #60598, Shape key keyframes won't change in value. They keep snapping back to the original keyframe's value
 Referenced by issue #60559, Color for Viewport Display cannot be changed the value from keyframed value
+Referenced by issue #59992, Issues when trying to keyframe force field properties
