@@ -31,3 +31,4 @@ Referenced by issue #156365, Crash when loading texture and switching to Rendere
 Referenced by issue #156339, Can only see interpolated hair by clicking 'disable in viewport/disable in render' buttons on right hand side next to modifier stack.
 Referenced by issue #156297, Interface
 Referenced by issue #156293, versao 5.1.0
+Referenced by issue #156206, ``` os: Windows os_version: 10.0.26100 python_version: 3.11.13 architecture: ('64bit', 'WindowsPE') machine: AMD64 processor: AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD blender_version: 5.0.1 bonsai_version: 0.8.4 bonsai_commit_hash: None bonsai_c
