@@ -10,3 +10,4 @@ Referenced by issue #84416, Cycles: can't bake to vertex colors unless there is 
 Referenced by issue #84387, Crash Changing Size of Cube
 Referenced by issue #84393, Sculpt: Activate Expand Mask on mesh w/ Voxel Remesh Crashes
 Referenced by issue #84376, Skin Resize(Ctrl + A) does not work in Symmetry
+Referenced by issue #84386, Compositing / Image Editor Alpha Broken
