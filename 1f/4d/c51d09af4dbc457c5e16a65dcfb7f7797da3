@@ -2,3 +2,4 @@ Referenced by issue #105571, Regression: Crash: Geometry nodes trying to evaluat
 Referenced by issue #101176, Wayland build looks out of place due to Libdecor
 Referenced by issue #101118, Regression: Crash in Solidify modifier when adjusting Bevel Convex slider
 Referenced by issue #101055, Move To Line Begin and Reset View operators in the console editor conflict when pressing Home key
+Referenced by issue #101013, Active material not retained when reordering material slots
