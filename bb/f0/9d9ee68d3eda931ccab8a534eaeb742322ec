@@ -3,3 +3,4 @@ Referenced by issue #47273, Cycles GPU performance regression on Nvidia's Maxwel
 Referenced by issue #47085, World background window-projected image green channel missing on CPU rendering
 Referenced by issue #45376, viewport doesn't refreshes animated colors in node groups
 Referenced by issue #44720, Rigidbody simulation - flip object just at the simulation's beginning
+Referenced by issue #44656, Blender crashes when duplicating strips in the VSE
