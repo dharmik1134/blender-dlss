@@ -4,3 +4,4 @@ Referenced by issue #77149, Relations and Extras are still visible when hiding o
 Referenced by issue #77125, Does not render with the GPU nvidia 1050ti
 Referenced by issue #77129, GPencil: Surface Placement breaks lit shading
 Referenced by issue #77130, Visually broken/stepped wireframe in object mode (regression)
+Referenced by issue #77109, Blender 2.83 Crash on Undo
