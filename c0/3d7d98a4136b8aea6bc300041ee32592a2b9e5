@@ -53,3 +53,4 @@ Referenced by issue #128954, Effect strip does not blend with its children
 Referenced by issue #128935, Crash on setting preview range to selected with no keyframes selected
 Referenced by issue #128911, render crash
 Referenced by issue #128895, Weird dark artifacts while rendering with EEVEE
+Referenced by issue #128896, Regression: Floating Info Icon Near Group Nodes in Material Nodes
