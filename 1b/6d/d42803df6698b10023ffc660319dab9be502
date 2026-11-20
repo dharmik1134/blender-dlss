@@ -4,3 +4,4 @@ Referenced by issue #80892, dynamic paint still calculating when completely disa
 Referenced by issue #80853, Operator.bl_options "GRAB_CURSOR" fails with nested calls.
 Referenced by issue #80846, 2.91.0 Alpha UV editor strange png
 Referenced by issue #80833, Fluid Initial Velocity 'Source' incorrect when enabling Inflow
+Referenced by issue #80784, Eevee bloom functioning differently in viewport render than in preview or render
