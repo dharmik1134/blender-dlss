@@ -4,3 +4,4 @@ Referenced by issue #160980, Area light using texture for color does not project
 Referenced by issue #160332, EEVEE: Render motion blur with particles in 5.2 beta
 Referenced by issue #158255, Blender 5.1.1 - Cast Shadow issue with node-based lights using textures in Emission Color
 Referenced by issue #158029, Crash when opening Scopes in image editor
+Referenced by issue #157829, Input Socket Strangeness
