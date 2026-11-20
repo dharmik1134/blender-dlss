@@ -6,3 +6,4 @@ Referenced by issue #164159, Material that uses Texture Coordinate Generated wor
 Referenced by issue #164167, Cycles: Switching to the DLSS viewport denoiser temporarily pauses viewport playback
 Referenced by issue #164155, Annotations do not show up in viewport renders/playblasts
 Referenced by issue #164138, DLSS "Requires … driver version 590 or newer" hint shown although the driver is newer
+Referenced by issue #164139, Geometry Nodes: The Transform Geometry Node rotates the entire geometry, but GSplat retains its own rotation
