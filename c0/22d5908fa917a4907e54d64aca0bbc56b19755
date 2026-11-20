@@ -1,1 +1,2 @@
 Referenced by issue #145113, Regression: Menu Error is not automatically resolved after fixing
+Referenced by issue #143390, mathutils.geometry.box_fit_2d produces incorrect results for certain coordinates
