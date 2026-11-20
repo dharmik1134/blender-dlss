@@ -40,3 +40,4 @@ Referenced by issue #112258, Volumes not working in Eevee on Mac. (4.0)
 Referenced by issue #112262, Essentials assets can be edited
 Referenced by issue #112242, X-Ray Properties in Workbench not working
 Referenced by issue #112214, EEVEE crashed at `evee_legacy_volumes_clear Linking`
+Referenced by issue #112217, Light tree more noisy with saturated light and surface colors
