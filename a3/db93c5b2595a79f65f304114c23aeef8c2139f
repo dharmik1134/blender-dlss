@@ -85,3 +85,4 @@ Referenced by issue #155771, Unpack Image -> Image Name parameter is ignored
 Referenced by issue #155748, The unit for the sample bias in sculpt mode is incorrect
 Referenced by issue #155732, Hip rt setting causes blender to crash while rendering. Might be an amd driver problem but i am up to date and hasn't resolved problem
 Referenced by issue #155701, Layout Transform panel crash
+Referenced by issue #155689, .nif add-on not working or showing up
