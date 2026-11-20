@@ -11,3 +11,4 @@ Referenced by issue #81425, Grease Pencil animation only renders out via View/Vi
 Referenced by issue #81299, Manipulating Key Frames with Script -Bug, Feature, or inconsistent Behavior
 Referenced by issue #80779, Grease Pencil Vibrating Contours
 Referenced by issue #80747, bpy.data.objects['XXX'].vertex_groups.new(name = 'Test')
+Referenced by issue #80729, Crash during execution of python script (bpy.context.scene.collection.objects.link)
