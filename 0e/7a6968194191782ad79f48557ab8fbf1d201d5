@@ -1,1 +1,2 @@
 Referenced by commit 501b4641f67, Revert "Cleanup: Unused arguments in Cycles kernel"
+Referenced by issue #139796, Cycles: HIP on RDNA4 stalls in `integrator_shade_surface` in many scenes
