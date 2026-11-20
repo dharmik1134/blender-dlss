@@ -3,3 +3,4 @@ Referenced by issue #63466, Blender se Bloquea cuando creo un nuevo material de 
 Referenced by issue #63468, Volumetrics broken in current compiled version
 Referenced by issue #63445, Object with drivers and hooks changes scale when switching to rendered view
 Referenced by issue #63446, Object with drivers and hooks crashes blender when switching to rendered view
+Referenced by issue #63426, Shows the wrong pop up menu when right clicking on the object.hide icon
