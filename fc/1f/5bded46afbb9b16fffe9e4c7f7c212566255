@@ -5,3 +5,4 @@ Referenced by issue #73414, In the outliner, moving an object in a collection pu
 Referenced by issue #73422, Mantaflow - liquid inflow initial velocity settings have no effect
 Referenced by issue #73406, Navigating 3D Viewport while Armature is selected, causes AMDGPU crash
 Referenced by issue #73408, Import Error FBX OBJ X3D
+Referenced by issue #73377, Veikk A50 tablet pen pressure sensitivity not working in Sculpt, Vertex Paint and Weight Paint mode, but working in the Image Editor
