@@ -1,2 +1,3 @@
 Referenced by issue #124206, USD: Export animation skips first frame
 Referenced by issue #124200, Changing a curve's material, using 3D curves, on OptiX, in viewport rendering, results in error
+Referenced by issue #124159, Regression: EEVEE: World background does not render with an empty volume present
