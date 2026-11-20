@@ -8,3 +8,4 @@ Referenced by issue #147083, Playing then pausing causes instant crash in file i
 Referenced by issue #147065, Crash when resizing using "Dimensions"
 Referenced by issue #147073, New Menu Labeling Changes Presentation of Old File Node Groups
 Referenced by issue #147055, bug of easy auto smooth shader in 5.0
+Referenced by issue #147057, Crash when Asset Library Pack-Importing a Missing Data Block
