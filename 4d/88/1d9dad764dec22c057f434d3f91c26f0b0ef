@@ -16,3 +16,4 @@ Referenced by issue #91593, Black shapes on geometry when using Shade Smooth and
 Referenced by issue #91595, Cycles: The remaining render time is broken
 Referenced by issue #91596, Lights Volume Scatter option in ray visibility not working anymore
 Referenced by issue #91579, Click and drag on the right panel tabs will call active tool (Tweak, Box Select etc)
+Referenced by issue #91587, Cannot use OptiX for cycles rendering
