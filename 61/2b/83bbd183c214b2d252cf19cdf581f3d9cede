@@ -1,3 +1,4 @@
 Referenced by issue #88096, Cannot bake to an image with optix and displacement
 Referenced by issue #84554, Render Engine and Bake
 Referenced by issue #83429, some times texture baking button disappear
+Referenced by issue #69800, Cycles Optix feature completeness
