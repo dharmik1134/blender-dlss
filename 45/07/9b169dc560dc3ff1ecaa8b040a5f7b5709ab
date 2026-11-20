@@ -2,3 +2,4 @@ Referenced by issue #96228, "Copy from Active Track" in the "Movie Clip Editor" 
 Referenced by issue #96213, Crash when texture painting across multiple materials
 Referenced by issue #96205, Active shape key gets lost upon edit mode undo
 Referenced by issue #96189, Undo in geometry nodes not working Blender 3.1.0 RC
+Referenced by issue #96180, Sky texture with Driver setting for Sun direction is not updated in real time in 3.1
