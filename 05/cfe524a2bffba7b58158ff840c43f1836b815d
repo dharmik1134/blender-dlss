@@ -21,3 +21,4 @@ Referenced by issue #153165, Tree View: incorrect selection state after undo in 
 Referenced by issue #153171, Creating a new Brush Asset automatically enables Catalogs
 Referenced by issue #153156, Sculpt Undo test failure / Crash
 Referenced by issue #153143, Combine Color Node only allows RBG
+Referenced by issue #153145, Clipping border ignores custom background colours
