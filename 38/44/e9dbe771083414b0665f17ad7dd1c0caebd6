@@ -1,3 +1,4 @@
 Referenced by issue #93357, Crash at attempting to open Search menu
 Referenced by issue #93359, Pressing f3 (opening the search bar) immediately crashes Blender
 Referenced by issue #93353, Reload Library Override file loses Constraints
+Referenced by issue #93323, Tablet Pressure not working in New Window
