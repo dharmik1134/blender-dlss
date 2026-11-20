@@ -2,3 +2,4 @@ Referenced by issue #148990, bmesh (from object mode) selection state (flushing?
 Referenced by issue #147098, No Default Import method being set on new asset library path.
 Referenced by issue #147037, Copy Packed Node Group will only Paste Missing Data Block
 Referenced by issue #147014, Crash when manually typing object dimension
+Referenced by issue #146945, 5.0 isnt creating the principal shader and output nodes on new material created via script
