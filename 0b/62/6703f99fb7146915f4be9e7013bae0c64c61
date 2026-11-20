@@ -3,3 +3,4 @@ Referenced by issue #74170, Crash when click on recent files (splash screen)
 Referenced by issue #74132, no preferences option in new keyconfig preset
 Referenced by issue #74113, Crash to desktop when opening recent files from splash screen
 Referenced by issue #74119, Preview render in Cycles becomes yellow tinted when cursor is on the file browser
+Referenced by issue #74101, Closing secondary full screen window destroys main Blender window too
