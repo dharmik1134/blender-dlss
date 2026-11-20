@@ -44,3 +44,4 @@ Referenced by issue #163964, Blender crash when texture painting circle primitiv
 Referenced by issue #163931, Blender gp crashes on stroke drawn
 Referenced by issue #163866, OptiX_ERROR_INTERNAL_ERROR during optixDeviceContextCreate on RTX 3080 (Windows 11)
 Referenced by issue #163832, Sudden Crash
+Referenced by issue #163767, Selecting object in Dope/Graph/Timeline doesn't work
