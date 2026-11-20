@@ -9,3 +9,4 @@ Referenced by issue #149028, Regression: BMLoopUV select & select_edge do not ex
 Referenced by issue #149015, Windows ARM64 + Qualcomm Bug in Geometry node  when navigating in Mesh>Operations
 Referenced by issue #149017, UI: Too large padding in Asset Shelf quick tooltips
 Referenced by issue #149001, Strip and Modifiers tabs missing in 5.0 VSE
+Referenced by issue #148990, bmesh (from object mode) selection state (flushing?) issues
