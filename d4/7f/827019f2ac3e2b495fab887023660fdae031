@@ -6,3 +6,4 @@ Referenced by issue #62780, Window blink black when Toggle window fullscreen  sw
 Referenced by issue #62769, no option in bone object data to show motion paths for single bone
 Referenced by issue #62779, Can't driver from node, Can't get value from nodegroup
 Referenced by issue #62749, Crash on selecting edges with multi-edit mode
+Referenced by issue #62750, Deleted Keyframe Still Affects Scene
