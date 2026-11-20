@@ -13,3 +13,4 @@ Referenced by issue #137395, Vulkan: UI flickering with area resize
 Referenced by issue #137321, VSE Regression: Vertical Scrollbar Top is Locked
 Referenced by issue #136183, Blender 4.4.0: Performance Slowdown with Complex Geometry Nodes Setup
 Referenced by issue #135163, Grease Pencil layer visibility animations don't work in NLA.
+Referenced by issue #135000, Inaccuracy with pattern in Proximity node
