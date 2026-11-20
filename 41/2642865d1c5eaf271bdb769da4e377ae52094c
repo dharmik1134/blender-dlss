@@ -5,3 +5,4 @@ Referenced by issue #104132, Regression: Vertex colors/attributes no longer disp
 Referenced by issue #103688, Modifier Subdivision Simple bug
 Referenced by issue #103621, Differences between a viewport view and a viewport renderer.
 Referenced by issue #103186, Crash with Geometry Nodes
+Referenced by issue #102824, Regression: Crash when switching to Sculpt or Vertex/Weight Painting mode
