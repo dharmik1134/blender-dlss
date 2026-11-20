@@ -1,3 +1,4 @@
 Referenced by issue #110038, Regression: Crash when Sculpting on a mesh from a  GP Lineart Modifier
 Referenced by issue #110023, Command + R is miss edge line 3D Viewport after resolve overlap edge.
 Referenced by issue #110001, Regression: Overlay -- Measurement display error when some modifiers are present in the object.
+Referenced by issue #109992, `Brush settings > Texture > Mapping` mode `Area Plane` creates a smaller mapping, cause tiling effect.
