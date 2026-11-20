@@ -1,3 +1,4 @@
 Referenced by issue #85488, Inset operator status bar shows Thickness value in wrong units
 Referenced by issue #85401, UV Editor Box Select "subtract" and "extend" modes stop working when Drag is set to "Active Tool"
 Referenced by issue #85378, Extrude along normals operator displays wrong status bar values
+Referenced by issue #85379, Cube projection size parameter is wrong
