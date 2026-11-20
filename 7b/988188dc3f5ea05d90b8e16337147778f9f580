@@ -9,3 +9,4 @@ Referenced by issue #80945, Copying build modifier in the outliner doesn't work
 Referenced by issue #80940, Deps: update to OpenImageDenoise 1.2.3
 Referenced by issue #80871, Fly/Walk in viewport, Workbench/Eevee do not stop rendering at sample limit
 Referenced by issue #79929, Cycles OpenImageDenoise makes Blender crash on MacOS
+Referenced by issue #79707, blender 2.9 macOS 10.15.3 crash cycles rendering with viewport / into image
