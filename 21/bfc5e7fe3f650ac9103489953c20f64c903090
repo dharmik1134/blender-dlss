@@ -31,3 +31,4 @@ Referenced by issue #113999, "§" cannot be assigned a key bind on Apple Silicon
 Referenced by issue #113987, Tooltips do not appear while playing animation
 Referenced by issue #113955, The individual origins and active element options of transform pivot point act exactly the same when you attempt a transformation along a local axis
 Referenced by issue #113919, Crash on opening file saved in Blender 4.1 with Blender 3.6.4
+Referenced by issue #113913, Mesh Planes hate Subdivision Surface Modifiers
