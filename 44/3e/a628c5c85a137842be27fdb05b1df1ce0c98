@@ -7,3 +7,4 @@ Referenced by issue #119461, Extensions: adding a new repo gives python errors.
 Referenced by issue #119447, Auto Smooth versioning modifiers appearing on Append
 Referenced by issue #119420, EEVEE NEXT - Wireframe See Through
 Referenced by issue #118883, Geometry Nodes: Delete Geometry has Face Corner domain option that deletes everything
+Referenced by issue #115942, Eevee-Next Intel Arc: Switching to Eevee-next causes Blender to stop redrawing
