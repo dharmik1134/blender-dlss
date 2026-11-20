@@ -13,3 +13,4 @@ Referenced by issue #128012, Uncheck "Load UI" causes failure in direct manipula
 Referenced by issue #128020, Asset Shelf: Thumbnails keep loading
 Referenced by issue #128021, Brush Assets: Reverting a renamed brush doesn't work
 Referenced by issue #128004, Sculpt: Tip Roundness ignored in Clay Strips Brush when Hardness set to 1 OR Falloff set to Constant
+Referenced by issue #128006, Liboverride objects can be renamed using batch rename
