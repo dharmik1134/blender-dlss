@@ -5,3 +5,4 @@ Referenced by commit f3a0267016c, Materials: support materials when applying mod
 Referenced by commit b51bd859fd4, Fix: wrong rna pointer for material slot
 Referenced by issue #95417, Material Assignment broken when multiple materials assigned to Object
 Referenced by issue #90907, Change "Link materials to the object or the object's data" on multiple objects
+Referenced by issue #88455, Object-linked material slot not working correctly with generated geometry in geometry nodes
