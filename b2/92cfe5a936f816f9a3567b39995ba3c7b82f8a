@@ -88,3 +88,4 @@ Referenced by issue #102920, Muted node only passes through on last connected ou
 Referenced by issue #102899, Export glTF fails with a particular material node setup (zero division)
 Referenced by issue #102890, Camera selection disabled in outliner, doesn't come through append
 Referenced by issue #102892, Cursor Euler Rotation Rounding Error
+Referenced by issue #102895, Typo in an error message when applying transforms of text objects
