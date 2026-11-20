@@ -4,3 +4,4 @@ Referenced by issue #72282, Error GPU preview width AMD (OpenCL) on Ubuntu 18.04
 Referenced by issue #72284, Random Per Island working incorrectly with sharp edges and volumes
 Referenced by issue #72272, Weight paint and vertex paint mode broken by a TypeError for some blend files
 Referenced by issue #72277, Incorrect spline IK bone scaling when the armature has been scaled
+Referenced by issue #72269, Creating Normal Map Node Crashes Blender
