@@ -1,1 +1,2 @@
 Referenced by issue #161506, New Flatten operator doesn't work with vertices and edges without faces attached
+Referenced by issue #161507, Anim: failed assertion deleting a bone, duplicating another, and renaming the dupe to the deleted one
