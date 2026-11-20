@@ -12,3 +12,4 @@ Referenced by issue #77867, Duplicate Object, then Linked Duplicate Object, then
 Referenced by issue #77868, Remesh Voxel Size can be much to small by default (leading to crashes). 'Edit Voxel Size' operator can have wrong range
 Referenced by issue #77864, specular values bake dim
 Referenced by issue #77835, Flip Region operator is not discoverable in 2.90
+Referenced by issue #77830, Crash in VR Session when opening the Material Tab
