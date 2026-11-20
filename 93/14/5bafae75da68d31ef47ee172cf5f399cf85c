@@ -8,3 +8,4 @@ Referenced by issue #164046, Objects with library override do not receive update
 Referenced by issue #164034, Python gpu: Inconsistency in storage_buf API
 Referenced by issue #162362, Compositor: Track CPU/GPU float precision mismatches
 Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
