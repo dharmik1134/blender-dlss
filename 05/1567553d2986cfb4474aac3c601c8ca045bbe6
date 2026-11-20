@@ -1,3 +1,4 @@
 Referenced by issue #95752, blender crashes when editing two objects at once
 Referenced by issue #90954, Mantaflow does not maintain color on Noise enabled (Upres Factor > 1)
 Referenced by issue #90791, Knife project leaks memory each time a text, curve, or surface object is used for cutting
+Referenced by issue #90209, Eevee Alpha Blend artifacts in lookdev and VR with Viewport Denoising enabled
