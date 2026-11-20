@@ -12,3 +12,4 @@ Referenced by issue #65413, Crash when applying material to a face
 Referenced by issue #65393, Error while live editing UI scripts
 Referenced by issue #65396, Rename mesh in edit mode crash.
 Referenced by issue #65383, UI graphics glitches on macOS with Intel HD 4000
+Referenced by issue #65376, Keyframes in Grease Pencil Dope Sheet do not "stack" like they do in other Dope Sheet modes
