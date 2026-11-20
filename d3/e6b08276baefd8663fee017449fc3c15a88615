@@ -11,3 +11,4 @@ Referenced by issue #112873, Issue of Frequent Crashes When Marking Assets
 Referenced by issue #112843, Error when editing displacement values: Illegal address in CUDA queue copy_from_device
 Referenced by issue #112844, In  3.6.3, Jump to keyframe buttons are greyed out and don't work
 Referenced by issue #112838, Regression: Crashes default cube scene when rendering
+Referenced by issue #112829, help!!!  disappeared the “Jump to Keyframe”
