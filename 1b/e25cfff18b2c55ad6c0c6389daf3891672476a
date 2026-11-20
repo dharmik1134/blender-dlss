@@ -3,3 +3,4 @@ Referenced by issue #129742, Blender File Crashes When Opening
 Referenced by issue #122602, OBJ import split by group splits the same group into multiple objects
 Referenced by issue #121213, Cannot render image
 Referenced by issue #118491, Blender 4.0.2 : Crashes when re-opening a file
+Referenced by issue #118128, Surface deform doesn't work in library override after reloading file with developers extras enabled.
