@@ -2,3 +2,4 @@ Referenced by issue #75314, Append or link objects form a blend file does not wo
 Referenced by issue #75144, Grease Pencil: python generated strokes flicker and crash
 Referenced by issue #75146, Selection becomes unresponsive while holding any of modifier keys (alt, shift, ctrl)
 Referenced by issue #75136, Mesh elements selection broken
+Referenced by issue #75121, High RAM usage by Surface smooth brush.
