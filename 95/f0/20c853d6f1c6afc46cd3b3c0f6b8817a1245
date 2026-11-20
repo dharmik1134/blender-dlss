@@ -3,3 +3,4 @@ Referenced by issue #71021, Recognized loop on node group while input and output
 Referenced by issue #70979, Low FPS in armature. (2.81)
 Referenced by issue #70952, compositor can not open this specific exr
 Referenced by issue #70921, Collection Images and Lights disabled by default in Linking / Appending [commit is missing in release branch]
+Referenced by issue #70896, 3D View header, Select menu - Box select shows the shortcut from the tool shelf
