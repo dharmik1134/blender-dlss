@@ -3,3 +3,4 @@ Referenced by issue #114494, Broken drawing with viewer node + wireframe mode
 Referenced by issue #114377, Workbench ignore "Channel packed" and "None" Alpha option on texture
 Referenced by issue #114214, Crash when I activate Motion Blur with Light Linking
 Referenced by issue #114196, Cycles don`t updated, when changes in color attributes is undo
+Referenced by issue #113954, Another Hydra crash with a specific scene
