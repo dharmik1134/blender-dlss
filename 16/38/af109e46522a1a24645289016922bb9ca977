@@ -3,3 +3,4 @@ Referenced by issue #86168, Add primitive Grid. Whong number of subdivisions
 Referenced by issue #86174, Eevee: Lowres reflections
 Referenced by issue #86175, Eevee/Lookdev viewport, HDRI preview balls late update
 Referenced by issue #86176, Render properties. Color management lost options. Regression
+Referenced by issue #86118, Crash when we dublicate object from rigid body collection with geometry nodes (+point instance node)
