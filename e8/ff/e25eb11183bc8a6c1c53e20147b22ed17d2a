@@ -7,3 +7,4 @@ Referenced by issue #68765, UV/Image editor trails
 Referenced by issue #68754, opening a scene from 2.8 results in many of the materials not rendering.
 Referenced by issue #68756, duplicating an eevee scene and then changing the renderer to cycles in the duplicate (full copy) scene with viewport set to rendering, results in Blender freezing up and requiring a task manager end task
 Referenced by issue #68757, Annotate and TimeLine too thin for Mac.
+Referenced by issue #68758, png files which are saves as  8 bit indexed color mode take around 20 times longer to load than rgb mode images.
