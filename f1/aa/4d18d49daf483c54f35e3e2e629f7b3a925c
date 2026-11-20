@@ -59,3 +59,4 @@ Referenced by issue #73704, My pc crashes when I delete the stuff from the defau
 Referenced by issue #73705, Crash on undo (possible due broken custom workspace)
 Referenced by issue #73685, Can't modify segments on created object
 Referenced by issue #73671, Collection instances controlled by proxy armatures sometimes have the instancing empties transformation applied
+Referenced by issue #73673, Outliner: No way to delete hierarchy for selected objects
