@@ -8,3 +8,4 @@ Referenced by issue #138654, Geometry Nodes: Menu Switch Reset to Default Value 
 Referenced by issue #138623, unicode combining accent \u0301 rendered inconsistently before/after
 Referenced by issue #138613, Template Output Paths not resolved properly when using ALT+Click
 Referenced by issue #138541, Grease Pencil Geometry on the Default Cube is not Visible until a GP object is created
+Referenced by issue #124775, VSE: Dragging a sequence of images from the File Browser should add an Image Sequence strip
