@@ -9,3 +9,4 @@ Referenced by issue #162084, Regression: Texture Paint: Smear Brush only affects
 Referenced by issue #162055, Select Shortest Path behave differently on different sides of a grid object
 Referenced by issue #162028, Blender 5.3 Vulkan - Default Cube Scene runs at 12-14fps
 Referenced by issue #162034, Assertion failure when shrinking a spreadsheet which is horizontally scrolled
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
