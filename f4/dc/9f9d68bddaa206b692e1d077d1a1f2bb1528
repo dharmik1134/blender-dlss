@@ -79,3 +79,4 @@ Referenced by issue #62889, Bump Mapping has been broken since Aug 2018
 Referenced by issue #62739, Bevel Weight not affecting Bevel modifier correctly
 Referenced by issue #62747, 2.79_Crash_Blender an OS during rendering animation.
 Referenced by issue #62720, Importing Alembic Mesh Causes Blender To Crash As Well As Alembic Sequences/Playback of Alembic sequences does not work
+Referenced by issue #62689, Model shown in black in 3D view
