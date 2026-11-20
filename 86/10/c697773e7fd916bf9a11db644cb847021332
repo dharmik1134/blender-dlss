@@ -11,3 +11,4 @@ Referenced by issue #80857, Blender 2.8-2.9 crashing on simple operations Mac OS
 Referenced by issue #80809, UI: Color picker lightness/value changes Hue and Saturation (only in Preferences > Themes?)
 Referenced by issue #80707, Texture Coordinate's Generated mapping differs on Intel and NVidia/AMD
 Referenced by issue #80647, Continuous Grab not working in debug mode (-d)
+Referenced by issue #74121, Fluid "Domain" Causes Blender to Crash
