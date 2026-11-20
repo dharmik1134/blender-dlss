@@ -1,2 +1,3 @@
 Referenced by issue #65349, Resetting transforms of armatures with meshes produces unexpected results
 Referenced by issue #64605, alpha channel error in render
+Referenced by issue #62807, Combine two meshes to one mesh, Lost UV。
