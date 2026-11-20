@@ -3,3 +3,4 @@ Referenced by issue #132056, Regression: Edit mode X-Ray doesn't work in Materia
 Referenced by issue #131967, Eevee: Wireframe objects not visible through transparent object, "In Front" also not working
 Referenced by issue #131346, blender 4.3 sculpt mode  lasso cut effect too slow than  bool Modifier
 Referenced by issue #130864, Snap stays enabled,
+Referenced by issue #130049, blender 4.3beta bsurfaces plugins do not work again
