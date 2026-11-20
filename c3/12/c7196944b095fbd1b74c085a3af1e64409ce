@@ -8,3 +8,4 @@ Referenced by issue #92748, Crash from Separating a Part cut from a Plane
 Referenced by issue #92727, Drag/Drop assets doesn't seem to work properly with instances
 Referenced by issue #92735, No audio in VSE or when exporting videos with sound
 Referenced by issue #92716, Mesh>Separate>Selection crashes Blender
+Referenced by issue #92702, Blender crashes when using any of the separation operators.
