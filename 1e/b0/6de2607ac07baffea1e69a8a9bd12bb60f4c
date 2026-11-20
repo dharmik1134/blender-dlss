@@ -18,3 +18,4 @@ Referenced by issue #91224, Materials don't support more than 8 Attributes
 Referenced by issue #91227, Cloth cache bug
 Referenced by issue #91170, Rotate with "R" key ONLY from front and back cameras affects axis X and Z rotation with very small values.
 Referenced by issue #91142, I can't use masking
+Referenced by issue #91095, import operator does not work when called from floating menu
