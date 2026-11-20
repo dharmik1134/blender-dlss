@@ -1,3 +1,4 @@
 Referenced by commit d03301e72cc, Refactor: Mesh: Clarify and simplify mesh BMesh access
 Referenced by commit 15b31b36595, Revert "Refactor: Mesh: Clarify and simplify mesh BMesh access"
 Referenced by issue #166185, Refactor: Mesh: Clarify and simplify mesh BMesh access
+Referenced by issue #166168, Going into edit mode crashes Blender to assert
