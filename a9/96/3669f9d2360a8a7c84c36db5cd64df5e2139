@@ -4,3 +4,4 @@ Referenced by issue #75566, Wacom tablet's side switches don't work
 Referenced by issue #75518, Weight/Vertex paint brush: "Front Faces Only" not working with spherical falloff
 Referenced by issue #75471, Crash, outliner: when I try to select curve in modifier, when curve is excluded in another collection
 Referenced by issue #75345, changing patch to follow in follow path constraint close blender
+Referenced by issue #75313, Append or link objects form a blend file does not work
