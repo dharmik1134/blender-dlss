@@ -59,3 +59,4 @@ Referenced by issue #96500, VSE Sidebar Glitch
 Referenced by issue #96458, USD Importer - not respecting output channels
 Referenced by issue #96433, Math Domain Error in Driver (bke.fcurve)
 Referenced by issue #96405, Curve guide hook to mesh is ignored when mesh has cloth simulation
+Referenced by issue #96336, I'm not sure but saving file doesn't keep location and rotation of "fingers"
