@@ -1,3 +1,4 @@
 Referenced by issue #99661, Regression: Converting curve object to mesh makes object disappear from 3D view
 Referenced by issue #97553, Regression: Sculpt Brushes not supported in Multiresolution and Dyntopo Mode
 Referenced by issue #97545, EEVEE Viewport Shading crash (3.2.0 Alpha)
+Referenced by issue #97535, Source Collection visbility will affect the final render of the links object(geo nodes) in eevee/cycles
