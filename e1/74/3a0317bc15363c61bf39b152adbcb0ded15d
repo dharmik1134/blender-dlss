@@ -59,3 +59,4 @@ Referenced by issue #129620, Failed to retain CUDA context
 Referenced by issue #129457, I can't configure the number of vertices of the different geometries.
 Referenced by issue #129314, Hooked Curve doesnt inherit scale from Bone [bl.4.1.1]
 Referenced by issue #128721, Unable to excecute preset operator when using custom script path [bl4.1.1]
+Referenced by issue #128504, USD: ALab demo scene crashes when attempting to load just the "Proxy" display purpose
