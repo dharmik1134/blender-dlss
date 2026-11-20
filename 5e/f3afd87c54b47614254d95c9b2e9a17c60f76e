@@ -10,3 +10,4 @@ Referenced by issue #90915, Outliner behaves as if CTRL was pressed all the time
 Referenced by issue #90917, Grease Pencil: File-specific crash when trying to add Line Art object.
 Referenced by issue #90900, When trying to apply a material to an instanced curve and rendering, Blender crashes.
 Referenced by issue #90902, Rendering with render region active doesn't work / crashes while saving the result
+Referenced by issue #90907, Change "Link materials to the object or the object's data" on multiple objects
