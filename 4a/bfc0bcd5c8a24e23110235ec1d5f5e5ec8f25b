@@ -12,3 +12,4 @@ Referenced by issue #82957, Discrepancy in statistics reported by the 3d print a
 Referenced by issue #82927, Randomize needs click before showing up
 Referenced by issue #82856, After updating the video card drivers to 20.11.2, interface artifacts appeared.
 Referenced by issue #82776, Sequencer: Driver on any strip property does not invalidate its cache [prefetch frames]
+Referenced by issue #82780, Blender crash when I use AMD 5700XT opencl render victor test.
