@@ -4,3 +4,4 @@ Referenced by issue #81925, Splash Screen can not be closed
 Referenced by issue #81913, Area light doesn't illuminate correctly when illuminating volumetric body in eevee renderer
 Referenced by issue #81881, Switch Object hotkey D does not work
 Referenced by issue #81884, Bevel modifier width type "percent"
+Referenced by issue #81775, Crash on Exiting Texture Paint With Multiresolution (Image Editor involved)
