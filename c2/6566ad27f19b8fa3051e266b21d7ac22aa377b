@@ -1,2 +1,3 @@
 Referenced by commit 708e84df902, Fix #105721: Fix crash accessing driver variables & targets
 Referenced by issue #116220, Context property driver type not sending updates during playback
+Referenced by issue #107839, VSE (Video Sequence Editor) scene strips have very slow playback in both Material preview and Rendered mode.
