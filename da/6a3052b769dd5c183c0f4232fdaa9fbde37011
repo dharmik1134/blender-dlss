@@ -3,3 +3,4 @@ Referenced by issue #155017, [Node Graphs] Node input/output is dragged when ano
 Referenced by issue #154975, Crash
 Referenced by issue #154932, Saving WebP ignores RGB setting and always saves with Alpha
 Referenced by issue #154768, Duplicating object in camera view crashes X server
+Referenced by issue #154253, Vulkan: VK_ERROR_OUT_OF_POOL_MEMORY warning and performance degradation on Intel CPU
