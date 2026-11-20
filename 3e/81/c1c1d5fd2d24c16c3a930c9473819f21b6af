@@ -1,1 +1,2 @@
 Referenced by issue #70605, EEVEE: color mix node set to "darken" wont work anymore with fac < 1
+Referenced by issue #70452, Crash when clicking "Solve Camera Motion" in Motion Tracking (2.81 nightly)
