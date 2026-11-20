@@ -3,3 +3,4 @@ Referenced by issue #67750, Selecting a Preset in menu does not update parameter
 Referenced by issue #67745, Colormanagement "Look"-Settings don't get promoted when appending Scene from 2.79
 Referenced by issue #67724, Textures on metaballs have different scale in Eevee and Cycles
 Referenced by issue #67726, File browser takes an unusally long time to open
+Referenced by issue #67671, Blender crashes when sidebar in Shader Editor is resized
