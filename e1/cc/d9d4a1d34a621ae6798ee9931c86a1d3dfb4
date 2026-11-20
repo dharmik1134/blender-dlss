@@ -75,3 +75,4 @@ Referenced by issue #109389, Viewport glitches when using Metal backend
 Referenced by issue #109391, program crash with grease pencil
 Referenced by issue #109395, light and camara won't move (further more, if you select either one and something else the something else also won't move)
 Referenced by issue #109396, Desktop Shows in Blender Viewport
+Referenced by issue #109372, Crash when selecting line art
