@@ -1,2 +1,3 @@
 Referenced by issue #135378, Grease pencil: Moving strokes to other layer sometimes sets opacity of other strokes to 0
 Referenced by issue #135320, oneAPI Embree GPU: Windows debugger false positive with USDM
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
