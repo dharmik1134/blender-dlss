@@ -1,1 +1,2 @@
 Referenced by issue #67534, Segmentation fault when opening .blend file in 2.80rc2 that works fine in 2.79b
+Referenced by issue #67299, Incorrect Stretching Overlay of type "Area" when any face is hidden.
