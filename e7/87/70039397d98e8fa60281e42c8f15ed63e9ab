@@ -12,3 +12,4 @@ Referenced by issue #64998, Multi window spin tool crash
 Referenced by issue #65003, Blender Crashes when Baking Indirect Lighting
 Referenced by issue #65004, EEVEE Viewport Becomes and Oil Painting
 Referenced by issue #65005, GpuType "LINES_ADJ" or "TRIS_ADJ" unknown type literal
+Referenced by issue #65006, EEVEE Viewport display doesn't match rendered output
