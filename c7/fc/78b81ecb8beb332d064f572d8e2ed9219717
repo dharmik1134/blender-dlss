@@ -20,3 +20,4 @@ Referenced by issue #114379, Texture (head) rendering strange when motion blur i
 Referenced by issue #114301, 321
 Referenced by issue #114254, VSE: Resizing cut meta-strip produces unexpected behavior
 Referenced by issue #114252, Regression: VSE: Splitting a meta-strip adds weird "tail," to video clip
+Referenced by issue #114107, Grease pencil masks causes selection difficulties
