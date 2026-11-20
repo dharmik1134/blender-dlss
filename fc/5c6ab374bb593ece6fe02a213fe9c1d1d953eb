@@ -8,3 +8,4 @@ Referenced by issue #148891, Cycles OSL: Surface becomes black in the viewport w
 Referenced by issue #148554, Normals of linked objects get messed up when reloading
 Referenced by issue #147586, is carhing sometimes and it turns into a whole white screen and it says not responding until a few seconds pass and it works all fine again
 Referenced by issue #147159, Crash selecting brush asset from current file after renaming it
+Referenced by issue #147147, Grease Pencil: Hardness property doesn't affect Square line type
