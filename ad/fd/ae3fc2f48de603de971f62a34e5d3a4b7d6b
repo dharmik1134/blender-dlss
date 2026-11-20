@@ -18,3 +18,4 @@ Referenced by issue #62953, Selecting Collections and moving objects between col
 Referenced by issue #62955, Rigid Body World settings missing in Scene tab
 Referenced by issue #62956, Snap of object vertex to other of the same object don't work if proportional editing is on
 Referenced by issue #62959, Enabling addons gives RuntimeError
+Referenced by issue #59735, Wrong vertices are selected in edit mode, solid view
