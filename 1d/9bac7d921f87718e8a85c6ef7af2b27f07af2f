@@ -4,3 +4,4 @@ Referenced by issue #94766, Regression: Texture coordinates from other object do
 Referenced by issue #94758, Harsh lines in `Denoising Albedo` with subsurface scattering materials
 Referenced by issue #94733, Geometry nodes. Low performance case with instancing
 Referenced by issue #94735, Grease pencil: unstable offset height (surface drawing)
+Referenced by issue #94705, Geometry nodes. Shade smooth node works weird with selection
