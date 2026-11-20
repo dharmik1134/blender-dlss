@@ -10,3 +10,4 @@ Referenced by issue #82895, CUDA ERROR due to Duo graphics card (using Global co
 Referenced by issue #82865, CUDA ERROR due to Global coordinates for texture in displace modifier
 Referenced by issue #82872, Sculpt Tilt Broken Link in Preferences
 Referenced by issue #82859, Blender crashes anytime the renderer is set to OpenCL.
+Referenced by issue #78327, The Junk Shop fails to render in optix or cuda gpu render CUDA_ERROR_ILLEGAL_ADDRESS in cuStreamSynchronize
