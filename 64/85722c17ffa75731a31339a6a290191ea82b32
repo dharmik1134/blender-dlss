@@ -3,3 +3,4 @@ Referenced by issue #149299, Geometry Nodes: White dots inside SDF due to math n
 Referenced by issue #145758, Regression: EEVEE: Volume is just white bounding box
 Referenced by issue #144706, Null Scattering Lacks Control, Making Many Scenes Difficult to Optimize
 Referenced by issue #144698, Passing vertices or edges into Manifold Boolean Node throws "Unknown Boolean Error" instead of describing the problem.
+Referenced by issue #144638, Vulkan is slower than OpenGL when playing back large instancing scene
