@@ -1,2 +1,3 @@
 Referenced by issue #148674, Region overlap not working in the sequencer preview area
 Referenced by issue #61122, New Materials doesn't appear collada preview
+Referenced by issue #59951, View all sequences does not take into account region overlap
