@@ -5,3 +5,4 @@ Referenced by issue #140885, VSE: Swapping cross dissolve sources via Python cau
 Referenced by issue #140522, move_to_meta() doesn't update meta strip render
 Referenced by issue #140466, Blender hangs/unresponsive when using knife tool on degenerate geometry
 Referenced by issue #140400, Regression: Text Editor poor performance with Word Wrap or Syntax Highlight enabled
+Referenced by issue #139814, C++ Python Module Behaves Differently in Blender
