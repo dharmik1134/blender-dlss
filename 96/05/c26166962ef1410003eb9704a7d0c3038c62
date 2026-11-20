@@ -10,3 +10,4 @@ Referenced by issue #76542, Crash with OpenGl Depth Picking turned off
 Referenced by issue #76516, Artifacts around light reflections when using denoising
 Referenced by issue #76502, Auto Rendering enabled
 Referenced by issue #76480, Proportional Editing Color too Shallow on 2.9a
+Referenced by issue #76113, Crash closing file browsers with AMD GPUs
