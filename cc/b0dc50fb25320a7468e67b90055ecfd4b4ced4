@@ -1,2 +1,3 @@
 Referenced by issue #146949, Geometry Nodes Modifier - vertical scrolling very laggy when large node tree with many unused sockets
 Referenced by issue #145544, Illegal address when rendering with a custom camera in 4.5
+Referenced by issue #144942, Liquid simulation doesn't work until "Is Planar" set on inflow.
