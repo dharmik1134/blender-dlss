@@ -11,3 +11,4 @@ Referenced by issue #134034, Baking Action with 'only selected bones' disabled, 
 Referenced by issue #134011, Regression: Nurb and Curve selection/color drawing broken
 Referenced by issue #133997, Nodes: Some socket subtypes have wrong or missing tooltips
 Referenced by issue #133978, Second attempt: Harden Normals of Bevel modifier is broken
+Referenced by issue #133959, Grease Pencil Reproject Strokes is wrong
