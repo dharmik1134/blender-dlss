@@ -1,3 +1,4 @@
 Referenced by issue #110592, Gizmos disappeared
 Referenced by issue #110599, viewport and rendering not working with cycles.
 Referenced by issue #110562, Mesh Boolean node crash when operation is keyframed
+Referenced by issue #110556, Regression: Missing 3D Viewport Axes/Interactive Navigation
