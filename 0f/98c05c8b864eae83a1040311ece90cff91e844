@@ -1,1 +1,2 @@
 Referenced by issue #65038, Hair Dynamics: Hair quality steps more than 1 results in increased collision reaction [like a multiplier]
+Referenced by issue #64989, triangulating an n-gon causes Blender to hang if there is bevel modifier with "Mark Sharp"
