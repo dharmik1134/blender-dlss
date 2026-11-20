@@ -8,3 +8,4 @@ Referenced by issue #69731, Vector Pass output in Cycles is wrong when camera fo
 Referenced by issue #67627, Exporting procedural mesh animation with Alembic results in a crash
 Referenced by issue #65816, Exporting procedural mesh animation with Alembic results in a static mesh and can cause crashes
 Referenced by issue #63648, Lennard-Jones-Field Self Effect not working properly
+Referenced by issue #63043, Armature mod. fails to work in conjunction with vertex parent type/child of constraint
