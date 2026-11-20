@@ -9,3 +9,4 @@ Referenced by issue #106002, Regression: Geometry Node: Crash when try to put fi
 Referenced by issue #105916, mode='UV_MAP'
 Referenced by issue #105908, Knife Project is not working
 Referenced by issue #105895, Wayland: tiny mouse cursor with 125% fractional scaling
+Referenced by issue #105899, Regression: Mesh to Curve conversion didn't work
