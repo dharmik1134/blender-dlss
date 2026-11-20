@@ -50,3 +50,4 @@ Referenced by issue #90330, Flickering Mesh Faces When editing After changing to
 Referenced by issue #90331, Cycles OptiX Crashes - Stuck at intailizing kernal stage
 Referenced by issue #90308, Crash when moving data from dedicated GPU memory to shared during cycles Optix viewport rendering
 Referenced by issue #90312, blender crashes when second geo node instance added in hierarchy.
+Referenced by issue #90301, None  != 0 and vertex_groups.values()) sometime crash blender
