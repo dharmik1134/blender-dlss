@@ -1,1 +1,2 @@
 Referenced by commit 34e67f97df9, Fix: Workbench: Curves shader may fail on legacy NVIDIA OpenGL drivers
+Referenced by issue #155865, MacOS M3/4/5 - Viewport performance regression starting with 4.5 LTS
