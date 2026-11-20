@@ -21,3 +21,4 @@ Referenced by issue #165713, PLY importer: non-numeric element count terminates 
 Referenced by issue #165714, PLY importer: out-of-bounds reads with multiple vertex elements
 Referenced by issue #165652, Principled Volume Attribute strings
 Referenced by issue #165601, Sculpt: Stabilize Plane is silently bypassed when Sculpt Plane is set to Z Plane
+Referenced by issue #165607, Incorrect texture list display.
