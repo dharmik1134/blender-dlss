@@ -71,3 +71,4 @@ Referenced by issue #130152, Geometry Nodes: Should Realize Instances Node flip 
 Referenced by issue #130135, Follow Path with Follow Curve constraint does not perfectly follow the curve
 Referenced by issue #130114, Blender crashed when press render
 Referenced by issue #130094, Unnecessary Popup Menu call when working Pack Islands with 'INVOKE_DEFAULT'.
+Referenced by issue #130099, Crash in Viewpoint shading
