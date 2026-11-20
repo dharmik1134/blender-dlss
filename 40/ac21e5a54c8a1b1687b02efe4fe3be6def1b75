@@ -1,1 +1,2 @@
 Referenced by commit 64c15823f72, Fix #135355: ops.render.opengl() in the console wont return {'FINISHED'}
+Referenced by issue #135394, Fix #135355: ops.render.opengl() in the console wont return {'FINISHED'}
