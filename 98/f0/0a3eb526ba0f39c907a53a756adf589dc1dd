@@ -3,3 +3,4 @@ Referenced by issue #63283, Second subdivision modifier does not ignore crease a
 Referenced by issue #63192, Sculp Mode in Wireframe  show the mesh in triangles
 Referenced by issue #63177, OpenSubdiv for animation?
 Referenced by issue #63162, Armature Objects with "In Front" enabled are not being anti-aliased.
+Referenced by issue #63139, Error : EXCEPTION_ACCESS_VIOLATION
