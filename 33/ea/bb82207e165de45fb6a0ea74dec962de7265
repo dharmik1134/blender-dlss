@@ -4,3 +4,4 @@ Referenced by issue #72694, QuadriFlow Remesh artifacts
 Referenced by issue #72677, Alpha Channel Darkens the Colors
 Referenced by issue #72679, Vertex Color on the Viewport Shading causes crash
 Referenced by issue #72684, Segfault on random frame in render animation hangs Blender or system
+Referenced by issue #72688, Vertex Group Weights in Edit Mode Occludes In Front Armatures
