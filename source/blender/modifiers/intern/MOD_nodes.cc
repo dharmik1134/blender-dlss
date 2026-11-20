@@ -422,7 +422,7 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
         set_input_type(fallback_type);
       }
     };
-    auto set_input_type_if_not = [&](const GeometryNodesInputType type) {
+    auto ensure_input_type = [&](const GeometryNodesInputType type) {
       set_input_type_if_invalid({type}, type);
     };
 
@@ -438,13 +438,13 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
               GeometryNodesInputType::Value);
         }
         else {
-          set_input_type_if_not(GeometryNodesInputType::Value);
+          ensure_input_type(GeometryNodesInputType::Value);
         }
         break;
       }
       case SOCK_BOOLEAN: {
         if (is_layer_selection_field(io_input)) {
-          set_input_type_if_not(GeometryNodesInputType::Layer);
+          ensure_input_type(GeometryNodesInputType::Layer);
         }
         else if (nodes::input_has_attribute_toggle(group, io_input_i)) {
           set_input_type_if_invalid(
@@ -452,7 +452,7 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
               GeometryNodesInputType::Value);
         }
         else {
-          set_input_type_if_not(GeometryNodesInputType::Value);
+          ensure_input_type(GeometryNodesInputType::Value);
         }
         break;
       }
@@ -465,12 +465,12 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
       case SOCK_FONT:
       case SOCK_MENU:
       case SOCK_STRING: {
-        set_input_type_if_not(GeometryNodesInputType::Value);
+        ensure_input_type(GeometryNodesInputType::Value);
         break;
       }
       case SOCK_GEOMETRY:
       case SOCK_MATRIX: {
-        set_input_type_if_not(GeometryNodesInputType::Fallback);
+        ensure_input_type(GeometryNodesInputType::Fallback);
         break;
       }
       case SOCK_TEXT_ID:
