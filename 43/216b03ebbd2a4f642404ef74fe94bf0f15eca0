@@ -1,3 +1,4 @@
 Referenced by issue #140711, Vertex Paint color sampling uses display color instead of actual attribute color
 Referenced by issue #140712, Eyedropper accumulates sampled colors in certain case
 Referenced by issue #140660, Eevee - Severe Viewport Glitching
+Referenced by issue #140630, 5.0 - New Eevee view layer overrides - Not in Eevee View Layer Settings
