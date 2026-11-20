@@ -7,3 +7,4 @@ Referenced by issue #65106, Grease Pencil Sculpt Mode - Ctl + C does not work fo
 Referenced by issue #65108, Grease Pencil Box & Lasso Select Tool do not work in Sculpt Mode
 Referenced by issue #65094, Sequencer crashes blender
 Referenced by issue #65096, Inconsistent behavior when scaling
+Referenced by issue #65081, Sculpting workspace now starts in Studio lighting mode
