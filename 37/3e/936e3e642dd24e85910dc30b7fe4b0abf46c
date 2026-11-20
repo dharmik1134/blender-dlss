@@ -7,3 +7,4 @@ Referenced by issue #71892, Is Grease Pencil "Wave" effect screen space/camera d
 Referenced by issue #71875, assets of non active scenes arent purged of elements with zero users after saving and re-opening
 Referenced by issue #71835, Vertex color node and vertex attribute shader nodes don't produce correct vertex color values
 Referenced by issue #71809, Alt_gr(Ctrl+Alt) is not working in the Text Editor
+Referenced by issue #71817, Preferences tag dirty with Enabled Add-ons Only property
