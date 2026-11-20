@@ -50,3 +50,4 @@ Referenced by issue #116259, Node Assets that have driver with active scene cont
 Referenced by issue #116248, Blender crashes when dragging node sockets and using scrollwheel
 Referenced by issue #116217, Dissolve Faces can result in invalid geometry (leading to crashes on further modeling operators such as Subdivide Edges)
 Referenced by issue #116213, Cycles: Caustics issue
+Referenced by issue #116076, Object Properties / Visibility buttons output true as false and false as true. Checked in the console.
