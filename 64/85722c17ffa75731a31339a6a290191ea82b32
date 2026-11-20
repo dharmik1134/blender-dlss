@@ -4,3 +4,4 @@ Referenced by issue #145758, Regression: EEVEE: Volume is just white bounding bo
 Referenced by issue #144706, Null Scattering Lacks Control, Making Many Scenes Difficult to Optimize
 Referenced by issue #144698, Passing vertices or edges into Manifold Boolean Node throws "Unknown Boolean Error" instead of describing the problem.
 Referenced by issue #144638, Vulkan is slower than OpenGL when playing back large instancing scene
+Referenced by issue #139973, Blender 4.5.0 -  Vulkan Crash when Clicking Material Preview mode multiple times or switching from material preview to render preview
