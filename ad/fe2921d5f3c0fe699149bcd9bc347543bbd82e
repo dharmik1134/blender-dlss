@@ -65,3 +65,4 @@ Referenced by issue #157986, The vertex group weights of the mesh object cannot 
 Referenced by issue #157977, Joining multiresolution meshes breaks the sculpted data.
 Referenced by issue #157978, Linking meshes with shape keys causes errors to show up in the console
 Referenced by issue #157962, Vulkan backend makes Blender 5.1 noticeably darker on Linux
+Referenced by issue #157942, Blender 5.1.0 Render crash
