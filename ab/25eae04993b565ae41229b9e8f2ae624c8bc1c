@@ -94,3 +94,4 @@ Referenced by issue #145748, opposite behaviour between dithered and blended alp
 Referenced by issue #145735, Blender freezes when trying to render with Vulkan on a Qualcomm device
 Referenced by issue #145722, Rendering problem
 Referenced by issue #145725, Mp4 Files Encoding Output Quality Lossless Setting Bug
+Referenced by issue #145715, VSE: from 4.5 right click select doesn't work with Blade Tool
