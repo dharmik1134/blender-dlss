@@ -8,3 +8,4 @@ Referenced by issue #155387, Performance regression doing Ctrl+Z & Ctrl+Shift+Z 
 Referenced by issue #155391, AVIF Metadata Doesn't Get Written
 Referenced by issue #155392, Brush, Curve Stroke Method, First Point doesn't disappear with ctrl+z
 Referenced by issue #155375, v5.1 Viewport: In Top Orthographic projection the Y axis line (Green) fades out
+Referenced by issue #155378, 5.1 / 5.2 Viewer Node in Shading Workspace not previewing generated texture with Node Wrangler's ctrl + shift click
