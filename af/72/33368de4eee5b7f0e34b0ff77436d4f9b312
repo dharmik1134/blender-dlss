@@ -1,3 +1,4 @@
 Referenced by issue #91766, NLA Editor - Segmentation fault on strip resize
 Referenced by issue #91454, Grease pencil Time offset modifier crash
 Referenced by issue #91060, GPencil Time Offset Modifier together with Armature Modifier or/and Lattice Modifier broken in 2.93.3
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
