@@ -2,3 +2,4 @@ Referenced by issue #159517, Outliner: Toggling multiple visibility toggles of o
 Referenced by issue #159503, Crash trying to start VR while no VR headset/runtime is setup
 Referenced by issue #159509, Percentage subtype is wrong by a factor of 100
 Referenced by issue #159495, Compositor hangs at "Cancelling..."
+Referenced by issue #159476, UI: File/Asset Browser refreshes when tweaking header color
