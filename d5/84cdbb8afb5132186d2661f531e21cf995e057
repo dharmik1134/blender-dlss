@@ -1,2 +1,3 @@
 Referenced by issue #122178, Point cloud do not process volume correctly. Bug?
 Referenced by issue #121750, `blf.draw` and 'BACKDROP' disables smoothing for zone lines. Bug?
+Referenced by issue #121508, „`icon_draw_rect: icons are 0 x 0 pixels?`“
