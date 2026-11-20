@@ -1,3 +1,4 @@
 Referenced by commit 14981c74c43, #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
 Referenced by commit c5898cb87ad, Fix #155986: Crash when entering editmode on an object with face duplis
 Referenced by commit 37bccf0ab34, Fix #154767: Active UV layer resets / non-changable in edit mode
+Referenced by commit 0319a9d231d, Fix #154706: OBJ import UV maps are not active
