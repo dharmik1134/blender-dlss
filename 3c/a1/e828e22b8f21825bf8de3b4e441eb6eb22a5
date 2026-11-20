@@ -1,2 +1,3 @@
 Referenced by issue #125636, Active camera context issue
 Referenced by issue #122961, Local view / undo stack issue
+Referenced by issue #121457, Crash on Undo after appending multiple collections that share data through the Asset Browser
