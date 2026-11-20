@@ -11,3 +11,4 @@ Referenced by issue #140588, Knife Tool - axis alignment wiggles moving through 
 Referenced by issue #140590, New Manifold Boolean Solver - Produces incorrect geometry and normals when faces are coplanar
 Referenced by issue #140575, Grease Pencil crashes Blender
 Referenced by issue #140578, Blender 4.5b Regression - When several UiLists are declared, customized filtering in Python is not working on some of them
+Referenced by issue #140562, crashes when switching render-modes in viewport while using custom camera in 4.5
