@@ -11,3 +11,4 @@ Referenced by issue #63166, Particle systems emitting in grid-like patterns when
 Referenced by issue #63150, Texture coordinate object output error
 Referenced by issue #63151, Blender 2.8.  Drag & drop collections with objects at same time into new Collection folder - don't work properly.
 Referenced by issue #63152, Adding a workspace from the General presets crashes Blender
+Referenced by issue #63160, my cpu and gpu support opencl yet blender says i dont
