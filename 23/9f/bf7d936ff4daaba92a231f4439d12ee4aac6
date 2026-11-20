@@ -32,3 +32,4 @@ Referenced by issue #79112, Negative value on the Redo panel for Extrude Along N
 Referenced by issue #79102, Bone Constraints disappear after Undo/CTRL+Z (especially after undo-ing Armature>Symmetrize)
 Referenced by issue #79110, [Ubuntu Linux] Mesh circle issue in Object mode
 Referenced by issue #79087, Inconsistent F3 Search returns depending on cursor placement / hotkey display
+Referenced by issue #79091, Alpha transparency Breaks in Cycles
