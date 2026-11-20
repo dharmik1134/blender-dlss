@@ -1,3 +1,4 @@
 Referenced by issue #148472, (Windows 8) crash on GLSL curves_object_to_world
 Referenced by issue #148443, Viewport Compositor: Film Grain node makes viewport black
 Referenced by issue #148446, Navigation doesn't work for transparent regions
+Referenced by issue #148401, Importing abc files directly causes the software to prompt an error, with only restart and shutdown options
