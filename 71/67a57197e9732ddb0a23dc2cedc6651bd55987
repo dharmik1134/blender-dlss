@@ -3,3 +3,4 @@ Referenced by issue #82074, Mesh to Volume flip normals for mesh when exported a
 Referenced by issue #81932, Blender crashes after trying to use the smear brush while Dyntopo is enabled
 Referenced by issue #81911, Face orientation doesn't work in some Blender themes
 Referenced by issue #81915, FaceSets drawing not working on mesh with shapekeys
+Referenced by issue #81923, Offscreen rendering wrong clipping when camera is parented to another object
