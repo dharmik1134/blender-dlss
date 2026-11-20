@@ -7,3 +7,4 @@ Referenced by issue #88058, Editing a value with hover+return does not accept 0 
 Referenced by issue #88051, Context override of bpy.ops.object.mode_set does not work
 Referenced by issue #87853, Crash when `select none` on Weight painter
 Referenced by issue #86572, Blender 2.92 crashes when windows 10 wakes up from sleep
+Referenced by issue #85977, NVidia: Random crashes in 'DrvPresentBuffers'
