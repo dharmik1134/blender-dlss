@@ -1,1 +1,2 @@
 Referenced by commit 8538311442a, Fix: XR: Restore last window GPU context after XR surface drawing
+Referenced by issue #155191, Fix: XR: Restore last window GPU context after XR surface drawing
