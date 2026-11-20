@@ -6,3 +6,4 @@ Referenced by issue #82288, Wintab walk navigation erratic (regression)
 Referenced by issue #82296, Rebuild Subdivisions in Multires loses the detail of SculptVertexColor
 Referenced by issue #82297, Strength modification in "Sculpt Mode / Smear Brush" has no effect.
 Referenced by issue #82259, VSE: Empty sequence plays 100+ fps in 2.90 and only 20+ in 2.91
+Referenced by issue #82229, Register of Operator Simple template broken
