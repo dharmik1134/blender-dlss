@@ -3,3 +3,4 @@ Referenced by issue #134548, Undo: Add explicit filtering for IDs and RNA struct
 Referenced by issue #134381, WIP: Fix: Weight Paint undo ignores non-tool editor changes
 Referenced by issue #133835, Undo issues in mesh sculpt mode with other editors
 Referenced by issue #117417, Fix undo overreach in various paint modes for #69760 and related.
+Referenced by issue #101728, Redo Panel changes the state of the last active Vertex Group
