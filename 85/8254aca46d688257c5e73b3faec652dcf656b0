@@ -4,3 +4,4 @@ Referenced by issue #146437, Blender crash on program start
 Referenced by issue #146428, Different Geometry Output from closure regarding Capture & Split to Instance
 Referenced by issue #146429, Timeline Theme seems to be changed & even disrupted
 Referenced by issue #146412, HIP RT: Some objects leak light
+Referenced by issue #146418, Bug when translating two empty at the same time (linked to geonode)
