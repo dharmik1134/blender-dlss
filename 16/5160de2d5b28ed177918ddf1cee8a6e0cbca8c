@@ -10,3 +10,4 @@ Referenced by issue #164484, Fix #164448: Unsaved image edits lost on texture ga
 Referenced by issue #164448, Blender DELETES unsaved texture work on a texture timeout.
 Referenced by issue #164335, Memory leak during animation rendering in Vulkan
 Referenced by issue #163178, Fix #162957: Grease pencil missing in displayed render result
+Referenced by issue #162957, Regression: Grease Pencil not rendering
