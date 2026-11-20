@@ -1,3 +1,4 @@
 Referenced by commit 745fd2a2cb5, Fix: Tree-view items always collapsed by default
 Referenced by commit eb71d9f7bc5, Fix: Exception thrown when displaying spreadsheet
 Referenced by issue #119166, Fix: Tree-view items always collapsed by default
+Referenced by issue #117957, Toggle Maximize Area loses state of expanded/collapsed asset catalogs
