@@ -12,3 +12,4 @@ Referenced by issue #121764, EEVEE Next Shadow buffer full & double rendertime
 Referenced by issue #121765, Menu pie show some empty lines
 Referenced by issue #121757, EEVEE Next - Emissive material not working when occluded by other objects
 Referenced by issue #121733, Linked masks/moviclips/images used by editors get lost on file reload
+Referenced by issue #121711, Dynamic BVH2 in Barbershop scene has long BVH construction times
