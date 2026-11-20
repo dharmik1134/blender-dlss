@@ -1,2 +1,3 @@
 Referenced by issue #80521, Interface drawing errors on Mac
 Referenced by issue #80523, Assert crash when mouse over vertex in Knife tool
+Referenced by issue #75827, Boolean operation generates additional edges
