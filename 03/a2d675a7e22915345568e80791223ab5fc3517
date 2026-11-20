@@ -2,3 +2,4 @@ Referenced by issue #146349, 3D cursor does not snap to locations behind viewpor
 Referenced by issue #143674, Pose bone transform has much worse CPU performance compared to older versions
 Referenced by issue #139138, invert selection and x delete all channels instead of just the selected ones
 Referenced by issue #138325, Inconsistent `selected_objects` with `context.temp_override` (`None` values)
+Referenced by issue #135215, GPU printf support is pegging the CPU/GPU even while idle
