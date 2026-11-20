@@ -1,2 +1,3 @@
 Referenced by issue #113547, Inconsistency with users of object datablocks and silent deletion on `Unlink`
 Referenced by issue #113533, GPv3: Weird 'Instanced' Collection Scaling Transformation in another collection
+Referenced by issue #113531, Blender crashes when spliting editor
