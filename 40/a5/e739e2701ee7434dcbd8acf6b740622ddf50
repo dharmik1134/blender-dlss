@@ -50,3 +50,4 @@ Referenced by issue #122621, 3D viewport performance on high resolution displays
 Referenced by issue #122617, Blender rendered EXR result in media texture frame skipping in Unreal Engine 5 - possible EXR IO issue?
 Referenced by issue #122601, "Set Curve Normal" > evaluation Mode "Free" unexpected result
 Referenced by issue #122605, Imported model or Roblox Avatar to Blender doenst import its texture
+Referenced by issue #122596, Strange artifacts as isocurves or isolated island over a smooth curved surface
