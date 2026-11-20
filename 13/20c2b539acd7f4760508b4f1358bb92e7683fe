@@ -1,2 +1,3 @@
 Referenced by commit 8600de45f65, Revert "Fix: Remove hardcoded rake for cube tip brushes"
 Referenced by commit 18a7ad9fad5, Fix: Silent compiler warning
+Referenced by issue #159662, Revert "Fix: Remove hardcoded rake for cube tip brushes"
