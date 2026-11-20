@@ -1,1 +1,2 @@
 Referenced by commit 5c580ff4574, Fix asset-only loading optimizatoin not working as intended
+Referenced by commit cc636db8f2f, Fix T91823: Regression not showing idblocks when recursion is set to `Blend file`
