@@ -1,1 +1,2 @@
 Referenced by commit aa4aa4ad0ed, Fix: Wrong edge angle overlay with global stats and non-uniform scale
+Referenced by commit 106cb38a072, Fix: Crash in mesh measurement overlay with topology changing cage
