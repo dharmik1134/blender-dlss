@@ -4,3 +4,4 @@ Referenced by issue #140668, Brush shortcut toggle doesn't work when using tools
 Referenced by issue #139716, When changing the material, the search input crashes
 Referenced by issue #139681, Mouse cursor appears in walk navigation after hovering over gizmo
 Referenced by issue #139617, Regression: crash when changing brushes in a specific file
+Referenced by issue #139197, ScreenCast Key on certain Setting Disrupts Drawings of the Node Editor.
