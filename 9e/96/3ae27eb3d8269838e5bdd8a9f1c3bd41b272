@@ -64,3 +64,4 @@ Referenced by issue #42534, blender crash switching to texture paint
 Referenced by issue #42540, save_pre not called when saving startup.blend file
 Referenced by issue #42524, Unwrap crashes blender
 Referenced by issue #42533, iPhone 5s iOS8.1 - 120fps video incorrect video strip length in VSE
+Referenced by issue #42515, Dynamic Paint looses cache on blendfile name change
