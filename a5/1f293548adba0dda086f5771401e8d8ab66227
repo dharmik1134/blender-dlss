@@ -45,3 +45,4 @@ Referenced by issue #129587, NLA modifiers not interacting with each other prope
 Referenced by issue #129506, Extra Geometry is adding by duplicate element in Geometry Node
 Referenced by issue #129468, Extra Geometry is adding by duplicate element in Geometry Node
 Referenced by issue #129437, Hair system + Array
+Referenced by issue #129432, The selection highlight (Orange silhoutte) disappears if objects are inside wire(viewport display) object.
