@@ -1,1 +1,2 @@
 Referenced by commit 94263050205, Fix: Division by 0 when opening dopesheet
+Referenced by issue #160597, Fix #160484: Assert when switching small area to clip editor
