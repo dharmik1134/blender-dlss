@@ -2,3 +2,4 @@ Referenced by issue #132667, Transfer Mode on the active object gives a popup er
 Referenced by issue #130340, NDOF Button 1 not recognized, NDOF Button 2 recognized as NDOF Menu
 Referenced by issue #129492, Nodes: Reroute cutted on disconnected route always have color domain instead inherited one
 Referenced by issue #129347, Asset Shelf: tooltip jumping around
+Referenced by issue #129333, [Grease Pencil] Crash when swithing modes or trying to separate objects
