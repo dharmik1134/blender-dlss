@@ -22,3 +22,4 @@ Referenced by issue #87191, One vertex of the "t" text goes the other way when a
 Referenced by issue #86927, exporting from blender to unity causes model to look half deleted
 Referenced by issue #86770, still seeing blocky volumes in cycles
 Referenced by issue #86541, Bug shading
+Referenced by issue #86474, Displace modifier does not displace the mesh in any expected manner via the texture.
