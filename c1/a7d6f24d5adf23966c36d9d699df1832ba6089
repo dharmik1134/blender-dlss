@@ -1,3 +1,4 @@
 Referenced by issue #152038, My controls changed?
 Referenced by issue #148503, Color values change incorrectly when adjusting shader parameters.
 Referenced by issue #148504, Title: Shader Rendering Limits: Cycles fails at high iterations, Eevee loses precision at high zoom
+Referenced by issue #148409, VSE does not advance frames with Sync to Audio
