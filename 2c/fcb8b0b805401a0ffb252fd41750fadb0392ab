@@ -5,3 +5,4 @@ Referenced by commit 05190a5a237, Fix: Add missing header used by recent backpor
 Referenced by commit 986ff5a3a44, Cleanup: Remove IndexRange::as_span() static array and cache
 Referenced by issue #117805, BLI: support set operations on index masks
 Referenced by issue #110098, Fix #110037: Uninitialized result arrays and typos
+Referenced by issue #108249, Cleanup: Remove IndexRange::as_span() static array and cache
