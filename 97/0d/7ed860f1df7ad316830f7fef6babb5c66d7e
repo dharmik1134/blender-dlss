@@ -8,3 +8,4 @@ Referenced by issue #70962, Render image / render animation crash with OptiX ena
 Referenced by issue #70950, Can't Add New Mesh in Edit Mode
 Referenced by issue #70951, Seams From Islands Not Working in UV Editor
 Referenced by issue #70953, Face Select Doesn't Always Work
+Referenced by issue #70939, Problem with interpolation sequence
