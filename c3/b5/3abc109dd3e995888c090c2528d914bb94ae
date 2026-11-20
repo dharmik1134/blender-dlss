@@ -3,3 +3,4 @@ Referenced by issue #104915, Regression: Multires wireframes are displayed incom
 Referenced by issue #104900, Looks like an eevee limitations with UV maps and attributes
 Referenced by issue #104850, Regression: Error while creat new Geometry node if the language is not English
 Referenced by issue #104782, Crash when accessing hair nodes assets in Geometry Nodes editor
+Referenced by issue #104778, Crash with modeling operations when a modal operator is active while Blender displays an info bubble
