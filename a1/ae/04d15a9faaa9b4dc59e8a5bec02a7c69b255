@@ -13,3 +13,4 @@ Referenced by issue #61034, Keyframeing outliner "view in..." crashing blender
 Referenced by issue #61014, Assert adding a driver that uses a single property of a scene ID
 Referenced by issue #61016, Camera's should have selectable focus objects while in the workbench render engine
 Referenced by issue #61018, SVG Import Error
+Referenced by issue #61023, Workbench shading bugs out when using partially transparent materials,studio lighting and view clipping at the same time.
