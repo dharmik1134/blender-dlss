@@ -3,3 +3,4 @@ Referenced by commit 643e94c0320, Cleanup: Add missing licence headers
 Referenced by issue #101379, Regression: Trim curve make spline disapear.
 Referenced by issue #101256, Regression: Trim Curve Node Crash
 Referenced by issue #99814, Trim Curve node sets hair curves radius to 1 when radius is unset
+Referenced by issue #95443, Refactor curve nodes to use new data structure
