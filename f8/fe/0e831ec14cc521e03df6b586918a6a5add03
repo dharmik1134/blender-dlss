@@ -1,1 +1,2 @@
 Referenced by commit 4c66bd5da25, Curves: Use simpler "set" behavior for postion attribute
+Referenced by issue #98500, Geometry Nodes, Duplicate Elements, Selection chooses the wrong elements
