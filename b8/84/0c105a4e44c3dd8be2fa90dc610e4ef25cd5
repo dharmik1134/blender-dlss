@@ -5,3 +5,4 @@ Referenced by issue #80629, 2.91 Alpha Missing tool shelf icons and random artif
 Referenced by issue #80613, Assert in UI_but_number_precision_set
 Referenced by issue #80618, immediate crash when converting from mesh to curve
 Referenced by issue #80619, 2d panels are causing artefacts
+Referenced by issue #80265, Cycles ray visibility broken in render/viewport
