@@ -5,3 +5,4 @@ Referenced by issue #150322, Blender 5  Crash When Loading 4.5.3 Project Contain
 Referenced by issue #150191, Grease pencil crash opening a 4.5 file on 5.0
 Referenced by issue #149637, Fix #149567: LineArt: Stop always adding empty attributes
 Referenced by issue #149567, LineArt modifier: Simplify > Sample mode crashes blender (segmentation fault)
+Referenced by issue #149246, Fix #149217: LineArt: Stroke not showing at all when vertex group unset
