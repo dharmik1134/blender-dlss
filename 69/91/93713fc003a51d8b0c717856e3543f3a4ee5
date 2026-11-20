@@ -3,3 +3,4 @@ Referenced by issue #66689, Viewport isn't updating Children hair particle on pa
 Referenced by issue #66622, Extrude faces along normals not workking as expected
 Referenced by issue #66627, Multiobject Edit UV constraint to image bounds behaviour it´s broken
 Referenced by issue #66596, Grease pencil jagged lines
+Referenced by issue #66539, User Preferences> Themes -> reset to default value does not work for colors
