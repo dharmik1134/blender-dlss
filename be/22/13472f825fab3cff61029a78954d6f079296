@@ -1,2 +1,3 @@
 Referenced by issue #93953, Translation of “Motion Tracking” is double displayed in Viewport Overlays panel
 Referenced by issue #93919, Mesh Island Node is not being used properly by Shader White Noise
+Referenced by issue #93890, Shadow Catcher - Cuda Error in Viewport Rendering with Optix Denoiser.
