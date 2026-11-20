@@ -3,3 +3,4 @@ Referenced by issue #88333, 2.7x interface ctrl tab breaks/inconsistent in weigh
 Referenced by issue #88334, Failure to preserve vertex groups through Geometry Nodes, new to 2.93
 Referenced by issue #88307, Crash when rendering Crurve with Softbody combined with Freestyle
 Referenced by issue #88313, Grease pencil: Reproject strokes bad behavior when used in orthographic free navigation.
+Referenced by issue #88234, Crash with Eevee when shader displacement socket connection is muted
