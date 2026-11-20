@@ -80,3 +80,4 @@ Referenced by issue #130062, Cuda Errors
 Referenced by issue #130050, Add Single Vertex not available in Object Mode
 Referenced by issue #130051, Blender Ignores XKB ISO_Level3_Shift when assigned to key <RALT>
 Referenced by issue #130053, Weight Paint Alt+H not un-hiding Bones when in Bone Selection
+Referenced by issue #130030, Blender Snap Does not respect on cage
