@@ -10,3 +10,4 @@ Referenced by issue #85156, Viewer node in the composites causing crashes
 Referenced by issue #85160, bake to vertex colors does not work with split normals
 Referenced by issue #85142, 2.92 Beta/2.93 Alpha: BMW scene quits Blender
 Referenced by issue #85149, Node editor Reroutes unexpected behavior
+Referenced by issue #84931, Press and hold W key in edit mode makes menu appears and disappear fast
