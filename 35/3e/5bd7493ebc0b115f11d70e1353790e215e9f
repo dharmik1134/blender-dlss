@@ -72,3 +72,4 @@ Referenced by issue #79357, Blender VES crashing when performing cuts in Video/A
 Referenced by issue #79361, Child only respects rotation of parent if driver expression driving Z rotation of parent is not multiplied by -1 (or otherwise made negative)
 Referenced by issue #79363, 2 macOS issues:  grease pencil fast draw and snake hook brush
 Referenced by issue #79364, Blender Doesn't recognise Nvidia 2070 SUPER to render
+Referenced by issue #79351, Anaglyph artifacts in stereoscopic view
