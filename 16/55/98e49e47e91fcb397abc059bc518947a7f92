@@ -1,2 +1,3 @@
 Referenced by issue #44633, movie textures hogging cpu and not drawing in rendered viewport.
 Referenced by issue #44636, Why the lamp hidden cause noise ?
+Referenced by issue #44630, Merge Limit of mirror modifier does not act definitely.
