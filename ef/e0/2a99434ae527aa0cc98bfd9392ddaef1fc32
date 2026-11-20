@@ -15,3 +15,4 @@ Referenced by issue #134956, GPv3: 'Merge by Distance' inadequately named
 Referenced by issue #134924, Compositor: Render Result is not updated if it's not visible
 Referenced by issue #134903, `bpy.ops.render.view_show()` does not return to proper editor
 Referenced by issue #134909, Gp3: Crazyspace issue with selecting points and view distance
+Referenced by issue #134898, Grease Pencil: Select Similar and Select Linked doesn't work in stroke mode
