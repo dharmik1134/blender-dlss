@@ -1,2 +1,3 @@
 Referenced by commit 612e45f730c, Cleanup: Mesh: Remove unused EditMeshSymmetryHelper class
 Referenced by issue #166365, Cleanup: Mesh: Remove unused EditMeshSymmetryHelper class
+Referenced by issue #142698, Modeling: Implements Multi-Axis mirroring for The Hide Selected Operator
