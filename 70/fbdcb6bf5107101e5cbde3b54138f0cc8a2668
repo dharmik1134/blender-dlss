@@ -5,3 +5,4 @@ Referenced by issue #91004, VSE: Missing meta update
 Referenced by issue #91007, VSE: Double-digit channel number labels combine badly at distant zoom rates
 Referenced by issue #90959, crash on point instance socket mouse over
 Referenced by issue #90963, Crash in specific file while playback
+Referenced by issue #90967, VSE: Snap to current frame not working
