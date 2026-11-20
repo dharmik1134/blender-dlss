@@ -3,3 +3,4 @@ Referenced by issue #106289, Regression: Optimal display for subdivision does no
 Referenced by issue #106274, I can not see the CUDA device GPU
 Referenced by issue #106256, hotkeys enabled by addons dont work popper
 Referenced by issue #106261, Viewer node socket cycling ignores some sockets
+Referenced by issue #106090, Blender freezes with Cycles viewport rendering and Metal Blender backend
