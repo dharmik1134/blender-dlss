@@ -1,3 +1,4 @@
 Referenced by issue #124702, Blender 4.2 RC - Pasting a material onto itself consistently crashes the program.
 Referenced by issue #124637, Regression: Some nodes has wider spacing between sockets.
 Referenced by issue #121606, Memory leak triggered with Object->Quick Effects->Quick Fur
+Referenced by issue #121432, Collection Export: Panels malfunction if multiple export operators of the same type are used
