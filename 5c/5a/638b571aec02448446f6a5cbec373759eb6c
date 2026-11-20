@@ -3,3 +3,4 @@ Referenced by issue #76877, Orthographic Grid Artifacts when Clipping > 95km
 Referenced by issue #76878, "Purge All" does not happen recursively
 Referenced by issue #76870, Bug Report
 Referenced by issue #76840, Dyntopo and clay brush will shrink meshes if paint cursor is bigger than the mesh
+Referenced by issue #76845, Keyframes don't show up in timeline/dope sheet/graph editor
