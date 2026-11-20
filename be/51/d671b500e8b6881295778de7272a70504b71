@@ -6,3 +6,4 @@ Referenced by issue #86626, Grease pencil: can't create initial frame "no availa
 Referenced by issue #86615, Eevee glitches in latest update
 Referenced by issue #86604, EEVEE roughness 0 results in bright white material
 Referenced by issue #86610, Blender Crashing when rendering with Opencl GPU on Ubuntu.
+Referenced by issue #86448, EEVEE SSR Refraction Depth regression
