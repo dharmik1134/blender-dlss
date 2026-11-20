@@ -1,3 +1,4 @@
 Referenced by commit aa88d9a8e33, Revert "UI: Input Placeholders"
 Referenced by issue #113849, Animation player crashes upon launch
 Referenced by issue #113653, Compositor: In solid mode in heavy files the compositor freezes blender too often once it's enabled.
+Referenced by issue #113656, [Python] change gobal keymaps like "3D View" no longer effect the translate.tranlste operator properties
