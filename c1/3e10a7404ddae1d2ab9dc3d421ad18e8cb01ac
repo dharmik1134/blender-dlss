@@ -1,2 +1,3 @@
 Referenced by issue #65773, Bake animation does not bake custom properties on bones on new action
 Referenced by issue #65606, Glass transparency becomes opaque after I click in the viewport. (Eevee)
+Referenced by issue #65564, Modifiers are not applied to geometry on layers disabled in viewport when exporting to FBX
