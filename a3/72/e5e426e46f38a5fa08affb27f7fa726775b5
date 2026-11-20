@@ -13,3 +13,4 @@ Referenced by issue #64073, Incorrect outline in object mode
 Referenced by issue #64075, Blender crashes if you add a motion path to the bones
 Referenced by issue #64072, Blender 2.8 DynamicPaint: Bake failed: Canvas mesh not updated
 Referenced by issue #63993, Material tab crash with Intel HD 4x00 on Windows 7/8
+Referenced by issue #61619, Some VSE attributes with keyframes are not sensibly evaluated when the scene is referenced as a strip from another VSE scene
