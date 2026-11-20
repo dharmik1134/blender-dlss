@@ -10,3 +10,4 @@ Referenced by issue #66526, child's objects move if change their origin position
 Referenced by issue #66527, bpy.ops.transform.rotate works incorrect if not set "orient_matrix" value
 Referenced by issue #66529, [Cycles] Motion Blur of fast rotating objects "randomly" glitches
 Referenced by issue #66532, Crash at  startup
+Referenced by issue #66535, Issue with operating panel when primitive is added in object mode
