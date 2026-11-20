@@ -4,3 +4,4 @@ Referenced by issue #78091, EEVEE glitchy preview in viewport when denoising is 
 Referenced by issue #77980, Add [Shape] tools sometimes ignores snapping while creating object.
 Referenced by issue #77969, driver value only updates visually if the user moves the mouse around continually
 Referenced by issue #77942, Add Cube scales immediately upon creation after changing Size attribute on prior Add Cube command.
+Referenced by issue #77907, Box tool in Ortho does not behave as expected.
