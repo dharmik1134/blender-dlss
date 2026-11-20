@@ -4,3 +4,4 @@ Referenced by issue #157575, when using a key modifier, any other tool assigned 
 Referenced by issue #157493, Report Error: wm.call_panel  - 'No target object to transfer the mode to'  (bug previously fixed (see short description))
 Referenced by issue #157477, the draw function of floating panels called from shortcuts aren't updated when addons are disabled/enabled.  Leads to access violation and Blender crash
 Referenced by issue #157100, Tests: add tests for BLF buffer & VFont text
+Referenced by issue #157084, Crash setting values in Python after starting a render job
