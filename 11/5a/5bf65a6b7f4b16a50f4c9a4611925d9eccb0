@@ -4,3 +4,4 @@ Referenced by issue #71897, Optix not working when RTX card is installed on same
 Referenced by issue #71894, Removing Libraries is very slow
 Referenced by issue #71743, NLA editor doesn't update properly when hiding/viewing objects
 Referenced by issue #71718, Memory Leak in Collada Importer
+Referenced by issue #71707, Crash snapping edge to edge
