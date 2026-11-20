@@ -6,3 +6,4 @@ Referenced by issue #70407, Blender 2.81 Alpha on macOS 10.14.6 crashes upon lau
 Referenced by issue #70377, Drivers lack precision at evaluation time
 Referenced by issue #70378, Grease pencil armature modifier not normalizing weights as expected.
 Referenced by issue #70385, Pose brush breaks when using pose origin offset
+Referenced by issue #70252, BL 2.81 Instant crash OSX 10.11.6
