@@ -10,3 +10,4 @@ Referenced by issue #84387, Crash Changing Size of Cube
 Referenced by issue #84398, Multiview images show only one view
 Referenced by issue #84400, Bug in color wheel when choose value of color.
 Referenced by issue #84327, outliner.id_copy/paste doesn't work with hierarchy if it not expanded
+Referenced by issue #82856, After updating the video card drivers to 20.11.2, interface artifacts appeared.
