@@ -20,3 +20,4 @@ Referenced by issue #92988, Weird collapsing behaviour in Keymap window
 Referenced by issue #92989, Restoring Blender keymaps restores other presets, too
 Referenced by issue #92589, Normal maps appear faceted in Eevee when using Closest or Cubic interpolation
 Referenced by issue #92411, Redo Undo not  working in my blender
+Referenced by issue #92414, Image coordinates for the rendered vertices are incorrect
