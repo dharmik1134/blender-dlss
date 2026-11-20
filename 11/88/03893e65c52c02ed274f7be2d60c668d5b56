@@ -6,3 +6,4 @@ Referenced by issue #90332, Convex Hull crash blender
 Referenced by issue #89981, adding a custom AOV doesn't show the output on the compositors render layer node.
 Referenced by issue #89991, image datablocks fail to import multilayer exr layers that have a dot in the name.
 Referenced by issue #89968, Regression: Strange crease when using proportional editing with the "connected only" option turned on (edge selected)
+Referenced by issue #89974, Mesh overlays covers and hide Grease Pencil strokes
