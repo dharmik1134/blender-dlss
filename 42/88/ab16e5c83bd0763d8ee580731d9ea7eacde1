@@ -2,3 +2,4 @@ Referenced by issue #44582, Using Ruler on Recent builds cause crash
 Referenced by issue #44560, Merge Collapse tool - UVs operator panel option ignored with Collapse but not with other merge types
 Referenced by issue #44541, Blender crashes when outputting large images
 Referenced by issue #44530, Regression: Texture UV Mapping incorrect on meshes with Subsuf and Mirror modifiers
+Referenced by issue #44532, Loop Cut/ Loop Select
