@@ -2,3 +2,4 @@ Referenced by commit b8c573c9cd7, Fix T92722: Error when saving new render prese
 Referenced by commit 85176c86f0c, Fix T92722: Error when saving new render preset
 Referenced by issue #91219, Crash canceling scale keyframes in dope sheet grease pencil
 Referenced by issue #91199, Adjust last operation fails to align new objects
+Referenced by issue #91187, Attribute Mix Factor does not save value or links
