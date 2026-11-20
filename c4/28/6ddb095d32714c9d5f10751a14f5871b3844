@@ -1,1 +1,2 @@
 Referenced by commit 8a77019474c, Cycles: modernize usage of rna iterators
+Referenced by issue #84787, Tools menu often disappears as soon as it is drawn in Sculpt mode
