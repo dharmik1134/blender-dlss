@@ -6,3 +6,4 @@ Referenced by issue #76647, transform orientation always uses global.  Ignores a
 Referenced by issue #76638, Blender 2.8 not launching
 Referenced by issue #76621, UILayout: prop_search() broken
 Referenced by issue #76627, Not info about face tris vertex
+Referenced by issue #76541, OpenGl Depth Picking not selecting the front-most object
