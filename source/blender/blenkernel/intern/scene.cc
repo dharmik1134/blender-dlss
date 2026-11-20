@@ -320,6 +320,9 @@ static void scene_copy_data(Main *bmain,
                        flag_embedded_id_data);
   }
 
+  /* Viewer image only holds runtime compositor output, recreated on demand. */
+  scene_dst->viewer_image = nullptr;
+
   /* View Layers */
   if (bmain) {
     for (ViewLayer &view_layer : scene_src->view_layers) {
@@ -459,6 +462,10 @@ static void scene_free_data(ID *id)
   if (scene->render_image) {
     BKE_image_free_embedded(scene->render_image);
     scene->render_image = nullptr;
+  }
+  if (scene->viewer_image) {
+    BKE_image_free_embedded(scene->viewer_image);
+    scene->viewer_image = nullptr;
   }
 
   if (scene->display.shading.prop) {
@@ -892,6 +899,7 @@ static void scene_foreach_embedded_id(ID *id, IDTypeForeachEmbeddedIDFunctionCal
   }
   fn(reinterpret_cast<ID **>(&scene->master_collection), ID_GR, "collection");
   fn(reinterpret_cast<ID **>(&scene->render_image), ID_IM, "render_image");
+  fn(reinterpret_cast<ID **>(&scene->viewer_image), ID_IM, "viewer_image");
 }
 
 static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
@@ -930,6 +938,10 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
   if (scene->render_image != nullptr) {
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, BKE_library_foreach_ID_embedded(data, (ID **)&scene->render_image));
+  }
+  if (scene->viewer_image != nullptr) {
+    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+        data, BKE_library_foreach_ID_embedded(data, (ID **)&scene->viewer_image));
   }
 
   for (ViewLayer &view_layer : scene->view_layers) {
@@ -1363,6 +1375,11 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     BLO_Write_IDBuffer temp_embedded_id_buffer{sce->render_image->id, writer};
     BKE_image_blend_write_embedded(
         writer, sce->render_image, reinterpret_cast<Image *>(temp_embedded_id_buffer.get()));
+  }
+  if (sce->viewer_image) {
+    BLO_Write_IDBuffer temp_embedded_id_buffer{sce->viewer_image->id, writer};
+    BKE_image_blend_write_embedded(
+        writer, sce->viewer_image, reinterpret_cast<Image *>(temp_embedded_id_buffer.get()));
   }
 
   BKE_screen_view3d_shading_blend_write(writer, &sce->display.shading);

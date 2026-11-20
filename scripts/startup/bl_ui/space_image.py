@@ -95,6 +95,8 @@ class IMAGE_MT_view(Menu):
         layout.operator("image.view_center_cursor", text="Center View to Cursor")
 
         layout.menu("IMAGE_MT_view_zoom")
+        if sima.is_render_view:
+            layout.prop(sima, "show_viewer", text="Viewer Node")
 
         layout.separator()
 
@@ -904,7 +906,9 @@ class IMAGE_HT_header(Header):
 
         IMAGE_HT_header.draw_xform_template(layout, context)
 
-        if not sima.is_render_view:
+        if sima.is_render_view:
+            layout.prop(sima, "show_viewer", text="Viewer Node", toggle=True)
+        else:
             layout.template_ID(sima, "image", new="image.new", open="image.open")
 
         if show_maskedit:
@@ -950,7 +954,7 @@ class IMAGE_HT_header(Header):
             seq_scene = context.sequencer_scene
             scene = context.scene
 
-            if show_render and seq_scene and (seq_scene != scene):
+            if show_render and seq_scene and (seq_scene != scene) and not sima.show_viewer:
                 row = layout.row()
                 row.prop(sima, "show_sequencer_scene", text="")
 

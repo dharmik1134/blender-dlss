@@ -277,7 +277,7 @@ void ED_node_compositor_job(Main *bmain,
   /* Create the viewer image on the main thread, the compositor job fills it. */
   Image *viewer_image = nullptr;
   if (flag_is_set(needed_side_effect_outputs, compositor::SideEffectOutputTypes::ViewerNode)) {
-    viewer_image = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+    viewer_image = BKE_image_scene_viewer_ensure(scene);
   }
 
   wmWindow *window = window_manager->runtime->winactive ? window_manager->runtime->winactive :

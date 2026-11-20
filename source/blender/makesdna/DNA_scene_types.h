@@ -3013,7 +3013,8 @@ struct Scene {
   struct Collection *master_collection = nullptr;
   /** Render result image, embedded and created on demand. */
   struct Image *render_image = nullptr;
-  void *_pad8 = nullptr;
+  /** Compositor viewer node image, embedded and created on demand. */
+  struct Image *viewer_image = nullptr;
 
   /** Settings to be override by work-spaces. */
   IDProperty *layer_properties = nullptr;

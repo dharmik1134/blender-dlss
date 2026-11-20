@@ -9916,6 +9916,13 @@ void RNA_def_scene(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop, "Render Image", "Image with the render result and render slots of the scene");
 
+  prop = RNA_def_property(srna, "viewer_image", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "viewer_image");
+  RNA_def_property_struct_type(prop, "Image");
+  RNA_def_property_clear_flag(prop, PROP_PTR_NO_OWNERSHIP);
+  RNA_def_property_ui_text(
+      prop, "Viewer Image", "Image with the output of the active compositor viewer node");
+
   /* Scene Display */
   prop = RNA_def_property(srna, "display", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_sdna(prop, nullptr, "display");

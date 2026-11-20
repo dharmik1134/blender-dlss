@@ -21,9 +21,9 @@ class SpaceNodeAccessor : public AbstractSpaceAccessor {
  public:
   SpaceNodeAccessor(SpaceNode *snode) : snode(snode) {}
 
-  blender::Image *get_image(Main *bmain) override
+  blender::Image *get_image(Scene *scene) override
   {
-    return BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+    return scene->viewer_image;
   }
 
   ImageUser *get_image_user() override

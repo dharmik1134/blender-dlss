@@ -331,14 +331,6 @@ void BKE_image_walk_all_users(
     void callback(Image *ima, ID *iuser_id, ImageUser *iuser, void *customdata));
 
 /**
- * Ensures an Image exists for viewing nodes or render
- * forces existence of 1 Image for render-output or nodes, returns Image.
- *
- * \param name: Only for default, when making new one.
- */
-Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name);
-
-/**
  * Set up the views of an image based on the scene views.
  */
 void BKE_image_views_init_from_scene(Image *ima, const Scene *scene);
@@ -348,14 +340,18 @@ void BKE_image_views_init_from_scene(Image *ima, const Scene *scene);
  */
 Image *BKE_image_scene_render_ensure(Scene *scene);
 /**
+ * Get the compositor viewer node image embedded in the scene, creating it if needed.
+ */
+Image *BKE_image_scene_viewer_ensure(Scene *scene);
+/**
  * Image shown in an image editor.
  */
 Image *BKE_image_space_image_get(const SpaceImage *sima);
 /**
- * Find the render result image for the scene of the active window, for Python API
- * backwards compatibility only.
+ * Find the "Render Result" or "Viewer Node" image for the scene of the active window, for
+ * Python API backwards compatibility only.
  */
-Image *BKE_image_render_result_find(Main *bmain);
+Image *BKE_image_scene_image_find_by_name(Main *bmain, StringRef name);
 /**
  * Free an image embedded in another ID, e.g. #Scene.render_image.
  */

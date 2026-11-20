@@ -226,7 +226,9 @@ static ID **image_owner_pointer_get(ID *id, const bool debug_relationship_assert
   if (debug_relationship_assert) {
     BLI_assert(image->owner_id != nullptr);
     BLI_assert(GS(image->owner_id->name) == ID_SCE);
-    BLI_assert(id_cast<Scene *>(image->owner_id)->render_image == image);
+    BLI_assert(ELEM(image,
+                    id_cast<Scene *>(image->owner_id)->render_image,
+                    id_cast<Scene *>(image->owner_id)->viewer_image));
   }
 
   return &image->owner_id;
@@ -2944,57 +2946,49 @@ MovieReader *openanim(const char *filepath,
  *   -> comes from packedfile or filename or generated
  */
 
-Image *BKE_image_ensure_viewer(Main *bmain, int type, const char *name)
-{
-  Image *ima;
-
-  for (ima = bmain->images.first(); ima; ima = static_cast<Image *>(ima->id.next)) {
-    if (ima->source == IMA_SRC_VIEWER) {
-      if (ima->type == type) {
-        break;
-      }
-    }
-  }
-
-  if (ima == nullptr) {
-    ima = image_alloc(bmain, std::nullopt, name, IMA_SRC_VIEWER, eImageType(type));
-  }
-
-  /* Happens on reload, image-window cannot be image user when hidden. */
-  if (ima->id.us == 0) {
-    id_us_ensure_real(&ima->id);
-  }
-
-  return ima;
-}
-
 Image *BKE_image_space_image_get(const SpaceImage *sima)
 {
   if (sima->flag & SI_RENDER_VIEW) {
-    return (sima->iuser_scene) ? sima->iuser_scene->render_image : nullptr;
+    if (sima->iuser_scene == nullptr) {
+      return nullptr;
+    }
+    return (sima->flag & SI_SHOW_VIEWER) ? sima->iuser_scene->viewer_image :
+                                           sima->iuser_scene->render_image;
   }
   return sima->image;
 }
 
-Image *BKE_image_scene_render_ensure(Scene *scene)
+/* Create an image data-block embedded in the scene. */
+static Image *image_scene_embedded_create(Scene *scene, const char *name, const eImageType type)
 {
-  if (scene->render_image) {
-    return scene->render_image;
-  }
-
-  /* Not an actual data-block, but owned by the scene. */
-  Image *ima = static_cast<Image *>(BKE_libblock_alloc_in_lib(
-      nullptr, scene->id.lib, ID_IM, DATA_("Render Result"), LIB_ID_CREATE_NO_MAIN));
-  image_init(ima, IMA_SRC_VIEWER, IMA_TYPE_R_RESULT);
+  Image *ima = static_cast<Image *>(
+      BKE_libblock_alloc_in_lib(nullptr, scene->id.lib, ID_IM, name, LIB_ID_CREATE_NO_MAIN));
+  image_init(ima, IMA_SRC_VIEWER, type);
   ima->id.flag |= ID_FLAG_EMBEDDED_DATA;
   ima->owner_id = &scene->id;
   BKE_libblock_owner_bmain_set(ima->id, scene->id.owner_bmain_for_write(), false);
-
-  scene->render_image = ima;
   return ima;
 }
 
-Image *BKE_image_render_result_find(Main *bmain)
+Image *BKE_image_scene_render_ensure(Scene *scene)
+{
+  if (scene->render_image == nullptr) {
+    scene->render_image = image_scene_embedded_create(
+        scene, DATA_("Render Result"), IMA_TYPE_R_RESULT);
+  }
+  return scene->render_image;
+}
+
+Image *BKE_image_scene_viewer_ensure(Scene *scene)
+{
+  if (scene->viewer_image == nullptr) {
+    scene->viewer_image = image_scene_embedded_create(
+        scene, DATA_("Viewer Node"), IMA_TYPE_COMPOSITE);
+  }
+  return scene->viewer_image;
+}
+
+Image *BKE_image_scene_image_find_by_name(Main *bmain, const StringRef name)
 {
   /* Scene of the active window, which matches the context scene in most cases. */
   const Scene *scene = nullptr;
@@ -3008,7 +3002,17 @@ Image *BKE_image_render_result_find(Main *bmain)
   if (scene == nullptr) {
     scene = bmain->scenes.first();
   }
-  return (scene) ? scene->render_image : nullptr;
+  if (scene == nullptr) {
+    return nullptr;
+  }
+
+  if (name == "Render Result") {
+    return scene->render_image;
+  }
+  if (name == "Viewer Node") {
+    return scene->viewer_image;
+  }
+  return nullptr;
 }
 
 void BKE_image_free_embedded(Image *ima)
