@@ -1,3 +1,4 @@
 Referenced by issue #97015, Undo incorrectly frees all the ImBufs of tiled images
 Referenced by issue #91611, Eevee Light Limitation failing to render at well under light limit
 Referenced by issue #91576, Attribute node set for Normals (N) not working
+Referenced by issue #90960, VSE: Images with metadata glitch in preview with metadata overlay (but only in certain blend modes/opacity)
