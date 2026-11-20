@@ -1,3 +1,4 @@
 Referenced by issue #163846, UI: Value Slider widget has double shadow/emboss
 Referenced by issue #163378, EEVEE AOV of type float render nothing when placed before an AOV of type Color
 Referenced by issue #156379, Regression: Geometry Nodes: No default UV attribute name in result of Realize Instances
+Referenced by issue #150834, Node names in Python API break with UI localization (New Data option)
