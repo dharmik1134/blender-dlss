@@ -3,3 +3,4 @@ Referenced by commit 58083a941fc, Fix: Shader lighting node link error appears o
 Referenced by commit 60e35306ee4, Fix: Light Falloff node reports the wrong value for Node.type
 Referenced by issue #165870, Fix: Shader Nodes Links validation
 Referenced by issue #164417, Fix: Shader lighting node link error appears only every other update
+Referenced by issue #163662, Blender cli: asset_listing download fails with a python AttributeError
