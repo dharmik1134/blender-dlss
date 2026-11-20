@@ -3,3 +3,4 @@ Referenced by issue #120761, Sculpt Hide Tool doesn't hide all adjacent faces wh
 Referenced by issue #119992, Regression: Wrong orientation on shrinkwrap constrained instanced collection
 Referenced by issue #117144, Cannot differentiate simultaneous 'Seam' and 'Sharp' attributes on edges due to color conflict
 Referenced by issue #117122, Using webp image textures fails to export glb/gltf
+Referenced by issue #117048, Asset Shelf does nothing
