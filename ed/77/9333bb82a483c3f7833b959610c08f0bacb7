@@ -2,3 +2,4 @@ Referenced by issue #71722, Alembic speed decrease for deforming geometry
 Referenced by issue #69633, New Operator Description function alters behavior of operator_menu_enums
 Referenced by issue #69635, Shader bug
 Referenced by issue #69610, Outliner doesn't update text data-block list and crashes on unlinking text
+Referenced by issue #69611, Mac Finder preview Collada (.dae) not show.
