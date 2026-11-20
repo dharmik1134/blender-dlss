@@ -1,3 +1,4 @@
 Referenced by issue #88204, EEVEE - Animated world light doesnt work during render
 Referenced by issue #87208, Eevee refraction regression in orthographic view
 Referenced by issue #86917, Cycles ray visibility broken in viewport
+Referenced by issue #86881, Greasepencil curve editing has an issue with snapping (offset)
