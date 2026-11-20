@@ -3,3 +3,4 @@ Referenced by issue #164141, EEVEE: Using Camera data node to mix shadow transpa
 Referenced by issue #164103, middle mouse scrolling teleports cursor
 Referenced by issue #163771, Text object has a radius label in redo panel for size parameter
 Referenced by issue #163694, Compositor Crash when viewing certain nodes
+Referenced by issue #163673, Grease Pencil: Crazy Space for editing broken on Set Position node operation
