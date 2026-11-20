@@ -1,2 +1,3 @@
 Referenced by issue #106453, Geometry Nodes UI Laggy when over 14,000 nodes.
 Referenced by issue #97986, transformation -> origin act weird when the strip is scaled
+Referenced by issue #97987, VSE: keyframe button affect only for X mirror and ignore Y mirror
