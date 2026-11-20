@@ -1,2 +1,3 @@
 Referenced by issue #163377, Fix #163364: Grease Pencil: Cancel transform removes unrelated keyframes
 Referenced by issue #163364, Grease Pencil: Cancelling a transform with autokey can remove keyframes in other layers
+Referenced by issue #162710, Regression: Canceling a transform (G + Esc) in Grease Pencil Edit Mode deletes the entire frame under specific conditions (post-5.0, Auto-Key on)
