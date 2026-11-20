@@ -1,1 +1,2 @@
 Referenced by issue #77018, Blender Crash after using Box Select
+Referenced by issue #77009, Crash during texture baking - Bad copy ctor for DynamicArray inside makesrna.c
