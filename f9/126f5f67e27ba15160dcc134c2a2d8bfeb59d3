@@ -4,3 +4,4 @@ Referenced by issue #150328, File Output Node doesn't accept slashes
 Referenced by issue #150138, Inaccurate conversion of neutral color normal map to Rec.2020 in Node Group
 Referenced by issue #150139, Grease Pencil 'Move to Layer' Not Working
 Referenced by issue #150122, VSE Scene Sync:  Sequencer Preview mode shows parameters from active scene in the footer
+Referenced by issue #150114, Cycles hangs and stuck on sample 0
