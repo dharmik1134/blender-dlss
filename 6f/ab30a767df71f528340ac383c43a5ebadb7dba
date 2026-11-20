@@ -10,3 +10,4 @@ Referenced by issue #140574, Manifold boolean leaves redundant 2-edged vertices
 Referenced by issue #139856, 4.5 Elipse mask size inconsistency with 4.4.3, size was clamped at image width
 Referenced by issue #139843, Blender crashes when doing things with materals (including resizing windowes)
 Referenced by issue #139814, C++ Python Module Behaves Differently in Blender
+Referenced by issue #139816, Corrupt viewport wireframe with antialiasing off and GPU subdivision
