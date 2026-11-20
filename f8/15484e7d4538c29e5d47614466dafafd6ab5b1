@@ -1,1 +1,2 @@
 Referenced by issue #136835, Crazyspace Sculpting (with deform modifiers such as lattice, cast, curve, displace, ...) only considers the unmodified object
+Referenced by issue #131461, Blender crashing when moving to frame 1 with animated rigid body and collision
