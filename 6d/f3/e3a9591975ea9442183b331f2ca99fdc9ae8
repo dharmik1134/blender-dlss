@@ -1,2 +1,3 @@
 Referenced by issue #45682, Motion Blur in Cycles Prevents GPU from Flushing Memory
 Referenced by issue #45611, Dupliframes last object Z-fighting
+Referenced by issue #45594, Blender project made in 2.74 always crashes in 2.75
