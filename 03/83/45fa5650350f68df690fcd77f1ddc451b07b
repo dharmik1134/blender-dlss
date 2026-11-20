@@ -1,3 +1,4 @@
 Referenced by issue #89899, BLI_assert failed: BKE_id_defgroup_list_get()
 Referenced by issue #89905, Retrieving evaluated mesh when realizing geometry nodes instances can fail
 Referenced by issue #89861, Stitch on polygon mode in the UV editor is broken in Blender 2.93 but works in Blender 2.92
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
