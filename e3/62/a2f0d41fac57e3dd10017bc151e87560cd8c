@@ -5,3 +5,4 @@ Referenced by issue #111326, line art modifier visibility(updating) issue.
 Referenced by issue #111304, Edges created by a bevel modifier are visible even for hidden items in edit mode (in wireframe display)
 Referenced by issue #111286, Freestyle render make crash without create folder. Part 2
 Referenced by issue #111252, blender crashes when using drag search
+Referenced by issue #111258, reveal hidden shortcut doesn't work "ALT H"
