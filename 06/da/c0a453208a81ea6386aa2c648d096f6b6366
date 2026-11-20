@@ -1,2 +1,3 @@
 Referenced by issue #82615, in sculpt mode is impossible to cancel the -Extract Face Set- operation
 Referenced by issue #82613, Applying mirror modifier doesn't work with mesh-deform data
+Referenced by issue #82540, UV Smart Project works wrong
