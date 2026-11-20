@@ -1,3 +1,4 @@
 Referenced by issue #86713, Vertex dots on skin modifier mesh
 Referenced by issue #86602, Redo Last Panel in the bottom left disappears on left click (regression)
 Referenced by issue #86603, Proportiona editing + X mirroring, has specific verts move on their own, despite not being touched
+Referenced by issue #86589, Crash importing MAtcaps
