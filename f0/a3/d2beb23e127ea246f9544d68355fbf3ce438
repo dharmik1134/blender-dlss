@@ -1,3 +1,4 @@
 Referenced by issue #108059, WIP: FFmpeg: Remove timecode support
 Referenced by issue #99170, Video Import Reference Freezing Frames
 Referenced by issue #86361, Rendered video is missing frames that are on the playback timeline
+Referenced by issue #72347, FFMPEG video frame alignment issue - most notable when doing motion tracking
