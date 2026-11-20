@@ -2,3 +2,4 @@ Referenced by issue #158082, UI: Crash due to context menu referencing freed dat
 Referenced by issue #152022, Pinned UV color is not in theme settings
 Referenced by issue #150036, Graph Editor goes blank if Preview Range and Normalize are enabled
 Referenced by issue #144916, Blender crashes when snapping after aligning in edit mode
+Referenced by issue #136291, alright so, every time i go into camera view. My "tophat" that i have on my gorilla rig looks normal right? then when I click view render a bit of my gorilla head sticks out of it, even when i've moved the tophat to a whole different position the render d
