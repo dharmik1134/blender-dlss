@@ -1,2 +1,3 @@
 Referenced by commit 997ff54d309, Fix: UI: broken texpaintslot/color attributes/attributes name filtering
 Referenced by commit 96f20ddc1e8, Geometry Nodes: Don't allow UI attributes as modifier field inputs
+Referenced by issue #102878, Regression: UI texpaintslot/color attributes/attributes name filtering broken
