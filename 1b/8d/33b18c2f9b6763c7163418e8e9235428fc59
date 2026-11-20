@@ -14,3 +14,4 @@ Referenced by issue #92294, Problem With My Files In Blender
 Referenced by issue #92244, Segmentation fault if drag PNG image to Video Sequensor Time Line
 Referenced by issue #91950, Invalid triangulation with "shortest Diagonal Modifer Method"
 Referenced by issue #91511, GPencil: Scripting weight_get and Vertex Groups not working at expected with several groups
+Referenced by issue #91448, Workbench doesn't respect GP simplify options when rendering
