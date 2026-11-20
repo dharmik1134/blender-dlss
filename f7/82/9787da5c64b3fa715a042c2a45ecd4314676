@@ -1,3 +1,4 @@
 Referenced by commit f470a02afae, Fix T80982: Crash using custom orientations beside the first
 Referenced by issue #80787, 2.91 Image Editor Quick Smoke (Fire) Pure Emission is displayed as (1.0, 1.0, 1.0) even when the actual values are 5 orders of magnitude lower.
 Referenced by issue #80788, Image Editor slots no longer work
+Referenced by issue #80704, bpy.ops.transform.rotate() ignores orient_type
