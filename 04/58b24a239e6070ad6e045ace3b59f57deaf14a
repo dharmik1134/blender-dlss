@@ -1,3 +1,4 @@
 Referenced by issue #101613, Nodes: Muting/ctrl+x deleting the new mix node in Float mode passes through the wrong input
 Referenced by issue #101595, Regression: Crash when using "Mask From Cavity"
 Referenced by issue #101499, Unlinked objects reappear when reloading the file
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
