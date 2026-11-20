@@ -1,2 +1,3 @@
 Referenced by issue #161206, Frame handlers do not work if compositor has no Render Layers nodes
 Referenced by issue #161151, Crash switching tabs
+Referenced by issue #160930, Freestyle crash on exit: EXCEPTION_ACCESS_VIOLATION in NodeGroup::destroy (5.2 LTS Beta, tbbmalloc.dll)
