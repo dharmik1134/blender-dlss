@@ -5,3 +5,4 @@ Referenced by issue #79075, Tools bug
 Referenced by issue #79083, Crash: colorpicker crashes blender when the object has a multiresolution modifier
 Referenced by issue #79084, Crash blender on startup
 Referenced by issue #79066, Entering Edit Mode when Viewport Display set as Wire or Bounds leads to crash
+Referenced by issue #79071, Crash in weight paint mode with Material Preview and Display As Wireframe
