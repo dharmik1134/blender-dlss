@@ -47,3 +47,4 @@ Referenced by issue #161269, Inconsistent transform when jumping on timeline wit
 Referenced by issue #161257, Movie Clip as camera background does not update correctly when Frame Offset changes
 Referenced by issue #161235, Viewport slowdown caused by inactive Geometry Nodes modifier containing Object Info
 Referenced by issue #161236, Distribute Points on Faces copies all source mesh attributes into hair curves
+Referenced by issue #161237, Workbench: Hair curve metallic changes randomly when adjusting material properties
