@@ -1,3 +1,4 @@
 Referenced by commit b23a9d8c397, Fix: "frame all/selected" channels in the graph editor
 Referenced by issue #159959, Vulkan: Crash rendering stereo EEVEE tests
 Referenced by issue #159914, Creating Text or Filled curves instantly crashes Blender 5.2 LTS Beta Commit 27e49f9936dd
+Referenced by issue #159841, [5.2]: Various fixes (crashes)
