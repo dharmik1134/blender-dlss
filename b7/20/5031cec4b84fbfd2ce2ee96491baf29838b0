@@ -78,3 +78,4 @@ Referenced by issue #91574, Joining objects inconsistency
 Referenced by issue #91544, Memory leak
 Referenced by issue #91528, Geo nodes joining point scatters and mesh makes uvs and material index reset.
 Referenced by issue #91530, Sync to Audio not working.
+Referenced by issue #91504, Bridge Edge Loops is broken
