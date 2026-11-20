@@ -9,3 +9,4 @@ Referenced by issue #95517, Crash When Adding Volume Object While in Workbench
 Referenced by issue #95518, Glitches with Curve Fill Node
 Referenced by issue #95507, Blender on opening Geometry nodes
 Referenced by issue #95508, Blender crashes on opening Geometry nodes
+Referenced by issue #95479, GN mesh to curve to mesh causes hard crash with cage display
