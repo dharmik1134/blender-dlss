@@ -74,3 +74,4 @@ Referenced by issue #111182, Weight paint Auto Normalize not working when Armatu
 Referenced by issue #111188, Wrong property changing `matrix_world` and destructive undo via RMB.
 Referenced by issue #111172, Regression: Adding a node group to node tree creates a copy instead of referencing original datablock.
 Referenced by issue #111174, Geometry Nodes: Node groups not created during current session won't have datablock selector
+Referenced by issue #111176, Extrude along normals -> Extrude Region and Shrink Flatten -> Offset even -> Default not read from keymap settings
