@@ -5,3 +5,4 @@ Referenced by issue #103801, X-mirror do not work
 Referenced by issue #103808, Grease Pencil - Line Art - Render error
 Referenced by issue #103791, GPencil: Envelope modifier Segments only works with line strokes
 Referenced by issue #103792, Blender - Grease Pencil - Thickness modifier - Thickness Factor inverse on Empty Weight vs 0 Weight
+Referenced by issue #103668, Grease Pencil - Changing mode changes the curve physical resolution
