@@ -7,3 +7,4 @@ Referenced by issue #124379, EEVEE: Soft virtual Sun shadows suddenly sharpen wh
 Referenced by issue #124217, Blender crash when importing EXR from other DDC (e.g with Deep ID channels) and does not recognize passes.
 Referenced by issue #124070, Crash when accessing screen from depsgraph_update_pre
 Referenced by issue #124060, Eevee-next Intel Arc: SSR is broken on Windows
+Referenced by issue #124039, Eevee: Light leaking through refracting material
