@@ -1,3 +1,4 @@
 Referenced by commit 902ef62cbe2, Fix #163057: Vulkan crash selecting objects on Intel GPUs
 Referenced by commit 284919861c3, Fix: GPU: Mixups with compressed sRGB textures in recent changes
 Referenced by issue #163057, GPU: Vulkan: Invalid usage of VkImageViewUsageCreateInfo leads to crash on Intel Windows
+Referenced by issue #163061, Fix #163057: Vulkan crash selecting objects on Intel GPUs
