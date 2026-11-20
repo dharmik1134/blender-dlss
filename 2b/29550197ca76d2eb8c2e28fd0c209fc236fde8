@@ -4,3 +4,4 @@ Referenced by issue #164452, Assert in stereo viewport composite with Stereoscop
 Referenced by issue #164422, Fix: stereo 3D viewport display compositing the wrong buffers
 Referenced by issue #163170, Outliner ID copy asserts on library overrides (PartialWriteContext assert)
 Referenced by issue #162973, Fix #162770: Geometry Nodes input overrides lost after copy-paste
+Referenced by issue #151442, GPU: Port shader codebase to BSL
