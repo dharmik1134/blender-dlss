@@ -38,3 +38,4 @@ Referenced by issue #102674, Renders saved in 16bit have color banding artifacts
 Referenced by issue #102679, Copy Rotation Constraint unexpectedly have numerical instability
 Referenced by issue #102658, Crash when I enable items in my collection
 Referenced by issue #102639, Blender starts-up extremely slow, as well as opens project in the same slow way?
+Referenced by issue #102519, GPU subdivision: vertex paintmask: vertices (or their selection status) not visible in weightpaint/vertexpaint
