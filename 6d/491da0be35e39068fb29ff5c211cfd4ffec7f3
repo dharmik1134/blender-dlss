@@ -1,3 +1,4 @@
 Referenced by commit 5d13eb6adbd, Fix #158954: Knife breaks under certain conditions
 Referenced by commit 3031146097b, Fix #119957: Crash when using 'angle constraint' Relative in Knife tool
 Referenced by commit a292dc3117c, Cleanup: update code comments to match refactor
+Referenced by issue #163200, Fix #158954: Knife breaks under certain conditions
