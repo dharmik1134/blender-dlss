@@ -1,3 +1,4 @@
 Referenced by issue #69095, Having Cache Tab open crashes blender
 Referenced by issue #69062, EEVEE alpha blend and volumetrics
 Referenced by issue #69051, Vertex / Weight Paint. Blender does not show if vertex is selected.
+Referenced by issue #69057, Weight paint - vertex mask selection broken
