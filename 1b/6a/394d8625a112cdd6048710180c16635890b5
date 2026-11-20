@@ -11,3 +11,4 @@ Referenced by issue #58995, Shader editor - new material button is not consisten
 Referenced by issue #58970, Cage baking it is not working on Blender 2.8. Same process and objects it is working in Blender 2.79
 Referenced by issue #58881, FBX export brings up an error
 Referenced by issue #58850, Blender 2.80 Beta don't show 3d Mouse navigation guide
+Referenced by issue #58851, Blender crashes using the Loop Cut Knife
