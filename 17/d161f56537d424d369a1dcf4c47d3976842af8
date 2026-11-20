@@ -1,2 +1,3 @@
 Referenced by commit 7449f0e14ca, Fix #109599: Setting custom normals can skip marking some edges sharp
 Referenced by commit 2ef27684c56, Fix #108930: Mirror modifier handles custom normals incorrectly
+Referenced by issue #109599, Regression: Artifacts after importing fbx file
