@@ -35,11 +35,16 @@ struct Batch {
    */
   GPUPrimType batch_prim_ = GPU_PRIM_NONE;
 
-  /** Bounds and draw range of the whole batch, or of the whole procedural primitive. */
-  DrawMeshlet meshlet_;
+  /**
+   * Bounds and draw range of the whole batch, or of the whole procedural primitive.
+   * Stays valid even when #meshlets_ holds individual meshlets.
+   */
+  DrawMeshlet whole_mesh_;
   /**
    * Meshlets covering #batch_. Empty until a mesh carries more than one, in which case this
-   * spans them and #meshlet_ is unused. Reserved for meshlet splitting.
+   * spans them and #whole_mesh_ is unused. Reserved for meshlet splitting.
+   *
+   * The span is borrowed: the draw-batch never owns, allocates, or frees the pointed-to data.
    */
   Span<DrawMeshlet> meshlets_;
   /**
@@ -61,7 +66,7 @@ struct Batch {
    * Wraps #batch. Takes ownership by default; pass owns_batch = false for batches owned by
    * other data (motion paths) that must outlive every command referencing them.
    *
-   * Prefills #meshlet_ from the batch's draw parameters. #meshlet_.packed_bounds is the
+   * Prefills #whole_mesh_ from the batch's draw parameters. #whole_mesh_.packed_bounds is the
    * full-span placeholder #DRW_MESHLET_BOUNDS_FULL: the meshlet spans the whole object, and the
    * visibility pass decodes it against the resource's own bounds.
    */
@@ -73,7 +78,7 @@ struct Batch {
    * the same draw-batch can be safely shared across threads and contexts.
    *
    * The procedural batch is a per-context dummy whose draw count is supplied per call, not by
-   * the batch, so #meshlet_ is left empty.
+   * the batch, so #whole_mesh_ is left empty.
    *
    * \a batch_prim must not be #GPU_PRIM_NONE, which is reserved as the sentinel for regular
    * (non-procedural) draw-batches.
@@ -103,11 +108,11 @@ struct Batch {
   /** Meshlets of this mesh. Never empty for a mesh with geometry. */
   Span<DrawMeshlet> meshlets() const
   {
-    return meshlets_.is_empty() ? Span<DrawMeshlet>(&meshlet_, 1) : meshlets_;
+    return meshlets_.is_empty() ? Span<DrawMeshlet>(&whole_mesh_, 1) : meshlets_;
   }
 
   /**
-   * (Re)fill #meshlet_ from #gpu_batch()'s draw parameters.
+   * (Re)fill #whole_mesh_ from #gpu_batch()'s draw parameters.
    *
    * The batch may be in the #DRW_batch_request state (no geometry yet); the meshlet is then
    * left empty, and the cache owner calls this again after the batch has been filled.
@@ -119,7 +124,7 @@ struct Batch {
     if (batch) {
       BLI_assert(batch->owns_batch_);
       GPU_BATCH_CLEAR_SAFE(batch->gpu_batch_);
-      batch->meshlet_ = DrawMeshlet();
+      batch->whole_mesh_ = DrawMeshlet();
     }
   }
 };

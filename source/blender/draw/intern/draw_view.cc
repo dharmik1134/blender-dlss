@@ -274,12 +274,12 @@ void View::meshlet_visibility_trim()
 
 void View::compute_visibility(ObjectBoundsBuf &bounds,
                               ObjectInfosBuf & /*infos*/,
-                              uint resource_len,
-                              bool debug_freeze,
                               ObjectMatricesBuf &matrices,
                               MeshletBuf &meshlets,
                               MeshletInstanceBuf &meshlet_instances,
-                              uint instance_len)
+                              uint resource_len,
+                              uint instance_len,
+                              bool debug_freeze)
 {
   if (debug_freeze && frozen_ == false) {
     data_freeze_[0] = static_cast<ViewMatrices>(data_[0]);

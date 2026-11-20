@@ -233,7 +233,6 @@ void DrawMulti::execute(RecordingState &state) const
   DrawMultiBuf::DrawCommandBuf &indirect_buf = multi_draw_buf->command_buf_;
   DrawMultiBuf::DrawGroupBuf &groups = multi_draw_buf->group_buf_;
 
-  constexpr intptr_t stride = sizeof(DrawCommand);
   const uint meshlet_max = multi_draw_buf->meshlet_max_;
 
   uint group_index = this->group_first;
@@ -252,6 +251,7 @@ void DrawMulti::execute(RecordingState &state) const
       GPU_batch_set_shader(batch, state.shader, state.specialization_constants_get());
 
       /* We have two indirect commands per draw group and per meshlet. */
+      constexpr intptr_t stride = sizeof(DrawCommand);
       const intptr_t offset = stride * group_index * 2 * meshlet_max;
 
       /* Draw negatively scaled geometry first. */

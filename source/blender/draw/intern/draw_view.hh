@@ -267,12 +267,12 @@ class View {
   void bind();
   virtual void compute_visibility(ObjectBoundsBuf &bounds,
                                   ObjectInfosBuf &infos,
-                                  uint resource_len,
-                                  bool debug_freeze,
                                   ObjectMatricesBuf &matrices,
                                   MeshletBuf &meshlets,
                                   MeshletInstanceBuf &meshlet_instances,
-                                  uint instance_len);
+                                  uint resource_len,
+                                  uint instance_len,
+                                  bool debug_freeze);
   virtual VisibilityBuf &get_visibility_buffer();
   virtual MeshletVisibilityBuf &get_meshlet_visibility_buffer();
   /**

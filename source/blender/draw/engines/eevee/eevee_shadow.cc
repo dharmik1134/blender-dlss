@@ -1260,12 +1260,12 @@ int ShadowModule::max_view_per_tilemap()
 
 void ShadowModule::ShadowView::compute_visibility(ObjectBoundsBuf &bounds,
                                                   ObjectInfosBuf &infos,
-                                                  uint resource_len,
-                                                  bool /*debug_freeze*/,
                                                   ObjectMatricesBuf & /*matrices*/,
                                                   MeshletBuf & /*meshlets*/,
                                                   MeshletInstanceBuf & /*meshlet_instances*/,
-                                                  uint instance_len)
+                                                  uint resource_len,
+                                                  uint instance_len,
+                                                  bool /*debug_freeze*/)
 {
   GPU_debug_group_begin("View.compute_visibility");
 

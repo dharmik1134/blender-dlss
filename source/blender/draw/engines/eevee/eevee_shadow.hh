@@ -304,12 +304,12 @@ class ShadowModule {
     /** Special culling pass to take shadow linking into consideration. */
     void compute_visibility(ObjectBoundsBuf &bounds,
                             ObjectInfosBuf &infos,
-                            uint resource_len,
-                            bool debug_freeze,
                             ObjectMatricesBuf &matrices,
                             MeshletBuf &meshlets,
                             MeshletInstanceBuf &meshlet_instances,
-                            uint instance_len) override;
+                            uint resource_len,
+                            uint instance_len,
+                            bool debug_freeze) override;
   };
 
   /** Multi-View containing a maximum of 64 view to be rendered with the shadow pipeline. */

@@ -276,12 +276,12 @@ void Manager::compute_visibility(View &view)
   view.bind();
   view.compute_visibility(bounds_buf.current(),
                           infos_buf.current(),
-                          resource_len_,
-                          freeze_culling,
                           matrix_buf.current(),
                           meshlet_buf.current(),
                           meshlet_instance_buf.current(),
-                          meshlet_instance_len_);
+                          resource_len_,
+                          meshlet_instance_len_,
+                          freeze_culling);
 }
 
 void Manager::ensure_visibility(View &view)

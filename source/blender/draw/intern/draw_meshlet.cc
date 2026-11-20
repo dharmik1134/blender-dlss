@@ -42,7 +42,7 @@ Batch::Batch(GPUPrimType batch_prim) : batch_prim_(batch_prim)
   BLI_assert(batch_prim != GPU_PRIM_NONE);
   /* The procedural batch is a per-context dummy: the draw count is supplied per call, not by
    * the batch, so the meshlet is left empty. */
-  meshlet_ = DrawMeshlet();
+  whole_mesh_ = DrawMeshlet();
 }
 
 gpu::Batch *Batch::gpu_batch() const
@@ -57,24 +57,24 @@ void Batch::meshlet_resync()
 {
   gpu::Batch *batch = gpu_batch();
   if (batch == nullptr) {
-    meshlet_ = DrawMeshlet();
+    whole_mesh_ = DrawMeshlet();
     return;
   }
   /* A batch in the #DRW_batch_request state has neither vertex nor index buffer, and reading
    * its draw parameters would dereference null. Leave the meshlet empty; the cache owner
    * refills it after the batch is filled with geometry. */
   if (batch->procedural_vertices < 0 && batch->elem == nullptr && batch->verts[0] == nullptr) {
-    meshlet_ = DrawMeshlet();
+    whole_mesh_ = DrawMeshlet();
     return;
   }
   int vertex_count, vertex_first, base_index, instance_count;
   GPU_batch_draw_parameter_get(batch, &vertex_count, &vertex_first, &base_index, &instance_count);
-  meshlet_.vertex_start = vertex_first;
-  meshlet_.vertex_count = vertex_count;
-  meshlet_.base_index = base_index;
+  whole_mesh_.vertex_start = vertex_first;
+  whole_mesh_.vertex_count = vertex_count;
+  whole_mesh_.base_index = base_index;
   /* The meshlet spans the whole object; the full-span placeholder decodes against the
    * resource's own bounds in the visibility pass. */
-  meshlet_.packed_bounds = DRW_MESHLET_BOUNDS_FULL;
+  whole_mesh_.packed_bounds = DRW_MESHLET_BOUNDS_FULL;
 }
 
 }  // namespace blender::draw
