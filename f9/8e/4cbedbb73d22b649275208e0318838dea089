@@ -3,3 +3,4 @@ Referenced by issue #60713, EEVEE crashes during shader compilation
 Referenced by issue #60421, Bone heads are hidden when non-connected parent is hidden
 Referenced by issue #60422, Crash - harden normals(bevel modifier)
 Referenced by issue #60411, 2.8 Bone Rotation Bug
+Referenced by issue #60415, Font preview is grey on a white background
