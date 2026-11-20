@@ -1,1 +1,2 @@
 Referenced by commit a6636f128d2, Cleanup: Quiet uninitialized variable warning
+Referenced by issue #165020, Cleanup: Quiet uninitialized variable warning
