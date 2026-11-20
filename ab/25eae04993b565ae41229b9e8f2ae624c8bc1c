@@ -18,3 +18,4 @@ Referenced by issue #149204, Reroute Renaming Effects linked Node that is not Se
 Referenced by issue #148964, Setting Interpolation mode of a keyframe in the Graph Editor always changes the left tangent of the next keyframe.
 Referenced by issue #148897, Starting point of curve is inconsistent between different spline types in case of cyclic
 Referenced by issue #148815, Node Can Not Be Dragged Away When Overlapping with Other Nodes‘ Socket
+Referenced by issue #148786, Curve dimensions incorrect display
