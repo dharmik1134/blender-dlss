@@ -4,3 +4,4 @@ Referenced by issue #85684, Clip Start = 0 causes graphic glitch
 Referenced by issue #85603, EEVEE: Baking Indirect lighting crashes Blender.
 Referenced by issue #85605, Keyboard stops working after opening new window.
 Referenced by issue #85609, Viewport "vibrates" when mouse input is active
+Referenced by issue #85610, File Thumbnails have wrong materials
