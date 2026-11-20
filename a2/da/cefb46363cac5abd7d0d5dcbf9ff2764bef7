@@ -3,3 +3,4 @@ Referenced by issue #98249, Bloated mesh data example (multires CD_MDISPS hangin
 Referenced by issue #98230, Regression: Automatic Constraint doesn't work if cursor is not moving
 Referenced by issue #98209, Geometry nodes. Fillet curve limit unstable work
 Referenced by issue #98194, Blender 3.2.0 Beta crashes on startup
+Referenced by issue #98185, Assertion saving while fullscreen
