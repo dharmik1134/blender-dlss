@@ -63,3 +63,4 @@ Referenced by issue #114769, %appdata% in Windows Store Blender
 Referenced by issue #114746, Nodes within Nodes should appear in search.
 Referenced by issue #114735, Help with rendering by gpu.
 Referenced by issue #114736, Crash from bpy.context.temp_override and bpy.ops.console.clear
+Referenced by issue #114717, Viewport Optix Denoise not working Blender 3.6.5
