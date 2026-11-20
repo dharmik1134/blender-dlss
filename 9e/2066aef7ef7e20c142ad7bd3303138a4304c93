@@ -45,3 +45,4 @@ Referenced by issue #163933, Shape key panel does not respect pinned Object data
 Referenced by issue #163934, Regression: No context menu for Fur/Quick Fur
 Referenced by issue #163936, 5.2 GLB exports some instanced objects differently from 5.1
 Referenced by issue #163911, Typing "^" character fails randomly
+Referenced by issue #163914, Unused linked node groups disappear from add menu when blend file link is reloaded
