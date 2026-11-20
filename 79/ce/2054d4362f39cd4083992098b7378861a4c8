@@ -9,3 +9,4 @@ Referenced by issue #67811, GPencil Weights shift when the Points are changed in
 Referenced by issue #67789, Create new collection Ctrl G creates orphaned data with fake user
 Referenced by issue #67800, Simple Subdivision Surface modifier on loose edges behaves strangely
 Referenced by issue #67753, Alpha BLEND and SHADOW together cause crash
+Referenced by issue #67756, Strange drag-drop when opening an image from the shader editor and the open dialog is in thumbnail mode
