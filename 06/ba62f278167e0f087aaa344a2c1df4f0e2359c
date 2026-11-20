@@ -1,1 +1,2 @@
 Referenced by issue #124737, Scale node result is 1 pixel too small in both dimensions, only in cpu mode.
+Referenced by issue #124686, Armature text outline artifacts
