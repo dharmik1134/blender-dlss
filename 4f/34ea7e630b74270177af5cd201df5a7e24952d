@@ -2,3 +2,4 @@ Referenced by issue #137987, VSE: Audible noise clicks on start/end frame of Sou
 Referenced by issue #137573, Cycles bug
 Referenced by issue #137321, VSE Regression: Vertical Scrollbar Top is Locked
 Referenced by issue #137313, Clip region bug
+Referenced by issue #137120, 'Current File' asset library catalogs are overwritten by pre-existing `blender_assets.cats.txt` instead of merged
