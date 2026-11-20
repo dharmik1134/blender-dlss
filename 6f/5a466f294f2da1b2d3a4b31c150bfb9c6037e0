@@ -3,3 +3,4 @@ Referenced by issue #143156, "RGB to BW" node not found in compositor search whe
 Referenced by issue #136798, Regression: Crash during depsgraph processing related to Shrinkwrap + Subdivision
 Referenced by issue #136781, Region divider cannot be moved when vertical scrollbars are visible
 Referenced by issue #136724, VSE: Inconsistent retiming key UI over audio waveform (and a crash)
+Referenced by issue #136732, Python API: GPU module modifying gl_FragDepth has no effect
