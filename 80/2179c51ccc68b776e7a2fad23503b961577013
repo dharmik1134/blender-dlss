@@ -7,3 +7,4 @@ Referenced by issue #156470, blender 4 4 3 ctrl does not work in sculpt mode
 Referenced by issue #155595, UI Blender 5.1 properties editor bug
 Referenced by issue #155343, Keeps crashing
 Referenced by issue #155344, It keeps crashing
+Referenced by issue #155088, 4.5.0 and newer crash without error message if a PropertyGroup tries to write itself from update method
