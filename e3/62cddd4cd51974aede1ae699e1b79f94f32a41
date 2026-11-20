@@ -6,3 +6,4 @@ Referenced by issue #165805, Forced collection auto-rename in 5.3
 Referenced by issue #164069, Fix #164054: Selecting objects in the 3D Viewport does not deselect Collections
 Referenced by issue #164054, Selecing objects in the 3D Viewport does not deselect Collections
 Referenced by issue #161298, Outliner: Enable rename button on new created collection
+Referenced by issue #161293, Fix: Outliner scroll to new collection fails when active object exists
