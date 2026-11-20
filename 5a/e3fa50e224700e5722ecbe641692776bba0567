@@ -2,3 +2,4 @@ Referenced by issue #109873, Cycles Denoising normal has strange artifacts on ma
 Referenced by issue #102340, Geometry Node: Crash on adding image or video file in node group
 Referenced by issue #102046, error in opening
 Referenced by issue #101188, Regression: Fluid Physics not working
+Referenced by issue #100988, Regression: Sculpt Layer brush "strength" jittering while in Drag Dot mode
