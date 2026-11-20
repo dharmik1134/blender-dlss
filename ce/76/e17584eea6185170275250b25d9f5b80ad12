@@ -2,3 +2,4 @@ Referenced by issue #76896, Blender 2.83 Crashes
 Referenced by issue #76679, Middle Mouse drag while in 3D view into node tree causes glitch
 Referenced by issue #76648, Eevee rendering glitched/broken on specific hardware
 Referenced by issue #76620, In sculpt mode starting a brush stroke from the N-panel moves the entire mesh
+Referenced by issue #76612, [Interface] Blender crashes when trying to split areas
