@@ -15,3 +15,4 @@ Referenced by issue #61970, Broken: NDOF (space navigator feedback, when Lock Ca
 Referenced by issue #61972, Blender Greasepencil paint bucket options not showing up
 Referenced by issue #61976, 2.8 - Particles in multi-level nested collections not visible
 Referenced by issue #61961, Blender 2.8: Sculpting Tools Working Incosistently on MultiResolutioned Meshes
+Referenced by issue #60710,  subdivision modifier ,adjust edit cage to modifier result ,  vertex selection bug
