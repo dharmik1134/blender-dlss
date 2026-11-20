@@ -1,3 +1,4 @@
 Referenced by commit beb5e923a0b, Fix #160432: Crash downloading asset after enabling online acces
 Referenced by commit 2e5b824405f, Fix: Build error because of missing header
 Referenced by issue #160519, Fix #160432: Crash downloading asset after enabling online acces
+Referenced by issue #160432, Crash downloading asset using hover button after enabling online access
