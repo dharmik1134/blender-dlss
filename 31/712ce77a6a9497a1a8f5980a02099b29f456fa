@@ -1,2 +1,3 @@
 Referenced by issue #154771, Blender crashing unpredictably on opening a window
 Referenced by issue #149215, Drivers: Constraint toggleability property mismatch between Outliner and Property editors.
+Referenced by issue #121439, Alembic export: Pack UV Islands option does not pack UVs
