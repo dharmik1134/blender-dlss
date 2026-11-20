@@ -9,3 +9,4 @@ Referenced by issue #77719, Pressing undo unwantedly changes the active grease p
 Referenced by issue #77696, Resizing file dialog window causes intermittent poor font rendering
 Referenced by issue #77586, UDIM image Texture doesn't Display properly
 Referenced by issue #77590, Apply button not present in Boolean Modifier
+Referenced by issue #77576, Sculp: voxel size edit mode, wrong value
