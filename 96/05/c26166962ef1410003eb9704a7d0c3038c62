@@ -4,3 +4,4 @@ Referenced by issue #76598, Grease pencil thickness have hard minimum  for thick
 Referenced by issue #76588, Full Copy of scene dont work with passiv rigid body objects
 Referenced by issue #76593, Coordinate limit of 10,000 units, incoherence
 Referenced by issue #76594, GPencil: Material filter is not working in modifiers
+Referenced by issue #76574, Rotation jump, if axis locked in Item tab
