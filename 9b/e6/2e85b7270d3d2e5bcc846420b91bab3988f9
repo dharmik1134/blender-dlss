@@ -91,3 +91,4 @@ Referenced by issue #120068, Python Script: gpu.types.GPUTexture not loading cub
 Referenced by issue #120053, Output renders view and the render layers.
 Referenced by issue #120013, Pose Library - asset shelf sub-catalogs gone after restart
 Referenced by issue #119996, i can't enalbe the addon launch control it shows me an error can you help
+Referenced by issue #119997, Regression: Baked Normal Map From Multiresolution Produces Strange Result on edges with crease
