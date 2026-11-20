@@ -9,3 +9,4 @@ Referenced by issue #90966, Hairs not rendered in cycles when edit mode or parti
 Referenced by issue #90897, Removing a material from one object removes it from another
 Referenced by issue #90892, Code marked as unreachable has been executed. Please report this as a bug.
 Referenced by issue #90865, Eevee crash when change viewport size (MacOS/Intel)
+Referenced by issue #90859, Normal maps broken in Cycles
