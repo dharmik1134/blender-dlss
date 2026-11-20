@@ -80,3 +80,4 @@ Referenced by issue #72381, Grease Pencil (Sculpt Mode). Grab brush doesn't work
 Referenced by issue #72365, Shake at extreme distances.
 Referenced by issue #72371, World values not updating in real time
 Referenced by issue #72373, Copying and pasting object name while exporting FBX results in File View interface disappearing
+Referenced by issue #72344,  mouse direction inverted on Setting Brush strenght in sculpt mode(ctrl+F)
