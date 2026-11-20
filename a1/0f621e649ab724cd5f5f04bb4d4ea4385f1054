@@ -6,3 +6,4 @@ Referenced by issue #140522, move_to_meta() doesn't update meta strip render
 Referenced by issue #140466, Blender hangs/unresponsive when using knife tool on degenerate geometry
 Referenced by issue #140400, Regression: Text Editor poor performance with Word Wrap or Syntax Highlight enabled
 Referenced by issue #139814, C++ Python Module Behaves Differently in Blender
+Referenced by issue #139782, USD Point Cloud using the wrong frame (double frames) -- due to UsdTimeCode rounding?
