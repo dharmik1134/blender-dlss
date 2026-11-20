@@ -6,3 +6,4 @@ Referenced by issue #77029, Inconsistency between color modes in viewport studio
 Referenced by issue #77001, Combination of local tranforms and active element produces wrong results
 Referenced by issue #77003, GPencil: Crash on Draw mode with custom startup file
 Referenced by issue #77009, Crash during texture baking - Bad copy ctor for DynamicArray inside makesrna.c
+Referenced by issue #76990, Blender crashes: shortest path selection with «face stepping» when there no faces
