@@ -2,3 +2,4 @@ Referenced by issue #130967, Regression: First input stops being hidden when a n
 Referenced by issue #122455, Display Wireframe crashes on edge wire mesh
 Referenced by issue #122190, Regression: Default scene with default cube in Cycles is broken
 Referenced by issue #122161, Metal: EEVEE-Next Significant shadow artifacts
+Referenced by issue #122121, Geometry Nodes bug only on Mac
