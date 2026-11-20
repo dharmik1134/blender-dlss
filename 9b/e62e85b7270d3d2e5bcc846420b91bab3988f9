@@ -12,3 +12,4 @@ Referenced by issue #135654, UI:  Hidden Asset Shelf in Pose Mode causes visual 
 Referenced by issue #135011, Bug in Select and Deselect
 Referenced by issue #134378, Blender completely freezes while in weight paint mode
 Referenced by issue #133999, Unable to edit NLA start/end frame on library overridden armature
+Referenced by issue #132558, dont work sound in blender 4,0,2. but all work in blender 3,6,1.
