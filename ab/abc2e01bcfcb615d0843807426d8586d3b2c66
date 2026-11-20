@@ -12,3 +12,4 @@ Referenced by issue #131283, Shortcuts Shown As Part Of Menu's Names
 Referenced by issue #131285, Selecting Empty Space With Select Box Tool Selects Objects.
 Referenced by issue #131237, Fix #120778: depth navigation ignores camera & light objects
 Referenced by issue #130221, 4.3: Candidates for corrective releases
+Referenced by issue #129162, High idle CPU usage with PulseAudio in Linux
