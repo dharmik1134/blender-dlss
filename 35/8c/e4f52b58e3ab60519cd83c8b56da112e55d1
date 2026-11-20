@@ -1,3 +1,4 @@
 Referenced by issue #107583, HSV in viewport compositor give different result than on CPU.
 Referenced by issue #107584, hvs node changing input colors with viewport compositor
 Referenced by issue #107556, Incorrect overlay of text selection and its intersection with the mesh
+Referenced by issue #107518, Incorrect result in Shader Node Math.Fraction
