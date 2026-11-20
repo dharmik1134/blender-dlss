@@ -31,3 +31,4 @@ Referenced by issue #93101, Blender is continuously crashing
 Referenced by issue #93103, Crash on Changing Repeat value to -1 in Corrective Smooth modifier
 Referenced by issue #93096, Display Vertex Normals does not take weighted normals into account.
 Referenced by issue #93081, Cycles rendering artefacts when camera placed inside volumetric material
+Referenced by issue #93087, Vertex groups with identical names can exist, and when they do, a lot of things break.
