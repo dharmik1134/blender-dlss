@@ -15,3 +15,4 @@ Referenced by issue #70554, Snake Hook + Ctrl does not set the brush stroke in i
 Referenced by issue #70556, OptiX viewport render breaking when adding material nodes.
 Referenced by issue #70557, Eevee doesn't render image textures properly
 Referenced by issue #70558, Eevee: unneccesary viewport re-renders triggered by clicking many UI elements
+Referenced by issue #70559, Inset faces tool is fairly inaccurate
