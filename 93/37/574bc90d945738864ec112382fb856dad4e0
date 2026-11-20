@@ -2,3 +2,4 @@ Referenced by issue #52696, Sculpt: Brush spacing pressure artifacts
 Referenced by issue #45833, Light group instances are not rendered in the 3D viewport
 Referenced by issue #44028, Vertex Colors Bakinng error
 Referenced by issue #43969, Viewport Display Issue in Solid Mode
+Referenced by issue #43558, Brush fails in some perspectives and in certain distances from the object.
