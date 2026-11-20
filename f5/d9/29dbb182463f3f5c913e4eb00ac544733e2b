@@ -1,2 +1,3 @@
 Referenced by issue #149968, Use Mesh to points geometry node modifier, the mesh object editing mode cannot display the selected vertices
 Referenced by issue #135294, Misleading error message when trying VR in Mac
+Referenced by issue #75717, New pointcloud object type
