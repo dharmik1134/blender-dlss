@@ -37,3 +37,4 @@ Referenced by issue #160011, Incorrect normals calculated from displacements in 
 Referenced by issue #159979, Rebuilt Noisy Image from Diffuse + Glossy passes differs slightly from Noisy Image in compositor
 Referenced by issue #159927, Menu Switch | Polish UI noodles connection indication and hiding behavior
 Referenced by issue #159922, Conflicting or duplicate Node Tool asset may cause Crashes
+Referenced by issue #159906, precalc_guides / psys_interpolate_face access violation crash with Hair Dynamics + Turbulence force field during bake/render
