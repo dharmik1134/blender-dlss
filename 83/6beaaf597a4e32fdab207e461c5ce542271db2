@@ -17,3 +17,4 @@ Referenced by issue #152839, popup_menu does not render color properties correct
 Referenced by issue #152800, Cannot open file with library overrides (specifically materials?)
 Referenced by issue #152746, Copy Paste From Float Curve to RGB Curve Crashes Blender.
 Referenced by issue #152720, Extremely large size in compositor blur node causes crash
+Referenced by issue #152696, Nested object doesn't FBX export correctly when using bake_space_transform=True
