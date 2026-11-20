@@ -8,3 +8,4 @@ Referenced by issue #65604, Baking from one UV to another seems broken.
 Referenced by issue #65605, Dynamic Paint: two or more Canvases of different typ will not be baked correctly
 Referenced by issue #65609, Blender crashes when saving large scene files
 Referenced by issue #65610, Reflektion Plane Probe is not working right!
+Referenced by issue #65591, GPencil "Arrange Strokes" operator does not work in multiframe
