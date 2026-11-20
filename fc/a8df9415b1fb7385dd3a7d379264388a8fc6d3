@@ -16,3 +16,4 @@ Referenced by issue #112554, Principal BSDF Specular gives an incorrect result
 Referenced by issue #112555, changing to wireframe immediate crash.  Seems related to autosave
 Referenced by issue #112541, Crash when hovering "Set Tool by Name" in popup menu
 Referenced by issue #112526, compositor performance issue when larger empty area surrounding the image
+Referenced by issue #112532, Objects become hidden when navigating the viewport
