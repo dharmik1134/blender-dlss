@@ -6,3 +6,4 @@ Referenced by issue #78570, Vert/Edge slide doesn't preserve UVs
 Referenced by issue #78555, GPencil: Bake mesh to GP operator loose frame setting
 Referenced by issue #78565, Graph editor's Noise modifier destructive behavior
 Referenced by issue #78543, Viewport Viewing Transform treated as Render Viewing Transform
+Referenced by issue #78545, Crash rendering eevee motion blur on camera change
