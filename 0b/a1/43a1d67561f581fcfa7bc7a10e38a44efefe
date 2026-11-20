@@ -1,3 +1,4 @@
 Referenced by issue #62505, glitches in 2.80 beta
 Referenced by issue #62370, Baking to custom split normals ignores custom and bake to simple smoothed normals
 Referenced by issue #62371, Saves corrupted file causing weird crashing behaviour
+Referenced by issue #62372, Crash entering Edit Mode on specific object
