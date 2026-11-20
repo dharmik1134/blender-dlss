@@ -5,3 +5,4 @@ Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashe
 Referenced by issue #124636, Spotlights with Shadows Cast Strange Artifacts in Eevee Next (4.2 RC)
 Referenced by issue #124629, Release Candidate on macOS freezing
 Referenced by issue #124620, Can not install "Node Arrange" Extension from disk on Windows
+Referenced by issue #124621, Noise Artifacts caused by shader mixing
