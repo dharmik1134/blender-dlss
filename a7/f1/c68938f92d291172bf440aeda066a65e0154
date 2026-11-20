@@ -3,3 +3,4 @@ Referenced by issue #78116, Procedurally animated world does not update on rende
 Referenced by issue #78095, EEVEE render crash
 Referenced by issue #78096, crash in eevee in rendered mode caused by 'Cube Size'
 Referenced by issue #78097, Sculpt Mode Crash
+Referenced by issue #78102, immediate crash after first few frames of rendering every time if persistent images is enabled
