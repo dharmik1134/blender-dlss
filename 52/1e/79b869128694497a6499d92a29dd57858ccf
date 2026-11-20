@@ -2,3 +2,4 @@ Referenced by issue #108867, Regression: Modifiers: Crash when adding Weighted N
 Referenced by issue #107939, Orthographic view causes jugged edges
 Referenced by issue #107820, Geometrynodes Simulation Join Geometry Calculation Time Error
 Referenced by issue #107809, Joining meshes (having equally named attributes on different domains) leads to name collisions for attributes (leading to e.g. errors on gltf export)
+Referenced by issue #107797, Resizing window causes crash on Wayland (libdecor)
