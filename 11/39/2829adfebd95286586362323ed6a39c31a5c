@@ -14,3 +14,4 @@ Referenced by issue #92778, Cloth Point Cache Name disappears after Make Library
 Referenced by issue #92779, UI: Can't make 3d viewport header fully transparent in 3.0
 Referenced by issue #92316, Geometry Nodes name Set curve tilt versus Set Tilt
 Referenced by issue #90328, Geometry Nodes crashes when adding a new Group Input parameter in the properties panel
+Referenced by issue #89781, Geometry Nodes crash when using Material Assign node on instanced Bezier object during render.
