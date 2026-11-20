@@ -17,3 +17,4 @@ Referenced by issue #61939, Newly opened 'UV Editor' won't reflect previously cr
 Referenced by issue #61924, 2D-curves are solid in wireframe mode
 Referenced by issue #61648, Smoke bake: A/V sync breaks simulation baking
 Referenced by issue #61531, can't select the same material in multi edit mode
+Referenced by issue #57457, Video texture / Image Sequence not refreshing under eevee
