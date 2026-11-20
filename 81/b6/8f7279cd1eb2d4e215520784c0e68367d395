@@ -14,3 +14,4 @@ Referenced by issue #65665, User Preferences random crash
 Referenced by issue #65666, Blender not responding   a lot of time, especialy when working with texture and materials
 Referenced by issue #65651, Crash when changing audio strip source file
 Referenced by issue #65654, Edge extrusion error MacOs
+Referenced by issue #58921, Command Line Rendering with EEVEE is slow
