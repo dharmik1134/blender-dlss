@@ -4,3 +4,4 @@ Referenced by issue #101606, Regression: Keyboard shortcuts and mouse events are
 Referenced by issue #101564, Grease Pencil: Selecting strokes in Edit Mode imprecise if layer transforms are animated
 Referenced by issue #101547, Grease Pencil: Multiframe editing doesn't update properly
 Referenced by issue #101548, Grease Pencil: New lines in Multiframe editing appear as Onion skinning overlay
+Referenced by issue #101549, Grease Pencil: When updating viewport with Multiframe enabled it will force Onion Skinning overlay on
