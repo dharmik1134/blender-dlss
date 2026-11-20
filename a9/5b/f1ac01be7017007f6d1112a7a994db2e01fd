@@ -32,3 +32,4 @@ Referenced by issue #105325, Python: Crash when bpy.ops.wm.previews_ensure() cal
 Referenced by issue #105283, Regression: Match interface of custom group nodes and custom group trees.
 Referenced by issue #105231, Group trees with custom trees
 Referenced by issue #105074, Import/Export FBX - Animated Custom properties
+Referenced by issue #104853, Warning: property 'delta' not found in item 'OperatorProperties'  (also property 'mode', 'invoke_mode', 'toggle')
