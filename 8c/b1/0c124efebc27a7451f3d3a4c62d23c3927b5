@@ -1,2 +1,3 @@
 Referenced by issue #76001, Particle system: late update of object’s tracking axis after «object’s rotation» switching.
 Referenced by issue #75983, It seems, Blender recalculates all modifiers in the scene, when I change property for new primitive in operation adjustment popup
+Referenced by issue #75942, Auto perspective always returns to non-ortographic projection. Bug?
