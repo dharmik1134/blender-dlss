@@ -3,3 +3,4 @@ Referenced by issue #67078, Blender crashes while trying to slide verticies (dou
 Referenced by issue #66898, Object Mode
 Referenced by issue #66851, modifier skin, bones, it is not possible to create library of poses, does not allow to mark individual bones as usual
 Referenced by issue #66784, View port DOF picking not working
+Referenced by issue #66764, Modal keymap for snapping in the `Corner Pin` widget has no effect
