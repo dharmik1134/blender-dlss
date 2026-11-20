@@ -3,3 +3,4 @@ Referenced by issue #165455, 4.5 LTS: Sculpt mode color filter tool does not wor
 Referenced by issue #165006, Subdivision Surface: UV maps of the result differ from evaluation to evaluation (data race when UVs at a vertex are nearly, but not exactly, equal)
 Referenced by issue #165007, 4.5 LTS: crash when a scene is removed in the Python call that opened a file (bpy.data.scenes.remove after wm.open_mainfile, with a window)
 Referenced by issue #164863, 4.5/5.2/5.3 regression: Linked objects without overrides can be keyframed, leading to crashes
+Referenced by issue #164739, Pawns Bakey Addon Crashes
