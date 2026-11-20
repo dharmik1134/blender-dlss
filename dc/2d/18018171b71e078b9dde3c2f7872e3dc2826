@@ -49,3 +49,4 @@ Referenced by issue #96648, With Multiframe mode,  Interpolation doesn't work as
 Referenced by issue #96625, Viewport Slowdown Switching between Stylus and Mouse
 Referenced by issue #96582, Regression: VSE Wipe transition does not work
 Referenced by issue #96552, Blender 3.01 crashes during baking - reproducible
+Referenced by issue #96550, Project opened on windows looses vertex groups on Linux.
