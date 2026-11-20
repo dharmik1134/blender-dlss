@@ -3,3 +3,4 @@ Referenced by issue #83172, Inconsistent "Set to parent" procedure
 Referenced by issue #83176, Auto-perspective doesn't switch back to perspective mode
 Referenced by issue #82758, Convert Proxy to Override: Local constraints aren't saved
 Referenced by issue #82718, Tablet no longer working correctly in Sculpting - Blender 2.92
+Referenced by issue #78635, Extrude manifold on multiple non-adjacent faces gives wrong results
