@@ -33,3 +33,4 @@ Referenced by issue #113065, hey i need to fix something about the external anim
 Referenced by issue #113049, Light from point lights with animated colors glitch on playback.
 Referenced by issue #113039, Assets that are not in a catalog, are lost in a limbo (UX wise)
 Referenced by issue #112913, OBJ Exports a single curve with depth as multiple objects
+Referenced by issue #112922, Bevel + Weld modifer Crash
