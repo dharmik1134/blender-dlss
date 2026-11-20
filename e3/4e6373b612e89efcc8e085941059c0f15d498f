@@ -1,2 +1,3 @@
 Referenced by commit cf32baff187, Fix #143892: Crash inside node group in viewport compositor
 Referenced by issue #143933, Fix #143892: Crash inside node group in viewport compositor
+Referenced by issue #143892, Tabbing into Compositor NodeGroup is Crashing Blender 5.0 Alpha
