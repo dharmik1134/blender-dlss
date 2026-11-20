@@ -7,3 +7,4 @@ Referenced by issue #76923, flow debugging tools seem a bit broken
 Referenced by issue #76911, Mantaflow: Cache not invalidated when moving domain
 Referenced by issue #76912, Library override does not take "offset from origin" setting into account.
 Referenced by issue #76914, The Cache frame range for Fluid and Rigid body physics should synch with the Timeline frame range
+Referenced by issue #76902, face sets checkbox broken
