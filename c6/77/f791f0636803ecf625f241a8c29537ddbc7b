@@ -3,3 +3,4 @@ Referenced by issue #109874, Graphical glitch in viewport using stereoscopy
 Referenced by issue #109875, The tooltip in "File > New > General" is misleading
 Referenced by issue #109861, Sculpt Pose tool "Face sets FK" not working with male human mesh
 Referenced by issue #109845, "New material" tooltip should be "Copy current material"
+Referenced by issue #109847, Regression: Inconsistent panning in editors
