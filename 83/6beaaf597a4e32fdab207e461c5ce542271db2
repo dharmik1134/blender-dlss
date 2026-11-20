@@ -45,3 +45,4 @@ Referenced by issue #151518, Sculpt Mask brush do not respect the falloff method
 Referenced by issue #151464, WinError1114 when importing mujoco within Blender 4.5/5.0
 Referenced by issue #151345, Custom Properties get lost on load with Library Overridden Linked Armatures.
 Referenced by issue #151262, "Alt+Mouse Wheel Scroll" timeline navigation performance much worse for files created in older versions compared to 4.5LTS
+Referenced by issue #151239, Render time is progressively increasing with RTX 5080 in Blender 4.5 and above
