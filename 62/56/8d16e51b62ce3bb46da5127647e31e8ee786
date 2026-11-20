@@ -1,2 +1,3 @@
 Referenced by commit bfacc426518, Fix: EEVEE/Workbench crash rendering without an active object
 Referenced by issue #141725, EEVEE View Layers Functionality Broken
+Referenced by issue #141624, Fix: EEVEE/Workbench crash rendering without an active object
