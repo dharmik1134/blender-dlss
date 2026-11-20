@@ -5,3 +5,4 @@ Referenced by issue #92835, Presence of node socket in the context is unstable (
 Referenced by issue #92699, White Noise(shader)  with GN attributes issue
 Referenced by issue #92652, Attribute capture causes flickering in render (Geometrynodes)
 Referenced by issue #92635, Sockets do not reregister their parent tree class
+Referenced by issue #92631, Solidify modifier with Complex mode and negative thickness not pointing normals outside
