@@ -1,2 +1,3 @@
 Referenced by issue #166279, Stack buffer overflow in Blender's XR runtime name getter
 Referenced by issue #163722, Crash rendering scene
+Referenced by issue #163032, In Storyboard Mode, a strip cannot be extended beyond 48 frames.
