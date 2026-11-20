@@ -5,3 +5,4 @@ Referenced by issue #84833, Blender interface not respond with huion Drivers (Ka
 Referenced by issue #84834, Bevel modifier doesn't bevel the edge around the cap of a curve with geometry/depth because the cap is made of tris and not an ngon
 Referenced by issue #84823, Adding more inputs to the File Output node and then hit render crashes Blender
 Referenced by issue #84832, Wintab completely broken using multi monitor setup and latest 2.92 beta and 2.93 alpha and Huion WH1409 v2
+Referenced by issue #84814, Changing viewport studio lighting not working
