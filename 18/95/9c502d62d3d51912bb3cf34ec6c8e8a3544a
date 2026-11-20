@@ -1,1 +1,2 @@
 Referenced by issue #94612, Shadows glitches when volumes intersect shadow catcher grounds
+Referenced by issue #92743, Render border outside view OptiX denoising crash
