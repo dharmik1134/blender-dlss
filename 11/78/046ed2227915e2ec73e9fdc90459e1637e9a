@@ -1,2 +1,3 @@
 Referenced by issue #68451, Bsurfaces can't create rectangular surface inside an L shaped surface
 Referenced by issue #67942, Eevee - crash when empty is set as camera and motion blur is on
+Referenced by issue #67902, Crash when undo a loop cut
