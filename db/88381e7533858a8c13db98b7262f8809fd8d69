@@ -14,3 +14,4 @@ Referenced by issue #146910, Blender 5.0 alpha - Right click shade auto smooth n
 Referenced by issue #146895, Node assets: Adding Array modifier immediately generates Warning "No Curve Selected"
 Referenced by issue #146900, Gnome 49 - Ubuntu 25.10 window issues
 Referenced by issue #146886, Distance Key node produces NaN when falloff is 0
+Referenced by issue #146872, Rigify: Rig Layers UI is broken
