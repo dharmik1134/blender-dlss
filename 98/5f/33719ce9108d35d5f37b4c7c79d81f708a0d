@@ -1,2 +1,3 @@
 Referenced by commit cc0819aee11, Fix (unreported) wrong hair vertex colors
 Referenced by issue #65852, make fails if a "+" character is in the path (compiling issue)
+Referenced by issue #65844, eevee renders wrong colors for hair if a vertex color is used as input
