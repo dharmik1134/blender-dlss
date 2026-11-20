@@ -10,3 +10,4 @@ Referenced by issue #64090, Crash while calculating Motion Path
 Referenced by issue #64093, Look Dev Preview's balls are huge!
 Referenced by issue #64096, Z-Fighting when undoing a weight paint
 Referenced by issue #64073, Incorrect outline in object mode
+Referenced by issue #64075, Blender crashes if you add a motion path to the bones
