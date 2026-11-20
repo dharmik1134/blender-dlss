@@ -1,0 +1,1 @@
+Referenced by issue #99237, Vertex groups of the same name cannot be used when working together in geometry nodes and shader nodes.
