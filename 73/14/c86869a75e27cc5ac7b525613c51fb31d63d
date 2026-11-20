@@ -1,3 +1,4 @@
 Referenced by issue #120858, Animation: Flip Quats operator doesn't respect the Active Keying Set
 Referenced by issue #120113, Crash when reading large JPEG
 Referenced by issue #119932, weight paint loop selection fails when bones are rotated
+Referenced by issue #119935, Regression: 4.1 & 4.2 Alpha - bpy.ops.mesh.attribute_set() does not support 2D Integer Vector and Quaternion data types
