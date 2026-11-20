@@ -1,0 +1,1 @@
+Referenced by commit d41a6c32138, Fix: GPU: Shader Tool: Overflow in constexpr INT_MIN division error path
