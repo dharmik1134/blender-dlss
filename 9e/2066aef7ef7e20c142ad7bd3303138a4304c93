@@ -84,3 +84,4 @@ Referenced by issue #163617, Nodegroup crashes Blender when being edited
 Referenced by issue #163599, Screens from the Workspace will be accumulated and there seem no ways to manage them
 Referenced by issue #163568, Grid snapping interacts poorly with gradual grid opacity
 Referenced by issue #163562, Memory leak with automasking
+Referenced by issue #163563, Texture Paint Undo (Ctrl+Z) revert unpainted image chunks on baked textures
