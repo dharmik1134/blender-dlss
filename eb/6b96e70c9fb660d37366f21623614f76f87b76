@@ -6,3 +6,4 @@ Referenced by issue #128386, Grease Pencil: Lineart intersection does not respec
 Referenced by issue #128390, Select All Toggles doesn't work in GP edit mode.
 Referenced by issue #128373, Geometry Nodes: Conditional socket visibility not working properly
 Referenced by issue #128295, GIZMO_GT_button_2d draws with a visible wireframe
+Referenced by issue #128200, Crash when duplicating essential brush asset
