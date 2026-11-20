@@ -52,3 +52,4 @@ Referenced by issue #149197, Nested linked libraries are not deleted when the pr
 Referenced by issue #149168, Geo nodes: Inconsistent UI state for previewing the UV map
 Referenced by issue #149153, Graph Editor - XYZ Rotations Break Axial Alignments
 Referenced by issue #149134, Unexpected shadows in EEVEE when hair curves intersect underlying mesh
+Referenced by issue #149138, Undoing while Using blur or Smudge in weight paint mode Crashes 4.5.3
