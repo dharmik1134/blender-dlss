@@ -43,3 +43,4 @@ Referenced by issue #85427, crush import FBX, Obj
 Referenced by issue #85429, Cycles needs to support overcranked IrradianceVolumes same as eevee.
 Referenced by issue #85407, Pen pressure not working
 Referenced by issue #85398, Get face map values in edit mode
+Referenced by issue #85375, vertex weight proximity BUG?
