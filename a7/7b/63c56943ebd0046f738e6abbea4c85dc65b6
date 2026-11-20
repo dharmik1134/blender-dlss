@@ -1,2 +1,3 @@
 Referenced by commit e8d4304b554, Correct version patching of Preferences theme
 Referenced by issue #63205, Grid Issues
+Referenced by issue #62514, Grease Pencil modifier properties don't update in realtime when linked to a driver
