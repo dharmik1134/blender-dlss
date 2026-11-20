@@ -15,3 +15,4 @@ Referenced by issue #66716, XP-Pen tablet's "mid and right click" stop working w
 Referenced by issue #66718, The Shrinkwrap modifier is not displayed correctly
 Referenced by issue #66719, Q pie menus still dont working!
 Referenced by issue #66712, A model shows artifacts in the sculpt mode.
+Referenced by issue #66713, Walk Teleport and other movements do not take into account the unit scale of the Scene
