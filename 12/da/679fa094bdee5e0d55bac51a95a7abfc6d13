@@ -15,3 +15,4 @@ Referenced by issue #65889, Hair Particles not updating in Viewport when using i
 Referenced by issue #65890, To activating "Emulate numeric keypad" It does not work for me the shortcut of "Object Edit Mode", to select: Edge, point and face of objects.
 Referenced by issue #65872, X-mirror activated in Edit Mode missleadingly affects symmetry in Weight Paint Mode
 Referenced by issue #65873, Eevee - no volume density textures when using Vega 64 external gpu on macOS Mojave
+Referenced by issue #65875, Disconnect the noodles with Ctrl + drag LMB to  not work
