@@ -4,3 +4,4 @@ Referenced by issue #59990, Crash when entering edit mode with skin modifier ena
 Referenced by issue #59905, rigidbody parameters are lost by changing the collection
 Referenced by issue #59892, Spider full of bugs: 1-rotate/scale not functional
 Referenced by issue #59893, Text info in 3dview shows wrong collection
+Referenced by issue #59894, Mesh is exaggerating armature movements
