@@ -9,3 +9,4 @@ Referenced by issue #155673, Blender Crash 4.5.5
 Referenced by issue #154160, Big problem when attempting to animate bones with constraints.
 Referenced by issue #153643, Library Override: Unexpected duplication and undeletable .001 objects after making linked objects local
 Referenced by issue #153590, edges disolving bug
+Referenced by issue #153471, Regression 4.5->5.0 onwards: Adding drivers to linked objects via Python no longer possible
