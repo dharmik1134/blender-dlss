@@ -35,3 +35,4 @@ Referenced by issue #76912, Library override does not take "offset from origin" 
 Referenced by issue #76804, Blender does not import ASCII FBX files
 Referenced by issue #76784, Object properties In-front doesn't work in viewport shading
 Referenced by issue #76622, Curve / Geometry / Bevel Objects don't accept Mirror Curve
+Referenced by issue #76551, Cannot de-select selected loops with emulate 3 mouse button on.
