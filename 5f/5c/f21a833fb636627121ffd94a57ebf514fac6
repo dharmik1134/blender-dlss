@@ -1,2 +1,3 @@
 Referenced by issue #89652, 16k HDRI Crash
 Referenced by issue #89636, Viewport: OptiX Denoising prevents Render Preview
+Referenced by issue #89624, Vertex painting causes mesh to flicker
