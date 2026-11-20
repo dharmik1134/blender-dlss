@@ -1,2 +1,3 @@
 Referenced by issue #127986, Fix #123158: Viewport: Remove visible overlays when "Show Overlay" flag is disabled in active region
 Referenced by issue #60948, Turning off add to palette in texture paint mode
+Referenced by issue #59631, Crash in Surface Deform modifier Bind when Dynamic Paint is included
