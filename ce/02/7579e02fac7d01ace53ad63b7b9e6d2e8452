@@ -3,3 +3,4 @@ Referenced by issue #114336, when opening a .blend in 4.1 that was created in 3.
 Referenced by issue #114234, Regression: Compositor render layer node's outputs no longer update when modified from python
 Referenced by issue #114237, USD import crashes if processing of Transform Cache requires status reports
 Referenced by issue #114185, Multi-Scene Rigid Body Bug
+Referenced by issue #114193, Blender adds Auto smooth to various objects and makes undo very slow
