@@ -5,3 +5,4 @@ Referenced by issue #119644, Overriding a child of collection doesn't define add
 Referenced by issue #119609, Dragging linked collection from outliner into geonodes input field fails in some cases
 Referenced by issue #119612, UI: Markers bar in NLA blocks view of final track in list
 Referenced by issue #119549, Reseting operator properties invalidates filepath in drag-and-drop
+Referenced by issue #119453, Screen Space Reflections disable Subsurface Material effect in EEVEE
