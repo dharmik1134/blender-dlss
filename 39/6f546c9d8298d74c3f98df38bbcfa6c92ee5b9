@@ -49,3 +49,4 @@ Referenced by issue #128500, software crash
 Referenced by issue #128470, UV - Follow activ quad
 Referenced by issue #128418, EEVEE fails because of insufficient SSBO binding locations running with a A100 in docker
 Referenced by issue #128393, Command-line render causes memory leak
+Referenced by issue #128380, Could Not Start Highlight
