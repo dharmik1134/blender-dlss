@@ -2,3 +2,4 @@ Referenced by commit 8ba63026964, Geometry Nodes: fix combining field inputs
 Referenced by issue #94036, RBD collisions ignore geometry nodes deformation
 Referenced by issue #94017, cycles X ambient occlusion artefacts that aren't visible with EEVEE
 Referenced by issue #93996, Geometry Nodes: Switch node broken when boolean field has both true and false values
+Referenced by issue #93978, increasing pixel size now reduces performance rather than improving it.
