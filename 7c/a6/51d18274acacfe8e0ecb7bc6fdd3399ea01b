@@ -1,2 +1,3 @@
 Referenced by issue #106289, Regression: Optimal display for subdivision does not work when there's other modifier after that
 Referenced by issue #104915, Regression: Multires wireframes are displayed incomplete
+Referenced by issue #104376, Regression: Incorrect wireframe overlay with subdivision surface modifier
