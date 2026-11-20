@@ -10,3 +10,4 @@ Referenced by issue #133959, Grease Pencil Reproject Strokes is wrong
 Referenced by issue #133812, After selecting a strip color, strip info UI disappears
 Referenced by issue #133680, Poor wireframe quality in Edit mode for NURBS Surface
 Referenced by issue #133681, OpenEXR file sizes are significantly larger than expected
+Referenced by issue #133632, Users can modify the Smooth by Angle node group, and Blender continues to use it.
