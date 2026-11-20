@@ -20,3 +20,4 @@ Referenced by issue #57653, Crash when i switch from edit mode to sculpt mode
 Referenced by issue #57595, UI-Glitch running a soft body animation
 Referenced by issue #57581, User Preferences Crash issue
 Referenced by issue #57566, Blender 2.8 crashes with the new multires. WITH_OPENSUBDIV_MODIFIER ON
+Referenced by issue #57501, BUG - SELECTION
