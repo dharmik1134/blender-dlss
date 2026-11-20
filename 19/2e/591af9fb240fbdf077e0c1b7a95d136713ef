@@ -10,3 +10,4 @@ Referenced by issue #81656, Crash when trying to make the actual .blend file a r
 Referenced by issue #81653, Blender still keeps crashing in the Rendered View of the Shading tab (Third time posting this problem...)
 Referenced by issue #81573, Users refcount not incremented when creating a proxy but decremented when deleting it
 Referenced by issue #81490, GPencil: Merge layers add previous frames to each frame
+Referenced by issue #81462, Crash while rotating objects in viewport
