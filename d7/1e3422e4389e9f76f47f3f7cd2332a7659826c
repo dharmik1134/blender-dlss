@@ -1,1 +1,2 @@
 Referenced by issue #155678, Disappearing and corrupted icons in Blender UI with Mesa 26.0.2
+Referenced by issue #154896, Addon using folder picker crashes with EXCEPTION_STACK_OVERFLOW on 4.5 and newer
