@@ -1,3 +1,4 @@
 Referenced by issue #101933, Regression: Box select may not show channel rows in Animation Editors
 Referenced by issue #99949, Regression: Crash when last input from File Output node is deleted
 Referenced by issue #97449, GPU subdivision: Crash on adding subdivision surface modifier
+Referenced by issue #96633, Toggle Preserve State in Sculpt Mode is broken
