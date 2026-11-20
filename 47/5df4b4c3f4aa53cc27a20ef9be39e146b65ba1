@@ -1,3 +1,4 @@
 Referenced by commit 4194e06f7a1, Fix: mesh spatial reorder constructs over initialized attribute values
 Referenced by issue #166008, Fix: mesh spatial reorder constructs over initialized attribute values
 Referenced by issue #160777, Pinning an object in the outliner does not work well with the "Simulation Nodes" panel
+Referenced by issue #160306, Unexpected value on Field Variance node when a single group ID is assigned.
