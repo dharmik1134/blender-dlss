@@ -1,2 +1,3 @@
 Referenced by issue #103470, Add View Transform space to inactive_colorspaces Causes extra transform when saving 16 bit PNG
 Referenced by issue #103446, Drivers Editor: Crash when Selecting Object with Existing Drivers
+Referenced by issue #103452, Regression: Color attribute lost active status after applying modifiers
