@@ -3,3 +3,4 @@ Referenced by issue #80655, UI Glitches
 Referenced by issue #80629, 2.91 Alpha Missing tool shelf icons and random artifacts while hovering over interface
 Referenced by issue #80606, Refresh artifacts in shader/node window
 Referenced by issue #80611, Text Editor: Missing undo for text operators when in edit mode
+Referenced by issue #80591, local axis constrained (xyz) rotation with pivot to active element doesnt work as expected.
