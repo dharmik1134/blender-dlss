@@ -12,3 +12,4 @@ Referenced by issue #129279, Shading: Volumetric textures in OptiX OSL have diff
 Referenced by issue #129266, GPv3: Layer masking doesn't work for grouped layers.
 Referenced by issue #129267, Missing brush thumbnails in sculpt asset shelf in large asset library
 Referenced by issue #129269, Can't load images packed into the blend file
+Referenced by issue #127292, Cryptomattes From Compositor Break In GPU Compositor Mode
