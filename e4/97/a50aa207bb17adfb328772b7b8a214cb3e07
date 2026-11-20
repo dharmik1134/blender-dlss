@@ -3,3 +3,4 @@ Referenced by issue #105150, Python: mesh.vertex_colors.new broken
 Referenced by issue #105152, Regression: Python: removing a color attribute may leave a mesh without an active color attribute
 Referenced by issue #105124, Cycles: Pointiness has artefacts on extremely small mesh size
 Referenced by issue #105108, Blender crash when rotating a hair curve with porpotional editing and "connected only" enabled
+Referenced by issue #105112, First J characters missing from User Interface Menus, F3 Search
