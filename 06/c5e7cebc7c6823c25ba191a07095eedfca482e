@@ -2,3 +2,4 @@ Referenced by commit 046cf43eace, Fix: Metal: Out of bounds read for shaders wit
 Referenced by commit 5c2ded0a98b, Fix: Metal: Ray traced shadows use wrong geometry for some meshes
 Referenced by commit 0982cb7c5f4, Fix: Metal: Do not bind acceleration structure for stages not using it
 Referenced by commit bb8aade460e, Fix: Metal: Out of bounds write when binding a high uniform buffer slot
+Referenced by commit 9fedf8af049, Fix: Metal: Crash with ray traced shadows and meshes without faces
