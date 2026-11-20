@@ -1,2 +1,3 @@
 Referenced by commit 77613d12fab, Fix #155612: RNA colorspace settings incomplete for some types
 Referenced by commit 8eb2a9ef024, Fix #136415: Regression: Color management settings can't be animated
+Referenced by commit 65288e4130d, Attempt to fix build error
