@@ -20,3 +20,4 @@ Referenced by issue #91170, Rotate with "R" key ONLY from front and back cameras
 Referenced by issue #91142, I can't use masking
 Referenced by issue #91095, import operator does not work when called from floating menu
 Referenced by issue #91011, turbulence and cloth bug
+Referenced by issue #90921, inconsistancy in runing script console vs editor, pose mode bones transformations.
