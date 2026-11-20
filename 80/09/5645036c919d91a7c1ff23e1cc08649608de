@@ -1,3 +1,4 @@
 Referenced by issue #52148, Point Density Texture ID User decrement  error related to the Object field
 Referenced by issue #52069, Denoise producing artifact with high contrast pixel
 Referenced by issue #52073, AMD GPU R9 270x doesn't appear
+Referenced by issue #52076, Boolean. Change BMesh to Carve = crush
