@@ -4,3 +4,4 @@ Referenced by issue #99786, Wrong Radius visuals when joining two hair curves
 Referenced by issue #99778, GeometryNodes: Straight points moving to corners when using 'Limit Radius' on fillet curve node
 Referenced by issue #99761, New Empty hair curves object - crash to desktop with using hotkey 2 in the sculpt mode
 Referenced by issue #99763, Crash to desktop with an empty hair object at a circle mesh and using the Add brush
+Referenced by issue #99757, 每日编译版，重命名骨骼会导致崩溃。 Compiled daily, renaming bones will cause crashes.
