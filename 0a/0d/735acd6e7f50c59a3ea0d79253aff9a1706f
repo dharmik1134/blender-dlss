@@ -13,3 +13,4 @@ Referenced by issue #71461, Emitter particle system viewport display axis/cross/
 Referenced by issue #71440, Automatic bug form is reporting the wrong hash
 Referenced by issue #71379, Offset Edge Slide with Even option: random points on screen
 Referenced by issue #71201, eevee/blender freezing  for a few seconds when renaming a few materials via python
+Referenced by issue #54687, Multi-Object-Mode: EditMesh Vert/Edge Slide (transform) incorrect orientation for non active objects
