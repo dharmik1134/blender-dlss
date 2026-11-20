@@ -3,3 +3,4 @@ Referenced by issue #119997, Regression: Baked Normal Map From Multiresolution P
 Referenced by issue #116404, Boolean bad topology result
 Referenced by issue #116384, Regression: Geometry Nodes: Can't rename repeat zone in/outputs
 Referenced by issue #116380, Geometry Nodes: Pinning node editor context clashes with switching to Tool mode
+Referenced by issue #116373, Regression 4.1 alpha: foreach_get crash
