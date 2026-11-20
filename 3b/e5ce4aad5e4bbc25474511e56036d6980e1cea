@@ -1,1 +1,2 @@
 Referenced by commit b3b7319de7a, Fix T92224: Refactor of append code unexpectedly changed behavior with 'localize all' off.
+Referenced by commit 4a009b54bc8, Fix broken WorkSpace use after recent refactor of append code.
