@@ -4,3 +4,4 @@ Referenced by issue #143753, Grease Pencil: Assert when opening 4.5 blend file i
 Referenced by issue #143739, Curves Edit Mode: Redo duplicate move broken
 Referenced by issue #143738, Curve Overlay Drawing: rogue lines going to object origin
 Referenced by issue #143720, Blender Project Instant Crash Upon Opening
+Referenced by issue #143728, 3D Viewport "Delete" inconsistencies
