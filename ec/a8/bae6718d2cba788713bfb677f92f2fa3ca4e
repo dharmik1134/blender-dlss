@@ -1,3 +1,4 @@
 Referenced by issue #73159, Crash when switching from 1 hidden Grease Pencil object to another
 Referenced by issue #71490, All modifiers are recalculated because of one that is disabled.
 Referenced by issue #70766, eevee performance drop with node tree in 2.81
+Referenced by issue #57149, Measures are referred to as annotation layers but are not deleted when removing the layer.
