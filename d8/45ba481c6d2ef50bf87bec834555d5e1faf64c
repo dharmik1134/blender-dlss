@@ -1,1 +1,2 @@
 Referenced by commit f09d9b15ddb, Fix #157536: Crash when loading a file saved in v3.0
+Referenced by commit 738f4fbc5e3, Revert "Fix T92636: Vector math node link disconnects when loading old file"
