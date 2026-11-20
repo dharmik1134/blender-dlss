@@ -1,1 +1,2 @@
 Referenced by commit 14981c74c43, #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
+Referenced by commit c5898cb87ad, Fix #155986: Crash when entering editmode on an object with face duplis
