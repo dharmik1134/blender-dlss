@@ -1,1 +1,2 @@
 Referenced by commit 586b6f9b1a9, Fix #160535: Crash transforming a mesh with geometry nodes & cage deform
+Referenced by issue #161827, "Render Audio" produces bad sound file (when called from scripts)
