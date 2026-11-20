@@ -1,3 +1,4 @@
 Referenced by issue #104223, Regression: Geometry Node: Radius input don't propageted on input curve for Set Curve Radius node
 Referenced by issue #103913, Triangulate faces sometimes produces degenerate triangle faces
 Referenced by issue #103756, Regression: Geometry Node: Anonymous attribute tooltip display wrong dependencies names
+Referenced by issue #103734, Regression: Geometry Node: Deterministic anonymous attribute did not propagate for Reroute node
