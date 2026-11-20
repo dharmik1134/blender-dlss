@@ -1,3 +1,4 @@
 Referenced by issue #90017, Bone widget drawing inconsistent with editing
 Referenced by issue #90007, Affect only Parents and parented objects
 Referenced by issue #89989, Letting go of Modifier keys will break Tweak Events
+Referenced by issue #89979, Blender crash: Curve to Mesh Geometry Node
