@@ -1,3 +1,4 @@
 Referenced by issue #98526, Regression: GPU Subdivision Surface Produces Artifacts
 Referenced by issue #98507, Curve "disappears" when i try to fill it with fill curve
 Referenced by issue #98509, Knife Tool -> Cut through option cannot be disabled
+Referenced by issue #98493, Sculpt: crashes when using the Edit Face Set in Delete Geometry mode on an object with 0 faces
