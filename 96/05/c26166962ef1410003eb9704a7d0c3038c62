@@ -2,3 +2,4 @@ Referenced by issue #76637, Node editor cannot connect nodes [2 monitors with UI
 Referenced by issue #76625, Blender do not read custom template from settings folder, if it not exist in main directory
 Referenced by issue #76598, Grease pencil thickness have hard minimum  for thickness.
 Referenced by issue #76588, Full Copy of scene dont work with passiv rigid body objects
+Referenced by issue #76593, Coordinate limit of 10,000 units, incoherence
