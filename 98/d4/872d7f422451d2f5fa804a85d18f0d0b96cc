@@ -2,3 +2,4 @@ Referenced by issue #100187, Edit mode normalize lacks option to only normalize 
 Referenced by issue #99949, Regression: Crash when last input from File Output node is deleted
 Referenced by issue #98230, Regression: Automatic Constraint doesn't work if cursor is not moving
 Referenced by issue #96844, Crash when trying to switch between workspaces and outliner modes
+Referenced by issue #96777, No option to import .obj
