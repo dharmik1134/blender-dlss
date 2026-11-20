@@ -1,2 +1,3 @@
 Referenced by issue #164818, Crash in temp_override after bpy.ops.ed.undo() called from Python during a VR (OpenXR) session
 Referenced by issue #164122, Geometry nodes - crash when editing a mesh with curve to mesh node in the node tree
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
