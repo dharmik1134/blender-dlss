@@ -4,3 +4,4 @@ Referenced by issue #62881, 2.80 ignores hair root and tip radius if the object 
 Referenced by issue #62843, Problem with the Favorites feature, working alongside the Pie-menu add-on
 Referenced by issue #62839, object scale changes normal map output in eevee
 Referenced by issue #62814, Impossible to select camera while in camera view if its clipping start is set to higher values
+Referenced by issue #62782, loop cut crash
