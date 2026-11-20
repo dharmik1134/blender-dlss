@@ -28,3 +28,4 @@ Referenced by issue #90838, [glTF Exporter] Armature only exports are broken.
 Referenced by issue #90811, blender 2.93.0+ crashes on applying boolean modifier
 Referenced by issue #90813, Blender crashes when Clicking on User Prefrences
 Referenced by issue #90818, Crash to desktop with boolean modifier
+Referenced by issue #90802, Mathematical error
