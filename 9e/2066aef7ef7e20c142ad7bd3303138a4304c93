@@ -13,3 +13,4 @@ Referenced by issue #165855, Crash in BKE_object_is_in_editmode during memfile u
 Referenced by issue #165780, MeasureIt Tools failing silently. (Was on an old version)
 Referenced by issue #165770, Solidify thickness slider is far more sensitive when using Imperial units than when using Metric.
 Referenced by issue #165623, Extensions: a locked wheel's `.libs` folder is queued as stale under its real name, so the re-extracted copy is deleted on the next start (Windows)
+Referenced by issue #165534, Copy and Paste from a file, and Append Collection from file, does really weird things
