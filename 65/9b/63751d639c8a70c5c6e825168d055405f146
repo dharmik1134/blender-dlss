@@ -4,3 +4,4 @@ Referenced by issue #100846, Problems with materials nodes in Alpha Trees
 Referenced by issue #100421, OBJ importer in 3.3 does not keep the vertex order
 Referenced by issue #100418, Cursor is strange & when adding a cube the snap to grid only setting is missing. Snap to increment must be on to have snap to grid on. Snap to increment should be the sub setting not snap to increment then grid as increments include the grid.
 Referenced by issue #100419, Enabling compositing nodes after enabling Real-time compositor - crash
+Referenced by issue #98946, Crash choice asset library
