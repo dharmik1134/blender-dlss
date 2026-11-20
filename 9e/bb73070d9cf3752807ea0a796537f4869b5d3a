@@ -4,3 +4,4 @@ Referenced by issue #132293, Paint Mode UI annoyance: moving cursor over brush i
 Referenced by issue #132291, Eevee Next: Light probes do not block world lighting
 Referenced by issue #132275, Please reactivate the Contact Shadow option in the Light settings that was used in Blender 4.1.
 Referenced by issue #132210, Compositor: Cryptomatte not working when using image sequence
+Referenced by issue #132211, Drag and Drop Assets (materials) not working on recent Blender 4.40 experimental builds
