@@ -1,1 +1,2 @@
 Referenced by commit 38208ed1533, Fix #119099: Distribute points in volume node missing in add menu
+Referenced by issue #118996, Cycles: Crash when switching to GPU OSL
