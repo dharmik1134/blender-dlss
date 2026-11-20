@@ -1,1 +1,2 @@
 Referenced by issue #63574, Linking 2 armatures that depends on each other leads to jiggle artefacts
+Referenced by issue #63525, Draw manager cache populate happens during Cycles viewport render
