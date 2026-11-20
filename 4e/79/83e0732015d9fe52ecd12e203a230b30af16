@@ -3,3 +3,4 @@ Referenced by issue #151988, Cleanup: BLF custom FT_Library code path was never 
 Referenced by issue #103108, Regression: NODE_OT_add_search ignores NodeItems entries
 Referenced by issue #102700, Regression: Viewer node crash on empty by non-null mesh after join geometry with attribute output on viewer
 Referenced by issue #102555, Regression: Node editor Add menu - nodes gets created offset when adding from the Search operator
+Referenced by issue #102520, Regerssion: Search menu not working correctly in node editors
