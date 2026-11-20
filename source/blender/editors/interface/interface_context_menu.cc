@@ -310,6 +310,7 @@ static void menu_reset_shortcut_to_default(bContext *C, Button *but)
     kmi->keymodifier = default_item->keymodifier;
   }
 
+  shortcut_free_operator_property(prop);
   but_shortcut_name_func(C, but, 0);
 }
 
