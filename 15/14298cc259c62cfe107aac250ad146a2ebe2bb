@@ -1,3 +1,4 @@
 Referenced by issue #149033, 5.0 Beta - Compositor nodetrees imported from 4.5 with Use Nodes checkbox bypassed are permanently disabled
 Referenced by issue #148676, EEVEE Material Preview and Icon Generation cause MAJOR freezing
 Referenced by issue #148612, Crash using 'Purge Unused Data' with packed scene active
+Referenced by issue #148599, EEVEE: Bone is visible through a mesh if there is a hair curve is in front of it
