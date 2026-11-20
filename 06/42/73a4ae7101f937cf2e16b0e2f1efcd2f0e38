@@ -5,3 +5,4 @@ Referenced by issue #64322, Window operator options cant be dragged
 Referenced by issue #64231, Missing contra key-code for isolute in outliner
 Referenced by issue #64218, Create NURBS Sphere - during creation, divide Radius by 10 in popup in 3D window - CRASHES
 Referenced by issue #64222, remove doubles
+Referenced by issue #64223, volumetric and AO panels disappeared in tab World in Eevee
