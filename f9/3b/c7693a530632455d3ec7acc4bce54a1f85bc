@@ -6,3 +6,4 @@ Referenced by issue #44028, Vertex Colors Bakinng error
 Referenced by issue #43558, Brush fails in some perspectives and in certain distances from the object.
 Referenced by issue #43471, Can't dynamically set particle birth time any more
 Referenced by issue #42199, Proportional edit mode didnt work when scaling or rotating. (Mac OSX 10.8.2)
+Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
