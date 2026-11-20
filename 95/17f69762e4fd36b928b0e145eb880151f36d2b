@@ -1,1 +1,2 @@
 Referenced by issue #128629, Fix BLI_path_is_abs_from_cwd with root/drive-letter paths
+Referenced by issue #128508, Camera shifts large distance when `orbiting around selected` after unhiding a face set
