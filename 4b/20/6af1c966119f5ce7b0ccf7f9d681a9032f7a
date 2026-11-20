@@ -57,3 +57,4 @@ Referenced by issue #56486, VV seams are unwrapping together instead of seperate
 Referenced by issue #56467, Not save renders... Blue, red, green.
 Referenced by issue #56468, Not save renders... Blue, red, green.
 Referenced by issue #56473, The image rendered by EEVEE renderer after opening FreeStyle is all black.
+Referenced by issue #56444, selection to cursor crashes blender 2.8 Alpha2
