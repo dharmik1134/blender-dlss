@@ -6,3 +6,4 @@ Referenced by issue #71030, Library Override: Lots of operators allow to add obj
 Referenced by issue #71032, Render screen.
 Referenced by issue #71019, Thumbnails in Filebrowser disappearing, Splitting the Filebrowser Area Window chrashes Blender
 Referenced by issue #71022, Collections folder missing in Link/Append browser
+Referenced by issue #71011, Forcefield issues if parented to a rigidbody object
