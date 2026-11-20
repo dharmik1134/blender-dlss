@@ -28,3 +28,4 @@ Referenced by issue #91149, Blender crashes on opening file explorer window (Ope
 Referenced by issue #91137, Geometry Nodes input values corrupted during animation when using keyframes or drivers
 Referenced by issue #91099, Spline IK constraint (Y Scale Mode: Bone Original) behaves erratically when the spline gets moved away from it's origin
 Referenced by issue #91102, Objects with clampto constraint change their position after the target object from copy rotation constraint is rotated and then pressed ctrl+z
+Referenced by issue #91103, Chinese input error when archiving…
