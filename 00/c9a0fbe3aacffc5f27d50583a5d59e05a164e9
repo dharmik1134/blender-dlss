@@ -1,3 +1,4 @@
 Referenced by issue #161943, Rendering with HIP causes pthread_create crash when using ROCm runtime 7.14 and 10.0.0
 Referenced by issue #155817, Cycles: Transparent curve shadows disappear when the scene is updated
 Referenced by issue #155811, UI flicker when marking lot of objects as assets
+Referenced by issue #155813, Submenu prevents clicking on menu item
