@@ -1,3 +1,4 @@
 Referenced by issue #135650, 3D Viewport shading not updating instantly after changing viewport shading mode
 Referenced by issue #135344, Extra space in node editor group panel
 Referenced by issue #135346, Cavity missing from Workbench render properties
+Referenced by issue #135333, Node tool removes mesh if first input is not geometry, second consecutive use crashes blender
