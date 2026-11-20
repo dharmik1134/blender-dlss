@@ -1,2 +1,3 @@
 Referenced by issue #163259, Panel Toggle Tooltip is not showing the Panel Description, but its hidden toggle description
 Referenced by issue #163255, On Factory Setting, Ctrl+V paste in GN Node Editor will pop up a chunk of nodes
+Referenced by issue #163256, Regression: Fill Curve N-gon is broken for 5.2
