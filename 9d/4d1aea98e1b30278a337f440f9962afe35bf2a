@@ -1,1 +1,2 @@
 Referenced by commit e113c5bb916, Fix: crash drawing poly-line gesture
+Referenced by commit e2c038218a6, Fix #124045: Console error when using node gesture operation
