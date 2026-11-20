@@ -6,3 +6,4 @@ Referenced by issue #92030, Geometry Nodes: Crash when hovering over socket.
 Referenced by issue #92014, Cycles big regression GPU performance 40% and 2x more memory.
 Referenced by issue #92003, Geometry Nodes + EEVEE: Vertex colours work on linux, not on windows
 Referenced by issue #92006, Lighti spot interactively point can't use
+Referenced by issue #91990, Cycles Sampling Presets changes are being completely ignore.
