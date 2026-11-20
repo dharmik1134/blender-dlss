@@ -3,3 +3,4 @@ Referenced by issue #79416, Impossible to create or visualize materials
 Referenced by issue #79418, Blender Crash on opening specific .blend file (created with blender  v2.83.3)
 Referenced by issue #79413, Metaballs as particles vanish on animation
 Referenced by issue #79339, Particle Emission from Vertices non-random emission sequence
+Referenced by issue #79328, Sculpt vertex color render mode issue when a 2nd layer is used in a shader (crash, artifacts)
