@@ -1,1 +1,2 @@
 Referenced by issue #64158, Mixed EEVEE SSS shader becomes brighter and brighter.
+Referenced by issue #64005, Grease Pencil: Clamping pixels does not always work
