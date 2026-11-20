@@ -58,3 +58,4 @@ Referenced by issue #145468, Viewing straight alpha image without it's alpha cha
 Referenced by issue #145427, Last entry in file browser may not be displayed
 Referenced by issue #145357, numpy causing error  when I load extension I'm working on
 Referenced by issue #145293, Blender Crashes during Applying Maps
+Referenced by issue #145278, Material usercount increased on every save if material is set as a default value for the Material socket in the geonode (can also crash)
