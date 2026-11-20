@@ -16,3 +16,4 @@ Referenced by issue #64527, eevee volume not showing on coordinated + mapping gr
 Referenced by issue #64511, Crash when select/deselect faces in 3D_viewport when UV_editor is opened
 Referenced by issue #64512, Crash with bones with custom shapes AND being in a shading type that is NOT wireframe.
 Referenced by issue #64515, Crashing During Render View and Render
+Referenced by issue #64506, Weight paint mode with close up mesh, auto depth active, "show whole scene as transparent" shut down blender 2.8
