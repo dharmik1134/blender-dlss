@@ -1,2 +1,3 @@
 Referenced by issue #60378, All armatures reset positions on linked collection when ctrl+z used on anything. Blender 2.80. Problem for production files!
 Referenced by issue #58971, Blender 2.80: Loop select shortcuts missing in latest version?
+Referenced by issue #58819, Blender crashes when try to select different object from weight paint mode
