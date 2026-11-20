@@ -2,3 +2,4 @@ Referenced by issue #89310, Industry Compatible keymap not working
 Referenced by issue #89313, Crashing during animation with Geometry Nodes ( when clicked on Attribute Randomize - Attribute field )
 Referenced by issue #89296, Connecting a new group input to the Join Geometry node crashes
 Referenced by issue #89302, Curve profile is broken after converting mesh to curves
+Referenced by issue #89284, Grease pencil: top bar draw tool settings don't appear until material properties tab is clicked
