@@ -30,3 +30,4 @@ Referenced by issue #91908, Apply Transformations returns origin point to world 
 Referenced by issue #91695, Grid particles emitted from a volume behave strangely
 Referenced by issue #91575, Incorrect change of Rotation in child object
 Referenced by issue #91396, VSE: Precision mode doesn't take zoom level into account
+Referenced by issue #91361, Blender Crashing while Smoothing
