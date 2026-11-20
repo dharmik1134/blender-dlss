@@ -5,3 +5,4 @@ Referenced by issue #112183, Selecting a policy element does not take into accou
 Referenced by issue #111934, Regression: Geometry Nodes: Crash on sculpting mesh with geometry nodes
 Referenced by issue #111936, Regression: Nodes: Memory leaks
 Referenced by issue #111896, Regression: Crash for entering into Armature Edit Mode
+Referenced by issue #111832, Nodes: Overlapping of Icons in a Node Group header
