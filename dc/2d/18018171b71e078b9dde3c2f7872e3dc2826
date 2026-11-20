@@ -40,3 +40,4 @@ Referenced by issue #97124, Regression: Area lights. Size manipulators lost (WIN
 Referenced by issue #97094, Cycles: overlapping VDBs cause rendering artifacts
 Referenced by issue #97024, FPS dropped significantly when resizing window that also resizing viewport in material preview mode
 Referenced by issue #96967, Cycles subsurface handled differently in the diffuse passes
+Referenced by issue #96822, Persistent Data Causes Render Errors for Motion Blur
