@@ -1,1 +1,2 @@
 Referenced by commit 8a6495000c2, Fix #148108: Workbench: Shadow Overlay broken on overlapping vertices
+Referenced by issue #160558, WIP: Fix #139593: Workbench: Duplicated vertices create shadow artifact
