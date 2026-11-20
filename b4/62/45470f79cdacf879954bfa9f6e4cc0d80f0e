@@ -23,3 +23,4 @@ Referenced by issue #63790, Crash when applying Scale of Object with vertex pare
 Referenced by issue #63772, Movie Clip Editor fails to show/hide toolbar
 Referenced by issue #63776, Undo in shader editor doesn't work if texture paint is open
 Referenced by issue #63777, Particle hair - Simple children with UV textures produce black materials, unlike interpolated
+Referenced by issue #63779, Set origin (Origin to 3D cursor) for parent object moves child objects
