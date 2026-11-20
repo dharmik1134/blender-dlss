@@ -1,2 +1,3 @@
 Referenced by issue #165763, 5.3 VSE Blade Tool UX papercut: Early-exits if there's nothing to cut, leading to flickering
 Referenced by issue #165759, adjusting numeric input makes the cursor jump
+Referenced by issue #165748, Compositing: Glare node not working properly
