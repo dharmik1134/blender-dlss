@@ -11,3 +11,4 @@ Referenced by issue #70567, No UI feedback upon reaching the maximum number of u
 Referenced by issue #70568, Platform unsupported AMD RX 590 on latest 2.81 Alpha
 Referenced by issue #70569, VSE: Animated sound volume not working when referencing scene
 Referenced by issue #70570, Error opening Blender 2.81 on AMD GCN1 card
+Referenced by issue #70554, Snake Hook + Ctrl does not set the brush stroke in its normal direction
