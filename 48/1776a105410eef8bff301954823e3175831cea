@@ -8,3 +8,4 @@ Referenced by issue #141849, Cycles shader node tree undo does unnecessary updat
 Referenced by issue #141852, View port Glitch blender 4.5
 Referenced by issue #141835, Blender 4.5 crash w procedural bark material and lights
 Referenced by issue #141825, Blender 4.5 LTS RC Vulkan crash when switch to X-Ray mode
+Referenced by issue #141827, Blender crashes switching to sculpt mode on a hidden mesh
