@@ -3,3 +3,4 @@ Referenced by issue #81167, Texture Painting with Paint mask enabled, (de)select
 Referenced by issue #79066, Entering Edit Mode when Viewport Display set as Wire or Bounds leads to crash
 Referenced by issue #79067, Cycles in viewport with Panoramic equisolid resizing windows causes aspect ratio errors
 Referenced by issue #78451, Crash on editing custom float property
+Referenced by issue #77867, Duplicate Object, then Linked Duplicate Object, then Repeat Last Tool causes crash
