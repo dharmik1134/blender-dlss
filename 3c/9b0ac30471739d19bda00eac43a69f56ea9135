@@ -1,2 +1,3 @@
 Referenced by issue #155564, Wireframe is drawn on Points, which cause "extra" dot inside a point
 Referenced by issue #155535, Paint Square brush tip rotation doesn't work correctly with symmetry
+Referenced by issue #155520, Lone verts are no longer visible in object mode
