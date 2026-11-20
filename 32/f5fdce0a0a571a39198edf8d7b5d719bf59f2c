@@ -63,3 +63,4 @@ Referenced by issue #138260, blender 4.4 and 4.4.1 and 4.4.3 crashing on launch
 Referenced by issue #138088, Vulkan: Missing Anti-Aliasing on the RGB Wheel
 Referenced by issue #137899, 4.4.0 Node Wrangler ~ Saving Image on Preview Node returns screen to the Geometry Node Editor
 Referenced by issue #137749, Keyframes appear and disappear in the Timeline window depending on where the scrub head is, no filters applied
+Referenced by issue #137740, Illegal address in CUDA queue synchronize (shader_eval_background)
