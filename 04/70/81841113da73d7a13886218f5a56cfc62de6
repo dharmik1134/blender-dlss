@@ -7,3 +7,4 @@ Referenced by issue #64029, Proportional Editing is forced on Extrude Faces in E
 Referenced by issue #64017, Eevee not updating shader properly when going into lookdev, unless object is transformed or edited
 Referenced by issue #64000, Particle edit mode, mirror X option does not work
 Referenced by issue #64001, Support dragging to change tabs in the side-bar
+Referenced by issue #64006, change in Edit mode
