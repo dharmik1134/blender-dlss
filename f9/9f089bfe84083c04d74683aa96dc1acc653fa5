@@ -13,3 +13,4 @@ Referenced by issue #155186, Code marked as unreachable has been executed. Pleas
 Referenced by issue #155155, Vertex Paint: Brush don't add new color attribute when attribute list is empty
 Referenced by issue #155157, Vertex Paint: Show wire overlay not working
 Referenced by issue #155158, Regression: Vertex Paint: Sample color doesn't update correctly
+Referenced by issue #155159, Regression: Vertex Paint: Invoking "Dirty Vertex Colors" freezes
