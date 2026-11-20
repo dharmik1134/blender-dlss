@@ -44,3 +44,4 @@ Referenced by issue #112230, Transfer shape key is only working for meshes
 Referenced by issue #112191, Pack UV's crashes blender
 Referenced by issue #112086, Python code | Custom CompositorNode | enabled socket behaving differently
 Referenced by issue #112089, Most shader nodes default values are not the same as their initial values
+Referenced by issue #111925, Show tool settings hides toolbar and side bars
