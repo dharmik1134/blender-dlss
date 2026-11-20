@@ -2,3 +2,4 @@ Referenced by issue #136183, Blender 4.4.0: Performance Slowdown with Complex Ge
 Referenced by issue #132519, Inf as value is interpreted incosistanly
 Referenced by issue #131754, Crash with UV overlay with UDIMs
 Referenced by issue #131757, Shader compilation error in relation with UDIM textures
+Referenced by issue #131731, Strip length is not preserved correctly when changing content
