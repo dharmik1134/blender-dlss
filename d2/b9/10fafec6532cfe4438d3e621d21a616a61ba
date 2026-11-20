@@ -3,3 +3,4 @@ Referenced by issue #79095, Crash when entering edit mode on a mesh set to Viewp
 Referenced by issue #78869, 2.90 : Large Denoise Data rendering time regression (CPU)
 Referenced by issue #78855, Knife tool crashes when the geometry has no face
 Referenced by issue #78830, Eevee baking mesh light not working
+Referenced by issue #78833, Eyedropper: Sampling on another window does not work on Linux
