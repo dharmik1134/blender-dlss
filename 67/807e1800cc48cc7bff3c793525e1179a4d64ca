@@ -68,3 +68,4 @@ Referenced by issue #148947, When opening a Blender file saved with this version
 Referenced by issue #148923, Stencil Overlay in Texture Paint not updating when switching brushes
 Referenced by issue #148885, Bug
 Referenced by issue #148879, The "#frame" driver does'nt work properly in camera's background images section  at the OFFSET field
+Referenced by issue #148834, The Gstretch function in LoopTools doesn’t work.
