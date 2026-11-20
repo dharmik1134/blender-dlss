@@ -3,3 +3,4 @@ Referenced by issue #105198, Regression: Node Editor: Search doesn't find the Fr
 Referenced by issue #105118, Regression: Curves: Sculpt mode density overlay looks different
 Referenced by issue #105109, Curves: pick select does not work correctly in multi-object editing
 Referenced by issue #105052, Crash when using meshfilter tool with topology automasking turned on
+Referenced by issue #104659, 3.5.0 crashes on Mac Pro Intel with AMD GPUs on Cycles / GPU Compute (macOS Monterey)
