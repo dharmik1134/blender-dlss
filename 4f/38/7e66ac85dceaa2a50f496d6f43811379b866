@@ -5,3 +5,4 @@ Referenced by issue #92950, spreadsheet showing 0 instances when there are insta
 Referenced by issue #92940, node tree is calculated unnecessarily leading to long needless delays.
 Referenced by issue #92932, Sculpting > Topology automask not works as expected in tight place
 Referenced by issue #92645, OSL: Blender crashes when activating object with OSL material (still)
+Referenced by issue #91835, Adding animation data on instanced objects crashes the blender
