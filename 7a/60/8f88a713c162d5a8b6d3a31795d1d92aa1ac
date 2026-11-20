@@ -10,3 +10,4 @@ Referenced by issue #85647, curves from dxf with artifacts
 Referenced by issue #85633, Typoe in Neighbor Rejection tooltip in Eeevee Depth of Field panel in Properties Editor
 Referenced by issue #85587, Grease Pencil crash selecting multiple frames with Multiframe enabled
 Referenced by issue #85589, No RMB selection from latest builds from master
+Referenced by issue #84169, clay strip brush (and probably any brush) create some strange shading and geometry artifacts...
