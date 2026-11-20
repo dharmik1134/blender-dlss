@@ -15,3 +15,4 @@ Referenced by issue #148736, Lineart Modifier - Match Output for Vertex Weight T
 Referenced by issue #148604, Regression - Blender 5.0: Undo Redo FREEZE on High Poly Mesh triggered by Selection Status
 Referenced by issue #148518, Sculpting (Multires) - Missing BVH node update with Mesh Filter
 Referenced by issue #148509, Crashes while rendering
+Referenced by issue #148456, Muted node connected to Principled Shader displays Black instead of Pin Value
