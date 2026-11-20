@@ -87,3 +87,4 @@ Referenced by issue #100574, Adding keyframes to Quaternions in NLA's full stack
 Referenced by issue #100575, no local transform in just this one file
 Referenced by issue #100560, Loading .blend file created in a previous version of blender causes blender to crash
 Referenced by issue #100561, Toolbar and Sidebar not working correctly
+Referenced by issue #100564, Extruded path not smooth after deleting vertices
