@@ -5,3 +5,4 @@ Referenced by issue #160021, Clicking in a cleared/uninitialized Video Sequencer
 Referenced by issue #159842, Bug: Constraints Not Properly Cleared When Baking Bones on macOS
 Referenced by issue #159751, Blender 5.x crashes with old LuxCore scenes
 Referenced by issue #159605, Proportional editing does not influence some vertices within range depending on mesh
+Referenced by issue #159553, Re-clicking active object pushes an redundant undo step and triggers unsaved changes asterisk
