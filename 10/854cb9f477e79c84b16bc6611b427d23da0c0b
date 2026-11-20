@@ -1,0 +1,1 @@
+Referenced by issue #164328, Non-deterministic memory leak after importing an Alembic file with thousands of objects
