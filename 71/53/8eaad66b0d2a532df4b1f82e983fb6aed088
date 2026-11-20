@@ -8,3 +8,4 @@ Referenced by issue #70995, Collections folder does not appear in file browser w
 Referenced by issue #71000, Scene statistics dont take hidden state into account (2.80 did)
 Referenced by issue #70983, multiresolution modifier artifacts at 4 subdivision level
 Referenced by issue #70986, NLA strip Animated Influence does not respect Default Interpolation
+Referenced by issue #70987, Shift Click on Hide in outliner cause Blender 2.81 to crash
