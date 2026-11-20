@@ -1,2 +1,3 @@
 Referenced by issue #107092, Regression: Multires: Enabling "Sculpt Base Mesh" after using transform tools crashes Blender
 Referenced by issue #107068, Multiresolution "Unsubdivide" crashes Blender
+Referenced by issue #107017, Missing checks for #PyObject_GetBuffer success in bpy_prop_collection foreach_get/set and setting idprop arrays
