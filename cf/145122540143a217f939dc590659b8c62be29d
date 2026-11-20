@@ -1,1 +1,2 @@
 Referenced by issue #143336, Regression: Frustum culling is incorrect in Blender 4.5 with older AMD GPU drivers
+Referenced by issue #142259, Crash when skipping outside of simulation cache with Vector Display enabled.
