@@ -84,3 +84,4 @@ Referenced by issue #72061, Video editing: keyframe values not setting/changing
 Referenced by issue #72047, Blender crashing a lot due to, probably, GPU
 Referenced by issue #72048, Alpha blend materials interact unexpectedly with Volumetric lighting.
 Referenced by issue #71937, Problem with add-on instances for property controls (b2.79 to b.2.80 migration)
+Referenced by issue #71890, Blender crashes when trying to render using eevee renderer
