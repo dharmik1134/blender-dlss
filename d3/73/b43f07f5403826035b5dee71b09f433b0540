@@ -1,3 +1,4 @@
 Referenced by issue #90407, VSE: Strip attached to transition effect, when cut outside transition, creates a mess of strips
 Referenced by issue #88411, Text in Frame's node won't render if Label is empty
 Referenced by issue #88383, Blender 2.93 and 3.0 both say they " No Compatible GPU's found" - 2.92 does show I have a GPU
+Referenced by issue #84847, Splitting effect strip and grabbing crashes (regression in 2.92)
