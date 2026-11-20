@@ -6,3 +6,4 @@ Referenced by issue #89097, RAM usage climbs over usage time
 Referenced by issue #89091, Geometry Nodes and Point Density Texture bug
 Referenced by issue #89075, Blender Crashes when saving
 Referenced by issue #89065, Duplicated volumes act like they are linked
+Referenced by issue #89056, Movement in Outliner data-blocks on dragging properties tab
