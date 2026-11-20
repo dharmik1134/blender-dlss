@@ -7,3 +7,4 @@ Referenced by issue #113387, Edit Mode: Memory Leak for Separate By Loose Parts
 Referenced by issue #113340, Geometry Nodes: Output socket name inconsistency `Points` node
 Referenced by issue #113262, 3d cursor resets to world origin when adjusting parameters on new object
 Referenced by issue #113237, Node tools: tool operators missing when file was re-loaded
+Referenced by issue #113220, AgX on the GPU displays incorrect Object texture coordinates
