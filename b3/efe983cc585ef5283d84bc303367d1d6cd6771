@@ -98,3 +98,4 @@ Referenced by issue #149278, Compositor Tree will not refer to its View Layer
 Referenced by issue #149240, Attempting to open old (2018) .blend file causes immediate crash
 Referenced by issue #149244, Additional windows din't show contents.
 Referenced by issue #149229, Blender crashes when using the Boundary Brush (Deformation Smooth) + Multiress Modifier
+Maximum number of references exceeded
