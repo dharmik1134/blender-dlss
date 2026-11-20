@@ -18,3 +18,4 @@ Referenced by issue #89801, Collection instances (Hair particle system, geometry
 Referenced by issue #89774, Freestyle parameter_editor.process crashes Blender if trying to render without any Line Style defined
 Referenced by issue #89764, Optix not working (CPU and GPU) in Viewport
 Referenced by issue #89746, Animation locks quick smoke effect after first playthrough.
+Referenced by issue #89733, Py API: `bpy.data.orphans_purge` incorrect argument parsing
