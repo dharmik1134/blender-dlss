@@ -61,3 +61,4 @@ Referenced by issue #121841, Image Separate/Combine XYZ to File Output with EXR 
 Referenced by issue #121819, OCIO error in gpu.shader when using a custom OCIO configuration that uses `ocio_profile_version: 2`
 Referenced by issue #121812, Circle Select Bug in the movieclip editor
 Referenced by issue #121740, Box Select in Armature edit mode erroneously select mirrored bones.
+Referenced by issue #121728, Crash when use "copy to selected" on some rigify type options
