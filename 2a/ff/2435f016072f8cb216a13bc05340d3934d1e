@@ -1,2 +1,3 @@
 Referenced by commit 3406ef8e033, Fix T39207: FCurve evaluation regressions following 2aff243 (again)
 Referenced by commit f0ac7294faf, Fix T39207: FCurve evaluation regressions following 2aff243
+Referenced by issue #39209, Nodes in 2.70-RC2 and source build 211f08d extremely unstable (segfault crash)
