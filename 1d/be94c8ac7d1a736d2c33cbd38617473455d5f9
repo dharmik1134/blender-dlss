@@ -1,1 +1,2 @@
 Referenced by commit 29c66dab88c, Restore 'writable' handling in `bpy_class_call`.
+Referenced by issue #140332, Blender crashes running certain python code in background
