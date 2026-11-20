@@ -92,3 +92,4 @@ Referenced by issue #158711, Display UVs overlay in Image Editor missing
 Referenced by issue #158706, Metallic tint writes wrong data to Cycles glossy data passes
 Referenced by issue #158684, Entire PC starts lagging at 1fps only if working in Blender
 Referenced by issue #158686, Seams are not loaded into Edit Mode if files of previous version are open in Blender 5.1
+Referenced by issue #158687, Grease Pencil 'Delete Duplacate frame' deletes non-duplicate frames
