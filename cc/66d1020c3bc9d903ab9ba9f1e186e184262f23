@@ -25,3 +25,4 @@ Referenced by issue #100844, Multiresoultion sculpting loses sculpt data
 Referenced by issue #100828, A shortcut key launches blender and becomes unusable in the middle of using it.
 Referenced by issue #100727, Shortcut keys become unusable in the middle of using blender
 Referenced by issue #100578, Regression: Surface Deform Modifier does not display correctly in Edit Mode while a Vertex Group is assigned to the Modifier.
+Referenced by issue #100379, Regression: Sculpting using alpha brushes is slower in 3.2 than 3.1
