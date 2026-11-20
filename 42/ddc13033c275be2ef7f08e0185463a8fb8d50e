@@ -5,3 +5,4 @@ Referenced by issue #115411, Left click to select an object doesn't work when Bl
 Referenced by issue #115398, Expanding Face Sets with Brush doesn't work when Dyntopo is enabled
 Referenced by issue #115399, Undo in sculpt mode randomly deletes face sets when Dyntopo is enabled
 Referenced by issue #115400, 'Face Sets from Visible' operator no longer creates white face set
+Referenced by issue #115403, Regression: Crash on opening/rendering 4.0 splash blend file with eevee (legacy and next)
