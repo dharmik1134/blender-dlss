@@ -1,2 +1,3 @@
 Referenced by issue #76185, GPencil: "Convert to => Grease Pencil from Curve" ignores "Cyclic U" when curve has only 2 points
 Referenced by issue #76186, Save File : Saving new file causes Blender to freeze and crash
+Referenced by issue #76188, Camera Background Images wrong Display with OCIO
