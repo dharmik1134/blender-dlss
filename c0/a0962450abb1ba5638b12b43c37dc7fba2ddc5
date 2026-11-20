@@ -1,1 +1,2 @@
 Referenced by issue #144033, Move tools snaps object to grid on single mouse press
+Referenced by issue #144016, Attribute viewport display draws black in certain cases instead of using the fallback
