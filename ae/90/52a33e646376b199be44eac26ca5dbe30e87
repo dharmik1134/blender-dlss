@@ -2,3 +2,4 @@ Referenced by issue #92753, VSE Preview tool shelf - adding shortcuts adds them 
 Referenced by issue #92754, Creating a custom keymap throws a " current value '0' matches no enum in 'PAINT_OT_weight_sample_group', '(null)', 'group' " warning
 Referenced by issue #92710, Blender crash FBX separate P
 Referenced by issue #92705, Geometry nodes, dotted background missing in the alternative themes
+Referenced by issue #92690, Blender 3.1 Asset Browser dragging material crashes blender
