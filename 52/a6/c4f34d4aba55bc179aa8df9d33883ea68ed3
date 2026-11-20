@@ -3,3 +3,4 @@ Referenced by issue #83530, X-Ray and display In Front makes the viewport glicht
 Referenced by issue #83532, Sample to palette continues sampling brush color without useful effect
 Referenced by issue #83533, Texture Paint : Sample Color redo panel stays when making brush strokes, can cause unintentional loss of work + related Sample Color redo panel bugs
 Referenced by issue #83470, There is no difference between "keep corners" and "all" under "UV Smooth"
+Referenced by issue #83472, Fade Inactive Geometry doesn't affect instanced collections
