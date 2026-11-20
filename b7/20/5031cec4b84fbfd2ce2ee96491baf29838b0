@@ -89,3 +89,4 @@ Referenced by issue #91462, Shift key not recognized when window is not active
 Referenced by issue #91463, Grease Pencil: Separate Strokes - Selected Points Creates a Gap in the stroke
 Referenced by issue #91470, Black dots in material view viewport and render window
 Referenced by issue #91456, VSE: Time cursor jumping back to previous position after pageup/pagedown on MacOS
+Referenced by issue #91459, Keyframed Custom Props are not updated as expected when render
