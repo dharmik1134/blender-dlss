@@ -78,3 +78,4 @@ Referenced by issue #132632, Error showing vector units in geometry node
 Referenced by issue #132621, Snapping does not work with Geometry Nodes Gizmos
 Referenced by issue #132551, Dyntopo - can't hide facesets
 Referenced by issue #132501, Refreshing 'invalid' drivers through bpy not working properly
+Referenced by issue #132473, Ridiculous slow getting Indexs with 2k (120ms!!!) Geomtry Nodes!
