@@ -93,3 +93,4 @@ Referenced by issue #115105, Regression: Edge Crease Doesn't Transfer
 Referenced by issue #115106, Regression: Lighting Bug when light radius intersects mesh
 Referenced by issue #115111, Wavelength Node and wavelength_color() function cause OPTIX to Crash in OSL + GPU Compute mode
 Referenced by issue #115100, Power function of Math node inputs values, inconsistently.
+Referenced by issue #115086, Hold split and retimeing issue
