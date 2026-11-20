@@ -20,3 +20,4 @@ Referenced by issue #99141, Regression: "Copy Location" constraint doesn't work 
 Referenced by issue #99123, GeoNodes Strings converted to cruves won't have the modifier applied
 Referenced by issue #99014, WHY?
 Referenced by issue #98847, Regression: Blender 3.2 crashes when opening scene which worked in 3.1
+Referenced by issue #98759, Blender freezes after script and select shortest path
