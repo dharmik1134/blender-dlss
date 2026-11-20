@@ -1,3 +1,4 @@
 Referenced by issue #84545, Save As doesn't work with keyboard confirmation
 Referenced by issue #84522, Mask shading issue
 Referenced by issue #84492, Wireframe input node incorrectly shows triangles where there should be none...
+Referenced by issue #84493, New Boolean Solver: Doesn't cut an object (Suzanne) correctly when the mesh is open.
