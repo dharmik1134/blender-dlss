@@ -3,3 +3,4 @@ Referenced by issue #64762, linear interpolation issues of alpha masked normal m
 Referenced by issue #64664, Output color_mode selection might become invalid
 Referenced by issue #64640, Blender 2.80 crashes when loading background image
 Referenced by issue #64647, Hide Selected crashes Blender while using the Undo command in Sculpt Mode
+Referenced by issue #64614, Set Origin to quick favorites
