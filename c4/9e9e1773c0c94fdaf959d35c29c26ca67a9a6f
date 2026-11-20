@@ -1,2 +1,3 @@
 Referenced by commit b4ca7b5022e, Fix: Workbench: Broken render tests after AA fix
 Referenced by issue #145565, Fix: Workbench: Broken render tests after AA fix
+Referenced by issue #144040, Transparent background is not fully transparent in Workbench Render Engine
