@@ -1,3 +1,4 @@
 Referenced by commit 16a7f36b710, Revert "Release: Start of Blender 5.4 Beta"
 Referenced by issue #165011, Cycles: Performance regressions and GPU timeouts in Blender 5.3 on Titan X Maxwell with OptiX
 Referenced by issue #164989, Cycles regression: Inconsistent or poor oneAPI performance on Intel Arc A750
+Referenced by issue #164975, Cycles: Crash rendering certain volumes on Linux with oneAPI on Intel Alchemist
