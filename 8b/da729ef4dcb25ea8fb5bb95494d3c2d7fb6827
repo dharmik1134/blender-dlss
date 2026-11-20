@@ -57,3 +57,4 @@ Referenced by issue #111784, FBX Exporter not preserving shape of object
 Referenced by issue #111774, segfault on f3 when mouse hover focus off foreground window
 Referenced by issue #111781, VSE Continuous Grab not working when transforming clips
 Referenced by issue #111644, Floating windows switch focus with delay and only if cursor stops moving
+Referenced by issue #111648, GTLF always imports objects into root Scene Collection instead of active collection
