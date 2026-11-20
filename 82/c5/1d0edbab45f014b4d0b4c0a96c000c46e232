@@ -5,3 +5,4 @@ Referenced by issue #74863, Scrolling the results list in the operator search  i
 Referenced by issue #74766, Vertex flickering on high grid density mesh
 Referenced by issue #74519, Switching to eevee turns all materials into white
 Referenced by issue #74494, Eevee Viewport and Render Blowouts/Glitches in Bloom pass
+Referenced by issue #74416, Background image and Xray mode produces checkered pattern
