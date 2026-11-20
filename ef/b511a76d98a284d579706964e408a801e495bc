@@ -1,1 +1,2 @@
 Referenced by commit 2a85a27609e, Fix #115697: Allow compression on auto-save files
+Referenced by commit 4c2718e318a, Fix #126821: compress saving option gets removed when recovering from autosave
