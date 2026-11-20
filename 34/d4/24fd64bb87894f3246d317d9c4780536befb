@@ -3,3 +3,4 @@ Referenced by issue #97484, Outline from object under menus
 Referenced by issue #96699, Regression: Cutting a strip with keyframes in the VSE deletes the keyframes from the original (left) strip.
 Referenced by issue #95927, Blender Media Viewer doesn't work
 Referenced by issue #95800, Regression: Crash after discarding texture paint changes
+Referenced by issue #95618, Animation is rendered in Eevee instead of cycles (Critical bug)
