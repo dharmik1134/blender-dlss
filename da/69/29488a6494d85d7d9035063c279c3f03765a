@@ -4,3 +4,4 @@ Referenced by issue #88681, Armature combined with subdivision incorrect normals
 Referenced by issue #73485, Cycles Viewport always Crash GeForce 840M
 Referenced by issue #72761, Adaptive domain very broken with collision objects: Mantaflow, Gas sim.
 Referenced by issue #72599, "Material preview" shows always eevee mat branch / never cycles
+Referenced by issue #72600, Export to file doesn't respect the active material output node / current renderer
