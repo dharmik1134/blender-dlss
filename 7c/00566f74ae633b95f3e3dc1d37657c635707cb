@@ -1,2 +1,3 @@
 Referenced by issue #164259, Selecting an object doesn't deselect collection. This blocks moving into collection.
 Referenced by issue #160956, Crash after linking object data in edit-mode
+Referenced by issue #160897, GLTF separate export creates invalid GLTF file after some amount of time
