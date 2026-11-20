@@ -45,3 +45,4 @@ Referenced by issue #46651, select linked (L) crashes Blender when used on isola
 Referenced by issue #46632, Play animation not working when cursor over F-curves n panel
 Referenced by issue #46636, Saving image from texture paint destroys the resolution
 Referenced by issue #46642, Library filepath problem when appending data
+Referenced by issue #46620, Using 'correct uvs' option in edge or vertex slide causes uvs to become pinned.
