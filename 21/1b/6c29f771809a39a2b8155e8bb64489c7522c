@@ -11,3 +11,4 @@ Referenced by issue #84891, The red part turned into shocking pink
 Referenced by issue #84892, The color of the mesh has changed.
 Referenced by issue #84895, テクスチャの色がメッシュの色に反映されなくなった
 Referenced by issue #83437, After latest AMD gpu drivers update, Eevee wont show any objects, they are gray if the grid is on, if you turn of the grid they are invisible
+Referenced by issue #82902, GPU volume glitch with an emissive plane and camera/view inside volume object
