@@ -1,1 +1,2 @@
 Referenced by commit 060cf86423c, Cleanup: restore includes used directly by bmo_primitive.cc
+Referenced by issue #165879, Fix: Restore includes used directly by bmo_primitive.cc
