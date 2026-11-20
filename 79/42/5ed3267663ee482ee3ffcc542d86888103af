@@ -18,3 +18,4 @@ Referenced by issue #92115, Missing Image Texture, etc in the Material Propertie
 Referenced by issue #92094, Crash: Undo load library scripts crash blender
 Referenced by issue #92095, Append Undo Crash blender
 Referenced by issue #92101, Mantaflow Noise Smear (OpenVDB cache)
+Referenced by issue #92102, Align Eular to Vector Node bug
