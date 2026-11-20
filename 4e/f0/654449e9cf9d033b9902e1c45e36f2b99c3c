@@ -4,3 +4,4 @@ Referenced by issue #84855, Cursor jumps to edge of screen when stylus leaves tr
 Referenced by issue #84852, Object picker not working in driver pop up menu
 Referenced by issue #84824, Add Object Tool : When Base Origin and Height Origin Are Different, Fixed Aspect Is Uncorrect.
 Referenced by issue #84812, GPU Compute with OpenCL in Cycles: Crash or Freeze
+Referenced by issue #84817, node editor: "reset default value" in groups dosen't respect user value.
