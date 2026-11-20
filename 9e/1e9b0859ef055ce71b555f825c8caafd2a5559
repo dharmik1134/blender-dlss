@@ -12,3 +12,4 @@ Referenced by issue #139064, Resizing render region in EEVEE can cause a crash
 Referenced by issue #139055, Geometry Nodes: Muted Group Node is mal-functioning
 Referenced by issue #139039, EEVEE: Denoise Node only works with one sample
 Referenced by issue #139031, 4.5 Armature Edit mode can't reveal hidden bones
+Referenced by issue #139034, USD Import - Empties Scaling Chaos
