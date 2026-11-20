@@ -2,3 +2,4 @@ Referenced by commit 920a5a34111, Fix #153910: Add Object Tool no longer has def
 Referenced by issue #153926, Fix #153910: Add Object Tool no longer has default "Snap To" value filled in
 Referenced by issue #153910, Add Object Tool no longer has default "Snap To" value filled in
 Referenced by issue #151581, Grease Pencil: Right clicking in weight paint mode brings up wrong context menu
+Referenced by issue #151584, Dope Sheet: Switching active animation channel doesn't deselect selected grease pencil layers
