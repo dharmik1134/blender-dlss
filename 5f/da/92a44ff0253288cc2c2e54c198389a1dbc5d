@@ -5,3 +5,4 @@ Referenced by issue #123239, Eevee Next shadows volumes not displayed with Sun l
 Referenced by issue #123129, Sculpting: With Annotate tool the sculpt brush size / active vertex keep showing
 Referenced by issue #123108, Interacting with grease pencil materials causes crash
 Referenced by issue #123089, Mesh seems to be duplicated in edit mode? And X-Ray enabled randomly when disabled
+Referenced by issue #123098, Bake Reference Failure Due to Rotation Socket in Simulation Zone
