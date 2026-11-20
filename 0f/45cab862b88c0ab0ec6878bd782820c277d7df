@@ -1,2 +1,3 @@
 Referenced by issue #118959, ` Unsupported Key
 Referenced by issue #115413, KeyFrame.handle_left_type/handle_right_type cannot be used with foreach_get/foreach_set
+Referenced by issue #108062, Mesh suddenly become metallic
