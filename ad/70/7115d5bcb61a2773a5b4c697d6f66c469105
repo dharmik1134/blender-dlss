@@ -13,3 +13,4 @@ Referenced by issue #60606, Un-Subdivide
 Referenced by issue #60608, Properties dialogs created by addons via wm.invoke_props_dialog() jump around vertically.
 Referenced by issue #60593, Undo erase all changes do using Dyntopo
 Referenced by issue #60585, 2.8 Builds are limited to 16 threads of processing
+Referenced by issue #60479, Unable to select vertices on right side of model
