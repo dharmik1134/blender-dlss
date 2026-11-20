@@ -2,3 +2,4 @@ Referenced by issue #136564, Regression: Geometry Nodes: Bake gets discarded wit
 Referenced by issue #131227, Intel GPU: Blender 4.4.0 Alpha crashes when VSE Editor activated
 Referenced by issue #131175, Unpacking the .blend file resulted in data loss
 Referenced by issue #131161, Overlay Next: Buggy Viewport Rotation Gizmo
+Referenced by issue #131131, Overlay Next: Clip view crashes Blender
