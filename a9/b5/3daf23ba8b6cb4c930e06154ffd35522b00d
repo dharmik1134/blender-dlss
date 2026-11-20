@@ -11,3 +11,4 @@ Referenced by issue #85244, Lock Interface toggle will not toggle
 Referenced by issue #85248, Blender 2.92/3: Cycles crash with older 2.9 scene (see log files)
 Referenced by issue #85165, Crash using cryptomatte in eevee
 Referenced by issue #83092, Rotate with "R" key or using bpy.ops.transform.rotate produces inverted rotation. Effects Object, Mesh Edit and Pose Mode
+Referenced by issue #81169, Grease Pencil Z-depth drawing issue on OSX + AMD Graphic Cards
