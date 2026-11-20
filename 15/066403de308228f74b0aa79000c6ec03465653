@@ -8,3 +8,4 @@ Referenced by issue #137100, Crash popup adds second 'version: ' to 'broken' fie
 Referenced by issue #137101, Tooltip jumps if the pen is not longer close to the tablet
 Referenced by issue #137103, Blender crashes on startup in the newest daily build
 Referenced by issue #137077, Bmesh in 4.4.0: Significant performance loss (~ 40%)
+Referenced by issue #61367, Brush textures using the Texture Node Editor lack preview and updates
