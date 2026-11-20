@@ -93,3 +93,4 @@ Referenced by issue #129932, Glitching Screen Window
 Referenced by issue #129921, Sync to Audio on Playback menu breaks the shortcut for Jump to Keyframe on Graph Editor
 Referenced by issue #129922, Blender crashes on linux mint rendering an image with the cycles render engine, but not with the other 3
 Referenced by issue #129895, Cycles issues with GPU rendering when launched through Steam - Linux
+Referenced by issue #129898, Blender suddenly crashes randomly whatever the project - I can't find out why, could you help me? - Windows10
