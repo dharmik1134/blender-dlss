@@ -92,3 +92,4 @@ Referenced by issue #136525, Intel iGPU - Blender freeze when switching to Mater
 Referenced by issue #136514, Alembic attribute not read in Blender 4.3 / 4.4
 Referenced by issue #136456, Sculpt mode not always working
 Referenced by issue #136332, Curves (Hair) and Grease Pencil issue with selection and missing Transform UI in Panel
+Referenced by issue #136271, Blender 4.4.0 - Using a very low-resolution image with a linear interpolation displays a Moiré pattern in the `Bump` node with EEVEE
