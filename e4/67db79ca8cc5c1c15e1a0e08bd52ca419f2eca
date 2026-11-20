@@ -3,3 +3,4 @@ Referenced by issue #164113, Measure Tool: crash when the active tool/mode chang
 Referenced by issue #161728, Blender 3.6.23 crashes on Intel HD 4000 after motion-path GLSL compile failure
 Referenced by issue #146583, departures when adding a "plane" mesh object (standart)
 Referenced by issue #146162, Shader editor: Node preview only connects the first node group
+Referenced by issue #145877, Outliner > Data API mode, Shift+A Crash
