@@ -1,3 +1,4 @@
 Referenced by issue #84002, Sculpt: Masking operations crash if multires is in play
 Referenced by issue #84010, Image size changes when opening in new version
 Referenced by issue #83995, Change of layout of the strips after a copy/paste between scenes
+Referenced by issue #83997, Duplicated audio does not sound the same
