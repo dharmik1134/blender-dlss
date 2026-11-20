@@ -1,3 +1,4 @@
 Referenced by issue #136810, UV maps can render incorrectly in certain situations
 Referenced by issue #136793, Glitch with Render Region and Compositor in Eevee Render.
 Referenced by issue #136615, Crash: Corrective smooth after a baked geometry node will crash
+Referenced by issue #136346, Smoke simulation renders with artifacts in Blender 4.5
