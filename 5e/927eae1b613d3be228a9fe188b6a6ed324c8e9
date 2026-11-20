@@ -1,3 +1,4 @@
 Referenced by issue #152381, Blender 5.0 duplicates custom properties
 Referenced by issue #147978, Custom properties for child bones in parent-child relationships created in Blender 4.5 disappear in Blender 5.0 Beta
 Referenced by issue #147079, Compositor's color mix node does not tile the image B anymore
+Referenced by issue #142296, Severe Performance Issues in Blender 4.5.0 LTS during Modeling with (Bevel) Modifiers
