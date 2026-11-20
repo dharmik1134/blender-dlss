@@ -1,1 +1,2 @@
 Referenced by issue #163299, Grease Pencil sculpt/paint/draw modes accessible on linked object data
+Referenced by issue #163304, Grease Pencil is creating material slots on overriden objects. On save & reload the material assignment breaks
