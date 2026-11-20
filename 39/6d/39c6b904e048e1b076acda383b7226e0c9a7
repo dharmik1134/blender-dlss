@@ -2,3 +2,4 @@ Referenced by issue #81615, Eevee screen space reflection artifacts (pattern of 
 Referenced by issue #81065, Applying Subdivision/Multires Modifier De-merges UV's
 Referenced by issue #80858, when you snap using CTRL, you can't use multiple snap points
 Referenced by issue #80629, 2.91 Alpha Missing tool shelf icons and random artifacts while hovering over interface
+Referenced by issue #80427, Shader editor graphics glitch
