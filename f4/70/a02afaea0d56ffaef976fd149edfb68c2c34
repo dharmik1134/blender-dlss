@@ -2,3 +2,4 @@ Referenced by commit 898231fdbcc, Fix transform redo panel showing only the firs
 Referenced by issue #81088, system reload scripts doesn't work for addons stored in an alternative file path as set in preferences/file paths/scripts
 Referenced by issue #81074, access violation when aligning origin to view
 Referenced by issue #81053, Blender Crash
+Referenced by issue #80995, Axis constraint guides are too big - graphical glitch
