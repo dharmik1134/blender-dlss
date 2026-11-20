@@ -4,3 +4,4 @@ Referenced by issue #138174, OSL Camera does not work on GPU.
 Referenced by issue #138159, Geometry Nodes / Eevee - crash when rendering points with volume shader and no geometry
 Referenced by issue #138160, Manifold Boolean solver Bug
 Referenced by issue #135860, 4.4: Candidates for corrective releases
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
