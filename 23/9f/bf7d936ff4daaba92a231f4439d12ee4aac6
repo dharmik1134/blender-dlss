@@ -41,3 +41,4 @@ Referenced by issue #79041, VSE crash when copying
 Referenced by issue #79024, 2.83.2 and 2.9.0 problem with bone selection inside another bone
 Referenced by issue #79027, About baking in a fluid simulation
 Referenced by issue #79028, Dynamic Paint brush not working on mesh
+Referenced by issue #79029, 2.83 Mantaflow Smoke Simulation doesn't match 2.82 with Same Object Size when it's smaller than a particular value
