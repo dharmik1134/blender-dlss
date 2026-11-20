@@ -1,1 +1,2 @@
 Referenced by issue #87896, Crash in edit mode after adding sphere object mesh on middle mouse click
+Referenced by issue #87718, Polyfill calculation is incorrect in some situations.
