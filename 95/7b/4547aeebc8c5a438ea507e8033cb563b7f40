@@ -17,3 +17,4 @@ Referenced by issue #60984, Can't perform viewport navigation with left mouse bu
 Referenced by issue #60966, Driver with input variable RNA referencing custom properties take only boolean values
 Referenced by issue #60967, Grease Pencil pressure sensitivity issue with Adesso Cyber tablet T12
 Referenced by issue #60971, Apply Visual Transform(ctrl+a) isn't working with constraints
+Referenced by issue #60949, No device input in 2.8 3D viewport
