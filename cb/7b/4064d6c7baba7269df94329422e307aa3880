@@ -3,3 +3,4 @@ Referenced by issue #90696, Blender hangs when clicking on "Materials Properties
 Referenced by issue #90633, VSE: "Frame all" inside metastrips uses global frame range instead of metastrip frame range
 Referenced by issue #90595, VSE/Graph: Certain animated properties of visual strips do not identify strip name in graph editor
 Referenced by issue #90572, "Render Region" is broken due to compositing
+Referenced by issue #90557, Blender 3.0 crashes when performing Mesh -> Clean Up -> Merge By Distance in Edit Mode
