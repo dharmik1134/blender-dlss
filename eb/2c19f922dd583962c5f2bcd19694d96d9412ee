@@ -3,3 +3,4 @@ Referenced by issue #152893, Multi-device OSL rendering does not render the sky 
 Referenced by issue #152843, Crash when disabeling Geometry Nodes object in viewport while spreadsheet is open
 Referenced by issue #152850, Glare node with Bloom causing black result (Device: CPU)
 Referenced by issue #152823, Point cloud face project snapping does not work
+Referenced by issue #152801, Attempt to Invert Selection in Vertex Mode results in an incorrect resulting selection of vertices (affects 5.0.0 and 5.0.1)
