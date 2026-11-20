@@ -1,1 +1,2 @@
 Referenced by commit f1dac96cfd2, Fix: Image buffer colorspace lost after scaling
+Referenced by commit d6ec9675990, Fix: ImBuf: Crash from incorrect of temporary scaling buffer
