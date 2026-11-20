@@ -11,3 +11,4 @@ Referenced by issue #52371, Baking normal maps with Cycles and Open Shading Lang
 Referenced by issue #52358, OSL not working in 2.79 RC1
 Referenced by issue #52365, Random vertex selections
 Referenced by issue #52349, Subsurface scattering renders black on particle effects
+Referenced by issue #52329, Difference Boolean Modifier does not work in most simple cases with Array Modifier
