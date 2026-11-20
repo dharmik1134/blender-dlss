@@ -1,3 +1,4 @@
 Referenced by issue #151943, Focus mode does not hide FPS counter in video sequencer
 Referenced by issue #142903, Blender crashes on rendering (only ARM architecture)
 Referenced by issue #142815, bl_ui_units_x can not reduce popover width
+Referenced by issue #142812, Rendering: Load failed for file "kernel_sm_61.cubin.zstkernel_sm_61.cubin.zst"
