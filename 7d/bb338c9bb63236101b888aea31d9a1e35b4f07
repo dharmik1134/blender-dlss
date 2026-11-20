@@ -1,2 +1,3 @@
 Referenced by commit 77d3dc0afec, Fix: Crash symmetrizing bones with Action constraint animation
 Referenced by commit 0f71cc919b6, Fix: Potentially incorrect vertex count for FCurves after cloning
+Referenced by issue #165372, Fix: Crash symmetrizing bones with Action constraint animation
