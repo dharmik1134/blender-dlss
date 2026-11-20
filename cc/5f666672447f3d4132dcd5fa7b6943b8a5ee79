@@ -3,3 +3,4 @@ Referenced by issue #116029, Regression: Ctrl+Z breaks vertex paint
 Referenced by issue #115906, Regression: Freeze bug when changing a frame attribute in the geo node editor
 Referenced by issue #109126, Scripting Templates: Gizmo Simple seems broken
 Referenced by issue #109117, Asset browser: "All" asset libraries not finding all assets, if current file is part of an asset library
+Referenced by issue #107385, Blender 3.5 Fails to Launch Through Steam
