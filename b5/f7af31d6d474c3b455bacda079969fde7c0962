@@ -1,1 +1,2 @@
 Referenced by commit 822098c0e70, Fix #123859: Multiresolution breaks mask when subdividing in Object Mode
+Referenced by commit e8291f4504d, Sculpt: Remove face sets from default cube
