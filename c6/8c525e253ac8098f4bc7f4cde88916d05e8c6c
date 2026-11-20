@@ -1,3 +1,4 @@
 Referenced by issue #165659, Blender crashes loading a file when an addon has a custom draw function
 Referenced by issue #162043, Geometynodes Fillet Curve Limit Radius
 Referenced by issue #161837, Mesh with shapekey does not display in editmode
+Referenced by issue #161732, Blender 5.2 Mesh Level Exact Boolean Difference causing inverted faces
