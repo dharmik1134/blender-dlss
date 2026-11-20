@@ -1,1 +1,2 @@
 Referenced by issue #119697, 4.1 Regression: Light Linking Influenced Light Tree remains after disabling light linking
+Referenced by issue #119692, Signifficant render difference with and without Light Tree when using light linking on mesh light emitters
