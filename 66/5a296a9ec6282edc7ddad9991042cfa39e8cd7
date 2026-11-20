@@ -4,3 +4,4 @@ Referenced by commit e3773e06908, Fix #157220: Crash when painting in image edit
 Referenced by issue #157248, Fix: Texture & Image paint doesn't work
 Referenced by issue #157240, Fix #157213: Sculpt: Crash when stroke starts and ends in empty area
 Referenced by issue #157241, Fix #157220: Crash when painting in image editor without image
+Referenced by issue #157220, Blender crashes when trying to paint on an empty image
