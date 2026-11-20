@@ -1,2 +1,3 @@
 Referenced by issue #106828, Regression: Geometry Nodes: Extrude Mesh node to faceless mesh causes crash
 Referenced by issue #106795, 3.6 optix OSL compile error
+Referenced by issue #106773, GPencil Fill tool is broken on all builds after April 07
