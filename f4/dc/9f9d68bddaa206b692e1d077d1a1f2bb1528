@@ -97,3 +97,4 @@ Referenced by issue #61224, Collada Import with Animation - Arms are flapping
 Referenced by issue #61116, Blender files won't reopen
 Referenced by issue #61024, Degraded texture shading on dense meshes
 Referenced by issue #60817, Selection menu for properties does not preselect current item.
+Referenced by issue #60815, Drag and drop causes null pointer exception
