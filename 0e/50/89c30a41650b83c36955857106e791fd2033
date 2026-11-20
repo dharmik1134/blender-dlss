@@ -8,3 +8,4 @@ Referenced by issue #49353, Noise texture incorrectly displayed in the viewport 
 Referenced by issue #49354, Voronoi texture incorrectly displayed in the viewport Cycles
 Referenced by issue #49355, Musgrave texture incorrectly displayed in the viewport Cycles
 Referenced by issue #49360, Unable to rotate view using the middle mouse button
+Referenced by issue #49336, The Outline Editor problem for the linked object
