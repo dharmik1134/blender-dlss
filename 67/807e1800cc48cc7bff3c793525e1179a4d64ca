@@ -39,3 +39,4 @@ Referenced by issue #149590, Principal BSDF issue when importing OBJ
 Referenced by issue #149532, Differences in space settings between object constraints and bone constraints: Is the failure phenomenon a design choice or a bug?
 Referenced by issue #149524, Blender 4.5.3 Lts crash
 Referenced by issue #149506, NVIDIA Open GL Driver A TDR been detected The application must code " Error code : 7
+Referenced by issue #149482, Incorrect Vector Blur data on non instanced Geo nodes points.
