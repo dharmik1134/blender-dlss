@@ -2,3 +2,4 @@ Referenced by issue #97828, Regression: Custom split normals of hidden faces/ver
 Referenced by issue #91977, Cycles: Light artifact on backlit transmissive material in viewport render
 Referenced by issue #91835, Adding animation data on instanced objects crashes the blender
 Referenced by issue #90820, Adding Rigid Body to an object with linked copies crashes Blender
+Referenced by issue #90423, Cycles - Render Pass contains black pixels with no values
