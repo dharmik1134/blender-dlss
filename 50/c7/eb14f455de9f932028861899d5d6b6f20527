@@ -3,3 +3,4 @@ Referenced by issue #104061, Custom render engine is unable to create gpu contex
 Referenced by issue #103413, Removal of an attribute with same name as Vertex Group removes the Vertex Group instead of the Attribute
 Referenced by issue #103405, Regression: Some modifiers not working
 Referenced by issue #103408, Regression: Blender crash when moving camera immediately after opening the project (OPTIX)
+Referenced by issue #103364, Blender 3.5.0 Crash guide during open file. December 20, 2022
