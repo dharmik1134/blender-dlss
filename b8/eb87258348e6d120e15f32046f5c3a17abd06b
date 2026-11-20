@@ -6,3 +6,4 @@ Referenced by issue #124978, (4.3) Crash in wm_handler_ui_call() (no repro yet)
 Referenced by issue #124961, Eevee Next: Viewport Pixel sizes other than 1x doesn't take overscan into account
 Referenced by issue #124906, Drawing with Eraser in Grease Pencil crashes program
 Referenced by issue #124908, Some file formats save very slowly over fast VPN link
+Referenced by issue #124881, Asset Shelf display issues. Display stops at 100 point for preview thumbnails. Blender 4.3
