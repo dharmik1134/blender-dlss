@@ -1,0 +1,1 @@
+Referenced by commit 3a0236c8893, Curves: Return empty span from `offsets()` if there are no curves
