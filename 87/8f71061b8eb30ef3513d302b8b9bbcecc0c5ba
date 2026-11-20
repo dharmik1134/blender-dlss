@@ -60,3 +60,4 @@ Referenced by issue #115703, Subdivision surface missbehaviour
 Referenced by issue #115682, cannot replace mesh with volume (geonodes + EEVEE)
 Referenced by issue #115647, Bizarre bug that Blender will crash if I move the timeline without render current frame first
 Referenced by issue #115632, Unable to right click on header sometimes (to show Tool Settings or Menus or Hide header)
+Referenced by issue #115609, Material Preview mode gets Solid mode background color if world opacity is set to 0
