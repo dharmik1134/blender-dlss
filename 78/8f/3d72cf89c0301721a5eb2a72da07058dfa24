@@ -1,3 +1,4 @@
 Referenced by issue #103994, Snapping in object mode with closest does not work in specific cases
 Referenced by issue #101558, Mesh tangent shifts when transforming
 Referenced by issue #101437, Eevee Next crash on enabling Viewport Shading or starting a Render
+Referenced by issue #101424, Regression: Node search menu exposes an empty node group
