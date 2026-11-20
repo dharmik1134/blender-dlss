@@ -26,3 +26,4 @@ Referenced by issue #58251, Blender ignores linked meshes when rendering in Cycl
 Referenced by issue #58226, terrible UI performance, basically unusable, very laggy, freezes
 Referenced by issue #57788, Rendering Still - Blender automatically appends Frame Number
 Referenced by issue #57699, Doubled Animation Render Output using only File Output Nodes
+Referenced by issue #57673, FBX lost custom vertex normals after import to 3dsMax
