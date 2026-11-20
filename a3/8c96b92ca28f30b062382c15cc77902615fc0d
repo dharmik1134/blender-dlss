@@ -1,2 +1,3 @@
 Referenced by commit b53a9a671dc, Fix #130783: Image editor tools do not set active brush
 Referenced by commit ebc4759df58, Fix #128053: Crash when using Ctrl for eraser in grease pencil draw mode
+Referenced by commit a79f9100a62, Grease Pencil: Bring back eraser and fill tools (now using brush assets)
