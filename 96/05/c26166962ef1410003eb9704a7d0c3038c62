@@ -8,3 +8,4 @@ Referenced by issue #76574, Rotation jump, if axis locked in Item tab
 Referenced by issue #76541, OpenGl Depth Picking not selecting the front-most object
 Referenced by issue #76542, Crash with OpenGl Depth Picking turned off
 Referenced by issue #76516, Artifacts around light reflections when using denoising
+Referenced by issue #76502, Auto Rendering enabled
