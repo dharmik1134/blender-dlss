@@ -2,3 +2,4 @@ Referenced by issue #144014, Driver with shape key target fails with "Invalid ta
 Referenced by issue #143060, Face Project Snapping on Subdivided Curve
 Referenced by issue #142399, When Subdiv is enabled, the size in dimension remain the same (GPU Subdiv off)
 Referenced by issue #138978, On Cage option for Subdivision modifier doesn't work (GPU Subdivision OFF)
+Referenced by issue #136633, Mesh edit-mode geometry does not visually update on selection
