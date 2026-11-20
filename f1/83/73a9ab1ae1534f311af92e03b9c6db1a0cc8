@@ -6,3 +6,4 @@ Referenced by issue #65165, Weights are not displayed in "Weight Paint" mode whe
 Referenced by issue #65166, Difficult to paint weights when Subdivision modifier is on
 Referenced by issue #65169, View render (F11) don work
 Referenced by issue #65159, Reflection Plane cause crash if used with any Particle Simulation
+Referenced by issue #65160, Collection Instance Origin starts at world origin and only updates once project is reloaded
