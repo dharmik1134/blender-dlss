@@ -10,3 +10,4 @@ Referenced by issue #90264, Blender crashes with custom normals
 Referenced by issue #90256, Mesh appears flat shaded in edit mode when auto smooth is enabled
 Referenced by issue #90131, blender extrudes individual vertices after selecting with "c" for the first time
 Referenced by issue #90055, 2.93 - Shrinkwrap Project Mode: Can't select multiple axis or normal
+Referenced by issue #88550, Mesh Optimization Project Progress
