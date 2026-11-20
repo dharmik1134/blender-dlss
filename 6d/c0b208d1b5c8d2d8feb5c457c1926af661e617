@@ -1,2 +1,3 @@
 Referenced by issue #160144, Strips names duplicate in VSE get formatted and incremented incorrectly in some cases
 Referenced by issue #160131, Up/Down keys do not work for navigating the Bone Collections list
+Referenced by issue #160100, Blender local camera override scene active camera when rendering image issue.
