@@ -4,3 +4,4 @@ Referenced by issue #66074, number short cut for select brush does not work
 Referenced by issue #66061, Eevee HDRI with low cubemap size sensitive to small rotations
 Referenced by issue #66067, Bevel corrupts UVs
 Referenced by issue #66048, Render Result disappears when any manupulation is done after save .blend file
+Referenced by issue #66052, Blender do not show viewport render at all
