@@ -10,3 +10,4 @@ Referenced by issue #101839,  Fluid simulation not working
 Referenced by issue #101827, Geometry Node: Size 0 curve projection disappears when use Fill Curve
 Referenced by issue #101705, Regression: assert and crash on Connecting empty reroute node to multi socket
 Referenced by issue #101626, object info node breaks parenting even when muted or not connected to anything.
+Referenced by issue #101627, Eevee Incorrect rendering of the volume
