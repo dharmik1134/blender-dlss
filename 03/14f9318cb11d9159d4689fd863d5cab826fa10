@@ -1,1 +1,2 @@
 Referenced by commit e09d59f9dea, Fix duplicated dirpath in fileselect_add docs (0314f9318c)
+Referenced by issue #137416, Doc: fileselect_add - document 'check_existing' property
