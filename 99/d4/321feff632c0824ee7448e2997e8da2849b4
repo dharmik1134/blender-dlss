@@ -9,3 +9,4 @@ Referenced by issue #63116, 2.8 blender freezes during preview render when using
 Referenced by issue #63107, Latest build of Blender 2.8 refuses to recognize keymap file
 Referenced by issue #63090, ANIM_OT_keyframe_delete_v3d  Invalid Error/Warning with multiple objects
 Referenced by issue #63091, displace modifier with procedural noise texture updates noise every frame
+Referenced by issue #63099, F12 doesn't render View Layers correctly (with Grease Pencil Objects)
