@@ -12,3 +12,4 @@ Referenced by issue #71752, Error Render + FreeStyle
 Referenced by issue #71716, Blender 2.82 Alpha exits unexpectedly
 Referenced by issue #71722, Alembic speed decrease for deforming geometry
 Referenced by issue #71707, Crash snapping edge to edge
+Referenced by issue #71712, Blender crashes after using Voxel Remesher in sculpt mode on an object with Subdivision Surface modifier
