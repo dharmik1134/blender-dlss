@@ -6,3 +6,4 @@ Referenced by issue #81982, Boolean modifier exact mode only works for part of a
 Referenced by issue #81970, Theme - Green Grids and Outlines
 Referenced by issue #81974, Boolean Difference not work
 Referenced by issue #81939, Crash when calling bmesh.utils.vert_separate()
+Referenced by issue #81943, ColorRamp constant is not working.
