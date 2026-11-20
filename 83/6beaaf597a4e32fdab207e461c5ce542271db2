@@ -13,3 +13,4 @@ Referenced by issue #153471, Regression 4.5->5.0 onwards: Adding drivers to link
 Referenced by issue #153229, Driver for bone property disappears when pose bone is renamed
 Referenced by issue #153102, Geonodes: Group input nodes do not get offset to make room for new nodes
 Referenced by issue #153079, Vulkan: Crash in VKCommandBuilder::add_buffer_barriers when restoring minimized window via external SW_RESTORE
+Referenced by issue #152839, popup_menu does not render color properties correctly
