@@ -1,3 +1,4 @@
 Referenced by commit b73c4e89677, Fix: IME positioning in the sequencer applied aspect twice
 Referenced by issue #162645, VSE Transform Origin Error
 Referenced by issue #162168, VSE: image displaced when rendering 50% resolution
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
