@@ -1,2 +1,3 @@
 Referenced by commit 51ed527ab93, Fix #138718: Node tools crash on mesh with vertex groups
 Referenced by commit 03a2d675a7e, Fix #134591: Node tool crashes when modifying mesh topology
+Referenced by issue #142648, Crash when use geonode tool on multiple objects
