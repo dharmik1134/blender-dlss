@@ -21,3 +21,4 @@ Referenced by issue #64491, Cycles Sun Light is missing some light
 Referenced by issue #64493, force fields not updating for rigid bodys
 Referenced by issue #64498, Last operation menu is not active
 Referenced by issue #64499, Edit Mode - Intel HD 4x00 display glitch on Windows 7/8
+Referenced by issue #64483, Blender crash when we close the render window if we have selected Blener File in Outliner.
