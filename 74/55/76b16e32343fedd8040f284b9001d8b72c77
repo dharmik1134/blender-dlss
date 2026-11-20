@@ -1,2 +1,3 @@
 Referenced by issue #86714, Armature - Pose Mode - little glitche when undoing rotation with right click
 Referenced by issue #86458, Simple Subdivision node doesnt preserve vertex group
+Referenced by issue #86447, group input nodes that have unused sockets hidden, become unhidden when reopening file.  Causes havoc with non-shrinkable frames and makes everything overlap and become difficult to read.
