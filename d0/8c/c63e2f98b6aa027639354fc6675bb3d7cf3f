@@ -3,3 +3,4 @@ Referenced by issue #101629, bpy.ops.object.duplicates_make_real() duplicates cu
 Referenced by issue #100128, Bone constrain 'IK' not updating correctly on armature overrides
 Referenced by issue #95959, Alembic export with subdiv_schema crashes Blender
 Referenced by issue #89624, Vertex painting causes mesh to flicker
+Referenced by issue #88799, Scene statistics overlay column spacing weirdness
