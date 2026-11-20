@@ -31,3 +31,4 @@ Referenced by issue #79437, system gets stuck while using volume shader
 Referenced by issue #79417, Rigid body bug
 Referenced by issue #79389, my half of my human body disappear , in all my save files !!!!!!!!!
 Referenced by issue #79390, my half of my human body disappear , in all my save files !!!!!!!!!
+Referenced by issue #79295, toolsettings.use_snap registers an undo when used in conjunction with bpy.ops.transform.translate
