@@ -3,3 +3,4 @@ Referenced by issue #87516, Grease pencil. Mask not working when masking layer h
 Referenced by issue #87502, Reducing the area light spread can produce a hard cutoff in the reflection.
 Referenced by issue #87489, Text Data-Blocks get deleted on Recursive Purge
 Referenced by issue #87477, Curve: main and bevel resolution inconsistency
+Referenced by issue #87478, Eevee renders seam in generated noise, Cycles does not.
