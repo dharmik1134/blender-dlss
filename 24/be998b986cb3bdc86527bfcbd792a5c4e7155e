@@ -4,3 +4,4 @@ Referenced by issue #70368, Background images always locked to XY plane
 Referenced by issue #70371, Boolean operations break on simple objects with edge-face intersections
 Referenced by issue #70374, Smooth shading is turned on automatically when entering sculpt mode.
 Referenced by issue #70344, Adding image as reference is not working properly in latest nightly build.
+Referenced by issue #70345, viewport display not showing the correct object transform (location & scale) with the lastest nightly build
