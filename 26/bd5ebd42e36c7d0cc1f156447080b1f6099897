@@ -83,3 +83,4 @@ Referenced by issue #72373, Copying and pasting object name while exporting FBX 
 Referenced by issue #72344,  mouse direction inverted on Setting Brush strenght in sculpt mode(ctrl+F)
 Referenced by issue #72335, File output's inputs naming are not kept when switching to OpenEXR Multilayer file format
 Referenced by issue #72316, Undos dont work well as 2.80v
+Referenced by issue #72324, UV Editor Straighten Options not working
