@@ -24,3 +24,4 @@ Referenced by commit 7cbf36fd987, Fluid: Use new KDTree for particle flow emissi
 Referenced by commit 160ed1a5a78, Dynamic Paint: Use new KDTree for particle brushes
 Referenced by commit 28d47268bdd, Geometry Nodes: Use new KDTree in Interpolate Curves node
 Referenced by commit 8d1cbfc3b99, Curves: Use new KDTree in sculpt mode operations
+Referenced by commit cf093d84a9a, Mesh: Use new KDTree for merge by distance
