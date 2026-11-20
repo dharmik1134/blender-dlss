@@ -2,3 +2,4 @@ Referenced by issue #89339, NLA strip's Influence initial keyframe sets to 0
 Referenced by issue #89046, Blender will not start if referencing bpy.context.scene.render.fps with expression in startup file
 Referenced by issue #88699, rotation_euler reports radians
 Referenced by issue #88554, Sliding sensitivity grows with Mirror modifier and On Cage enabled on mirrored part of the mesh
+Referenced by issue #88444, Macos 10.13.6 High Sierra cannot run new built of 2.93 beta and 3.0.0 alpha
