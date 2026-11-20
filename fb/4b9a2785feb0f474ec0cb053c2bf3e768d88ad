@@ -6,3 +6,4 @@ Referenced by issue #138213, art-up crash with vulkan
 Referenced by issue #138188, Cycles OSL camera: camera_shader_random_sample returns zero if DOF is off
 Referenced by issue #138180, VSE: Horizontal zoom with mouse wheel scroll has left side anchor point
 Referenced by issue #138183, Cycles: Bump node does not work with custom cameras
+Referenced by issue #138185, Cycles OptiX OSL camera errors with basic camera example
