@@ -2,3 +2,4 @@ Referenced by issue #117338, Regression: Texture Painting: Subdiv modifier break
 Referenced by issue #116854, Hard crash using template_keymap_item_properties with wm.context_toggle
 Referenced by issue #116585, Hook to new object Crash Blender
 Referenced by issue #109570, Error when collection visibility property is used in driver expression (fixed in main, backport request)
+Referenced by issue #108356, Regression: Toggle System Console create new process in taskbar
