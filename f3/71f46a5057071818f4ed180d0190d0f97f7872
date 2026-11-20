@@ -7,3 +7,4 @@ Referenced by issue #123045, EEVEE-Next does not accumulate samples while MMB he
 Referenced by issue #123047, Local "config" folder not working by default
 Referenced by issue #122975, Regression: Blender hangs when trying to draw a medium size scene
 Referenced by issue #122976, Light linking is broken for volumes.
+Referenced by issue #122872, Blender doesn't start
