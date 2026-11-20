@@ -1,0 +1,1 @@
+Referenced by issue #165364, Geometry Nodes: freeze (dead-lock) when several Rasterize Points nodes are evaluated in parallel
