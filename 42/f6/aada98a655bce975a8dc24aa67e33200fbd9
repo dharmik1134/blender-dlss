@@ -1,3 +1,4 @@
 Referenced by commit 565acb639c6, WM: use the window associated with an area for initialization
 Referenced by issue #82672, Grease Pencil Fill Tool Breaks After Scroll-Wheel Zooming Window
 Referenced by issue #82347, Problem duplicating after selecting from outliner, and lots of console error messages after deleting child bones
+Referenced by issue #82030, Crash when rendering animation with Eevee, motion blur and modifiers
