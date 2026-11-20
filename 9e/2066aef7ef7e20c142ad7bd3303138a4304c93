@@ -94,3 +94,4 @@ Referenced by issue #163478, File Explorer: main pane unresponsive to clicks, Ct
 Referenced by issue #163480, When Windows default terminal is `Windows Terminal`, the system console can be closed
 Referenced by issue #163471, Cycles GPU CUDA illegal-address crash on RTX 5090 in Blender 5.2.1 with caustics enabled
 Referenced by issue #163476, Limit rotation bone constraint reseting earlier on negative axis
+Referenced by issue #163455, Popups (e.g. Add Constraint menu) not fully visible in narrow Blender windows
