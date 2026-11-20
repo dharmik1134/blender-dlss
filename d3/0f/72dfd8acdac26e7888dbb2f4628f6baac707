@@ -9,3 +9,4 @@ Referenced by issue #66064, Select Linked Is Not Working for Textures
 Referenced by issue #66040, Make Data Transfer' Mix Factor multiply with vgroup weights when given, instead of ignoring it (warning, will need doversion!)
 Referenced by issue #66044, Cycles slows down and takes double time to render same scene after 3-4 renders
 Referenced by issue #66032, UI Propertie Shortcut Bug
+Referenced by issue #66036, particle rotation bug
