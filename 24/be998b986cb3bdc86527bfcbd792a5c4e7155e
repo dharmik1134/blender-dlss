@@ -1,3 +1,4 @@
 Referenced by issue #70591, Event_/Letter icons empty
 Referenced by issue #70386, Crash on isect_ray_seg_v3 due to the v0 and v1 being the same vert
 Referenced by issue #70368, Background images always locked to XY plane
+Referenced by issue #70371, Boolean operations break on simple objects with edge-face intersections
