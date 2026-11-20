@@ -10,3 +10,4 @@ Referenced by issue #160256, Cycles GPU Compute crashes in Custom Camera View wh
 Referenced by issue #160259, Edge slide acts differently when camera is inside a mesh
 Referenced by issue #160224, Default children collection color when created by the "Move to Collection" menu.
 Referenced by issue #160208, Blender crashes after adding noise modifier to an imported SVG
+Referenced by issue #160194, Cycles: Switching to denoising backward motion render pass in viewport causes error
