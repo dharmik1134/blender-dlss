@@ -14,3 +14,4 @@ Referenced by issue #61810, regression: Cycles Denoising data broken with OpenCL
 Referenced by issue #61811, Hidden Wire not working when X-Ray is on
 Referenced by issue #61793, Hidden objects appears after baking maps
 Referenced by issue #61781, Displacemap Node in cycles not work
+Referenced by issue #61782, Adjust Last Operation doubled Delimit label
