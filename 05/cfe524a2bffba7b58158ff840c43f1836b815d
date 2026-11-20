@@ -16,3 +16,4 @@ Referenced by issue #153226, Regression: Sculpting: Shapekey Solo breaks undo st
 Referenced by issue #153215, Asset Shelf is missing its header in "Focus Mode"
 Referenced by issue #153203, Shape Keys: Gizmo not updated to evaluated position when selecting vertices (edit mode)
 Referenced by issue #153195, Serious Performance Issue with Auto Smooth Modifier on Complex Scenes
+Referenced by issue #153202, Regression: Modifier: mask - smooth parameter is not working correctly
