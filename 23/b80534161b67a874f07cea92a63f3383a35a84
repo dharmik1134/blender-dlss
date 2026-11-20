@@ -15,3 +15,4 @@ Referenced by issue #148403, PyConsole Autocomplete: missing function parameters
 Referenced by issue #148382, EEVEE: Specular color input causes roughness to stop working
 Referenced by issue #148369, EXCEPTION_ACCESS_VIOLATION on assigning a node tree via Python
 Referenced by issue #148374, Snap "Vertex" is not working inside a 2D curve with fill mode other than "none".
+Referenced by issue #148364, Can't save .blend file in Asset Library if some of the assets in that file are in use in other Blender instances
