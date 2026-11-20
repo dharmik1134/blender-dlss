@@ -1,1 +1,2 @@
 Referenced by commit 0c0e9390d1c, Revert "Fix entering edit-mode when object mode and edit-data don't match"
+Referenced by issue #86767, blender crashes when editing in edit mode an object with same object data
