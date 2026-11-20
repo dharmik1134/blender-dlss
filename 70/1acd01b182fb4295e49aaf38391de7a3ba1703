@@ -1,2 +1,3 @@
 Referenced by issue #122205, Custom Properties: Python properties throw error when editing
 Referenced by issue #122206, Custom Properties: Integers always have a soft limit at -10000
+Referenced by issue #122190, Regression: Default scene with default cube in Cycles is broken
