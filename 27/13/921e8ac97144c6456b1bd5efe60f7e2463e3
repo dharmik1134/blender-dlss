@@ -1,2 +1,3 @@
 Referenced by issue #70187, Segmentation fault with edit mode operation
 Referenced by issue #70143, GPencil: Multiframe selection is not updated when use Box select in Dopesheet
+Referenced by issue #70123, Crash: Add a circle in the viewport
