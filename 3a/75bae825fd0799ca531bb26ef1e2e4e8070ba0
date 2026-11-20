@@ -3,3 +3,4 @@ Referenced by issue #151799, VSE: Snap line does not draw
 Referenced by issue #148209, VSE: Duplicating 2 scene strips that share the scene should only create 1 new scene
 Referenced by issue #148160, 'Playback' menu closes if hover 'Keying' button.
 Referenced by issue #148166, Cursor to selected in active mode.
+Referenced by issue #148121, VSE strip thumbnails always refresh on keying (5.0 regression)
