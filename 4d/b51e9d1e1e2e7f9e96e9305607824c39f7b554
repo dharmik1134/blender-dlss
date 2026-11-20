@@ -5,3 +5,4 @@ Referenced by issue #161758, Random frame drop system wide
 Referenced by issue #161404, MacOS: an object named with long decimal numbers crash blender
 Referenced by issue #161345, Purge Unused Data operator is not added to Quick Favorite after clicking on "Add to Quick Favorite"
 Referenced by issue #161089, Changing Tool Keys to Active Tool breaks mouse wheel modal input for Loop Cut and Bevel until restart
+Referenced by issue #160899, Color Sampling (Shift+X) Retains Color from Previous Image Texture
