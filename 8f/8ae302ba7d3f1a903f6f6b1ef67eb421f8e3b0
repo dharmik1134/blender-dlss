@@ -1,2 +1,3 @@
 Referenced by commit 7e5af160bde, Cleanup: Rename wrap to repeat in realization options
 Referenced by commit b0e5b6810c7, Fix building on linux with clang 18.
+Referenced by issue #132708, Refactor: Nodes: Move UI name out of NOD_static_types.h header
