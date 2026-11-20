@@ -4,3 +4,4 @@ Referenced by issue #114124, Marked Text in the Data Panel has the same color as
 Referenced by issue #114128, Animated Rigid Body not following parent.
 Referenced by issue #114133, Laggy blender interface
 Referenced by issue #114091, The new node search menus don't show node groups with a dot at the start of their names
+Referenced by issue #114093, Python Command No Longer Working in 4.0 Beta (tool_set_by_id)
