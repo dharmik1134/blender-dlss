@@ -6,3 +6,4 @@ Referenced by issue #140052, 4.5 Beta seemingly random crash on heavier files
 Referenced by issue #140058, Lag in Second Blender Instance (Vulkan, Windows)
 Referenced by issue #140030, 姿态模式1
 Referenced by issue #140021, EXCEPTION_ACCESS_VIOLATION
+Referenced by issue #140023, Blender crashed while adjusting materials
