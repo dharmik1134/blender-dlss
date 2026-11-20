@@ -5,3 +5,4 @@ Referenced by issue #128929, Regression: Face Sets Automasking prevents sculptin
 Referenced by issue #128933, Dyntopo Density Brush - console error spam (4.3 beta)
 Referenced by issue #128917, Sculpt: Crash or artifacts when using Scale Tool with multires
 Referenced by issue #128920, Open the attached file cause Blender crash
+Referenced by issue #128906, Crash when splitting editors and Blender goes into the background
