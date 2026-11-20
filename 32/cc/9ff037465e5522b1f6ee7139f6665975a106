@@ -8,3 +8,4 @@ Referenced by issue #92542, Viewport render still cannot render "non-antialiased
 Referenced by issue #92526, Cycles Viewport Denoising Appears Red
 Referenced by issue #92514, Bone snapping to cursor in edit mode snaps to middle of the bone instead of the head (regression)
 Referenced by issue #92500, Curve object: Dimensions Broken
+Referenced by issue #92501, Blender crashes when dragging Material-Assets into the 3D Viewport
