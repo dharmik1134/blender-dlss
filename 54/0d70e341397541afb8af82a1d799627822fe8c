@@ -1,3 +1,4 @@
 Referenced by commit ec089dd4c2b, Fix #155103: Revert File Browser Selection Behavior
 Referenced by issue #155136, Fix #155103: Revert File Browser Selection Behavior
 Referenced by issue #154919, Partially Revert "UI: Improved File Overwrite Feedback"
+Referenced by issue #152681, Save dialog does not auto-add .blend extension
