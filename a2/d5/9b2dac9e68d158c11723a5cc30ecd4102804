@@ -75,3 +75,4 @@ Referenced by issue #100108, Rendered and Shaded View crash with Fluids
 Referenced by issue #100110, USD Importer access violation
 Referenced by issue #100111, Library Override: Renaming data blocks
 Referenced by issue #100092, Reappearing artifact while sculpting
+Referenced by issue #100099, Crash on baking vertex colors (color attributes)
