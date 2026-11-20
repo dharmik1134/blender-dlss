@@ -65,3 +65,4 @@ Referenced by issue #85733, Spikes when using tablet
 Referenced by issue #85713, FAILED to load a Volume
 Referenced by issue #85717, Using viewernode as an image texture causes shader or compositor to fail intermittently
 Referenced by issue #85692, knife tool bug
+Referenced by issue #85698, Blender crashes when rendering with OpenCL
