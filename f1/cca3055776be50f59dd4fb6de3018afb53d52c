@@ -30,3 +30,4 @@ Referenced by issue #156382, blender 5.1 crash with 5.0 file on both Mac and win
 Referenced by issue #156365, Crash when loading texture and switching to Rendered View (OpenImageIO access violation)
 Referenced by issue #156339, Can only see interpolated hair by clicking 'disable in viewport/disable in render' buttons on right hand side next to modifier stack.
 Referenced by issue #156297, Interface
+Referenced by issue #156293, versao 5.1.0
