@@ -3,3 +3,4 @@ Referenced by commit c38187393ac, Fix T98214: UV selection crash with wire edges
 Referenced by issue #99344, Pick Shortest Path does not work as expected with edge select in some cases in UV editor
 Referenced by issue #98214, Crash selecting UV's with wire edges
 Referenced by issue #96152, Geometry Node Causing Blender Crash
+Referenced by issue #76775, UV selection modes (edge/face) allow only-vertex selection, unlike edit-mesh
