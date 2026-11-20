@@ -1,2 +1,3 @@
 Referenced by issue #139780, Transport buttons missing from dopesheet in 2D animation view
 Referenced by issue #137771, VIEWPORT SCULPTING OVERLAY BROKEN
+Referenced by issue #137683, Fog missing every other frame when `Persistent Data` and `Motion Blur` is enabled
