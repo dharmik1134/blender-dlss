@@ -18,3 +18,4 @@ Referenced by issue #76474, I can't see the sculpture in Blender...
 Referenced by issue #76146, Reset value for all themes is black
 Referenced by issue #75969, New View layers don't render in Cycles (passes get turned off)
 Referenced by issue #75765, Volume absorption node issue - Eevee
+Referenced by issue #75696, Automatic weights don't even apply to nearest vertices
