@@ -1,3 +1,4 @@
 Referenced by issue #143100, Viewport ignores High Dynamic Range option
 Referenced by issue #142774, Fake HDR button
 Referenced by issue #119606, Bright objects in Raw HDR will appear black
+Referenced by issue #113266, Regression: EEVEE Color banding in viewport image render
