@@ -97,3 +97,4 @@ Referenced by issue #141583, Geometry Nodes Bake Node can't read what it cached
 Referenced by issue #141584, hair curves select issue in wire+x-ray
 Referenced by issue #141569, Autosave corruption after mesh disappearance during modeling session
 Referenced by issue #141561, VSE: Keyframed strips sometimes do not import properly across scenes
+Referenced by issue #141549, Cannot use vertex/edge/face select in edit mode
