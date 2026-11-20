@@ -1,3 +1,4 @@
 Referenced by issue #75647, Blender as Module render crashes with rigidbodies
 Referenced by issue #75592, curves displayed incorrectly
 Referenced by issue #75543, Рarented camera moves parent, in navigation mode (regression)
+Referenced by issue #75526, Color Management Look saved in 2.82a resets after opening in 2.83
