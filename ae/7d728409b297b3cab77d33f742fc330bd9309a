@@ -4,3 +4,4 @@ Referenced by issue #148822, Crash when undoing with sequencer preview and image
 Referenced by issue #148823, Crash deleting library from which the current scene was packed
 Referenced by issue #148828, Geometry Nodes Vector Output Attribute is not supporting 2 and 4 dimensions correctly
 Referenced by issue #148807, #146383 Recurring
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
