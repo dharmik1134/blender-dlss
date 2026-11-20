@@ -2,3 +2,4 @@ Referenced by issue #88023, Adding material hides UDIM settings
 Referenced by issue #88024, mesh UV with nan cordinates
 Referenced by issue #88007, Instances lose their material upon applying geometry nodes modifier
 Referenced by issue #88010, Memory consumption beyond defined limit when entering-exiting Edit mode
+Referenced by issue #88011, Baking emissive still calculates all scene instead 1 object
