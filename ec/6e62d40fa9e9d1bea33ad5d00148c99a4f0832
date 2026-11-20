@@ -55,3 +55,4 @@ Referenced by issue #161127, File GLTF Not Showing in Export (List Items)
 Referenced by issue #161133, Blender window doesn't show Min & Max buttons in Ubuntu 24.04
 Referenced by issue #161108, Wayland: modifier key permanently stuck as "held" when keyboard focus enters while a modifier is physically down (compositor focus keybind); release delivered via wl_keyboard.modifiers is never applied
 Referenced by issue #161087, Surface Deform Modifier Overrides Shapekeys
+Referenced by issue #161093, Banding when using Linear texture interpolation
