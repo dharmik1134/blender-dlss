@@ -48,3 +48,4 @@ Referenced by issue #67141, Make local (collection) does not work (no error)
 Referenced by issue #67145, Intermittent system freeze when saving render
 Referenced by issue #67146, GPU Hair Rendering Bug - "Glitter" with particular Root to Tip sizes
 Referenced by issue #67149, Assigning shortcut to Sequencer data is wrongly 'hooked' the Scene instead of Scene's VSE data
+Referenced by issue #67130, keyboard layout problems.
