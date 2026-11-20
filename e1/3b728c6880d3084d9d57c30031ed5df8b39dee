@@ -54,3 +54,4 @@ Referenced by issue #165660, Cycles loads textures from excluded collections whe
 Referenced by issue #165637, The cursor moves when camera settings are changed
 Referenced by issue #165612, Mouse cursor moving to middle of window after interacting with number input field
 Referenced by issue #165603, macOS: GPU compositor memory leak
+Referenced by issue #165593, Linux Wayland: Clicking on N panel transform buttons moves the cursor to a seemingly random part of the screen.
