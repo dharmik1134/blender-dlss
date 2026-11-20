@@ -1,1 +1,2 @@
 Referenced by commit d7b427b708f, Fix: glTF Draco & meshopt unavailable in bpy installed to site-packages
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
