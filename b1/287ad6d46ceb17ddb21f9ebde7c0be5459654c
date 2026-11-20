@@ -4,3 +4,4 @@ Referenced by issue #123678, Convert to mesh cause mesh to disappear from viewpo
 Referenced by issue #123659, Smooth Curve tool does not respect the Use Sculpt Collision flag
 Referenced by issue #123663, EEVEE Next: Spotlight output decreases at high power levels
 Referenced by issue #123654, Blender crashes with default startup file when switching over to Rendered View mode
+Referenced by issue #123640, UIList overflows when layout is too narrow
