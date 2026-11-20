@@ -14,3 +14,4 @@ Referenced by issue #139903, Dragging an editor into a new window has broken reg
 Referenced by issue #139904, Wrong relative texture paths in exported gltf
 Referenced by issue #139873, Grease Pencil: "Auto Normalize" option in Vertex Groups panel doesn't work as expected
 Referenced by issue #139875, Grease Pencil: Interpolate Sequence operator causes unwanted vertex group weight changes
+Referenced by issue #139836, Cycles: Revert non-essential kernel changes to fix HIP bugs
