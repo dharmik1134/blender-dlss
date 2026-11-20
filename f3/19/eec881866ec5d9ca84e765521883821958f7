@@ -8,3 +8,4 @@ Referenced by issue #79039, (Blender 2.9 Alpha bug) Blender keeps closing when r
 Referenced by issue #79014, Subpanels flicker when expanding panel that has moved
 Referenced by issue #78977, blf fonts are not gamma corrected
 Referenced by issue #78945, Animation editors - Scrollbar overlapping little triangle button to open sidebar
+Referenced by issue #78931, "Apply All" command button on Modifier Properties Tab not working
