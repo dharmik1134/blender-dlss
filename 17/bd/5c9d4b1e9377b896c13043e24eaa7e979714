@@ -4,3 +4,4 @@ Referenced by commit 0fbcb824d0f, Fix T76014: correct description of COLLECTION_
 Referenced by issue #157134, Fix: collection preview lost when writing via bpy.data.libraries.write()
 Referenced by issue #100169, Collections without user not purged properly
 Referenced by issue #93799, Outliner: Remap Users crash (for `ID Type` `Object`)
+Referenced by issue #71170, Outliner - change from scene to Blender Files and return to Scene
