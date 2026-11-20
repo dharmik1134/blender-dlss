@@ -56,3 +56,4 @@ Referenced by issue #73728, Save window glitch
 Referenced by issue #73709, Grease Pencil Depth order
 Referenced by issue #73717, Make Links doesn't work with Grease Pencil
 Referenced by issue #73704, My pc crashes when I delete the stuff from the default scene
+Referenced by issue #73705, Crash on undo (possible due broken custom workspace)
