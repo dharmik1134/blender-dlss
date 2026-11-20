@@ -2,3 +2,4 @@ Referenced by issue #112903, Value slider intesects with other buttons when usin
 Referenced by issue #112904, Outliner: Bones appear in different places in different modes
 Referenced by issue #112786, Bool Tool slice option broken in 4.0
 Referenced by issue #112607, UI freezes, blender unresponsive, can only be closed by killing the process -but the render keeps going
+Referenced by issue #112610, PIE menu can't be selected
