@@ -72,3 +72,4 @@ Referenced by issue #90234, Wrong undo/redo sequence with direct transform chang
 Referenced by issue #90217, Persisting python errors after messing with some code, while developing an add-on.
 Referenced by issue #90224, 2 Bugs Reproduced Using Mirror Modifier (UV Bug/Subdivision Subsurface Bug)
 Referenced by issue #90203, Cannot select all vertices in edit mode on huge objects
+Referenced by issue #90207, Problem seeing vertices/edges in edit mode with orthographic view
