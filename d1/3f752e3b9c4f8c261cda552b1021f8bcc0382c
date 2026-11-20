@@ -36,3 +36,4 @@ Referenced by issue #165488, Blender 5.2.2, causes computer-wide stalls on Nvidi
 Referenced by issue #165452, Color Filter Tool in sculpt mode doesn't swap colors
 Referenced by issue #165456, Sculpt mode Color Filter tool does not have access to a color palette
 Referenced by issue #165459, Cycles MetalRT: bright square blocks on Apple M5 Max with instanced (subsurface) objects, avoided by CYCLES_METALRT_EXTENDED_LIMITS=1
+Referenced by issue #165450, Jump to Next/Previous marker operator ignores pose markers
