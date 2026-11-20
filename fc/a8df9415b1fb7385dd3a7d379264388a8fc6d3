@@ -3,3 +3,4 @@ Referenced by issue #115206, Sheen doesn't render on perpendicular faces in orth
 Referenced by issue #114498, Cycles F82 tint handling
 Referenced by issue #113898, Regression: New Principled BSDF does not load keyframes or drivers correctly from prior versions
 Referenced by issue #113763, Spline attribute not rendered in Cycles (regression from 3.6)
+Referenced by issue #113089, Incorrect Outline selected
