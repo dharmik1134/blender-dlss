@@ -4,3 +4,4 @@ Referenced by issue #162554, GN Bevel Node fails beveling vertices when input me
 Referenced by issue #162475, KeyError: 'material identifiers' on glTF export
 Referenced by issue #162482, glTF export limited to Active Collection with Full Collection Hierarchy exports empty unused collections
 Referenced by issue #162464, v5.2.0+ Vulkan+Wayland whiteout bug
+Referenced by issue #161941, Washed out UI on Vulkan with older GPU drivers
