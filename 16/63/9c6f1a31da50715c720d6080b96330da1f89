@@ -3,3 +3,4 @@ Referenced by issue #64005, Grease Pencil: Clamping pixels does not always work
 Referenced by issue #63933, object selection failing, when opengl depth picking is enabled
 Referenced by issue #63908, 'Non-Color Data' from 16 bit normal map not read properly
 Referenced by issue #63894, Clicking on recent files from the splash screen opens the file browser instead
+Referenced by issue #63898, Inconsistent style with "Open on Mouse Over" option
