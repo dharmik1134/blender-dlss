@@ -3,3 +3,4 @@ Referenced by issue #120875, Regression: Geometry Nodes: Crash if delete group o
 Referenced by issue #118344, Compositor: File Output node crash if format is OpenExr and image soket is empty.
 Referenced by issue #118020, Cycles: Instant crash when switching to OptiX with OSL
 Referenced by issue #116671, Regression: Factor and Length inputs is both visible in Simple Curve node
+Referenced by issue #116647, Regression: Sculpt: Smooth brush stops working when the strength goes below 0.5
