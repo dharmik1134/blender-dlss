@@ -3,3 +3,4 @@ Referenced by issue #141781, Material preview lighting changed between 4.5 and 4
 Referenced by issue #138642, Unstable geometry node baking
 Referenced by issue #138548, Crash in overlay drawing when previewing points from geometry nodes
 Referenced by issue #138516, Regression: Viewport render doesn't update when render pass is changed
+Referenced by issue #138478, Active Element node: Incorrect output when set to Layer domain.
