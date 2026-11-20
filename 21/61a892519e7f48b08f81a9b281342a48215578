@@ -9,3 +9,4 @@ Referenced by issue #98949, Deleting an attribute node affects other attributes.
 Referenced by issue #98926, Windows Store Blender 3.2 version config folder not in appdata\roaming folder
 Referenced by issue #98911, Voxel  Bug Holes after Remesh
 Referenced by issue #98812, Library Override does not retain the state over the session for materials
+Referenced by issue #98789, Crashes in Eevee Rendered Mode
