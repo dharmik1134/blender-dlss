@@ -4,3 +4,4 @@ Referenced by issue #82164, Knife tool draws huge vertices (it draws verts with 
 Referenced by issue #82123, Library linked assets broken
 Referenced by issue #82129, Cycles "Persistent Images" incorrectly retains lighting & mesh data when rendering multiple times / animations.
 Referenced by issue #81390, Blender 2.91.0 Alpha - Blender cannot export proper image when containing smooth gradient of Alpha
+Referenced by issue #77348, Blender LTS: Maintenance Task 2.83
