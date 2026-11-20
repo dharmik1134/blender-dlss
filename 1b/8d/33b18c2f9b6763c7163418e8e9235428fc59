@@ -38,3 +38,4 @@ Referenced by issue #90480, Multires results in a very funky "Pointiness" behavi
 Referenced by issue #90449, the plan view does not work with the mouse
 Referenced by issue #90388, Blender 2.93.1 crash with Win10 and RADEON FURY
 Referenced by issue #90360, ops.paint.image_paint() crashes blender with brush texture
+Referenced by issue #90344, eevee random faces and objects render as transparent in final render as animation
