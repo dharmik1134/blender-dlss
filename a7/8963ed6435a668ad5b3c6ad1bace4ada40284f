@@ -6,3 +6,4 @@ Referenced by issue #154251, Separate (Selection) duplicates unselected edges/ve
 Referenced by issue #154099, Unable to select bones in Weightpaint mode with Paint Mask enabled
 Referenced by issue #154087, Crash when quickly scrolling objects with modifier panels visible
 Referenced by issue #154075, Instances of active sculpt object are invisible
+Referenced by issue #153922, 4.5.6LTS Object isolation issues
