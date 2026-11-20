@@ -59,3 +59,4 @@ Referenced by issue #166664, Crash removing a scene while scrubbing the timeline
 Referenced by issue #166665, Importing preferences form 5.2
 Referenced by issue #166666, Cycles stops working when toggling off a volume cube while the viewport is inside
 Referenced by issue #166670, Vulkan: user interface is acting weird
+Referenced by issue #166672, Compositor viewer node doen't update immediately if you make a change in the node tree when not seeing it in the image editor
