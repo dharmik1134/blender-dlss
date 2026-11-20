@@ -5,3 +5,4 @@ Referenced by issue #141504, Grease Pencil: Merging layers using geometry nodes 
 Referenced by issue #141494, Sun Position - the sundoes not move
 Referenced by issue #141368, Joining grease pencil strokes disconnects them
 Referenced by issue #141252, Drawing anything using grease pencil causes crash
+Referenced by issue #141115, Geometry nodes New Volume Nodes Crash Blender After connect math in simulation Nodes
