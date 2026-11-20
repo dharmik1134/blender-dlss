@@ -1,2 +1,3 @@
 Referenced by commit 84b6c303174, Fix #136835: Sculpting with certain modifiers uses original positions
 Referenced by commit da511f55738, Fix: Incorrect freeing in depsgraph RNA objects iterator
+Referenced by issue #136835, Crazyspace Sculpting (with deform modifiers such as lattice, cast, curve, displace, ...) only considers the unmodified object
