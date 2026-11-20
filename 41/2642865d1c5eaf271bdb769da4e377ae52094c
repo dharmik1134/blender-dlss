@@ -2,3 +2,4 @@ Referenced by issue #116639, Regression: Long Rendering Initialization after dis
 Referenced by issue #104984, Random crashes, doing mesh edits and changing viewport display modes, autosaves have UV mapss turned off....
 Referenced by issue #104233, Regression: Crash if in one node editor create node group but in other one delete this node
 Referenced by issue #104132, Regression: Vertex colors/attributes no longer displaying in Solid shading
+Referenced by issue #103688, Modifier Subdivision Simple bug
