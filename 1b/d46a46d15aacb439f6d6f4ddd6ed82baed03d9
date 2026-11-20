@@ -1,3 +1,4 @@
 Referenced by issue #106942, Some illogical moments in user interface design
 Referenced by issue #106925, 3.5.1 (Metal GPU Backend) Cycles Viewport intensely flashes on AMD FirePro D500 macOS Monterey
 Referenced by issue #106909, Import obj + new UVMap + go to object mode, blender closes
+Referenced by issue #106751, Float doesn't get correctly converted to RGB if passed from a node group input
