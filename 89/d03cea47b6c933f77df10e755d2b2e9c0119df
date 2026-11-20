@@ -1,1 +1,2 @@
 Referenced by issue #166428, Text rendering is broken on older Intel GPUs
+Referenced by issue #163713, Vulkan: Color Management changes result in different looking images
