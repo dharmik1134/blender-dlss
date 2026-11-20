@@ -64,3 +64,4 @@ Referenced by issue #90252, Creating Lattice object with script with {"REGISTER"
 Referenced by issue #90261, Blender VSE (sequencer, video editor) - Importing video clips doesn't import video, only first frame
 Referenced by issue #90239, Blender hangs on startup for several minutes.
 Referenced by issue #90245, Strange behaviour with 2 windows/monitor set up in 2.93
+Referenced by issue #90250, Character actions animation in NLA editor works in viewport but not apear in rendering
