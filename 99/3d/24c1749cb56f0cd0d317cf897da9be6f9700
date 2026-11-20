@@ -6,3 +6,4 @@ Referenced by issue #107400, Huge Lag when Zooming in/out in Camera view
 Referenced by issue #107370, Persistent Data is now shared between F12 renders and viewport rendering (doubles up, leading to out of memory)
 Referenced by issue #107325, Remesh Preview in Sculpt Mode Not Working
 Referenced by issue #107309, Shift+K keeps calling knife tool even after assigning to another command
+Referenced by issue #107299, Experimental PLY Importer Imports Gargbage With Custom PLY Elements
