@@ -9,3 +9,4 @@ Referenced by issue #139248, Non-English content cannot be entered in any input 
 Referenced by issue #139253, Unable to input Chinese
 Referenced by issue #139217, Vulkan: Linux/NVIDIA before 550 fails to start
 Referenced by issue #139218, Regression: Geometry nodes: Group Inputs that are only sockets show input fields
+Referenced by issue #139199, Grease Pencil Data Pass is Not Available in Compositor until actual rendering it once
