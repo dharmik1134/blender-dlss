@@ -2,3 +2,4 @@ Referenced by issue #85963, Geometry Nodes: The Attribute Combine XYZ and Separa
 Referenced by issue #85964, Geometry Nodes: non-deterministic material handling in Join Geometry node
 Referenced by issue #85966, Geometry Nodes: disconnecting socket disconnects a remote connection
 Referenced by issue #85967, Geometry Nodes: geometry created with volume to mesh node does not conform to smooth shading
+Referenced by issue #85969, Gpu crashes while cycle rendering
