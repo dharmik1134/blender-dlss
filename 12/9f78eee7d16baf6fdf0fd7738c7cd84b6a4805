@@ -4,3 +4,4 @@ Referenced by commit 39a94e370cd, I18n: restore unit messages after c++ migratio
 Referenced by commit 7fe1f141163, BLI_linklist_stack: restore type safety without needing explicit casts
 Referenced by commit e8187413cf8, Fix compiler error with `WITH_BULLET` disabled
 Referenced by issue #166763, Fix #166740: Particles: Slow hair distribution with few faces
+Referenced by issue #110420, I18n: restore unit messages after c++ migration broke extraction
