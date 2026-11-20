@@ -5,3 +5,4 @@ Referenced by issue #45376, viewport doesn't refreshes animated colors in node g
 Referenced by issue #44720, Rigidbody simulation - flip object just at the simulation's beginning
 Referenced by issue #44656, Blender crashes when duplicating strips in the VSE
 Referenced by issue #44665, Blender v.2.73 and 2.74 --> No Antialiasing in Viewport and performance down
+Referenced by issue #44570, blender crashes when I generate new texture in texture tab.
