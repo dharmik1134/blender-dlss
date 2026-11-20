@@ -6,3 +6,4 @@ Referenced by issue #111086, UI Region Doesn't Close Under Specific Conditions
 Referenced by issue #111073, Regression: Crash when F3 is pressed
 Referenced by issue #110914, Bevel modifier generates overlapping polygons
 Referenced by issue #110910, Geometry Nodes: Simulation and Repeat nodes work even though they are muted
+Referenced by issue #110879, Multires: Subdivision Set Relative is subdividing the object
