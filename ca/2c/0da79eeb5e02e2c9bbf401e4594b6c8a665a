@@ -1,1 +1,2 @@
 Referenced by issue #109070, Regression: Python primitive operator (e.g. Torus primitive) is generated with smooth shading
+Referenced by issue #109074, use_smooth boolean always true after import
