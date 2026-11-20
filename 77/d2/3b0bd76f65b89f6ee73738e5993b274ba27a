@@ -81,3 +81,4 @@ Referenced by issue #75199, when putting visualization in texture mode the objec
 Referenced by issue #75189, Point Normal - Crashing Blender
 Referenced by issue #75177, Bake texture then the colour of texture is changed
 Referenced by issue #75178, Reversing frames on video sequencer don't play them backwards
+Referenced by issue #75164, Problem in visualization with wire meshes
