@@ -12,3 +12,4 @@ Referenced by issue #155185, Saving .blend file with PACK as the import method i
 Referenced by issue #155186, Code marked as unreachable has been executed. Please report this as a bug. Error found at source/blender/blenlib/BLI_cpp_type.hh:716 in to_static_type.
 Referenced by issue #155155, Vertex Paint: Brush don't add new color attribute when attribute list is empty
 Referenced by issue #155157, Vertex Paint: Show wire overlay not working
+Referenced by issue #155158, Regression: Vertex Paint: Sample color doesn't update correctly
