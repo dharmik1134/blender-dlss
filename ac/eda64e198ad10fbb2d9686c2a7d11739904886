@@ -3,3 +3,4 @@ Referenced by issue #149613, Stabilize Stroke gives inconsistent results when us
 Referenced by issue #149542, VSE text strip can't have bold/italic removed once applied
 Referenced by issue #149536, Debug assert when creating an empty PointCloud object (accesses an empty std::optional)
 Referenced by issue #149527, Blender crash when I open a new template
+Referenced by issue #149503, Crash when Switching to Cycles render
