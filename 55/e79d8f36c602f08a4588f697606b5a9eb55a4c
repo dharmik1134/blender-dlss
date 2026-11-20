@@ -1,2 +1,3 @@
 Referenced by issue #62619, rendering animation in eevee renders single frame
 Referenced by issue #62587, Particle system "Use Count" option fails when instancing objects inside a linked collection
+Referenced by issue #62588, after selecting material tab blender crash
