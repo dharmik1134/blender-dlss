@@ -12,3 +12,4 @@ Referenced by issue #65785, EEVEE - Object Motion Blur not working
 Referenced by issue #65790, error when removing an addon and installing an updated version in the same Blender session
 Referenced by issue #65775, UV projection is dependant of the object position
 Referenced by issue #65777, Application templates: subdirectory addons is not loaded
+Referenced by issue #65778, linked duplicate objects - issues with selection in edit mode
