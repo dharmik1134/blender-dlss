@@ -1,3 +1,4 @@
 Referenced by issue #159769, Blender Crash/Freeze During Render
 Referenced by issue #159532, No update of Cycles ongoing Metal render (with iterations of sample counts) until render is finished
 Referenced by issue #159503, Crash trying to start VR while no VR headset/runtime is setup
+Referenced by issue #159501, Crash converting empty grease pencil to mesh
