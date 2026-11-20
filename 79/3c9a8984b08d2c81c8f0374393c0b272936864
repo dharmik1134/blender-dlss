@@ -7,3 +7,4 @@ Referenced by issue #131574, Crash: Adding a Displace modifier
 Referenced by issue #131567, Modifier : Solidfy invocation make blender crash
 Referenced by issue #131512, Image editor grid drawing is missing - both default grid and tiled grid
 Referenced by issue #131506, Overlay+GP disappear in EEVEE when resolution scale > 1.78
+Referenced by issue #131490, Viewport does not show any objects
