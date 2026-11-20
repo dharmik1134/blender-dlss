@@ -12,3 +12,4 @@ Referenced by issue #63028, Transform constraints not working with rigid body si
 Referenced by issue #63033, Camera view pie menu bug
 Referenced by issue #63019, can't lasso select multiple vertices when see trough it enabled and my active tool is the move tool
 Referenced by issue #63005, EEVEE: Reflection probe breaks transparent background
+Referenced by issue #63010, Face selection mask (wireframe) is not presented in Overlays popover.
