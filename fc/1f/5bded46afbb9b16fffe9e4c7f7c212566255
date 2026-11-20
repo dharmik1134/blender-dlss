@@ -2,3 +2,4 @@ Referenced by issue #75732, Not fully rendering images with both CPU & GPU enabl
 Referenced by issue #73442, Material Preview and Render Preview Wireframe culling not working when "In Front" is toggled
 Referenced by issue #73432, Subdivision creasing inconsistent
 Referenced by issue #73414, In the outliner, moving an object in a collection put the object as second last, not last in the list.
+Referenced by issue #73422, Mantaflow - liquid inflow initial velocity settings have no effect
