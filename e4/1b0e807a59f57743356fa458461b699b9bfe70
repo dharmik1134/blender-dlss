@@ -1,1 +1,2 @@
 Referenced by issue #139372, Flip Quad Triangulation ignore certain faces
+Referenced by issue #137740, Illegal address in CUDA queue synchronize (shader_eval_background)
