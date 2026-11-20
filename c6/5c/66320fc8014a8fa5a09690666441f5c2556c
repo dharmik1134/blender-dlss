@@ -10,3 +10,4 @@ Referenced by issue #79915, Crash when changing the Color Surface to White Noise
 Referenced by issue #79900, Can't use the Colour Filter unless I paint something first
 Referenced by issue #79902, Edit Mode not working - can't edit anything.
 Referenced by issue #79904, Edit Mode is Non-Functional in Blender 2.91.0 Alpha
+Referenced by issue #79873, Boolean Modifier Intersection still not working.
