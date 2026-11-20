@@ -7,3 +7,4 @@ Referenced by issue #149719, Playback control buttons are visible twice template
 Referenced by issue #149687, Cycles render preview occasionally shows the wrong result when two image editors are open
 Referenced by issue #149689, Regression: Skin modifier no longer works when Subdivision Surface is applied before it.
 Referenced by issue #149673, Crash when trying to dupli-instance a Text object with scene statistics enabled
+Referenced by issue #149663, Modeling: Bug using snapping when there are other objects as instances in the scene
