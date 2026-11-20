@@ -9,3 +9,4 @@ Referenced by commit 29dcb843735, Fix: Make sure added UV map is set active
 Referenced by commit e83b5645bad, Fix #152517: FBX import Blender 5.1 UV maps are not active
 Referenced by commit 442463239b7, Mesh: Store clone and stencil UV map status as strings
 Referenced by commit 9f78c333283, Fix: Make first created UV map active/default
+Referenced by issue #162154, UV maps are not exported anymore when geometry nodes create new geometry
