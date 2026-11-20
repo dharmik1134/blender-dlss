@@ -4,3 +4,4 @@ Referenced by issue #68788, Particle Edit Mode Hair vertex doesn't follow vertex
 Referenced by issue #68775, Audio cannot be included in the ffmpeg video output even with audio codec set to anything other than none
 Referenced by issue #68776, selecting an object in the outliner doesn't update the properties panel, only selecting in the 3d viewport updates the properties panel.
 Referenced by issue #68765, UV/Image editor trails
+Referenced by issue #68754, opening a scene from 2.8 results in many of the materials not rendering.
