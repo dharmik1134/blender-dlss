@@ -49,3 +49,4 @@ Referenced by issue #153202, Regression: Modifier: mask - smooth parameter is no
 Referenced by issue #153188, Fix #153175: mesh.edges.add() creates attribute of type FLOAT_VECTOR
 Referenced by issue #153173, Crash on assert in Mirror modifier when applied to mesh without faces.
 Referenced by issue #153175, Regression: bpy mesh.edges.add(x) creates `.edge_verts` attribute of type FLOAT_VECTOR instead of INT32_2D
+Referenced by issue #153156, Sculpt Undo test failure / Crash
