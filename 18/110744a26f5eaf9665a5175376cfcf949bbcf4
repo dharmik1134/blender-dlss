@@ -12,3 +12,4 @@ Referenced by issue #138646, Cycles HIP RT: Certian point cloud renders stall on
 Referenced by issue #138637, EXR Sequencer preview broken
 Referenced by issue #138638, Grease Pencil to Curves node crash.
 Referenced by issue #138641, Extra Long Item Names of zones in Ctrl+F Node Search
+Referenced by issue #138643, Vulkan: Strobing while compositing
