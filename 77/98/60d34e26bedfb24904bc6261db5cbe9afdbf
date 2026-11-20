@@ -6,3 +6,4 @@ Referenced by issue #61905, Pose logic exhibiting div-by-zero behaviour
 Referenced by issue #61883, particle system (collection)
 Referenced by issue #61884, UI drawing offset randomly on Windows 10
 Referenced by issue #61886, Blender crashes when creating new file using shortcut Cntrl N
+Referenced by issue #61887, NVIDIA OpenGL Errors crash 2.80 Beta after startup
