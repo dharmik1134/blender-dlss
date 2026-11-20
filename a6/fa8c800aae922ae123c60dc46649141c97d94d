@@ -18,3 +18,4 @@ Referenced by issue #149870, View aligned rotation gizmo seems to be inverted
 Referenced by issue #149871, Scatter on Surface Modifier causes Vulkan storage buffer allocation error and full system RAM usage
 Referenced by issue #149872, New multi scatter sky not working properly in EEVEE
 Referenced by issue #149861, Visual Handling of rig Dependency Cycles has regressed
+Referenced by issue #149864, VSE 5.0 - Numpad 0 goes to the current frame of the main scene instead of the sequencer scene
