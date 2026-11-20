@@ -22,3 +22,4 @@ Referenced by issue #118398, Follow Active Quads - UV unwrapping error
 Referenced by issue #118106, Compositing Displace Node in Viewport Not matching Render Result
 Referenced by issue #117719, geo nodes sim not baking to disk when cache disabled
 Referenced by issue #117642, Materials disappear when they pass through the simulation nodes.
+Referenced by issue #117587, Blender closes unexpectedly
