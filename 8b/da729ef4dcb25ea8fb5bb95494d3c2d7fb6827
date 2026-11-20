@@ -89,3 +89,4 @@ Referenced by issue #111058, Cloth sim frame zero glitch
 Referenced by issue #111060, Back side of rotate gizmo appears when approaching small object
 Referenced by issue #111039, Texture paint Backface culling option does not work if symmetry is enabled
 Referenced by issue #111024, Crash with unreachable code execution when loading specific .blend
+Referenced by issue #111031, viewport color anomalies/flickering with curves
