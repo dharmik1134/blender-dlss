@@ -13,3 +13,4 @@ Referenced by issue #133816, Unselectable bones in pose mode and edit mode
 Referenced by issue #133795, Unwanted wasteful behavior on simulation cache buttons.
 Referenced by issue #133733, CoudRig Crusing while "Generate CloudRig" operation
 Referenced by issue #132921, Single click from Tweek or Select box will display Vertex Weight Table, but single-click select circle will not.
+Referenced by issue #132668, UI: Opening panel animation sometimes looks misaligned while click drag
