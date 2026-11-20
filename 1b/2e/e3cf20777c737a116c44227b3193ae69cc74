@@ -9,3 +9,4 @@ Referenced by issue #93280, Sometimes, mark as Asset will cause the menu bar to 
 Referenced by issue #93274, Assigning asset catalog doesn't mark file as modified
 Referenced by issue #93279, The asset manager put all the .blend files together
 Referenced by issue #93266, Geometry Nodes > Alembic Velocity
+Referenced by issue #92816, Crash in rendered mode when jumping to another frame (Cycles)
