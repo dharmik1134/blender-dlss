@@ -2,3 +2,4 @@ Referenced by commit d221b37c56b, IO: add option how to eval (Viewport vs. Rende
 Referenced by issue #162462, STL export is extremely slow in complex scenes in Blender 5.2
 Referenced by issue #161658, Regression: Invalid STL export
 Referenced by issue #157127, IO: add option how to eval (Viewport vs. Render) during STL export
+Referenced by issue #157116, Exporting STL uses render modifier settings instead of viewport
