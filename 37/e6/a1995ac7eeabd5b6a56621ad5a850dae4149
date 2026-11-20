@@ -4,3 +4,4 @@ Referenced by issue #85893, Geometry Nodes, modifiers after GN removes material
 Referenced by issue #85894, Grease pencil drawing on tablet
 Referenced by issue #85842, Crash: Viewport render (Eevee) crashes Blender
 Referenced by issue #85832, Stroke issues when using Wacom Tablet
+Referenced by issue #85549, GPencil's draw tool has its strokes offset after using fill tool
