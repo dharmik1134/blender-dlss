@@ -10,3 +10,4 @@ Referenced by issue #70644, Eevee refractions don't work anymore
 Referenced by issue #70630, Multires plus Crease explodes Mesh
 Referenced by issue #70637, Topology Automasking doesnt work with Multires
 Referenced by issue #70615, Cycles ignores normal inputs when fed by nodes without inputs from other nodes
+Referenced by issue #70602, Cycles failed to compiling kernal for baking with AMD GPU
