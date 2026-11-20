@@ -14,3 +14,4 @@ Referenced by issue #60550, Materials turn black or white in Eevee LookDev/Rende
 Referenced by issue #60554, Object Viewport Display Color Reverts To Default After Using Color Picker
 Referenced by issue #60557, Merge to last and first disappear in the menus when using select box, select circle, and select lasso
 Referenced by issue #60543, Vanishing Object
+Referenced by issue #60528, Can't do UV mapping (2.80)
