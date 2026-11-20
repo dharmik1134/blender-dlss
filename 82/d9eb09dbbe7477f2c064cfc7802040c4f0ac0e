@@ -4,3 +4,4 @@ Referenced by issue #113095, Regression: Geometry Nodes: Duplicated Named Attrib
 Referenced by issue #109504, Regreesion: Mouse wheel stop working for GRS
 Referenced by issue #109490, Regression: Edit mode Face menu seems to be missing
 Referenced by issue #109414, Python scale on creation has no effect on some object types
+Referenced by issue #109368, Snap Base wonky on official builds
