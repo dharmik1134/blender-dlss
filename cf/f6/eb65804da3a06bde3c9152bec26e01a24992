@@ -1,2 +1,3 @@
 Referenced by commit e0ef5f36022, Fix T103234: GPencil applying armature does not work
 Referenced by issue #103234, Regression: Grease pencil: applying armature does not work. It is now similar to removing the armature modifier
+Referenced by issue #96435, Regression: very long input delay when dragging some gizmos handles in macOS
