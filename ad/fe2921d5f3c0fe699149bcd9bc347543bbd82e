@@ -46,3 +46,4 @@ Referenced by issue #158393, Shapekey UI table assigns too much space for the va
 Referenced by issue #158368, Array + instance + parent + edit mode = crash
 Referenced by issue #158292, VSE: Crash when tabbing into meta strip with adjustment layer inside
 Referenced by issue #158282, draw_handle.hh:315 - Code marked as unreachable has been executed.
+Referenced by issue #158242, Regression: Geometry nodes - grease pencil - on export to svg connects lines
