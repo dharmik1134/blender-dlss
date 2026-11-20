@@ -9,3 +9,4 @@ Referenced by issue #63601, Eevee does not respect Alpha Transparent setting in 
 Referenced by issue #63602, Alpha Blend Mode closes the software
 Referenced by issue #63583, Grease Pencil Blend Modes Generate a thin line with BG color
 Referenced by issue #63587, Clipping region (Alt B) crashes
+Referenced by issue #63589, LoopTools - Space with mirror and subdivision modifier not working
