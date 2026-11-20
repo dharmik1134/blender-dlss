@@ -1,2 +1,3 @@
 Referenced by issue #119364, Regression: Geometry Nodes instance object display mode error
 Referenced by issue #119339, Translucence issue using SSS in EEVEE-next
+Referenced by issue #119307, Anchored stroke method creates artifacts when used with the mask brush (with multires)
