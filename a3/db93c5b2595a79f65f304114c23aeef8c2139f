@@ -83,3 +83,4 @@ Referenced by issue #155785, Wireframe display in weight paint overlays stops wo
 Referenced by issue #155788, Hard Ops wonts install .
 Referenced by issue #155771, Unpack Image -> Image Name parameter is ignored
 Referenced by issue #155748, The unit for the sample bias in sculpt mode is incorrect
+Referenced by issue #155732, Hip rt setting causes blender to crash while rendering. Might be an amd driver problem but i am up to date and hasn't resolved problem
