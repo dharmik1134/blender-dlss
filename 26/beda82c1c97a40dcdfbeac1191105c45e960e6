@@ -1,2 +1,3 @@
 Referenced by commit 7572a81a082, Fix: GPU: Shader: Duplicate vertex inputs from additional infos
 Referenced by commit 7fbad794e7c, Fix: GPU: Shader: Vertex attribute validation misses last additional
+Referenced by commit 411271f06fb, Fix: GPU: Shader Tool: Enum values in pipeline declarations
