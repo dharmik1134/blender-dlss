@@ -60,3 +60,4 @@ Referenced by issue #79730, Blender 2.83.4: Object with Ghost Vertices
 Referenced by issue #79721, Blender crashes when i create a 2d animation file
 Referenced by issue #79724, Opencl GPU Compute Rendering Tiles Incorrectly For Mix Glass and Transparent Shaders When Hair is Present.
 Referenced by issue #79704, Channels in dopesheet editor can't be expanded via shortcut.
+Referenced by issue #79697, Hair particle system misbehaving on rigged mesh
