@@ -1,2 +1,3 @@
 Referenced by commit e98c62560fc, Fix #148557: UV edge selection with shared-vertices fails
 Referenced by commit 850882e4d2c, Fix: uninitialized variable use
+Referenced by issue #148249, UV No Sync Selection: Vertices of not selected Face in UV Face element mode are display selected and are transformable
