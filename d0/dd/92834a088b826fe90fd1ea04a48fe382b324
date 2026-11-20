@@ -32,3 +32,4 @@ Referenced by issue #117104, Cycles: motion blur on native fluid simulation
 Referenced by issue #117087, 1.00 profile bevels less than 1mm wide aren't quite 1.00
 Referenced by issue #117023, Color RGB/HSV values are different in Image Editor compared to any other UI Color field
 Referenced by issue #116979, multiple strokes GP modifer is missing vertex group influence option
+Referenced by issue #116963, Windows: window jitter issue near taskbar with NVIDIA GPU
