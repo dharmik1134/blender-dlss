@@ -11,3 +11,4 @@ Referenced by issue #90416, frame all shortcut in node editor doesn't work
 Referenced by issue #88570, Regression: Crash when saving after pressing ctrl+S twice.
 Referenced by issue #88328, drawing problem with huion h640p graphic pen tablet
 Referenced by issue #88259, Playing animation in Edit mode hide the Object Gizmo
+Referenced by issue #88121, changing camera view
