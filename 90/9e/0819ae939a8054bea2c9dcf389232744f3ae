@@ -1,3 +1,4 @@
 Referenced by issue #90573, Line Art - Freestyle Edges disappear when boolean solver is set to 'Exact'
 Referenced by issue #90571, Mesh > Cleanup > Merge by distance...crash!
 Referenced by issue #90557, Blender 3.0 crashes when performing Mesh -> Clean Up -> Merge By Distance in Edit Mode
+Referenced by issue #90540, NoneType object error with entering grease pencil draw mode
