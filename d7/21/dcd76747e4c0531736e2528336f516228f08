@@ -3,3 +3,4 @@ Referenced by issue #116998, Assign a material causes crashes Blender.
 Referenced by issue #116866, Regression: Crash when volume object is added
 Referenced by issue #116849, Adding Node Group modifiers does not check for modifier name uniquness
 Referenced by issue #116687, Crash on reload scripts and dropping blend files
+Referenced by issue #116680, Crash after disable an active file import operator
