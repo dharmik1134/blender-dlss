@@ -1,2 +1,3 @@
 Referenced by issue #72820, Linked objects jumping around during render
 Referenced by issue #70930, Splash Screen
+Referenced by issue #70903, Opening splash screen from named app_template crashes
