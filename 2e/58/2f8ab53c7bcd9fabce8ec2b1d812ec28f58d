@@ -3,3 +3,4 @@ Referenced by issue #64228, insert_keyframe and bpy.ops from bpy.app.timers, now
 Referenced by issue #64202, Pole target of IK  bone constraint not working.
 Referenced by issue #64203, Modificator IDEA
 Referenced by issue #64192, Crash on opening a file with a View Layer active which is not the first in the scene enumeration
+Referenced by issue #64183, Crash on BKE_sound_scene_playing due to Scene NULL
