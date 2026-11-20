@@ -6,3 +6,4 @@ Referenced by issue #156133, Fix #156087: Wrong lookup_int for legacy uv loop la
 Referenced by issue #156014, Cleanup: Use attribute dedicated lookup_int for Float4
 Referenced by issue #155867, Fix #155858: accessing UV vectors in Python is extremely slow
 Referenced by issue #155858, Blender 5.1 performance regression when accessing UV vectors in Python
+Referenced by issue #155578, RNA: Remove DNA dependency in rna_def_property_lookup_int_func
