@@ -2,3 +2,4 @@ Referenced by issue #86332, Python error when using lambda for poll function and
 Referenced by issue #86158, Wight paint doesn't show in Blender 2.31
 Referenced by issue #85893, Geometry Nodes, modifiers after GN removes material
 Referenced by issue #85894, Grease pencil drawing on tablet
+Referenced by issue #85842, Crash: Viewport render (Eevee) crashes Blender
