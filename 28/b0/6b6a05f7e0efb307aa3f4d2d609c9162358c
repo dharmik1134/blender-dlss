@@ -2,3 +2,4 @@ Referenced by issue #65983, eevee renders visibility don't work
 Referenced by issue #65951, Saving project right before rendering (Cycles) causes empty render-preview
 Referenced by issue #65957, swapping texture co-ordinate causes Blender to crash
 Referenced by issue #65927, Cycles denoise tile display on Windows 10 after recent change
+Referenced by issue #57650, UV selection not visible if behind unselected UVs
