@@ -1,2 +1,3 @@
 Referenced by issue #78738, Mantaflow - Enabling "Noise" breaks fast-moving smoke
 Referenced by issue #78705, VDB Import missing noise cache
+Referenced by issue #76735, Sculpt: Artifact in Multires when mirror modifier is applied
