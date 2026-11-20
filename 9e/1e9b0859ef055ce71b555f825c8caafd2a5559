@@ -6,3 +6,4 @@ Referenced by issue #139681, Mouse cursor appears in walk navigation after hover
 Referenced by issue #139617, Regression: crash when changing brushes in a specific file
 Referenced by issue #139197, ScreenCast Key on certain Setting Disrupts Drawings of the Node Editor.
 Referenced by issue #139199, Grease Pencil Data Pass is Not Available in Compositor until actual rendering it once
+Referenced by issue #139170, Regression: The Linked Node Group Socket Name is Editable
