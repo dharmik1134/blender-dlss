@@ -1,3 +1,4 @@
 Referenced by issue #91085, Voronoi smooth f1 3d high CPU
 Referenced by issue #87313, Camera jump to nand with follow path constraint
 Referenced by issue #87260, Value Node does Not respect scene Units
+Referenced by issue #87236, Crash on opening specific file
