@@ -9,3 +9,4 @@ Referenced by issue #65505, Crash  when apply subsurface modiffier in weight mod
 Referenced by issue #65511, Opening Blender's File Chooser from a Dialog Causes Blender to Crash
 Referenced by issue #65494, No glColor() in blg module
 Referenced by issue #65499, Crash: on add new material to text object
+Referenced by issue #65503, Parented object's transform has inconsistent coordinates (Global/Local)
