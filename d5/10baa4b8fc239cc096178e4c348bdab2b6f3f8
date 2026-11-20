@@ -4,3 +4,4 @@ Referenced by issue #147978, Custom properties for child bones in parent-child r
 Referenced by issue #147973, Optix render doesn't work
 Referenced by issue #147976, 5.0 Cycles no longer detects RTX 3080
 Referenced by issue #147815, 5.0 Beta Vulkan Viewport Performance Issue
+Referenced by issue #147270, Smooth By Angle node group idenitification by operators doesn't work, again.
