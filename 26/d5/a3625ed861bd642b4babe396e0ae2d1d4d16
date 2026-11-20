@@ -82,3 +82,4 @@ Referenced by issue #58171, Crash when using over 2 particles systems
 Referenced by issue #58173, UV editor: "shared location" doesn't work correctly
 Referenced by issue #58176, Loop Cut Doesn't Exit Properly
 Referenced by issue #58177, Blender 2.8 beta crash when taking snap of viewport
+Referenced by issue #58164, Parent/child hierarchy in Outliner doesn't show properly
