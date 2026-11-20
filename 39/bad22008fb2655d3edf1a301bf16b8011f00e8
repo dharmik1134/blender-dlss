@@ -1,0 +1,1 @@
+Referenced by issue #100437, Saving while shaders are compiling in Eevee causes Blender's window to disappear (but not crash) on Wayland
