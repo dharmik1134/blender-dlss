@@ -8,3 +8,4 @@ Referenced by issue #92353, Pose Library lacks a method to rename poses
 Referenced by issue #92331, Creating a detached window makes the main window irreversibly loose focus in 2.93.2 +
 Referenced by issue #92319, Blender crashes when I add a subdivision node
 Referenced by issue #92328, Blender hangs when making unintentional loops in geometry nodes
+Referenced by issue #92313, Heading of redo panel is not aligned properly
