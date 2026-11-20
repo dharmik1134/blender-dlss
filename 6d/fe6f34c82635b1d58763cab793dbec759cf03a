@@ -1,3 +1,4 @@
 Referenced by commit db88319ce2b, Fix #153878: Crash when renaming nodes
 Referenced by issue #153942, Blender alpha will consistently crash when trying to rename the selecte object using F2
 Referenced by issue #153878, Crash when renaming nodes
+Referenced by issue #153879, Fix #153878: Crash when renaming nodes
