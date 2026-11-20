@@ -3,3 +3,4 @@ Referenced by issue #60324, 2nd link cannot be dragged out of Ambient Occlusion 
 Referenced by issue #60274, Build fails to import numpy
 Referenced by issue #60244, Bisect in mirror modifier doesn't work properly
 Referenced by issue #60246, Blender crashes when baking a texture from cycles
+Referenced by issue #60248, Pressing shift+D while in the outliner window when selecting an object causes Blender 2.8 to shut down immediately
