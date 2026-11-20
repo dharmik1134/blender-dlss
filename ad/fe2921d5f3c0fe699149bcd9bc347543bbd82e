@@ -13,3 +13,4 @@ Referenced by issue #160723, Blender Shade Auto Smooth gives "No Asset Found at 
 Referenced by issue #160639, Evaluate on Domain inside loop hard crashes Blender (Segmentation Fault)
 Referenced by issue #160561, Bad Tweak collection assignment of tail.001 bone for a Rigify Cat armature
 Referenced by issue #160463, Sculpt: Stabilize Center on Plane brush does not work in Sculpt Planes other than Area Plane
+Referenced by issue #160441, Segfault When Adding Objects Via Python API During Render: bpy.ops.mesh.primitive_uv_sphere_add
