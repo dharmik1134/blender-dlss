@@ -4,3 +4,4 @@ Referenced by issue #77452, Decimate modifier unexpected result
 Referenced by issue #77429, Blender Crashes when switch from object to edit in Eevee.
 Referenced by issue #77315, Selection Highlighting (Outline Selected) not working in complex scene
 Referenced by issue #77318, preferences - themes - node editor - wire colour is rgb instead of rgba
+Referenced by issue #77302, 2.9 Copy/Pasting value in Armature Edit mode crashes blender
