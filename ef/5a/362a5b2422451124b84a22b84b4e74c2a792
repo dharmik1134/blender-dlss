@@ -3,3 +3,4 @@ Referenced by issue #91109, Blender crashing when windows is hibernated or sleep
 Referenced by issue #90644, Inconsistency on toggling triangulate option of Decimate modifier
 Referenced by issue #90641, Wireframe overlay doesn't work as expected (does not hide edges of coplanar faces)
 Referenced by issue #90179, Lights in collection are not added corectly and other related issues around Spot and Evee with Cycles
+Referenced by issue #90154, Regression: can`t select  beveled curves and they disappear on zoom
