@@ -5,3 +5,4 @@ Referenced by issue #111897, new compositor node previews cause entire tree to b
 Referenced by issue #111901, Opening a 4.0.0a .blend in 3.6.2 breaks 3D Viewport UI
 Referenced by issue #111891, Regression: VSE speed factor no longer affects the speed of the audio
 Referenced by issue #111846, compositor blur node set to fast gaussian produces black output when fed a colour output from an EXR image.
+Referenced by issue #111848, creating a new collection in linked scene (same blend file) causes objects placed in it to dissapear from the outliner in the first scene.
