@@ -77,3 +77,4 @@ Referenced by issue #41452, Logic bricks, auto-connect Sensors to Actuators doen
 Referenced by issue #41453, Blender Render | Area lamp | Ray shadow artifacts
 Referenced by issue #41455, info panel incorrect.   bpy.context.object has no .key
 Referenced by issue #41443, Seperate bug with Curves & Hooks
+Referenced by issue #41430, Vector pass errors with animated array, curve and subsurf modifier combined
