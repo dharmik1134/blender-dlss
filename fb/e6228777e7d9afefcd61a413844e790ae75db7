@@ -36,3 +36,4 @@ Referenced by issue #164168, Crash selecting bone in Armature Edit Mode when Mes
 Referenced by issue #164129, Blender  crashes when setting out of range point in custom bevel curve
 Referenced by issue #164078, new packed asset append keeps
 Referenced by issue #164018, Collections mark as asset
+Referenced by issue #164026, Select Linked doesn't work on hair curves after Grow Selection
