@@ -1,2 +1,3 @@
 Referenced by issue #114737, Curves: crash when random selection in curve select mode
 Referenced by issue #111508, Make group with Material Output node causes crash
+Referenced by issue #111212, Regression: Menu Search crash if mouse is outside of the blender window
