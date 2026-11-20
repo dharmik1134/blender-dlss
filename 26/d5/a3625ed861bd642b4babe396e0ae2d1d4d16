@@ -79,3 +79,4 @@ Referenced by issue #58186, import gltf 2.0, select material, crash
 Referenced by issue #58187, object visibility controlled by driver bug
 Referenced by issue #58170, Crash when using Gpu
 Referenced by issue #58171, Crash when using over 2 particles systems
+Referenced by issue #58173, UV editor: "shared location" doesn't work correctly
