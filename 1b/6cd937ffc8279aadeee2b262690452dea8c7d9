@@ -1,2 +1,3 @@
 Referenced by commit 65e58fe5747, CMake: Fix Compiling Shader Builder on macOS
 Referenced by issue #119590, Copy Transform Constraint offsets the "Auto IK"  (pose mode) bones in the chain
+Referenced by issue #119300, Bones are snapping child mesh
