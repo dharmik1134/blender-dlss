@@ -5,3 +5,4 @@ Referenced by issue #153793, MacOS: Material Preview in 3D Viewport displays War
 Referenced by issue #153727, Grease pencil objects away from origin are unexpectantly impacted by view clipping
 Referenced by issue #153398, Crash when using threads in python (the supported way)
 Referenced by issue #153226, Regression: Sculpting: Shapekey Solo breaks undo steps.
+Referenced by issue #152339, Error versioning keymap: Missing "User Interface" keymap
