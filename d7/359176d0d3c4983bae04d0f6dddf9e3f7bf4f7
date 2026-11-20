@@ -19,3 +19,4 @@ Referenced by issue #156110, Grayed out window using Vulkan
 Referenced by issue #156058, Crayon Line Rendering Issue
 Referenced by issue #156036, Memory leak in 4.5 LTS when accessing pointcloud instances via Python API
 Referenced by issue #155815, Regression: Crash when selecting a Pose Mode bone on a rig during animation playback
+Referenced by issue #155744, ParticleSystem Hair Crash with a Mask Modifier on Vulkan
