@@ -1,3 +1,4 @@
 Referenced by issue #132033, Falloff options greyed out when disabled
 Referenced by issue #132028, Missing search field in Outliner > Library Overrides > Hierarchies
 Referenced by issue #131981, Unable to select armature that's behind a mesh in Object Mode
+Referenced by issue #131952, Light linking behaviour with instanced collections is inconsistent and doesn't update/refresh correctly
