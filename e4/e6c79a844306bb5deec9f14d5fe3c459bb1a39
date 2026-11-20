@@ -1,1 +1,2 @@
 Referenced by issue #159947, Grease Pencil Fill tool fills unintended areas when editing multiple frames in 2D Animation mode
+Referenced by issue #159943, Crash when trying to box-select vertices on mesh with geometry nodes and armature (with edit mode display options)
