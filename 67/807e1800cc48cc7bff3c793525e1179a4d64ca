@@ -59,3 +59,4 @@ Referenced by issue #149037, Crash on Exit
 Referenced by issue #148993, Array caps disappear with certain modifier combinations
 Referenced by issue #148994, auto crash blender
 Referenced by issue #148997, X-Symmetry used in RNA access to bone properties (such as "head") but not in bone functions (such as "align_roll") causing unexpected behaviour in scripts
+Referenced by issue #148980, macOS: Value slider gets stuck while dragging
