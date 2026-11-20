@@ -4,3 +4,4 @@ Referenced by issue #165617, Render output in image viewer is occasionally missi
 Referenced by issue #165620, Closure Sync can't pass through Switch node
 Referenced by issue #165621, Closure Warning in Geometry Nodes but not in Shader
 Referenced by issue #165603, macOS: GPU compositor memory leak
+Referenced by issue #165592, Viewport Render Inconsistency, Flickering happens only in Render Animation but not Playblast
