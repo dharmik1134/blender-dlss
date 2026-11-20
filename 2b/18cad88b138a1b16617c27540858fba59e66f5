@@ -66,3 +66,4 @@ Referenced by issue #133139, USD export - can't export geo nodes
 Referenced by issue #133128, Artifacts in sculpting with Auto Masking Cavities enabled
 Referenced by issue #133088, Applying pose as rest pose on armature with stretch to bone constraint deforms armature
 Referenced by issue #133077, Memory Leak on 4.3
+Referenced by issue #133053, Embree on GPU no longer functioning for hardware-accelerated raytracing via oneAPI in 4.2 and above.
