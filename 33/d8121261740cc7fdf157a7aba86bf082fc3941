@@ -22,3 +22,4 @@ Referenced by issue #132243, module bpy.utils has no attribute 'register_module'
 Referenced by issue #132230, Limit Distance Constraint - Distance bug
 Referenced by issue #132231, Dope Sheet become laggy when turn off the Only selected.
 Referenced by issue #132213, small issue in UI while saving file
+Referenced by issue #132212, New Blender Scult Tools has a hidden Show Names checkbox. Please save that as a setting.
