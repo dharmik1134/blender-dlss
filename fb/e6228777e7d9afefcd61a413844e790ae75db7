@@ -39,3 +39,4 @@ Referenced by issue #164018, Collections mark as asset
 Referenced by issue #164026, Select Linked doesn't work on hair curves after Grow Selection
 Referenced by issue #163993, Sculpt + Multires Texture Issues
 Referenced by issue #163982, Mesh Bevel Node give wrong result
+Referenced by issue #163984, Crash during animation render: ACCESS_VIOLATION in blender::nodes::eval_log::NodeTreeLogger
