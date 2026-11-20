@@ -1,2 +1,3 @@
 Referenced by issue #96339, IK: Axis locks not respected when using IK Pole
 Referenced by issue #96340, Cycles: Viewport rendering is restarted when selecting bone in a rig with drivers
+Referenced by issue #96323, Regression: Invert colour is not reflected in the image viewer until a UI change
