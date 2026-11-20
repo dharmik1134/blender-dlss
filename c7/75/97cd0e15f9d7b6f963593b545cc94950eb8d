@@ -65,3 +65,4 @@ Referenced by issue #97435, Fridge mesh causes crash when entering edit mode
 Referenced by issue #97413, Motion Blur is Not Working on Cycles
 Referenced by issue #97404, crash Blender 3D
 Referenced by issue #97375, Regression: Creating material node links in python is VERY slow in v3.1
+Referenced by issue #97376, Crash when selecting Vertex in Wireframe Shading mode.
