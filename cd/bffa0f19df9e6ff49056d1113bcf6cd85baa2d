@@ -1,2 +1,3 @@
 Referenced by commit 00de7352c90, Fix: Vulkan: Wrong layout tracking of layered attachments
 Referenced by commit daa417bc9ab, Revert: Unintentional lib update macos_arm64
+Referenced by issue #166589, Revert: Unintentional lib update macos_arm64
