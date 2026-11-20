@@ -33,3 +33,4 @@ Referenced by issue #63461, Normals don't update while sculpting under these con
 Referenced by issue #63468, Volumetrics broken in current compiled version
 Referenced by issue #63469, Workbench Engine - Camera Background Image (depth back) disapears if viewport display color of one material has alpha value <1
 Referenced by issue #63470, Origin to 3D Cursor does not respect Cursor rotation
+Referenced by issue #63453, CUDA error when baking normalmap
