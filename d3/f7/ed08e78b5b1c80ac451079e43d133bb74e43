@@ -1,2 +1,3 @@
 Referenced by issue #89851, [2.93.2] Geometry nodes: wrongly detected "Node group has unidentified nodes or sockets" error
 Referenced by issue #89705, blender's UI repeatedly freezes when editing a material while the material settings are open.
+Referenced by issue #89604, Booleans don't work if there is an empty object in the collection.
