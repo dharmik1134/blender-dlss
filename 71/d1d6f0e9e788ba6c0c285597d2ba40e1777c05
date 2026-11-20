@@ -1,1 +1,2 @@
 Referenced by commit 9f003674bb7, Fix: Ensure an active UV map for meshes when converting to mesh
+Referenced by issue #162154, UV maps are not exported anymore when geometry nodes create new geometry
