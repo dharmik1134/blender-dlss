@@ -2,3 +2,4 @@ Referenced by issue #160436, The Boolean modifier did not recognize the flipped 
 Referenced by issue #160400, Cycles: TX Cache: HDRIs break sometimes
 Referenced by issue #160402, Node Editor zoom affects text padding for image color space submenus
 Referenced by issue #160383, Cycles: Persistent data: Textures get lost after the tx cache gets disabled
+Referenced by issue #160362, HIP no longer usable after upgrade to Ubuntu 26.04 (9070XT)
