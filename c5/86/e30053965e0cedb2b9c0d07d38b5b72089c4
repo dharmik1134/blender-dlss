@@ -14,3 +14,4 @@ Referenced by issue #46221, Mixed shader Glass and Transparent displayed as soli
 Referenced by issue #46201, Popup menus on post_load handlers crash blender.
 Referenced by issue #46206, Unable to UNDO, moving to layers require manual clicking on the OK button, which isn't what it used to be
 Referenced by issue #46192, Incorrect transparency display in 3D window
+Referenced by issue #46179, Volumetric light in cycles render doesn't work with amd graphic cards
