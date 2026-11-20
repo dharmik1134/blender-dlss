@@ -2,3 +2,4 @@ Referenced by commit 7ba935f7dd8, USD: Add animation export test
 Referenced by issue #123644, EEVEE Next: Is Camera Ray does not work with ray tracing
 Referenced by issue #123624, No geometry after applying Visual Geometry to Mesh operator
 Referenced by issue #123572, Asset Browser: `bpy.context.selected_assets` not updating after library refresh
+Referenced by issue #123521, Bevel segments added to incorrect edges when using Miter Inner Arc
