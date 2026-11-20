@@ -5,3 +5,4 @@ Referenced by issue #143007, Crashed when trying to save
 Referenced by issue #143009, Crashed when changing to rendered view
 Referenced by issue #142968, 4.5.0 LTS ~ Generated coordinates shifting when deforming a mesh with custom normals and subdivision surface.
 Referenced by issue #142956, VSE: Retiming keys are broken
+Referenced by issue #142963, Image Texture painting 3D color sampling broken + Crash
