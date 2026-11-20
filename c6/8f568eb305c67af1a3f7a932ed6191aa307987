@@ -1,1 +1,2 @@
 Referenced by issue #119191, Unable to snap to curve if the curve object has a dependency relation with the transformed object
+Referenced by issue #115906, Regression: Freeze bug when changing a frame attribute in the geo node editor
