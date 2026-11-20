@@ -18,3 +18,4 @@ Referenced by issue #60254, Rendered view (Cycles) in edit mode shows bugged mat
 Referenced by issue #60237, "Smoke Adaptive Domain" functioning improperly
 Referenced by issue #60161, Laggy display when subdiv modifier is active
 Referenced by issue #59764, Crash when opening a file in 2.79 saved with 2.8
+Referenced by issue #59042, Subdivision mangling texture UVs and Vertex Colors in 2.80
