@@ -4,3 +4,4 @@ Referenced by issue #79182, window_manager.progress_end() does not refresh curso
 Referenced by issue #79124, Blender crashes when using hotkey to change brush size in particle edit mode
 Referenced by issue #79125, Blender closes with boolean operation
 Referenced by issue #79127, python: crash on scene.ray_cast in frame_change_post with instancing
+Referenced by issue #79113, Artifacts with Screen Space Reflections in Eevee Viewport
