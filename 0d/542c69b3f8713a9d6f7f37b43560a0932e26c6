@@ -1,1 +1,2 @@
 Referenced by issue #150876, Regression: Crash on selecting the extrude tool
+Referenced by issue #150804, Run-Time Check Failure: The variable 'handle_event' is being used without being initialized
