@@ -64,3 +64,4 @@ Referenced by issue #90253, CTRL + Z while File Browser is open removes it's but
 Referenced by issue #90235, Smooth brush has no effect on vertex with two edges
 Referenced by issue #90236, Move brush with topology enabled does not work correctly
 Referenced by issue #90237, Different results for select_all option in local view
+Referenced by issue #90223, Vertex color interpolation is incorrect
