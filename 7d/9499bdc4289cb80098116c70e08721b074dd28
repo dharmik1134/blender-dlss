@@ -3,3 +3,4 @@ Referenced by issue #141499, Fix: VSE: Zooming all the way in scrolls to the rig
 Referenced by issue #140267, UI: VSE and various editor zoom levels don't change when toggling Maximize/Fullscreen area
 Referenced by issue #138180, VSE: Horizontal zoom with mouse wheel scroll has left side anchor point
 Referenced by issue #138018, Regression: Zooming VSE timeline is left aligned
+Referenced by issue #136508, VSE: Editor size shouldn’t influence its zoom levels
