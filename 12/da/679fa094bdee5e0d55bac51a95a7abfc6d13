@@ -5,3 +5,4 @@ Referenced by issue #65998, Emission strength KeyFrame not  displaying in Dope s
 Referenced by issue #65986, Set Origin to center of mass has to be performed several times
 Referenced by issue #65955, Grease Pencil: drawing shapes on surface causes intense viewport flickering
 Referenced by issue #65942, Reflection plane has "show data" checked by default
+Referenced by issue #65947, Crash on uv editing tab
