@@ -1,2 +1,3 @@
 Referenced by issue #143581, Object rendered with improper depth inside cube with Volume Scatter shader
 Referenced by issue #142780, Can't Keyframe or add driver to UV Map active render property
+Referenced by issue #142025, Unexpected Behavior on Closed Grease Pencil Curves with Connected Proportional Editing
