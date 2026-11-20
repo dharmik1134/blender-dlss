@@ -1,2 +1,3 @@
 Referenced by issue #94295, VSE Add menu, Fade From current Frame and To current Frame error with zero duration
 Referenced by issue #94256, Texture spawn from UV go wrong in Geometry Nodes
+Referenced by issue #94246, bpy.props.IntProperty fails to register if given float values
