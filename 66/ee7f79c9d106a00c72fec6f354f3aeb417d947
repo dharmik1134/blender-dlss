@@ -17,3 +17,4 @@ Referenced by issue #157617, 5.2a Cant Handle The Lighting Setup Made In 5.1
 Referenced by issue #157620, Alembic color attribute does not export correctly if object has dynamic topology and first frame does not contain geometry
 Referenced by issue #157626, No menu pops up when right-clicking on the 3D viewport or on any parameter or property.
 Referenced by issue #157593, Regression: Image texture drawn with offset in image editor
+Referenced by issue #157578, Alt Drag Node Modal does not restore linked noodles when cancelled
