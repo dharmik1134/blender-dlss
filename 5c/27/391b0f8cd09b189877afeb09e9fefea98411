@@ -1,3 +1,4 @@
 Referenced by issue #98522, Regression: Geometry Nodes - Setting curve_type, nurbs_order and knots_mode through Named Attributes is broken in latest 3.2/3.3 builds
 Referenced by issue #97612, Solid viewport shading, with color set to texture does not display texture tiling correctly
 Referenced by issue #96737, Library override crash
+Referenced by issue #96718, Regression: Photo "blowout" when rendering and denoising in 3.1.0
