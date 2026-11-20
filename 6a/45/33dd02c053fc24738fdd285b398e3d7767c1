@@ -1,1 +1,2 @@
 Referenced by issue #90666, Disabling motion blur while persistent data is enabled results in objects disappearing or not rendering properly - Cycles OptiX
+Referenced by issue #90668, Editing box (that we open from *F9* keyboard key) is not allowing me to edit.
