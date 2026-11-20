@@ -1,1 +1,2 @@
 Referenced by issue #147371, Opening 5.0 Alpha files in a specific version triggers the "Loading a pre-2.50 animation data" warning, despite having no animations at all
+Referenced by issue #147361, Cycles:  OSL kernel fails to load on GPU Cycles
