@@ -15,3 +15,4 @@ Referenced by issue #65540, Normal map bake with noise
 Referenced by issue #65526, Cycles / Eevee not rendering curves, although perfectly rendering in viewport.
 Referenced by issue #65528, Armature with bbone keyframes from 2.79, can't transform bones
 Referenced by issue #65531,  Blender 2.8 internal error app freezes
+Referenced by issue #65533, Dyntopo Constant Detail crash
