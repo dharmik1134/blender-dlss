@@ -17,3 +17,4 @@ Referenced by issue #93445, Vertex Groups Name does not reflect on modifiers aft
 Referenced by issue #93158, Switching windows does not register as click
 Referenced by issue #93152, baking AO from multiple objects to active produces incorrect results
 Referenced by issue #92988, Weird collapsing behaviour in Keymap window
+Referenced by issue #92989, Restoring Blender keymaps restores other presets, too
