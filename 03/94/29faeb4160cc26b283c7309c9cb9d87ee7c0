@@ -2,3 +2,4 @@ Referenced by commit 6865aab133d, Cleanup: quiet unused parameter warning in lam
 Referenced by issue #102299, Mesh disappearing in sculpt mode if certain modifiers are disabled.
 Referenced by issue #101502, Regression: Artifacts/crash when sculpting with Dyntopo
 Referenced by issue #101478, Regression: Crash when Sculpt Mode is selected.
+Referenced by issue #101467, Regression: Sculpt Mode: Hiding Face Sets will cause glitches
