@@ -7,3 +7,4 @@ Referenced by issue #66149, Cycles semi transparent materials produce very noisy
 Referenced by issue #66131, Dope sheet: seconds/frame numbers at top intersect when zooming in and out with mouse wheel, making them hard to read
 Referenced by issue #66117, Sequencer Scene Strips' Input(3D/Sequencer) and volume and has no effect on audio.
 Referenced by issue #66111, Animated light size not updating in Cycles rendered view
+Referenced by issue #66112, Sequencer Annotation Tool(in the Sequencer Timeline Sidebar) does not draw and has not D-key assigned.
