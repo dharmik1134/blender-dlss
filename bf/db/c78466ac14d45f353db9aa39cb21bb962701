@@ -1,3 +1,4 @@
 Referenced by commit 72e20785e1e, Fix T96205: Active shape key gets lost upon edit mode undo
 Referenced by commit d961adb866c, Fix T96135: Mesh coordinates are set to the last edited shape-key
 Referenced by issue #96135, The last edited shape key  is being used over the basis key
+Referenced by issue #44415, Shape keys get out of sync with Basis shape (when using UNDO in basis modification or manipulating basis via python)
