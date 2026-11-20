@@ -1,2 +1,3 @@
 Referenced by issue #84502, Eevee volume render without shaders render parameters breaks
 Referenced by issue #84290, no compatible GPUs found for path tracing on cuda
+Referenced by issue #84239, Even point distribution in poisson disk mode
