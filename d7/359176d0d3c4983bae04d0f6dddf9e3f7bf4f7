@@ -17,3 +17,4 @@ Referenced by issue #156225, NLA strip blending can produce incorrect rotation w
 Referenced by issue #156127, Crash after marking one specific asset in Outliner (Vulkan, reproducible in attached file)
 Referenced by issue #156110, Grayed out window using Vulkan
 Referenced by issue #156058, Crayon Line Rendering Issue
+Referenced by issue #156036, Memory leak in 4.5 LTS when accessing pointcloud instances via Python API
