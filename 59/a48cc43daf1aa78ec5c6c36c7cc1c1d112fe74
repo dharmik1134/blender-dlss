@@ -1,2 +1,3 @@
 Referenced by issue #94661, Out-of-bounds memory access due to malformed DDS image file
 Referenced by issue #94647, 3.0 meshes lose vertex groups when opening/pasting in 2.9x
+Referenced by issue #94629, Out-of-bounds memory access in IMB_flipy() due to large image dimensions
