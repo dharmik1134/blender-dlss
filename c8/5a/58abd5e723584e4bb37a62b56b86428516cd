@@ -5,3 +5,4 @@ Referenced by issue #45226, Memory leak and freeze when opening the properties p
 Referenced by issue #45215, New Material Creation causes Error: EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #45221, Cutting meta strip including keyframed speed effect produces right part with incorrect length of internal strips
 Referenced by issue #45193, Image Node
+Referenced by issue #45194, 2.75RC2 and all Blenders below, have terrifying bad Constraints, not even the simplest "Copy Location" works, or at least demands a 3.4GHz Quadcore!
