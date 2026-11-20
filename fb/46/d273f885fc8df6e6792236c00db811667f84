@@ -2,3 +2,4 @@ Referenced by issue #70849, Rip Verts and Rip Verts and Fill operators
 Referenced by issue #70717, Still some projection artefacts with Voxel Remesher on ultra sharp edges
 Referenced by issue #70700, Working on lower subdivs creates jagged artefacts on higher subdivs and Apply Base is slow and buggy with MultiRes
 Referenced by issue #70687, Deleting sculpting mask extraction causes crash
+Referenced by issue #70688, Image Texture Node UI resets Color Space
