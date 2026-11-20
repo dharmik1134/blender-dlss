@@ -1,3 +1,4 @@
 Referenced by issue #150293, Blender5.0.0 randomly crashes or restarts when using PieMenu.
 Referenced by issue #148554, Normals of linked objects get messed up when reloading
 Referenced by issue #147097, Merging Meshes with different Shape Keys causes crash
+Referenced by issue #146870, Geometry nodes: Viewer node cause Crash with Spreadsheet
