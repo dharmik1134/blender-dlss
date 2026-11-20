@@ -76,3 +76,4 @@ Referenced by issue #115826, Quick Smoke/Liquid crashes Blender
 Referenced by issue #115829, Regression: userpref.blend file are not complatible between macOS and Windows
 Referenced by issue #115804, Color Management Override not working in MultiLayer EXR
 Referenced by issue #115806, Blank grey window on startup
+Referenced by issue #115813, Curve handles in the graph editor are broken when scaling annotation keyframes in the Dope Sheet
