@@ -11,3 +11,4 @@ Referenced by issue #148001, Images size changes at viewport borders when using 
 Referenced by issue #148002, ACEScg color space makes color picker behave weirdly
 Referenced by issue #148004, UI: Dope Sheet editor playback controls are off by default
 Referenced by issue #147993, Space bar not playing on Playback Controls footer
+Referenced by issue #147986, Driver evaluation fails consistently in F12 renders
