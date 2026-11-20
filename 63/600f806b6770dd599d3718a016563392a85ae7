@@ -1,3 +1,4 @@
 Referenced by issue #140367, Materials with special characters in their name don't work with EEVEE
 Referenced by issue #140344, Panel Toggle Name can go out of node Bounds
 Referenced by issue #140350, GP: Bezier handles behave inconsistently with Curves handles
+Referenced by issue #140339, Crash with "Spin" tool in "Edit Mode" Toggle Maximize Area
