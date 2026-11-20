@@ -14,3 +14,4 @@ Referenced by issue #65596, Drag and drop objects with the mouse, move, rotate, 
 Referenced by issue #65587, Eevee particlesystem render error
 Referenced by issue #65406, Edge selection obscured by overlay wireframe when using mirror modifier
 Referenced by issue #65118, Eevee: ludicrous high value fireflys AO+Bent normals
+Referenced by issue #65041, Eevee no shadows using a texture with alpha chanel .
