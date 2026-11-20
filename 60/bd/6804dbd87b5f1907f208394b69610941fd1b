@@ -1,1 +1,2 @@
 Referenced by issue #95282, Previous Key input carries over to text input fields
+Referenced by issue #95249, Texture margin generation Adjacent faces - border lookup fails in some directions around 45 degrees.
