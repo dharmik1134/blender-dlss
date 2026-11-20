@@ -6,3 +6,4 @@ Referenced by issue #62896, Vector math node works different in Cycles / EEVEE
 Referenced by issue #62899, Eevee alot of black pixels NaN with SSR
 Referenced by issue #62900, Image Editor Blank After Switching Slots, Even If There Is A Render In That Slot
 Referenced by issue #62905, Mark seam crash blender
+Referenced by issue #62890, Blender 2.8 simple deform modifier bend operation problem
