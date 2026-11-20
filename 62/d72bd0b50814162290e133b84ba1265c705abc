@@ -2,3 +2,4 @@ Referenced by commit 5e42b96aac2, Fix: wrong UV selection box-selecting in the v
 Referenced by commit 02967418e13, Fix: crash extending selection after removing the last UV map
 Referenced by commit a0f49096f28, Fix: UV selection not updated when de-selecting a face in the viewport
 Referenced by commit 8931427c0a5, Fix #164323: UV Edge Ring Select hangs in select-sync & vertex selection
+Referenced by commit 11633ceea7a, Fix #153492: Slow UV island box selection
