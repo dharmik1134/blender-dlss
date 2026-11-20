@@ -1,2 +1,3 @@
 Referenced by commit 83306cdbf4e, Revert "Fix #143360: Separate geometry flags RNA access from weight proximity modifier"
 Referenced by issue #144747, blender openGL and vulkan mesh movement bug
+Referenced by issue #144748, blender openGL and vulkan rendered or shading bug
