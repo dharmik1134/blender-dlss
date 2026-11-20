@@ -16,3 +16,4 @@ Referenced by issue #165778, Crashes when selected armature bone enters edit mod
 Referenced by issue #165753, Blender crashes on macOS when starting in background mode during Metal detection
 Referenced by issue #165761, Operator material_slot_remove_unused() fails poll on objects with no material slots (regression since 5.0)
 Referenced by issue #165722, Curve bevel creates duplicate vertices when bevel end is mapped exactly onto a the end of a segement
+Referenced by issue #165712, PLY importer: crash when a property line appears before any element line
