@@ -14,3 +14,4 @@ Referenced by issue #92106, The time limit isn't working when rendering multiple
 Referenced by issue #92107, Geo_Node Crash on Undo when there are group inputs other than 'geometry'
 Referenced by issue #92110, Mantaflow: charge force field crash
 Referenced by issue #92112, VSE keymap SequencerCommon(Global), Shift O does not work
+Referenced by issue #92115, Missing Image Texture, etc in the Material Properties/Base Color pop up in default right side panel.
