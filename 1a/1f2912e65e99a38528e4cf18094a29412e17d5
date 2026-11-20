@@ -2,3 +2,4 @@ Referenced by issue #74368, depsgraph.object_instances does not respect collecti
 Referenced by issue #74286, Viewport anti-aliasing outline for selected objects not working
 Referenced by issue #74287, Rendered view unlike the render result
 Referenced by issue #74265, Using the colorchooser crashes blender
+Referenced by issue #74271, Undo history does not seem to accessible or available in object mode's transformations (2.83)
