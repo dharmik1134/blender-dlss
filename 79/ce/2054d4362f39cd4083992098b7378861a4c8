@@ -1,2 +1,3 @@
 Referenced by issue #68782, Bounding box - direct selection doesn't work - need Xray mode
 Referenced by issue #67919, The GPU does not work on the GTX 1070 with NVIDIA v.431.70
+Referenced by issue #67899, Cycles: Render single object index pass is not possible
