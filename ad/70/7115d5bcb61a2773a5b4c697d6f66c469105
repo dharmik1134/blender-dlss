@@ -9,3 +9,4 @@ Referenced by issue #60599, I believe there is a problem with having dynamesh an
 Referenced by issue #60602, Pose bones' selection doesn't update in the viewport if it was changed outside of the viewport.
 Referenced by issue #60603, Sculpting mesh with multi resolution modifier and particle system causes crash
 Referenced by issue #60605, stale world_matrix despite scene.update() after transform
+Referenced by issue #60606, Un-Subdivide
