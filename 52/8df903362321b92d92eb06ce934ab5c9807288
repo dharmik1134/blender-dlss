@@ -2,3 +2,4 @@ Referenced by issue #134099, Bone Properties (pose mode): performance drop when 
 Referenced by issue #133683, Weightpainting: Painting weights is not working on a single string of vertices (no faces)
 Referenced by issue #129310, Glare Threshold max is too low
 Referenced by issue #129256, Weight Paint Graphic Glitches in "Material Preview"-Mode
+Referenced by issue #129239, GPv3: Initializing vertex_color via Python turns all points white
