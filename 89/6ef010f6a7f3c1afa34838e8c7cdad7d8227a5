@@ -14,3 +14,4 @@ Referenced by issue #122253, Unreadable OpenEXR output file
 Referenced by issue #122196, Missing faces in rendering Eeevee (Next) + Cycles
 Referenced by issue #122125, Using a dynamic enum property in Operator crashes Blender
 Referenced by issue #121883, Invisible border in secondary window when annotating on Wayland
+Referenced by issue #120465, Crash when using certain tools in viewport on Wayland
