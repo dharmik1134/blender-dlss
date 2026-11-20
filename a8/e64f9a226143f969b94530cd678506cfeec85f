@@ -9,3 +9,4 @@ Referenced by issue #148229, Vertex Groups Misnamed After Joining Meshes
 Referenced by issue #148223, VSE: Can not rename marker on Sequencer timeline when the main Scene is different
 Referenced by issue #148212, Regression: Auto IK doesn't work in 5.0
 Referenced by issue #148199, VSE: Retiming applies before Reverse Frames
+Referenced by issue #148202, Broken shadow rendering on Cycles AMD GPU rendering
