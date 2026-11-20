@@ -68,3 +68,4 @@ Referenced by issue #73624, Can anyone explain why my viewport look degraded?
 Referenced by issue #73625, Array offset with multiple shapes
 Referenced by issue #73632, Vertex Snapping to Closest confusingly relies on Bounding Box
 Referenced by issue #73633, Can't pan more on the viewport when set to camera view with a wide resolution.
+Referenced by issue #73611, "Texture properties" tab hidden after creating "New Scene"
