@@ -1,3 +1,4 @@
 Referenced by issue #116215, Regression: VSE: Crash unlinking packed font file from text strip with more than one user
 Referenced by issue #107826, Regression: Volumes not rendering (EEVEE & Cycles)
 Referenced by issue #107751, cycles viewport rendering gets stuck on loading kernels if more than one instance of portable blender is open
+Referenced by issue #107702, Memory Leak: Opening some file in lite debug build
