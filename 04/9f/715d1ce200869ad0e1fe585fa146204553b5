@@ -1,2 +1,3 @@
 Referenced by issue #48667, Bisect -> Fill segfault in latest builds.
 Referenced by issue #48651, Allow CUDA GPU rendering to use host memory
+Referenced by issue #48412, Blender 2.77a crashes on Undo in some specific multi-level linked libraries cases
