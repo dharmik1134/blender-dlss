@@ -19,3 +19,4 @@ Referenced by issue #78692, The Optix denoiser is influencing Open Image Denoise
 Referenced by issue #78659, Blender crash when opening video sequence editor after save and reopen of file
 Referenced by issue #78661, file crashes
 Referenced by issue #78662, Selected to Active Baking
+Referenced by issue #78614, Crash when trying to simplify problematic mesh
