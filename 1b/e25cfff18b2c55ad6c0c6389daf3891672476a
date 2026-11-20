@@ -13,3 +13,4 @@ Referenced by issue #112928, Blender taking wrong background color for View - > 
 Referenced by issue #112647, When using a principled volume material with low density value, saved image is translucent.
 Referenced by issue #112634, Viewport rendering have no obvious way to cancel
 Referenced by issue #112586, VSE can't load multi-layer EXR files
+Referenced by issue #112278, When switching tabs with viewport blender resetting object in key frame relations
