@@ -1,2 +1,3 @@
 Referenced by issue #166428, Text rendering is broken on older Intel GPUs
 Referenced by issue #163713, Vulkan: Color Management changes result in different looking images
+Referenced by issue #163108, VR Location Scouting Viewfinder does not respond to button inputs if scene has no camera
