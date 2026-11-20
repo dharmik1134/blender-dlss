@@ -11,3 +11,4 @@ Referenced by issue #150094, Error  importing .jpg image sequence in video edito
 Referenced by issue #150071, Texture doesn't update in viewport when reloaded in Cycles
 Referenced by issue #150062, VSE: Render Sequencer Image pop-up window is called with "Show Sequencer Scene" disabled
 Referenced by issue #150050, EEVEE "Render animation" will render materials/lights differently on some frames
+Referenced by issue #150051, When rendering with “Freestyle” set, an error message appears and Blender crashes.
