@@ -1,2 +1,3 @@
 Referenced by issue #129647, Python API: Can to achieve the Grease Pencil Annotation functionality in Blender 4.3 with new API
 Referenced by issue #129635, Blender 4.3 not starting with Vulkan+Wayland
+Referenced by issue #129629, Crash when applying Geometry Nodes modifier on all keyframes on a Grease Pencil object
