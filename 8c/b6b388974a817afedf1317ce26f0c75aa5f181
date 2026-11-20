@@ -24,3 +24,4 @@ Referenced by issue #155067, Error
 Referenced by issue #154908, Measure tool crashed Blender
 Referenced by issue #154690, its not Saving
 Referenced by issue #154586, I can't be able to blender software
+Referenced by issue #154564, Every version of Blender from 4.5 up to current latest (5.0.1) crashes on startup if OpenGL renderer is enabled when run from a secondary 1080 ti
