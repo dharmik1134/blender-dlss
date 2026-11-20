@@ -5,3 +5,4 @@ Referenced by issue #91151, UV Transfer / Copy appears broke
 Referenced by issue #91134, Change autokey preferences "Only insert available" to "Only insert keyframes on existing F-curves"
 Referenced by issue #91135, Change autokey preferences "Only insert needed" to "Only insert keyframes on properties that have changed."
 Referenced by issue #91133, Graph Editor menu item Key -> Clean Channels and Key -> Clean Keyframes have the same descriptive text
+Referenced by issue #91117, Copy Rotation object constraint not working in local space
