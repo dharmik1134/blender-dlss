@@ -2,3 +2,4 @@ Referenced by issue #157704, Blender crashes when attempting to edit a mesh that
 Referenced by issue #157340, Compositor: variable size blur difference between CPU & GPU at some specific values
 Referenced by issue #157333, Stroke mode set to both, with transpaerent fill, strokes draw on closed
 Referenced by issue #156381, Crash when Axes to Rotation node has equal axes input
+Referenced by issue #156003, Benchmark: Bisecting performance regressions
