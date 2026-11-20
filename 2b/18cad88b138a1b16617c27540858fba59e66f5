@@ -90,3 +90,4 @@ Referenced by issue #132327, "Move to Nodes" cause an error when using input men
 Referenced by issue #132289, error involving IK and bone drive
 Referenced by issue #132264, Vertex Edge slide
 Referenced by issue #132257, Geomtry Nodes: Cylinder Prim with no Fill Type streaches UVs
+Referenced by issue #132251, FBX Import Error When Bones are Scaled in specific files
