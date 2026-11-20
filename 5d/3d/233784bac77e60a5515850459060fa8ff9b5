@@ -2,3 +2,4 @@ Referenced by issue #119101, 4.2 alpha python text coloring is incorrect for #co
 Referenced by issue #119102, 4.2 alpha: try/except no longer has red reserved-word highlighting color
 Referenced by issue #119061, Eevee: Face attribute precision issue
 Referenced by issue #118996, Cycles: Crash when switching to GPU OSL
+Referenced by issue #118981, Eevee Next error at render, gpu.shader gpu_BaseInstance - code marked as unreachable has been executed
