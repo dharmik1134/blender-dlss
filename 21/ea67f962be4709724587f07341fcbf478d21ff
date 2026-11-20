@@ -4,3 +4,4 @@ Referenced by issue #114472, persistant data crashes blender if taking up more t
 Referenced by issue #114473, Viewport render is restarting when viewing but not modifying a shader node's colour property
 Referenced by issue #114446, Adjusting the last operator panel switches the active vertex group in Weight Paint mode
 Referenced by issue #114438, Node Tools: Undo involving mode change redo node tool operator
+Referenced by issue #114440, Node Tools: Selecting object via eyedropper does not work first time
