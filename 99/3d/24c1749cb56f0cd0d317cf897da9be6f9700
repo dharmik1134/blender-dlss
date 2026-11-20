@@ -7,3 +7,4 @@ Referenced by issue #107370, Persistent Data is now shared between F12 renders a
 Referenced by issue #107325, Remesh Preview in Sculpt Mode Not Working
 Referenced by issue #107309, Shift+K keeps calling knife tool even after assigning to another command
 Referenced by issue #107299, Experimental PLY Importer Imports Gargbage With Custom PLY Elements
+Referenced by issue #107294, Node Editor: "Frame All" and "Frame Selected" ignore Smooth View preference
