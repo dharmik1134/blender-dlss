@@ -55,3 +55,4 @@ Referenced by issue #103961, when I click Shift+Z it crashes sometime!
 Referenced by issue #103927, Sculpt mode pivot ignores object transform when pivot mode is "Active Element"
 Referenced by issue #103825, Cant select faces with mask selection before first selecting a face while weight painting.
 Referenced by issue #103798, Snap to grid  in edit mode with cursor not working.
+Referenced by issue #103740, Blender crash when trying apply screw to circle (octagon extruded)
