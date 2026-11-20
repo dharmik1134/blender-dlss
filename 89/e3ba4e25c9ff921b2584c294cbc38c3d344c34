@@ -4,3 +4,4 @@ Referenced by commit c4446d79245, Mesh: Avoid calculating corner normals for dra
 Referenced by commit 451c054d9b7, Fix #114822: Data transfer modifier doesn't work for face corner normals
 Referenced by commit 1f9a6898a44, Fix Object menu in 3D view
 Referenced by commit b4e6ef42798, Fix: MeshPolygon.use_smooth set inversed
+Referenced by issue #126391, Blender Viewport Speed Regression
