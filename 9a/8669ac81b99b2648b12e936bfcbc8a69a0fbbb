@@ -1,1 +1,2 @@
 Referenced by commit 2d7957727c9, Fix: Incorrect conversion from C bitfield syntax
+Referenced by issue #97649, Crashes in Eevee Rendered Mode
