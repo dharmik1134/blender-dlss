@@ -1,1 +1,2 @@
 Referenced by commit 23ff989dc0b, Fix: Grease Pencil: Move use_selection property to new row in redo panel
+Referenced by issue #135689, Crash using Grease Pencil interpolation
