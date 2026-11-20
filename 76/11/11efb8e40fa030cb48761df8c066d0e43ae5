@@ -6,3 +6,4 @@ Referenced by issue #72308, Dicing scale doesn't work
 Referenced by issue #72309, Crash on 'CTRL' or 'Command'+LMB in edit mode
 Referenced by issue #72311, Crash on file creation
 Referenced by issue #72300, properties panel doesn't update if a different object is selected whilst in weight paint mode
+Referenced by issue #72301, dynamic paint erase paint option not working
