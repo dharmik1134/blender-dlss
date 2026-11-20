@@ -7,3 +7,4 @@ Referenced by issue #77213, Python script- snap cursor to selected
 Referenced by issue #77217, object.mode_set keymap does not work in toggle mode in 2.83 (regression from 2.82)
 Referenced by issue #77201, Small movements of the mouse while dragging a shapekey slider registers as a click
 Referenced by issue #77192, Crash when opening bunny.blend file
+Referenced by issue #77197, No valid cage error, when cage object isn`t selected
