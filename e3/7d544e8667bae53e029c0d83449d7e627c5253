@@ -4,3 +4,4 @@ Referenced by issue #141269, Blender 4.5 v45.e37d544e8667 Crash when try to add 
 Referenced by issue #141238, Vulkan: Crash with 9 lvl of multiresolution on default sphere
 Referenced by issue #141137, Geometry node particles point cloud motion blur not working when they start dying
 Referenced by issue #141140, Broken Glasss ( transmission ) and SSS on Point Clouds ( Cycles )
+Referenced by issue #141005, The Viewport Render feature in Cycles rendering mode does not work.
