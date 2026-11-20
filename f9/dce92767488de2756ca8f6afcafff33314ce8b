@@ -4,3 +4,4 @@ Referenced by issue #113029, Blender 4.0.0 crash report in Ubuntu 22.04.3 LTS
 Referenced by issue #112984, crash every few mins with new geo nodes tool system
 Referenced by issue #112988, EEVEE Low Roughness Causes Extreme Clipping
 Referenced by issue #112991, Crash when switching renderer from Hydra Storm
+Referenced by issue #112973, Node tools: in sculpt mode changing values in the redo panel repeats the operation
