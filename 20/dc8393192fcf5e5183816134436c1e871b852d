@@ -3,3 +3,4 @@ Referenced by issue #101394, Importing file after making a new collection active
 Referenced by issue #101383, Certain world shader node crashes Blender on EEVEE render/preview
 Referenced by issue #101325, GPencil: Animated Layer Transform does not display correctly when scrubbing if two constant frames
 Referenced by issue #101259, Geometry Nodes in searching pulls nodes from other node add-ons
+Referenced by issue #101262, Segfault entering Edit mode while Spreadsheet Open
