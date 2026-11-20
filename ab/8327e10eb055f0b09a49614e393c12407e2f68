@@ -8,3 +8,4 @@ Referenced by issue #148941, PyAPI: Object.local_view_get() always returns False
 Referenced by issue #148929, Regression: Eevee/Vulkan: Volume initialization slows down immensly when using vector attribute for rendering
 Referenced by issue #148909, Cycles: Strange bump behavior will break the smooth faces
 Referenced by issue #148888, NLA Editor filters do not work
+Referenced by issue #148854, Triangulated wireframe visible on small scale meshes when X-Ray enabled
