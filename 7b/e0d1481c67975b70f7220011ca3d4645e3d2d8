@@ -3,3 +3,4 @@ Referenced by issue #120152, Mesh has invalid loop_triangles after validation
 Referenced by issue #119393, Texture dialation - Adjacent faces margin type dialates pixels inside uv island
 Referenced by issue #115080, Crash when auto smooth is enabled
 Referenced by issue #110160, Delta Time not used in Rigid Body Physics and strange behavior
+Referenced by issue #110157, Store named attribute always creates an attribute despite it's selection
