@@ -37,3 +37,4 @@ Referenced by issue #45283, Blender crashes when trying to do anything with spec
 Referenced by issue #45284, selection of face and edges selecting in unpredictable, random locations
 Referenced by issue #45270, Triple Buffer Window Draw Method causes flickering
 Referenced by issue #45272, Blender 2.75 last relase crash immediately after the execution
+Referenced by issue #45276, dirty shutdown
