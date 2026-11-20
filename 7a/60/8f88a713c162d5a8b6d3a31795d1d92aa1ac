@@ -6,3 +6,4 @@ Referenced by issue #85745, Grease Pencil Modificador Time Offset Error
 Referenced by issue #85703, objects rendered black on repeated CUDA renders with 'persistent images'
 Referenced by issue #85685, messy curves, everytime i go to edit mode they change
 Referenced by issue #85641, Freeze when using Object.ray_cast in a driver script
+Referenced by issue #85647, curves from dxf with artifacts
