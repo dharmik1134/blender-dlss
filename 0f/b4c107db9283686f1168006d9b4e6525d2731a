@@ -1,3 +1,4 @@
 Referenced by issue #116917, Diffuse colour pass displaying some shading.
 Referenced by issue #111279, Grease pencil crashes blender on canvas click with pen or mouse (GP 3.0)
 Referenced by issue #111266, GPencil: Blender crash when GP3 enabled & you open the default 2D animation file
+Referenced by issue #111255, blender crashes on entering sculpt mode when mesh has no faces
