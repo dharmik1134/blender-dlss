@@ -3,3 +3,4 @@ Referenced by issue #150081, Assign Automatic From Bones doesn't work in 5.0
 Referenced by issue #150021, Dropping Node Frame into Frame is no longer possible
 Referenced by issue #149953, Move item option missing from group output node properties but present in Bundles combine properties
 Referenced by issue #149925, crashes when trying to render in EEVEE using Freestyle
+Referenced by issue #149906, Swap Operator will use the old Packed Asset Instead of the Updated Asset from Shift+A
