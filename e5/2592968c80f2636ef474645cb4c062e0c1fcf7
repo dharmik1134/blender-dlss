@@ -5,3 +5,4 @@ Referenced by issue #161335, Crash running `blender --gpu-device help`
 Referenced by issue #160894, EEVEE Temporal Reprojection no longer affects volume during NDOF navigation
 Referenced by issue #160879, Grease Pencil: Crash when moving multiframe strokes to new layer
 Referenced by issue #160836, Texbox auto scrolls twice per timer tick
+Referenced by issue #160535, Crash transforming vertices with geometry nodes, a deform modifier and "Cage" enabled
