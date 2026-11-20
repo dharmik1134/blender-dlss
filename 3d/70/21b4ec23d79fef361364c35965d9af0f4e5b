@@ -2,3 +2,4 @@ Referenced by issue #119901, OpenXR runtime returns XR_ERROR_GRAPHICS_DEVICE_INV
 Referenced by issue #90513, Freestyle with fish eye lence  camera work incorrect
 Referenced by issue #89585, Boolean geometry node does not work with beveled curve?
 Referenced by issue #89430, Instanced curves arent realised after point instance
+Referenced by issue #83697, Rotate sculpting brush may have an incorrect pen pressure behavior
