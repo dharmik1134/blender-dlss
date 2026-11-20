@@ -2,3 +2,4 @@ Referenced by commit 3ea4d3dc073, Fix (unreported) Image Editor UI drawing too d
 Referenced by issue #77519, the undo menu of a subdivision modifier can go negatif and so crash
 Referenced by issue #76747, favorites in browser files after deleted a folder
 Referenced by issue #76463, text editor operator error
+Referenced by issue #76077, crash when opening a save file with a script inside
