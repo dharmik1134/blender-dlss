@@ -7,3 +7,4 @@ Referenced by issue #92220, Geometry Nodes: Curve to Mesh tilt is 180 degrees of
 Referenced by issue #92199, Crash during eevee render animation
 Referenced by issue #92184, Manipulating area light size with widget is not working
 Referenced by issue #92188, Geometry Node - Volume To Mesh Node destroys UV
+Referenced by issue #92192, Geometry Nodes: Curve Circle primitive inconsistent direction
