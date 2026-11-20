@@ -11,3 +11,4 @@ Referenced by issue #158359, Array Modifier: rotation doesn't work
 Referenced by issue #158345, Grease Pencil - Alt-clicking to select bone in weight paint mode no longer works.
 Referenced by issue #158339, Import VDB node dosen't update when the VDB files change
 Referenced by issue #158292, VSE: Crash when tabbing into meta strip with adjustment layer inside
+Referenced by issue #158297, EEVEE plane probe - pink rendering glitch (could be related to temporal accumulation in denoising).
