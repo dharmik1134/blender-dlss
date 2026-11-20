@@ -1,3 +1,4 @@
 Referenced by issue #92952, Knife tool angle constraint printout is unsynchronized with viewport drawing
 Referenced by issue #92887, Performance issue. Blender 3.1.0 Alpha
 Referenced by issue #92876, Principled Volume's Absorption Color input produces different results in 3.0 (Cycles)
+Referenced by issue #92857, Crash/deadlock with animation playback
