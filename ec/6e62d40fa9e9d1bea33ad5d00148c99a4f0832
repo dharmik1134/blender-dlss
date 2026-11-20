@@ -95,3 +95,4 @@ Referenced by issue #160580, Un-animateable properties have keyframe icons next 
 Referenced by issue #160582, VSE Text gets cut off when anchoring to the left or the right.
 Referenced by issue #160571, Inputs disconnecting when changing the input type of compare node
 Referenced by issue #160551, Seam's on the edge of height map
+Referenced by issue #160475, Walk navigation height is scaled incorrectly with scene unit size
