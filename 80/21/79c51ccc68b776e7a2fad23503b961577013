@@ -93,3 +93,4 @@ Referenced by issue #141708, The number of undos when engraving with a multi-lev
 Referenced by issue #141710, Knife tool behavior is different in Vulkan vs. OpenGL
 Referenced by issue #141694, Hook Modifier is broken in versions higher than 3.6
 Referenced by issue #141659, Setting sequence channel to a negative index causes crash in 4.2 LTS
+Referenced by issue #141583, Geometry Nodes Bake Node can't read what it cached
