@@ -1,1 +1,2 @@
 Referenced by issue #79055, importing any fbx file results in immediate crash with no logs
+Referenced by issue #79052, Sun size zero causes shading problems in Nishita sky texture
