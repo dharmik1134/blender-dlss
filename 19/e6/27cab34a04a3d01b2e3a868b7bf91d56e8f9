@@ -69,3 +69,4 @@ Referenced by issue #39630, Mouse Wheel doesn't detect Multi Window Focus.
 Referenced by issue #39614, Ping Pong Action doesn't work correct.
 Referenced by issue #39602, BGE crashes when "fliping trough" physics for object with actuaors
 Referenced by issue #39604, using SetParent disables timeOffset
+Referenced by issue #39610, Shared mesh used for Mesh Deform causes crash
