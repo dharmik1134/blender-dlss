@@ -1,3 +1,4 @@
 Referenced by issue #143681, Blender crashes moving vert along edge with Proportional Editing
 Referenced by issue #141926, Textures are not being saved
 Referenced by issue #141851, problems when using the mirror modifier
+Referenced by issue #141824, problems with transferring objects (mesh) between projects
