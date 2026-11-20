@@ -1,3 +1,4 @@
 Referenced by issue #137068, Bridge edge loops not working as expected
 Referenced by issue #75181, Bridge Edge Loops operation has inconsistent results
 Referenced by issue #48447, Inactive Menu entries don't gray out Icons like text
+Referenced by issue #48430, In Image Render time geometry renders with serious artifacts, in 3D view everything works fine.
