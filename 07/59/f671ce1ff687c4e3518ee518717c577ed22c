@@ -43,3 +43,4 @@ Referenced by issue #102508, VDB render hangs when motion blur is turned on (GPU
 Referenced by issue #102484, PNG 8bit and 16bit loads differently in compositor
 Referenced by issue #102433, Blender Crashes when Rendering Alembic Point Clouds
 Referenced by issue #102417, Video Editor - Glitchy Video Preview
+Referenced by issue #102390, Proportional Editing enabled transforms with Connected Only option in UV Editor ignore selection location when Sinc Selection is enabled.
