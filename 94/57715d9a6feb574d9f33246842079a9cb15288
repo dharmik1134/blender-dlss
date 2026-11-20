@@ -1,0 +1,1 @@
+Referenced by commit d7b3e33af43, GL_TEXTURE_2D_ARRAY wasn't handled in GPU_texture_update
