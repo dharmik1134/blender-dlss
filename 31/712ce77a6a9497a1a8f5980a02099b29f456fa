@@ -14,3 +14,4 @@ Referenced by issue #99817, VSE Locks Up while trying to play a sound
 Referenced by issue #99653, Orthographic Camera not aligned when using `Align Active Camera to Selected`
 Referenced by issue #99304, Blender gets stuck on "Updating devices" when switching to GPU compute
 Referenced by issue #98405, False color look gives incorrect values
+Referenced by issue #98255, import fbx file very slow
