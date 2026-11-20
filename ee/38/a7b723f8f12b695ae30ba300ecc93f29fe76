@@ -1,3 +1,4 @@
 Referenced by commit 2a55aabbd8c, Fix minor error in recent theme preset save operator
 Referenced by issue #120046, 4.2.0 broken on Intel Mac Pro, AMD D500 GPU. Cycles > GPU Compute
 Referenced by issue #119986, Geometry nodes: face corner to point domain iterpolation bug
+Referenced by issue #119957, with the knife tool active it closes by pressing double A
