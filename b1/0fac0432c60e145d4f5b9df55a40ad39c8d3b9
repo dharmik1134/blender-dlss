@@ -1,1 +1,2 @@
 Referenced by issue #86880, Cycles: Bevel node stop working after changing world shader
+Referenced by issue #85343, Displace modifier with custom texture causes lags for a lot(!) of actions
