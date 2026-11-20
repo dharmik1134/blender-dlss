@@ -4,3 +4,4 @@ Referenced by issue #149494, Regression: Workbench performance drop using Normal
 Referenced by issue #149368, Blender shows texture data preview as random pattern in the Texture Property preview panel when resize Properties Editor and using OpenGL backend.
 Referenced by issue #148836, When the angle input port is connected to an value node, the axisAngleRotation node's behavior differs from directly assigning a value
 Referenced by issue #148820, 5.0 Beta, After enabling “New Data” in the Translation settings, the “Group Input” node in the Compositor produces an error.
+Referenced by issue #148761, VSE: Retiming keys can be moved when time transforms for the strip are locked
