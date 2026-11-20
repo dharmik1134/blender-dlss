@@ -89,3 +89,4 @@ Referenced by issue #100560, Loading .blend file created in a previous version o
 Referenced by issue #100561, Toolbar and Sidebar not working correctly
 Referenced by issue #100564, Extruded path not smooth after deleting vertices
 Referenced by issue #100567, Linked Mapping node Location drived value not working in Blender 3.2.2
+Referenced by issue #100541, Blender crashes when selecting Material Preview
