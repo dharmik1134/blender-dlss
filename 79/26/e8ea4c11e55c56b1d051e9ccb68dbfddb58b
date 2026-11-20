@@ -3,3 +3,4 @@ Referenced by issue #70169, Cycles volumetrics differ greatly between cpu and gp
 Referenced by issue #70138, 16 bit transparent Image renders color data on CPU Cycles
 Referenced by issue #70136, Camera is invisible in wireframe mode
 Referenced by issue #70103, Can't select extruded Vertex.
+Referenced by issue #64739, Incorrect Auto Texture Space in both viewport and render, and with and w/o modifiers
