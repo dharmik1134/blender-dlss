@@ -95,3 +95,4 @@ Referenced by issue #164621, Sculpt: undo out of order after Fill Mask + Add Mod
 Referenced by issue #164613, Center point of objects changes when using sculpt mode Move tool
 Referenced by issue #164596, Texture paint option menu is too small to show name of options
 Referenced by issue #164579, Color Shift - HEVC Video with unknown matrix coefficients - Video Editing Sequencer
+Referenced by issue #164584, "Mask>Decrease Contrast" just adds mask to the entire mesh
