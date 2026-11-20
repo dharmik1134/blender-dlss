@@ -1,1 +1,2 @@
 Referenced by issue #146299, Fix #71403: Image Paint padding added even with 'Anti-Aliasing' off
+Referenced by issue #71216, Brush Falloff in Texture Paint is broken now
