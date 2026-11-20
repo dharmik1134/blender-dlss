@@ -7,3 +7,4 @@ Referenced by issue #93440, Viewport performance drops drastically after switchi
 Referenced by issue #93430, Custom node sockets don't get relinked when dropping a node on an existing link
 Referenced by issue #93431, Asset Browser: Crash on add Empty or collection instance
 Referenced by issue #93438, Custom nodes no longer get inserted in between two linked nodes
+Referenced by issue #93421, Hotkeys malfunction after leaving text field with no input using IME(Chinese/Japanese/Korean)
