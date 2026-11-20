@@ -1,2 +1,3 @@
 Referenced by issue #140439, Regression: heap-use-after-free if you use Edit Source on Overlay settings
 Referenced by issue #140416, Crash when undoing adding camera background movie clip
+Referenced by issue #140406, UI: Scrollbar overlaps tabs in Toolbar
