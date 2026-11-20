@@ -41,3 +41,4 @@ Referenced by issue #154938, Performance regression in 2.90 splash screen scene
 Referenced by issue #154775, Fix: Mesh: Active/default color attribute and UV map not set when created via Python
 Referenced by issue #154600, Deleting UV layers reorders UV layers lower in the list
 Referenced by issue #154198, Objects with custom normals are different in 5.1
+Referenced by issue #153700, Tests: glTF: Add new test for attribtes / vertex color
