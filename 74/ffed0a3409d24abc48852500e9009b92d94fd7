@@ -1,3 +1,4 @@
 Referenced by commit 52e9642eb36, Fix: Cycles: Denoising passes add motion data overhead
 Referenced by commit 84523d43af6, Fix #162908: Cycles: Copy correct number of pass components
 Referenced by issue #164995, Fix: Cycles: Denoising passes add motion data overhead
+Referenced by issue #163511, Fix #162908: Cycles: Copy correct number of pass components
