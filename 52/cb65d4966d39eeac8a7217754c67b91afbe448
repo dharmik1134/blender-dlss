@@ -1,2 +1,3 @@
 Referenced by issue #149770, long access_token's for extension repositories are truncated by the input field
 Referenced by issue #149769, access_token is readable in plain text
+Referenced by issue #148755, Blender crashing on Intel PV (GPU) before rendering in Cycles (by initialization of Embree device)
