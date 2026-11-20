@@ -13,3 +13,4 @@ Referenced by issue #63422, Snapping Panel not showing using shortcut key
 Referenced by issue #63423, Multiple Principled Volume shader failures w/ Eevee
 Referenced by issue #63425, EEVEE: Dot Product of two objects' "object" texture  coordinate results in crash
 Referenced by issue #63412, Open eevee rendering, the program exits
+Referenced by issue #63417, Animation doesn't update correctly when using the next/prev frame shortcuts (and sometimes doesn't update well while playing too)
