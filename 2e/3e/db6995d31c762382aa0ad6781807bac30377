@@ -1,1 +1,2 @@
 Referenced by issue #97498, Crash on creating a new material
+Referenced by issue #97004, Empty "Only Axis Aligned" viewing angle depends on object scale, stops working on very small values
