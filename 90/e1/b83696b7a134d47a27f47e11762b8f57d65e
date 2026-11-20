@@ -1,3 +1,4 @@
 Referenced by issue #43908, Mask render bug, one pixel black line
 Referenced by issue #43911, Cloth Physics Bending
 Referenced by issue #43900, operator_mesh_add.py template error
+Referenced by issue #43890, Crash, when using Alt-D with mouse over input field
