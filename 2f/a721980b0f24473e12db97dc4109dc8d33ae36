@@ -3,3 +3,4 @@ Referenced by issue #151195, Segfault on undo/redo of Make Local with geometry n
 Referenced by issue #151180, Transfer Mode Operator highlight failing in Eevee when Overlays were disabled in Viewport Shading
 Referenced by issue #151169, Unclear behavior for "Orbit Around Selection"
 Referenced by issue #151157, Crash when switched to material preview when skin modifier is present in this particular file
+Referenced by issue #151159, Apparent loss of bone transforms when there are multiple scenes
