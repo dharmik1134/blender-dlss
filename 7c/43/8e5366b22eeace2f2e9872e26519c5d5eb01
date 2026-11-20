@@ -20,3 +20,4 @@ Referenced by issue #59981, Brush radius doesn't show when opening a file that's
 Referenced by issue #59982, EEVEE - Distance Bump/Normal's Spec dancing - animated camera
 Referenced by issue #59985, Crash after selecting default material for brush in default 2D Animation setup
 Referenced by issue #59968, Shrink/Flatten broken
+Referenced by issue #59969, Blender 2.8 triggers GPU lockup when entering Edit Mode
