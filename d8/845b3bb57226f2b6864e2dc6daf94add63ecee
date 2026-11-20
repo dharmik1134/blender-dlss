@@ -37,3 +37,4 @@ Referenced by issue #138471, Additive constraints and cumulative floating point 
 Referenced by issue #138475, The decimal incremental/decremental grey out  after the first click to become non-clickable
 Referenced by issue #138451, Crash on rendering OSL scene with OptiX (Linux, GTX 1080 Ti)
 Referenced by issue #138420, Grease Pencil Add Operator Ignores 'Show In Front' and 'Use Lights' for Empty, Stroke, and Monkey Types
+Referenced by issue #138378, Grease Pencil: Grease Pencils from Geometry Nodes don't render without other Grease Pencil Objects
