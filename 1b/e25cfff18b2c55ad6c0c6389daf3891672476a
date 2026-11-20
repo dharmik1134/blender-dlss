@@ -26,3 +26,4 @@ Referenced by issue #110126, Under reporting VRAM use(AMD GPU Windows)
 Referenced by issue #110072, 3.6 LTS Huion Kamvas Pro 24 display tablet not working properly
 Referenced by issue #110026, 3.5 crashes when objects join
 Referenced by issue #110008, Vertex Paint mode draw brush implicitly changes Alpha Component of RGBA to '1'
+Referenced by issue #110014, Paint > Set Vertex color sets the Alpha component of RGBA attribute to '1'
