@@ -46,3 +46,4 @@ Referenced by issue #99185, UDIM rat nest
 Referenced by issue #99170, Video Import Reference Freezing Frames
 Referenced by issue #99116, Cycles crashes after a few minutes of work
 Referenced by issue #99104, Shader Light output of mesh object leads to crash with Eevee
+Referenced by issue #99053, Grease Pencil sculpt tool affecting strokes behind camera
