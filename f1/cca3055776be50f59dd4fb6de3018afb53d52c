@@ -11,3 +11,4 @@ Referenced by issue #158324, Blender Hip is not compatible with Adrenalin 26.5.1
 Referenced by issue #158310, display of colors crash -- render with f12 or pressing the local render colors at top of window
 Referenced by issue #158283, Viewport focus not working correctly.
 Referenced by issue #158240, import bpy  # Очистка сцени bpy.ops.object.select_all(action='SELECT') bpy.ops.object.delete()  # Додати яйце bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(0, 0, 0)) egg = bpy.context.object egg.scale[2] = 1.4  bpy.ops.…
+Referenced by issue #158076, ققق
