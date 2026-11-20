@@ -32,3 +32,4 @@ Referenced by issue #65312, CTRL + Z (Undo) not working in object mode
 Referenced by issue #65314, Annotate tool
 Referenced by issue #65295, Regression: Converting a curve to mesh does not take the use of a bevel object into account when you have Keep Original checked in the Redo Panel.
 Referenced by issue #65297, Crash: Trying to Pan the View **using the mouse** in 3d View **set to Render View** (EEVEE), results in a crash with the attached file.
+Referenced by issue #65300, Cycles instanced lights not updating when editing original
