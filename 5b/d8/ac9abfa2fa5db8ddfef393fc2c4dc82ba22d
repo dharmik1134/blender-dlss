@@ -34,3 +34,4 @@ Referenced by issue #56951, Semi-transparent image object hides selected object 
 Referenced by issue #56617, bge.types.KX_BlenderMaterial.emit doesn't work.
 Referenced by issue #56610, Crash when saving a Blender Image in a Python script
 Referenced by issue #56532, boolen error freeze
+Referenced by issue #56518, X-Ray display not working on linked or instanced meshes
