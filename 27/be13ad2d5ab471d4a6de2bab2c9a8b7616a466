@@ -20,3 +20,4 @@ Referenced by issue #133126, 4.2.3 LTS - Weight painting tool options lack persi
 Referenced by issue #132982, Blender crashes when trying to expand "Local View" in Ourliner > Data API > 3D View Space
 Referenced by issue #132979, error that IK stops working
 Referenced by issue #132924, `FileNotFoundError: [WinError 206] The filename or extension is too long` while installing extension with packed wheels
+Referenced by issue #132715, Sound clip from speaker object does not get muted when channel muting or temporarily disabling NLA evaluation
