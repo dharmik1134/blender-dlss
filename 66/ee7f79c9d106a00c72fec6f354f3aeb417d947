@@ -5,3 +5,4 @@ Referenced by issue #164928, Fix: Curves: Select Linked doesn't select all attri
 Referenced by issue #164089, Fix #164026: Select Linked doesn't work on hair curves after Grow Selection
 Referenced by issue #164026, Select Linked doesn't work on hair curves after Grow Selection
 Referenced by issue #162939, "Grab Planar Cloth" brush mode crashes blender when clicking on viewport background
+Referenced by issue #160958, Fix #160076: GP: New Deselect Linked missing from the menus
