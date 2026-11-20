@@ -5,3 +5,4 @@ Referenced by issue #70976, Black / Empty AOVs
 Referenced by issue #70978, Linked/Appended Grease pencil object getting deleted once implemented
 Referenced by issue #70980, Different paint color
 Referenced by issue #70962, Render image / render animation crash with OptiX enabled (works with CUDA)
+Referenced by issue #70950, Can't Add New Mesh in Edit Mode
