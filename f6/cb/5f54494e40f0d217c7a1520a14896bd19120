@@ -31,3 +31,4 @@ Referenced by issue #80906, GPencil – Unwanted Dots In Strokes
 Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data" after Averaging Face Area
 Referenced by issue #79619, Sequencer window not updating whilst playing animation
 Referenced by issue #79621, Region Overlap does not work on VSE editors
+Referenced by issue #79146, Sculpt mode. Performance issues after enable/disable dyntopo with zoom
