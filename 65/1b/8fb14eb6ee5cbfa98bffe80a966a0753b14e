@@ -1,3 +1,4 @@
 Referenced by commit 2e9b92b5cca, Fix T54568: Undo memory de-duplication failed
 Referenced by issue #79373, Crash undo painting on linked image
 Referenced by issue #55032, Tool shelf options don't cause re-execution sometimes (regression in undo system)
+Referenced by issue #54568, More than 100Mb of memory allocation per click-selection
