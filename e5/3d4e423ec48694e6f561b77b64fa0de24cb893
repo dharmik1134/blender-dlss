@@ -1,3 +1,4 @@
 Referenced by issue #121818, Alpha version 4.2.0 missing "Apply Modifier" function to an object
 Referenced by issue #120000, crash
 Referenced by issue #119744, Regression: Geometry Nodes: Default input not working
+Referenced by issue #119686, Curves editmode handles are displayed in sculptmode
