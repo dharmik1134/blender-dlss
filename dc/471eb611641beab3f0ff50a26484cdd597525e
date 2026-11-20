@@ -1,3 +1,4 @@
 Referenced by commit d0233f75932, Fix #154205: Cycles particle hair only copies first UV / VCol
 Referenced by commit c497aa1df3e, Fix: Cycles: Particle hair viewport/render visibility swapped
 Referenced by issue #154205, Colour attribute does not transfer to hair properly in 5.1 on some objects
+Referenced by issue #154212, Fix #154205: Cycles particle hair only copies first UV / VCol
