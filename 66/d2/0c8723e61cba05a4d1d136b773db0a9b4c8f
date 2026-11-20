@@ -2,3 +2,4 @@ Referenced by issue #117338, Regression: Texture Painting: Subdiv modifier break
 Referenced by issue #116854, Hard crash using template_keymap_item_properties with wm.context_toggle
 Referenced by issue #108488, Boolean Union is fail (push the 'n' key
 Referenced by issue #108479, Greasepencil 3.0: Unable to switch to drawmode from sculptmode
+Referenced by issue #108461, Eevee crashes when rendering some of the Blender Studio rigs
