@@ -10,3 +10,4 @@ Referenced by issue #76334, Generated texture cordinates ignore displace from mo
 Referenced by issue #76335, After switching to Tweak tool its gizmo appears in center of previously selected area.
 Referenced by issue #76318, Preferences: Lower left button broken
 Referenced by issue #76113, Crash closing file browsers with AMD GPUs
+Referenced by issue #75995, Cycles Artifacts with Overlapping / Intersecting Volumes
