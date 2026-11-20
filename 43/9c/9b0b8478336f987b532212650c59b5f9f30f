@@ -4,3 +4,4 @@ Referenced by issue #92037, Custom Properties Soft Limit reset v 3.0 Alpha
 Referenced by issue #92033, This video make Blender crash. Pls check it
 Referenced by issue #92014, Cycles big regression GPU performance 40% and 2x more memory.
 Referenced by issue #92015, Renders don't work, and viewport bug
+Referenced by issue #92016, Crash when undo the operator which contains load img action
