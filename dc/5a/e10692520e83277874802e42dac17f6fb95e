@@ -3,3 +3,4 @@ Referenced by issue #97386, Regression: Click Dragging on Socket Labels does not
 Referenced by issue #97387, Join Geometry node linking order affects Auto Smooth shading
 Referenced by issue #97388, Edge Angle + Set Shade Smooth nodes produce unintuitive results
 Referenced by issue #97390, Mirror from Object/Mirror seems broken
+Referenced by issue #96988, Crash when curve instances from String to Curves filled with N-gons and Merged by Distance in Geometry Nodes
