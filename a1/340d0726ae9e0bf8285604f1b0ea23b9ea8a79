@@ -1,1 +1,2 @@
 Referenced by issue #165117, 5.3: Pause Preview menu regression
+Referenced by issue #165110, Crash (use after free) removing a view layer while a compositor job for it is pending
