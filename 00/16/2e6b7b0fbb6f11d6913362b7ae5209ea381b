@@ -6,3 +6,4 @@ Referenced by issue #79693, Switched off mirror modifier still recalculates, if 
 Referenced by issue #79681, Eevee Film always opaque
 Referenced by issue #79682, Crashing/unexpected results while rendering custom Node-defined volumetric materials
 Referenced by issue #79651, Grease Pencil: close shapes do Z-fighting (wrong overlapping) until stroke refreshment.
+Referenced by issue #79246, Blender won't start - GPUShader: compile error - AWS Elastic Graphics
