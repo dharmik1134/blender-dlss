@@ -56,3 +56,4 @@ Referenced by issue #47923, "Persistent Images" breaks GPU freestyle rendering
 Referenced by issue #47911, Bug while sculpt edit finalize step.
 Referenced by issue #47912, Particles (Hair) sets displayed hair count to 100% after render
 Referenced by issue #47913, Crash on right click in rendered mode
+Referenced by issue #47917, Edit Mode Boolean Fails completely in some situations
