@@ -1,3 +1,4 @@
 Referenced by issue #67605, new view layer causes crash
 Referenced by issue #67599, Subdivision Surface Modifier (Simple) on faceless corner acts like Catmull-Clark
 Referenced by issue #67588, Blender crash on switching to Edit Mode after clearing driver animation data in the Outliner
+Referenced by issue #67573, Markers in timelines don't move up on Current Frame
