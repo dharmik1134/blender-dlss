@@ -22,3 +22,4 @@ Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable 
 Referenced by issue #142426, Dot mask on eevee render
 Referenced by issue #141757, Line Art Modifier Source Type not obeyed by Light Contour Edge Type
 Referenced by issue #141710, Knife tool behavior is different in Vulkan vs. OpenGL
+Referenced by issue #141633, MeshSequenceCache modifier does not read Edge Creases
