@@ -9,3 +9,4 @@ Referenced by issue #72546, Video Sequencer: Select grouped 'OVERLAP' operator w
 Referenced by issue #72549, Cycles not really excluding lights from volume MIS calculation
 Referenced by issue #72535, 'Set Offset from Cursor' does not work through Quick Favorites.
 Referenced by issue #72444, Crash when ctrl-selecting vertices
+Referenced by issue #72390, Improve UDIM functionality
