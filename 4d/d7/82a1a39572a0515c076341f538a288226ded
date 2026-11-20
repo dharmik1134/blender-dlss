@@ -1,3 +1,4 @@
 Referenced by issue #85946, Missing red border for render border in Image Editor
 Referenced by issue #85869, Greasepencil in Draw mode with Fill tool. Direction button combo in Brush settings is vertical aligned
 Referenced by issue #85850, Grease Pencil in Draw mode, new interpolate tool - Active tool settings UI layout problem
+Referenced by issue #85714, EXCEPTION_INT_DIVIDE_BY_ZERO when Viewport Rending an image using EEVEE.
