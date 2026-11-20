@@ -1,3 +1,4 @@
 Referenced by issue #76134, cant open any older project in this 2.83a version even 2.82a projects
 Referenced by issue #76136, Unable to untoggle fullscreen mode if it was enabled in startup file
 Referenced by issue #76113, Crash closing file browsers with AMD GPUs
+Referenced by issue #76070, Anti-Aliasing possibly making viewport buggy
