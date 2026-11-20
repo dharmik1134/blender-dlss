@@ -15,3 +15,4 @@ Referenced by issue #63886, Crash in UV Editing after faces display turn off / o
 Referenced by issue #63869, Crash in new outliner show parenting hierarchy
 Referenced by issue #63872, Object with Lattice Modifer crashes when using Dyntopo
 Referenced by issue #63874, Fail to return to normal after rendering and saving the render
+Referenced by issue #63878, Area Type Changes not properly called out in 'Info' panel
