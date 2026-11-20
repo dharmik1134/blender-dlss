@@ -33,3 +33,4 @@ Referenced by issue #158808, Blender 5.1 Sculpt Straight Line Issue
 Referenced by issue #158781, Camera Background Image (Reference Empty) ignores custom OCIO View Transform (ACES)
 Referenced by issue #158630, Benchmark: Update submodules when building
 Referenced by issue #158636, Rendering Issue in Blender 5.1 Beta
+Referenced by issue #158602, Crash when changing Stroke Type of Grease Pencil converted from Mesh after multiple conversions
