@@ -3,3 +3,4 @@ Referenced by issue #132367, Time-wasting denoising occurs when cancelling tiled
 Referenced by issue #132293, Paint Mode UI annoyance: moving cursor over brush icon closes context menu
 Referenced by issue #132291, Eevee Next: Light probes do not block world lighting
 Referenced by issue #132275, Please reactivate the Contact Shadow option in the Light settings that was used in Blender 4.1.
+Referenced by issue #132210, Compositor: Cryptomatte not working when using image sequence
