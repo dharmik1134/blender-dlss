@@ -1,2 +1,3 @@
 Referenced by commit 926f7612fd7, Fix T86867: Node Editor: Avoid deselect-all triggering on every box-
 Referenced by commit a8ea1ea1b7d, Fix: Broken tweak select-transform in Dopesheet
+Referenced by issue #70457, Dopesheet click-drag-selection deselects channels [e.g. breaking copy-pasting keys workflow]
