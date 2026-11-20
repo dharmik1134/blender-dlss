@@ -2,3 +2,4 @@ Referenced by issue #124657, Blender Backwards Compatibility Issue
 Referenced by issue #113496, Regression: If material uses certain types of attributes, Sculpting in EEVEE ignores it or crashes Blender
 Referenced by issue #106978, Naming Inconsistency with LIGHT_PROBE causing problem
 Referenced by issue #103981, Cavity automasking active when it should be off
+Referenced by issue #103738, GeoNodes: Math node socket gets invisible connection after changing named attribute data type
