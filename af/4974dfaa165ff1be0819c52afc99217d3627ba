@@ -2,3 +2,4 @@ Referenced by issue #129862, GPv3: Lineart not registering newly added objects
 Referenced by issue #129699, Python: declaring __init__ for an operator causes RuntimeError
 Referenced by issue #129563, An extra Action slot created called "Slot"
 Referenced by issue #129439, Selection Set won't select an assigned bone after the bone is renamed
+Referenced by issue #129424, Image Editor: Copy / Paste upside down on macOS
