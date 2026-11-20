@@ -4,3 +4,4 @@ Referenced by commit 05a2382c084, Fix T82540: Smart UV project ignores seams
 Referenced by commit 748efc710cf, Fix (unreported) Smart UV Project not adding UVMap
 Referenced by issue #83084, Smart UV Project invert the resulting UVs
 Referenced by issue #82540, UV Smart Project works wrong
+Referenced by issue #80620, Island margin for Smart UV unwrap and pack islands gives different results for same island margin value
