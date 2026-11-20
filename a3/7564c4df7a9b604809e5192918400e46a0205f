@@ -35,3 +35,4 @@ Referenced by issue #156319, How to Move Camera/Zoom In & Out in Blender 5.0 Sto
 Referenced by issue #156105, this file's keyframe values don't update in the property editors, but display correctly in the viewport
 Referenced by issue #155947, Can't drag and drop addon into Blender
 Referenced by issue #155943, Crash when pressing Rotate hotkey (R) during Rotate Normal modal operation
+Referenced by issue #155929, v5.0 lagging dramatically without high RAM usage
