@@ -43,3 +43,4 @@ Referenced by issue #113712, Volume-type geometries always seem to use the objec
 Referenced by issue #113684, Wayland and Xwayland mouse pointer stuttering
 Referenced by issue #113691, Interpolate Curves node crashes blender when zero input curves
 Referenced by issue #113664, N-panel tabs scrolling
+Referenced by issue #113657, Some vertices seemingly randomly stop reacting to sculpting
