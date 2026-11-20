@@ -1,1 +1,2 @@
 Referenced by commit 61b0ff9e571, I18n: Extract node panel names using translation contexts
+Referenced by commit ba454989554, I18n: Use context for node panel translation in material properties
