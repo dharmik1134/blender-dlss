@@ -20,3 +20,4 @@ Referenced by issue #62273, blender crashes when removing doubles
 Referenced by issue #62280, Driver expressions that use functions injected by an addon no longer work.
 Referenced by issue #62259, RGB Curves behave differently in Cycles  and Eevee
 Referenced by issue #62260, edges display bug on big geometries when looked up close
+Referenced by issue #62253, unnecessary cubemap reflections on glass when reflection plane is used
