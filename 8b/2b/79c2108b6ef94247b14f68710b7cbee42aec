@@ -15,3 +15,4 @@ Referenced by issue #65558, Crash on adding linked scene to Video Sequence Edito
 Referenced by issue #65560, Adding collections through the object panel does not add the object to the outliner
 Referenced by issue #65562, EEVEE Hair Render Problem
 Referenced by issue #65563, A.N.T. Landscape Add-On
+Referenced by issue #65554, Sequencer OpenGL Render : Annotations don't scale with resolution scale
