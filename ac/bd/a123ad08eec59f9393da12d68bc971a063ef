@@ -3,3 +3,4 @@ Referenced by issue #84938, Black Artifacts/blocks when panning viewport with ce
 Referenced by issue #84672, Eevee: Drawing order issues
 Referenced by issue #84659, Walk navigation stylus issues in 2.92 - no mouse input until alt tabbing (regression)
 Referenced by issue #84650,  CPU render + OptiX denoiser leaves empty tiles unprocessed (Blender from Master)
+Referenced by issue #84645, Mouse pointer moves when clicking selector
