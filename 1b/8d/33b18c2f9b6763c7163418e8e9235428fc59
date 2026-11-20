@@ -32,3 +32,4 @@ Referenced by issue #90560, Rendering out image sequences crashes program on spe
 Referenced by issue #90516, Area light portal crash
 Referenced by issue #90518, Blender Crashes when I add a clip to VSE
 Referenced by issue #90512, Material Click left and change color - Errors
+Referenced by issue #90498, WEBM/VP9 codec rendering error when output quality is set to Lossless
