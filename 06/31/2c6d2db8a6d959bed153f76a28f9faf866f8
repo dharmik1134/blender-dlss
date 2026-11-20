@@ -69,3 +69,4 @@ Referenced by issue #67081, Backface Culling missing from LookDev
 Referenced by issue #67086, Context Material crashes
 Referenced by issue #67066, Failed to open a new window
 Referenced by issue #67069, Hair particle  disconnect and then reconnect results in mess in children hairs
+Referenced by issue #67070, Particle Texture Mapping Coordinates
