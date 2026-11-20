@@ -17,3 +17,4 @@ Referenced by issue #131044, 'Undo History' can no longer be searched for in the
 Referenced by issue #128271, alt + left click for edge select on blender 4.2 isnt working
 Referenced by issue #127788, Images in CMYK in Video Editor have wrong colors
 Referenced by issue #127095, Opening Blender file browser or asset browser doesnt work the first 10 secounds of a session
+Referenced by issue #126932, Regular Crashes on macOS when Undoing (cmd + Z)
