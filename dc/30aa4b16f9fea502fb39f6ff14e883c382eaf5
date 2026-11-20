@@ -1,1 +1,2 @@
 Referenced by commit 3378008e94b, Fix #162015: Crash when relocating linked file with liboverrides.
+Referenced by issue #162015, Crash when trying to relocate linked file
