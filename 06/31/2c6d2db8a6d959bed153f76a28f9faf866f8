@@ -76,3 +76,4 @@ Referenced by issue #67076, Crash when playback preview rendering volume in cycl
 Referenced by issue #67061, Blender Crashes on Cycles GPU Compute
 Referenced by issue #67062, Movie Clip Editor does not update Editor Type when changing Editing Context
 Referenced by issue #67064, The delete key deletes keymap entries
+Referenced by issue #67044, It is not possible to remove edit mode ruler
