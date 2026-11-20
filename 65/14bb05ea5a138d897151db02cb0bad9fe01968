@@ -17,3 +17,4 @@ Referenced by issue #103799, Data Transfer doesn't work in some situations (geom
 Referenced by issue #103761, Regression: Creating the first vertex color on a mesh does not always make it active/default
 Referenced by issue #103551, Regression: Stored Attributes appear black in the viewport
 Referenced by issue #103394, Sculpt: Color attribute lose selected status after remesh
+Referenced by issue #103250, Store active UV map with string
