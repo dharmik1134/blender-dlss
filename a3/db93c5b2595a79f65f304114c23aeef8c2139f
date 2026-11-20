@@ -69,3 +69,4 @@ Referenced by issue #156336, Get Extentions is alway clicked.
 Referenced by issue #156283, Blender Crashed after taping "M" on the roughness image node
 Referenced by issue #156238, Blender Crashes When EEVEE Attempts to Render Hair with a Volume Material
 Referenced by issue #156218, Emission shader not working correctly
+Referenced by issue #156167, Blender 5.1 no window at launch (with GNOME 49.5 & Dash to Dock extension)
