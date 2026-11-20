@@ -98,3 +98,4 @@ Referenced by issue #106038, try to load WRL-File  Python: Traceback ( most rece
 Referenced by issue #106013, A black stripe appears when applying hair to a black object, can't tell why
 Referenced by issue #105982, Geometry Nodes Copy/Create inconsistency
 Referenced by issue #105960, Changing vertices through N panel when multiple objects are selected
+Maximum number of references exceeded
