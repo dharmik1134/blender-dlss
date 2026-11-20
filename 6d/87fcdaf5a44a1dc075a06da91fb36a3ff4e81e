@@ -1,3 +1,4 @@
 Referenced by commit 9d7da698a17, Fix #155119: UI: Inconsistent multi-value slider vertical drag behavior
 Referenced by commit b19b481f574, Fix #148980: macOS: Continuous grab wrapping fails when no custom bounds are provided
 Referenced by issue #155196, Fix #155119: UI: Inconsistent multi-value slider vertical drag behavior
+Referenced by issue #149009, Fix #148980: macOS: Continuous grab wrapping fails when no custom bounds are provided
