@@ -6,3 +6,4 @@ Referenced by issue #76375, UDIM Rectangular Tiled Image EEVEE freezes Blender
 Referenced by issue #76376, VSE Opacity Not Working With Certain Blend Types
 Referenced by issue #76385, GPencil: Strokes Are Hidden by some kind of clipping in wireframe viewport shading
 Referenced by issue #76364, GPencil: Stroke Placement: Canvas Is No Longer Following Cursor - 2D Animations Tab
+Referenced by issue #76365, EEVEE Volume higher quality settings crash
