@@ -3,3 +3,4 @@ Referenced by commit bebf8996923, Fix #164782: wrong Grease pencil crazyspace Ge
 Referenced by issue #165999, Geometry Nodes EditHints doesn't seem to work in this case
 Referenced by issue #165034, Fix #163673: Grease Pencil crazyspace deformation broken again
 Referenced by issue #164830, Fix #164782: wrong Grease pencil crazyspace GeometryDeformation
+Referenced by issue #164782, Grease Pencil: Strokes not responding to Erase and Sculpt adjustments
