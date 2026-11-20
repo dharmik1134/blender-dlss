@@ -9,3 +9,4 @@ Referenced by commit 10775cd1df4, Grease Pencil: Use new KDTree for merging curv
 Referenced by commit 5ed684d5505, Mesh: Use new KDTree for select similar normal, direction and coplanar
 Referenced by commit 6009f9cbd93, Metaball: Use new KDTree for select similar rotation
 Referenced by commit ccace5926dc, Curve: Use new KDTree for select similar direction
+Referenced by commit a20a1d408f8, UV: Use new KDTree for merging UVs by distance
