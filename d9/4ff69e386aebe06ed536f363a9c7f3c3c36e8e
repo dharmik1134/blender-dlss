@@ -4,3 +4,4 @@ Referenced by commit 65e7b93054f, Particles: Use new KDTree for boids
 Referenced by commit 59f3e3f7dc5, BMesh: Use new KDTree for merge by distance
 Referenced by commit d76b60e63c2, Grease Pencil: Use new KDTree for merging points by distance
 Referenced by commit d24ba00d67f, Editors: Use new KDTree for select similar float values
+Referenced by commit c0824d363a4, PyAPI: Use new KDTree for mathutils.kdtree
