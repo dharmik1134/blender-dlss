@@ -3,3 +3,4 @@ Referenced by issue #163380, EEVEE Non-Uniform Mix Vector Error
 Referenced by issue #163384, Image Editor - Render Results Don't Update After compositing changes
 Referenced by issue #163385, Compositor Tune Image node broken
 Referenced by issue #163328, Autokeying makes fill tool create new keyframe even if fill fails
+Referenced by issue #163333, Grease Pencil brushes make materials local, even when the material matches the linked data on the material slots
