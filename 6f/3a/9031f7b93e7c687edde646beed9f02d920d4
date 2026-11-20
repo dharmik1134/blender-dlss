@@ -1,2 +1,3 @@
 Referenced by commit e1eaf9e2b4e, Fix T81925: incorrectly skipped string copy in test_env_path
 Referenced by commit ef5d6e9c457, Fix T81925: incorrectly skipped string copy in test_env_path
+Referenced by issue #84473, Duplicating an object or mesh geometry quickly followed by a MMB gesture locks to wrong axis.
