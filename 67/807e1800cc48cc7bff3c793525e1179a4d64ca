@@ -74,3 +74,4 @@ Referenced by issue #148809, scaling and applying scale of curve object does not
 Referenced by issue #148814, PNG Sequence Rendering Causes Frequent Crashes in Blender 4.5.x
 Referenced by issue #148793, Is (this object) neither a linked object nor an instanced object, and has no practical use?
 Referenced by issue #148794, Linux Clipboard: CTRL-C a float, hexadecimal or any value causes Steam to Segfault. Blender hard locks when relaunching Steam.
+Referenced by issue #148798, Immediate Crash on Launch (Ubuntu, Wayland)
