@@ -11,3 +11,4 @@ Referenced by issue #65453, Bake indirect lighting turns irradiance volumes into
 Referenced by issue #65387, Brush adjustment cancel action is hardcoded
 Referenced by issue #65389, Face dots are not shown in Xray mode
 Referenced by issue #65381, EEVEE/Workbench: Broken hair system during F12-render
+Referenced by issue #65344, Blender crashes in edit mode when changing object
