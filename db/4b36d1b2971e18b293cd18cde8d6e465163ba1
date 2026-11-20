@@ -1,2 +1,3 @@
 Referenced by commit 7134070cfb8, Fix: Cycles: Adaptive linear subdivision potential issue with corner normals
 Referenced by issue #162433, Fix: Cycles: Various small issues
+Referenced by issue #160221, Meta Quest Passthrough no longer works in Blender 5.1
