@@ -1,2 +1,3 @@
 Referenced by issue #66641, Certain drivers fail to copy when copying a full scene
 Referenced by issue #66450, Multires modifier artifacts
+Referenced by issue #66431, VSE - Audio Caching Bug
