@@ -1,2 +1,3 @@
 Referenced by commit ff6429b4885, Fix: VSE: Alpha Under discards emissive color in float images
 Referenced by commit e42863bc960, Fix #162664: VSE compositor Set Alpha incorrect result
+Referenced by issue #162904, Fix #162664: VSE compositor Set Alpha incorrect result
