@@ -4,3 +4,4 @@ Referenced by issue #59242, Blender 2.80 crashes while editing mesh having solid
 Referenced by issue #59211, 2.8 crashes on enter edit mode
 Referenced by issue #59208, Blender 2.8 - Error when setting reference image in edit mode
 Referenced by issue #59183, Blender Crash when enter in edit mode
+Referenced by issue #59184, Blender 2.8 Crash After you apply a modifier and passed to EditMode
