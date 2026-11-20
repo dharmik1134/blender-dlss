@@ -1,3 +1,4 @@
 Referenced by issue #109383, Blender crashes on start
 Referenced by issue #106488, my screen continues to freeze
 Referenced by issue #106216, N non visible
+Referenced by issue #89521, CUDA error with Optix denoising on shared CPU+GPU rendering (The error is appearing on 2.9 LTS, but not on Stable 3.0)
