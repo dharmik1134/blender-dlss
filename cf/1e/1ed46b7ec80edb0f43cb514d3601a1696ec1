@@ -78,3 +78,4 @@ Referenced by issue #114559, Blender 4.0 crashes when sculpting
 Referenced by issue #114551, Blender Crash Problem
 Referenced by issue #114553, Cycles freezes when using AMD Radeon VII GPU under macOS Ventura 13.6.1
 Referenced by issue #114536, File forward compatibility 4.0 to 3.6.5 - Redo panel not opening
+Referenced by issue #114529, Custom Split Normals can look bad after posing mesh (Stretching areas)
