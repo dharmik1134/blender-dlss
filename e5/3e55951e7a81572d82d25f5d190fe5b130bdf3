@@ -63,3 +63,4 @@ Referenced by issue #112453, Addons in custom scripts path do not get loaded wit
 Referenced by issue #112457, Sphere/Cylinder Projection Pole Fan setting not applied if loops are not aligned
 Referenced by issue #112459, Wrong count of drones in takeoff
 Referenced by issue #112451, GPU Compute is not available
+Referenced by issue #112427, Blender Cycles not working with AMD
