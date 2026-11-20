@@ -1,1 +1,2 @@
 Referenced by issue #164338, Blender 5.3 DLSS RR Noise in Transmissive and Glass Materials
+Referenced by issue #164247, Cycles: Viewport rendering never finishes with new DLSS denoiser, keeping GPU at high load
