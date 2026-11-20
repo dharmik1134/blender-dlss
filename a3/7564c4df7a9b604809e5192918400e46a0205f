@@ -58,3 +58,4 @@ Referenced by issue #154153, 'Scatter on Surfaces' modifier goes completely blan
 Referenced by issue #154159, Console View > Languages menu empty
 Referenced by issue #154140, fbx export
 Referenced by issue #154100, plugged material attributes affect eachother
+Referenced by issue #154083, Multi-layer EXR only exports the first layer from File Output node
