@@ -36,3 +36,4 @@ Referenced by issue #98139, Missing parts of textures when using high levels of 
 Referenced by issue #98127, Missing Geo nodes?
 Referenced by issue #98129, UDIMs can't get a single image out of the set
 Referenced by issue #98050, Can't Select Anything Edit Mode
+Referenced by issue #97947, USD will fail to export without file extension
