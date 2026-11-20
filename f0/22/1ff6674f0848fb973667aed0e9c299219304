@@ -11,3 +11,4 @@ Referenced by issue #75856, Backface culling viewport setting doesn't update rig
 Referenced by issue #75796, The keymap of the quit dialog is misaligned
 Referenced by issue #75800, glitchy rendering of plane in eevee material preview
 Referenced by issue #75786, Rigged and latticed grease pencil, linked and 'static overrided'. Odd lattice behaviour
+Referenced by issue #75788, show_xray = True and xray_alpha = 0.8 not responding under 2.83
