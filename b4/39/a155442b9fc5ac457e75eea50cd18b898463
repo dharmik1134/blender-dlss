@@ -6,3 +6,4 @@ Referenced by issue #85612, FBX import. Textures with alpha become transparent b
 Referenced by issue #85185, EEVEE Viewport crash
 Referenced by issue #85067, Crash on viewport shading pie menu with loop cut tool selected
 Referenced by issue #85033, Blender 2.83 crashes opening a file saved in 2.93alpha
+Referenced by issue #85043, importing vroid
