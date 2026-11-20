@@ -3,3 +3,4 @@ Referenced by issue #82174, Blender 2.91 - Custom shortcut keys override the ent
 Referenced by issue #82148, List of elements being scrolled automatically when resizing
 Referenced by issue #82149, Blender crash when using collection user_id remapping (python)
 Referenced by issue #82151, Undo/Redo shortcut still active in the Blender File View window
+Referenced by issue #82137, Particle not render correctly at frame zero
