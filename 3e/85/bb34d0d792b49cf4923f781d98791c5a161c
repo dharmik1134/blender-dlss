@@ -62,3 +62,4 @@ Referenced by issue #83303, hard crashing blender 2.91 and 2.92
 Referenced by issue #83258, Crush on start
 Referenced by issue #83249, Alembic export crashes on Linux
 Referenced by issue #83183, GUI - Background of clickable menu items are cut off
+Referenced by issue #83186, Wrong (and unfixable) automatic face orientation calculating with high focal lenght
