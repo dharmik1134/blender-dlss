@@ -1,2 +1,3 @@
 Referenced by issue #112543, Weight Paint VDM Brush Baker duplicate on Properties.
 Referenced by issue #112538, Regression: Tab when renaming nodegroup sockets does not move to next socket
+Referenced by issue #112524, Isolate restriction toggles on collection also affects nested collections
