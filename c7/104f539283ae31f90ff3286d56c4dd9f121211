@@ -1,3 +1,4 @@
 Referenced by commit 0dc36d3b8ff, Fix #148777: regression in BMFace.calc_tangent_edge_pair()
 Referenced by commit 0013db5aef6, Fix #134948: face orientation depends on pivot type (for a single face)
 Referenced by issue #134948, Face orientation depends on pivot type
+Referenced by issue #130489, Normals calculated incorrectly for multiple face selection
