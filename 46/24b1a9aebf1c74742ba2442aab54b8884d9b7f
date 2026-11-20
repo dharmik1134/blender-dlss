@@ -1,2 +1,3 @@
 Referenced by issue #123588, EEVEE Area light specular reflection is visible on unlit side of surface
 Referenced by issue #123102, Blender 4.2 builds not starting using EXE
+Referenced by issue #122713, Area outside of pixels is being calculated by compositor, leading to performance degradation when editor is resized.  Not present in 2.93 (pre-wayland)
