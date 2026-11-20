@@ -2,3 +2,4 @@ Referenced by commit 346d005c999, Fix: CPU check broken on Windows
 Referenced by commit 3edfd6e396a, Cleanup: Cycles: Fix some mistakes in error messages and comments
 Referenced by commit a2f667ddb2d, Fix: GPU: Broken Shader C++ compilation
 Referenced by commit 1d786e4f21a, Fix: DRW: Broken compilation after recent namespace changes
+Referenced by issue #164133, Fix: CPU check broken on Windows
