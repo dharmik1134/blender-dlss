@@ -3,3 +3,4 @@ Referenced by issue #113849, Animation player crashes upon launch
 Referenced by issue #110674, 3.6.1 cycles light tree will cause normal map looks not right
 Referenced by issue #110438, CMake: revert last weeks modernizations
 Referenced by issue #110362, Light Linking Misaligned Mouse Cursor Position
+Referenced by issue #110337, Snap options are always automatically canceled
