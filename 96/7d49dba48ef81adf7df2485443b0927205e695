@@ -5,3 +5,4 @@ Referenced by issue #112202, Memory leak when using blender::Vector class with G
 Referenced by issue #112186, Canvas picker doesn't get immediate update with change of active canvas
 Referenced by issue #112178, Regression: The color theme of menu broken of 4.0
 Referenced by issue #112180, Noise nodes with high detail and lacunarity values outputs erratic values
+Referenced by issue #112182, Reopening file with cleared LibOverrides restores override state
