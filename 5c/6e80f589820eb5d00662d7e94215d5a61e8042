@@ -9,3 +9,4 @@ Referenced by issue #159125, Render crash in 5.2
 Referenced by issue #158858, Multires modifier unsubdivide is broken.
 Referenced by issue #158359, Array Modifier: rotation doesn't work
 Referenced by issue #158345, Grease Pencil - Alt-clicking to select bone in weight paint mode no longer works.
+Referenced by issue #158339, Import VDB node dosen't update when the VDB files change
