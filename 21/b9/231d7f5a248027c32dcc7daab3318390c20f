@@ -5,3 +5,4 @@ Referenced by issue #89968, Regression: Strange crease when using proportional e
 Referenced by issue #87808, 2.93 - Proportional Edit Connected Mode with hidden geometry
 Referenced by issue #84686, Regression: Adding a keyframe to the Mapping shader node fails
 Referenced by issue #78752, Proportional Editing: 'Connected Only' option can cause distortions depending on topology
+Referenced by issue #53602, Mesh - Proportional Editing (Connected) Bug
