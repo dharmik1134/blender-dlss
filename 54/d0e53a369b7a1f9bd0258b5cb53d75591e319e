@@ -1,2 +1,3 @@
 Referenced by issue #128950, image alpha channel bug
 Referenced by issue #128935, Crash on setting preview range to selected with no keyframes selected
+Referenced by issue #128463, Dyntopo stroke causes artifacts through mesh
