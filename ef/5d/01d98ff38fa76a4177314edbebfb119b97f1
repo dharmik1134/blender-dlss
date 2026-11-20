@@ -6,3 +6,4 @@ Referenced by issue #94921, Subdivision: GPU option does not take into account A
 Referenced by issue #94918, Subdivision: EEVEE/Workbench with GPU option uses viewport level instead of render
 Referenced by issue #94919, Subdivision: different shading with GPU option enabled
 Referenced by issue #94881, Subdivision: GPU Subdivision shows corrupt geometry on high polycount objects
+Referenced by issue #94867, Regression: Cycles viewport render not updating when editing form fields of ColorRamp node
