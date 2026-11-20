@@ -9,3 +9,4 @@ Referenced by issue #80290, Typo in the manual
 Referenced by issue #80267, Large scale volumetric object with large step size causes rendering artifacts on CPUs in Cycles.
 Referenced by issue #80253, Cylinder smooth shading issue
 Referenced by issue #80254, Using the voxel remesher destroys the mesh of a specific object
+Referenced by issue #80258, Crash on choosing Lattice in panel property
