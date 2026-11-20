@@ -6,3 +6,4 @@ Referenced by issue #59558, deleting an object causes a crash
 Referenced by issue #59560, Blender 2.8 Beta Crash
 Referenced by issue #59562, Crash when deleting anything in object mode
 Referenced by issue #59563, Blender 2.8 Beta Crash
+Referenced by issue #59547, Grease Pencil: Select tools in sculpt mode don't work
