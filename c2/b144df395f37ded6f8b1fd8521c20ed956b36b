@@ -52,3 +52,4 @@ Referenced by issue #80122, Black screen after export
 Referenced by issue #80125, Constraint missing after save and reopen the blend file (fixed in 2.90 - request to backport to LTS)
 Referenced by issue #80129, Cycles - Shadow catcher error in viewport rendering when Exposure value is different than 1.00
 Referenced by issue #80101, Texture Paint
+Referenced by issue #80093, Viewport Render renders empty image when Use Nodes is enabled in the Compositor
