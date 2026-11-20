@@ -33,3 +33,4 @@ Referenced by issue #156297, Interface
 Referenced by issue #156293, versao 5.1.0
 Referenced by issue #156206, ``` os: Windows os_version: 10.0.26100 python_version: 3.11.13 architecture: ('64bit', 'WindowsPE') machine: AMD64 processor: AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD blender_version: 5.0.1 bonsai_version: 0.8.4 bonsai_commit_hash: None bonsai_c
 Referenced by issue #156125, Blender Hang (660s) - Aligning Intraoss Multi-units on macOS M1
+Referenced by issue #156102, View error (error or bug like mirror when starting Blender)
