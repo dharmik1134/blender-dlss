@@ -41,3 +41,4 @@ Referenced by issue #100369, Blender 3.2.1 - Particles - Particles generate diff
 Referenced by issue #100296, PILLOW not installed in console
 Referenced by issue #100304, Particle System editing causes Blender to crash on M1 computers
 Referenced by issue #100291, Alpha bug on Principaled BSDF with GPU
+Referenced by issue #100278, EEVEE AOV blank if not attached or too distantly connected to material output node
