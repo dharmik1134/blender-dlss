@@ -1,2 +1,3 @@
 Referenced by commit 7d8c71e8003, Geometry Nodes: add missing versioning for subdivision surface node
 Referenced by issue #90797, Geometry nodes: Subdivision Surface node is not properly versioned
+Referenced by issue #90705, `Multiply Add` mode of Math node is broken with Cycles
