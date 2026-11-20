@@ -387,7 +387,7 @@ static bool imb_track_updates(const ImBuf *ibuf)
 
 imbuf::ChangesetID IMB_partial_update_changeset_id_next()
 {
-  return imbuf::ChangesetID(++g_change_id_counter);
+  return imbuf::ChangesetID(g_change_id_counter.fetch_add(1) + 1);
 }
 
 imbuf::ChangesetID IMB_partial_update_changeset_id_current()

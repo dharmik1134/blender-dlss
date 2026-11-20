@@ -1647,11 +1647,11 @@ void BKE_lib_libblock_session_uid_ensure(ID *id)
 {
   if (id->session_uid == MAIN_ID_SESSION_UID_UNSET) {
     BLI_assert((id->tag & ID_TAG_TEMP_MAIN) == 0); /* Caller must ensure this. */
-    id->session_uid = ++global_session_uid;
+    id->session_uid = global_session_uid.fetch_add(1) + 1;
     /* In case overflow happens, still assign a valid ID. This way opening files many times works
      * correctly. */
     if (id->session_uid == MAIN_ID_SESSION_UID_UNSET) [[unlikely]] {
-      id->session_uid = ++global_session_uid;
+      id->session_uid = global_session_uid.fetch_add(1) + 1;
     }
   }
 }

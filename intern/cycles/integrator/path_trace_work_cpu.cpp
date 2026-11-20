@@ -283,7 +283,7 @@ int PathTraceWorkCPU::adaptive_sampling_converge_filter_count_active(const float
         }
       }
 
-      num_active_pixels += num_row_pixels_active;
+      num_active_pixels.fetch_add(num_row_pixels_active);
 
       if (!row_converged) {
         kernels_.adaptive_sampling_filter_x(
@@ -292,7 +292,7 @@ int PathTraceWorkCPU::adaptive_sampling_converge_filter_count_active(const float
     });
   });
 
-  if (num_active_pixels) {
+  if (num_active_pixels.load()) {
     local_arena.execute([&]() {
       parallel_for(full_x, full_x + width, [&](int x) {
         ThreadKernelGlobalsCPU *kernel_globals = kernel_thread_globals_->data();
@@ -302,7 +302,7 @@ int PathTraceWorkCPU::adaptive_sampling_converge_filter_count_active(const float
     });
   }
 
-  return num_active_pixels;
+  return num_active_pixels.load();
 }
 
 void PathTraceWorkCPU::cryptomatte_postproces()

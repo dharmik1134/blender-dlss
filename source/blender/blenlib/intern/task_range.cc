@@ -148,7 +148,7 @@ int BLI_task_parallel_thread_id(const TaskParallelTLS * /*tls*/)
 
   int &thread_id = tbb_thread_id.local();
   if (thread_id == -1) {
-    thread_id = tbb_thread_id_counter++;
+    thread_id = tbb_thread_id_counter.fetch_add(1);
     if (thread_id >= BLENDER_MAX_THREADS) {
       BLI_assert_msg(0, "Maximum number of threads exceeded for sculpting");
       thread_id = thread_id % BLENDER_MAX_THREADS;

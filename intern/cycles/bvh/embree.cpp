@@ -56,10 +56,10 @@ static bool rtc_memory_monitor_func(void *userPtr, const ssize_t bytes, const bo
   else {
     /* A stats pointer may not yet be available. Keep track of the memory usage for later. */
     if (bytes >= 0) {
-      unaccounted_mem += size_t(bytes);
+      unaccounted_mem.fetch_add(size_t(bytes));
     }
     else {
-      unaccounted_mem -= size_t(-bytes);
+      unaccounted_mem.fetch_sub(size_t(-bytes));
     }
   }
   return true;

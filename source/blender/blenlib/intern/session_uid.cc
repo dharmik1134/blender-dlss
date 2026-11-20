@@ -19,7 +19,7 @@ static std::atomic<uint64_t> global_session_uid = detail::SESSION_UID_NONE.uid_;
 SessionUID BLI_session_uid_generate()
 {
   SessionUID result;
-  result.uid_ = ++global_session_uid;
+  result.uid_ = global_session_uid.fetch_add(1) + 1;
   if (!result.is_generated()) {
     /* Happens when the UID overflows.
      *
@@ -27,7 +27,7 @@ SessionUID BLI_session_uid_generate()
      * which will overflow the counter once again between the previous call and this one.
      *
      * NOTE: It is possible to have collisions after such overflow. */
-    result.uid_ = ++global_session_uid;
+    result.uid_ = global_session_uid.fetch_add(1) + 1;
   }
   return result;
 }
