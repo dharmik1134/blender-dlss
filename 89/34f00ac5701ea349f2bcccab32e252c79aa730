@@ -1,1 +1,2 @@
 Referenced by commit 641bbc820f9, Curves: Don't allow resolutions less than 1
+Referenced by commit 4f284873d0e, Fix: Crash after recent attributes commit
