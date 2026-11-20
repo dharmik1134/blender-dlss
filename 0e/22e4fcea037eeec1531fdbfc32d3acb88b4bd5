@@ -51,3 +51,4 @@ Referenced by issue #130413, Blender crash
 Referenced by issue #130399, When i start blender for new project it opens with my previous saved file but when i open new project it opens My project with named Unsaved this is happening when im trying to make new file but it opens my Some project file in to it with that file data
 Referenced by issue #130400, Not opening New file opening previous project in new file
 Referenced by issue #130402, UI: Alert messages in tooltips don't have red color in custom themes with white tooltip boxes
+Referenced by issue #130386, Canceling install extension crashing blender
