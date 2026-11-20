@@ -3,3 +3,4 @@ Referenced by commit 4481d59ccf4, Fix #160787: BLI_delaunay_2d crash dissolving 
 Referenced by issue #163719, [5.2LTS] Fix #163256: error where filling curves with holes only output a hole
 Referenced by issue #163295, Fix #163256: error where filling curves with holes only output a hole
 Referenced by issue #163256, Regression: Fill Curve N-gon is broken for 5.2
+Referenced by issue #160921, Fix #160787: Refresh CDT face representatives before output
