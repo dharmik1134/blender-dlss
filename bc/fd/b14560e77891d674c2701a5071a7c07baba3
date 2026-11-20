@@ -54,3 +54,4 @@ Referenced by issue #100728, 3.2 in eevee the roughness disappears
 Referenced by issue #100729, Animated curves dissaper after render
 Referenced by issue #100733, Unwrap failed on default cube
 Referenced by issue #100711, Blender crashes when opening a file dialog in Cycles on AMD/ROCM
+Referenced by issue #100712, System crash on cycles/GPU viewport shading in object mode
