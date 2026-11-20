@@ -1,1 +1,2 @@
 Referenced by commit 45f3180bc85, Fix #143539: Assert in UI auto complete after StringRef refactor
+Referenced by issue #143539, Assertion: BLI_string_ref.hh operator[](), at 'index < size_'
