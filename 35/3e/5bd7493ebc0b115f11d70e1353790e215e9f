@@ -98,3 +98,4 @@ Referenced by issue #79188, Export problem
 Referenced by issue #79168, Lines and artifacts when rendering or using render preview with GPU compute.
 Referenced by issue #79172, GPencil: Stroke not visible using background image
 Referenced by issue #79161, Save Buffers enabled with Grease Pencil object in the scene leads to crash
+Maximum number of references exceeded
