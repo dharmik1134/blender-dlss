@@ -27,3 +27,4 @@ Referenced by issue #98541, Stacked Nodes' connection lines wrong drawing order
 Referenced by issue #98467, Mantaflow not caching if path contains characters with accent
 Referenced by issue #98436, RENDERING NOT BEGINNING
 Referenced by issue #98406, Integer selection workflow doesn't work in Geometry Nodes
+Referenced by issue #98369, Keyframes not visible
