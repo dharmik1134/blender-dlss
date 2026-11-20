@@ -1,2 +1,3 @@
 Referenced by issue #75204, Viewport redraws unnecessarily after each selection when using Eevee in look-dev or rendered modes
 Referenced by issue #75087, Crash: Divide By Zero with workbench depth of field when antialiasing disabled
+Referenced by issue #75013, Incorrect order in undo stack when switching between Object Mode and Edit Mode
