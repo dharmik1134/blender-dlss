@@ -10,3 +10,4 @@ Referenced by issue #112770, Creating New Material Crashes
 Referenced by issue #112695, UI inconsistency
 Referenced by issue #112646, Geometry Nodes input subtype changes on assign
 Referenced by issue #112641, Workbench shading broken
+Referenced by issue #112619, Asset Browser: F2 renames active object instead of the selected asset
