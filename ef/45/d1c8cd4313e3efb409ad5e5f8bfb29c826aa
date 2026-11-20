@@ -3,3 +3,4 @@ Referenced by issue #70365, In Node editor, Groups name does not change
 Referenced by issue #70170, Low FPS while using a driver on 'Disable in viewports'
 Referenced by issue #70140, Topology Automasking and 2D Falloff don't work correctly together
 Referenced by issue #70144, Red 'filename, overwrite existing' when opening a file
+Referenced by issue #70146, hair eevee rendering broken.
