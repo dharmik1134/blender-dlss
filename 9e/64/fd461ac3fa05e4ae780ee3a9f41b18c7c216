@@ -3,3 +3,4 @@ Referenced by issue #90216, Eevee Depth of field creates white outline
 Referenced by issue #90165, Outliner: Linking object hierachies to a collection is buggy
 Referenced by issue #90108, Particle Hair Crash in Mac Pro 2013
 Referenced by issue #90095,  Shader node: Convert to RGB does not draw Specular
+Referenced by issue #90070, Cannot Select in Viewport or drag nodes in shading or composition Panel. Cannot select anything in the collection area
