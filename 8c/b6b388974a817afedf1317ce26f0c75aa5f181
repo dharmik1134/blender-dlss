@@ -58,3 +58,4 @@ Referenced by issue #152157, Trying to open a project I worked on a few hours ag
 Referenced by issue #152158, Crashes when opening my project
 Referenced by issue #152021, Software crash while cleaning  non-manifold elements in .blend file.
 Referenced by issue #151963, bug
+Referenced by issue #151886, vulkan crash on save with material view enabled
