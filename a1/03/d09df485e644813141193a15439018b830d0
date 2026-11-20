@@ -2,3 +2,4 @@ Referenced by issue #75221, Dark stripes rendering .PSD image texture in cycles
 Referenced by issue #75222, Crash with new Menu Search functionality
 Referenced by issue #75204, Viewport redraws unnecessarily after each selection when using Eevee in look-dev or rendered modes
 Referenced by issue #75209, Inconsistent anti-aliasing in wireframe viewport
+Referenced by issue #75210, Frame range does not go down to 0 in the physics tab for mantaflow when clicking the left arrow
