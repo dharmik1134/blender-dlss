@@ -9,3 +9,4 @@ Referenced by issue #141393, The transfer of settings from the previous version 
 Referenced by issue #141384, Anim Channel Pinning: object data pinning only accessible for cameras (leaves blank/empty space for other object data types)
 Referenced by issue #141387, Light Probes not integrated into Animation Editors
 Referenced by issue #141390, Blender always crashes when using HIP RT on my Radeon 7900 XTX Fedora Linux rig
+Referenced by issue #141391, GPU denoising crashes Cycles renders on HIP devices under Linux
