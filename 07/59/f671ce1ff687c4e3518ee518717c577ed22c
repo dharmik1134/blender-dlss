@@ -63,3 +63,4 @@ Referenced by issue #101990, Materials with DDS textures turn dark depending on 
 Referenced by issue #101992, Geometry Nodes Proximity - Group Output ignores first slot.
 Referenced by issue #101997, Certain verts will merge into eachother when using toplogy mirror
 Referenced by issue #101998, UVs from texture coordinate don't work with UVMap generated from Geonodes
+Referenced by issue #101971, Python API, When use outliner.collection_duplicate i get "ERROR: No active collection"
