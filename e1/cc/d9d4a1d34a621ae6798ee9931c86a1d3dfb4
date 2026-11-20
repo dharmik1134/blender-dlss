@@ -45,3 +45,4 @@ Referenced by issue #110336, Regression: Speaker ignoring of the starting positi
 Referenced by issue #110246, Cannot create visible link to/from mix shader node via API
 Referenced by issue #110113, liboverride_troubleshoot_operation() can only be called with "incorrect context"/outliner
 Referenced by issue #110077, Camera
+Referenced by issue #109989, Viewport fps tanks when application is full screened on macOS
