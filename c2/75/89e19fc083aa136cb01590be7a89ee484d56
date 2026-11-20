@@ -69,3 +69,4 @@ Referenced by issue #45714, Animated texture UVs do not update in 3d view during
 Referenced by issue #45716, Can't open images after Purge Orphan Datablocks. Opened images are not zeroed user.
 Referenced by issue #45680, vertex weight modifier texture params doesn't accept driver input
 Referenced by issue #45682, Motion Blur in Cycles Prevents GPU from Flushing Memory
+Referenced by issue #45683, The "Composite" compositor node does not take affect unless the Render Result is open in another window
