@@ -9,3 +9,4 @@ Referenced by issue #92207, Animating/keyframing 'disable in viewports' crash - 
 Referenced by issue #92161, Glitch with cursor and annotate (blender 2.93.5)
 Referenced by issue #92051, Coloured pixelated artifacts when using refraction in eevee
 Referenced by issue #92037, Custom Properties Soft Limit reset v 3.0 Alpha
+Referenced by issue #91984, Blender crashes when clicking a few buttons
