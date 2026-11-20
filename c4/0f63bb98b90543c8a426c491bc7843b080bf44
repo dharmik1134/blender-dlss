@@ -6,3 +6,4 @@ Referenced by issue #116386, Crashes on Load factory settings
 Referenced by issue #116196, Cursor changes to resize asset shelf even when asset shelf is collapsed
 Referenced by issue #116156, Crash when rotating a bone (pose mode) on a model with subdiv modifier
 Referenced by issue #116133, UV Tools top menu is not visible in Edit Mode in 4.0
+Referenced by issue #115989, Crash in blender::geometry::execute_realize_mesh_tasks
