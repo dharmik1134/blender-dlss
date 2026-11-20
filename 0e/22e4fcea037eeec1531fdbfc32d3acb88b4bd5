@@ -52,3 +52,4 @@ Referenced by issue #130399, When i start blender for new project it opens with 
 Referenced by issue #130400, Not opening New file opening previous project in new file
 Referenced by issue #130402, UI: Alert messages in tooltips don't have red color in custom themes with white tooltip boxes
 Referenced by issue #130386, Canceling install extension crashing blender
+Referenced by issue #130394, Weird shadow behavior in version 4.2.3 - EEVEE
