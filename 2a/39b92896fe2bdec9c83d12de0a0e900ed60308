@@ -4,3 +4,4 @@ Referenced by issue #153861, Geo nodes: Circle radius unresponsive to inputs in 
 Referenced by issue #153862, Error traces on shutdown (Win32 Error# (5): Access is denied.)
 Referenced by issue #153806, The 3D viewport will become laggy when operating after opening the UV image window.
 Referenced by issue #153807, Grease Pencil 5.1 - Drawing primitives can produce wrong colors
+Referenced by issue #142229, Snapdragon 8cx Gen 3 cannot run native and emulated versions of Blender
