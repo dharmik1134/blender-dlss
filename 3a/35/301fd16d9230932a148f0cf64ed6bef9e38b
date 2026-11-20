@@ -1,3 +1,4 @@
 Referenced by issue #73230, Immediate crash during cycles render directly after auto-save aborted with scene containing large texture
 Referenced by issue #73216, appending a world overwrites panel="VIEW3D_PT_object_type_visibility"
 Referenced by issue #73219, copy paste collections from one scene to another doesnt work.
+Referenced by issue #73182, Exclude 'Render Result' and 'Viewer' image types in the dropdown in certain contexts [Shader Editor, Compositor, UV Editor...]
