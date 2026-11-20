@@ -2,3 +2,4 @@ Referenced by issue #67760, 2.80 Flames/Fire wont render
 Referenced by issue #66638, Вылет блендера при работе с системами частиц.
 Referenced by issue #66521, No datablocks flagged as updated on node property edit
 Referenced by issue #66468, glTF Export Error
+Referenced by issue #66438, Bake's Ray Distance only considers one side of the face
