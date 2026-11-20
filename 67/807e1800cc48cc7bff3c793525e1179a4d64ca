@@ -4,3 +4,4 @@ Referenced by issue #159292, Crash while joining strokes (backport request)
 Referenced by issue #155719, VSE: Frequent crashes after changing sound speed and playing/rendering audio
 Referenced by issue #154653, Blender crash with Volume to mesh set to Amount
 Referenced by issue #154393, Crashes when rotating a bone with no rotation mode
+Referenced by issue #153734, materials properties preview tab not working
