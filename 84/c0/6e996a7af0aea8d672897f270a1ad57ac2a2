@@ -12,3 +12,4 @@ Referenced by issue #60567, brightening of the Viewport and subtle dimming of th
 Referenced by issue #60568, Mesh Analysis shading options don't work
 Referenced by issue #60550, Materials turn black or white in Eevee LookDev/Render view if there is a 2nd 3D viewport.
 Referenced by issue #60554, Object Viewport Display Color Reverts To Default After Using Color Picker
+Referenced by issue #60557, Merge to last and first disappear in the menus when using select box, select circle, and select lasso
