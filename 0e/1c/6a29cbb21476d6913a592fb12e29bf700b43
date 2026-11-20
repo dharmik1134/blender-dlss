@@ -9,3 +9,4 @@ Referenced by issue #86107, NLA animated time strip with a driver displays a wro
 Referenced by issue #86109, driver on an NLA animated time strip isn't purple and cannot be removed
 Referenced by issue #86088, Jittered DOF produces wrong results, uniform blur. Eevee
 Referenced by issue #86041, OPTIX_ERROR_INVALID_VALUE error
+Referenced by issue #86046, Bezier Curve handles stopped moving towards/away from Bezier Point with Scale
