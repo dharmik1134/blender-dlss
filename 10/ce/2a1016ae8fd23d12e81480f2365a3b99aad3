@@ -2,3 +2,4 @@ Referenced by issue #85354, Color wheel disappears after adjusting the color des
 Referenced by issue #84796, Particle Edit Comb Box Select tool wrongly show Comb tool settings
 Referenced by issue #84736, Blender 2.7 Keymap Inconsistancies
 Referenced by issue #84740, Changes to the solid (workbench) viewport mode are failing to refresh automatically
+Referenced by issue #84741, Color picker hides after the first interaction
