@@ -34,3 +34,4 @@ Referenced by issue #85016, Performance regression when rendering at very high r
 Referenced by issue #84996, Blender crashes when rightclick on a keyframe in graph editor (keyframes are baked to audio files)
 Referenced by issue #84849, Preview in sequencer is green with alpha<1 when not displaying alpha
 Referenced by issue #84678, Blender VSE - Image Duplication leads to bug
+Referenced by issue #84638, Radius and diameter mixup for primitive spheres
