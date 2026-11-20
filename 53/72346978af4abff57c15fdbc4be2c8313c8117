@@ -1,1 +1,2 @@
 Referenced by commit 1cf31aaa8d6, Cycles: oneAPI: Fix shadowed memHandle variable in image_alloc
+Referenced by issue #165586, Cycles: oneAPI: Fix shadowed memHandle variable in image_alloc
