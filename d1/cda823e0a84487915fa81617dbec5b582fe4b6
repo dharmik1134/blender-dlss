@@ -2,3 +2,4 @@ Referenced by issue #63543, Can't convert Grease Pencil to Curve/Mesh
 Referenced by issue #63530, blend file suddenly started crashing immediately after loading attached file in ~90% of my attempts
 Referenced by issue #63524, Texture Coordinates Node output crash in blender 2.8 in Lookdev Mode even with Cycles renderer.
 Referenced by issue #63509, Crash when enter in Edit Mode and try to a vertice.
+Referenced by issue #63341, Xray mode makes some shading popover options grayed out despite them working
