@@ -5,3 +5,4 @@ Referenced by issue #154093, Grease Pencil Fill material does not display drawn 
 Referenced by issue #154095, Border Cropping + walk navigation causes EEVEE camera view to render incorrectly (again)
 Referenced by issue #154084, Reference Spheres are not shown in camera view if the passpartout is 1
 Referenced by issue #154086, Unknown geometry node causes Blender to crash when opening file in 5.0+
+Referenced by issue #154073, Emissions volume and Displacement Material Surface setting in Material Preview cause crash on MacOS
