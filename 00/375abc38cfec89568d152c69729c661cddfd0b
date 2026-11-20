@@ -2,3 +2,4 @@ Referenced by commit dcba54a495c, Fix #144469: Regression: LiboVerride: Crash on
 Referenced by issue #144469, Regression: Immediate crash on startup
 Referenced by issue #144429, tmp-liboverride-collection-lookup
 Referenced by issue #144417, Reloading or relocating linked libraries creates extra objects/collections
+Referenced by issue #139859, Liboverrides: New drivers from reference data are not detected by auto-resync, and require a manual resync to work.
