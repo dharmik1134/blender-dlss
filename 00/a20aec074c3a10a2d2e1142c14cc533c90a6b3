@@ -1,1 +1,2 @@
 Referenced by issue #103959, Cycles understands the attribute from the View GN and does not understand from the Attribute node of Shader editor
+Referenced by issue #103848, In the Array modifier, Caps Start and Caps End are not compatible at the same time
