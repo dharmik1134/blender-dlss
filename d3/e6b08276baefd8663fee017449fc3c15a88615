@@ -6,3 +6,4 @@ Referenced by issue #113317, Intel Xe shows artifact in compositor screen where 
 Referenced by issue #113109, Regression: Linked Data is not kept in 4.0 when It's not used
 Referenced by issue #113021, Blender only scan for fonts under system fonts folder.
 Referenced by issue #112932, Jump to Keyframe shortcuts no longer work
+Referenced by issue #112909, Regression: Geometry Nodes: Merge by Distance node crashes
