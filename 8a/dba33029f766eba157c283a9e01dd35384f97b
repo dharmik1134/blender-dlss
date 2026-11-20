@@ -42,3 +42,4 @@ Referenced by issue #154775, Fix: Mesh: Active/default color attribute and UV ma
 Referenced by issue #154600, Deleting UV layers reorders UV layers lower in the list
 Referenced by issue #154198, Objects with custom normals are different in 5.1
 Referenced by issue #153700, Tests: glTF: Add new test for attribtes / vertex color
+Referenced by issue #153322, Fix: Mesh validation bugs from AttributeStorage switch
