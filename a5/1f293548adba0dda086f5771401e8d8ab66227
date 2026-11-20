@@ -29,3 +29,4 @@ Referenced by issue #131571, Grey Screen Startup Glitch on HP Omen Laptops: HOW 
 Referenced by issue #131561, Status bar icon overlapping during mesh 'point_normals' operation
 Referenced by issue #131213, Blender is taking awhile to load
 Referenced by issue #130411, Using Shader to RGB turns off raytracing.
+Referenced by issue #130364, White Noise Texture Vector Input Does Not use Position When Unconnected
