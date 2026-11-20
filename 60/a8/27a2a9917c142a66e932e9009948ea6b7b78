@@ -3,3 +3,4 @@ Referenced by issue #70472, viewport strange  effect
 Referenced by issue #70440, Calculate mass - Huge list of items
 Referenced by issue #70424, Set Bone Roll Adjust Last Operation issues
 Referenced by issue #70426, Spline IK bones distortion on FBX export
+Referenced by issue #70413, 2.81 crash on startup - does not get as far as the splash screen
