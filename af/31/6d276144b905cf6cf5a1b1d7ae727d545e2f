@@ -3,3 +3,4 @@ Referenced by issue #84240, Blender 2.92 Alpha crashes when using Cloth Brush af
 Referenced by issue #84181, Regression? Disabled layout portion passes mouse through
 Referenced by issue #84142, Crash when using Mirror with Source set to Verts in particle edit mode
 Referenced by issue #84144, Viewport navigation fails with continuous grab
+Referenced by issue #84132, Sculpt: crash in Sculpt Mode when using mask operators after voxel remeshing
