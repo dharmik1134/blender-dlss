@@ -57,3 +57,4 @@ Referenced by issue #42082, Smooth Shading not working with Cycles
 Referenced by issue #42075, Drag and dropping materials does not update viewport in rendered mode
 Referenced by issue #42079, Tooltips are blank!
 Referenced by issue #41964, 2.72 Freestyle renders two times longer on Linux
+Referenced by issue #40017, Wrong Motion Blur with Rigid Body Simulation / Point Cache
