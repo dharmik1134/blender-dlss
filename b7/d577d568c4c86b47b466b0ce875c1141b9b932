@@ -1,2 +1,3 @@
 Referenced by commit 381a97af317, Fix #163378: EEVEE: AOV missing hashes.
 Referenced by issue #163515, Fix #163378: EEVEE: AOV missing hashes.
+Referenced by issue #163378, EEVEE AOV of type float render nothing when placed before an AOV of type Color
