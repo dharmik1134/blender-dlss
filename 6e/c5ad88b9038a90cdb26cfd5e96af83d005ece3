@@ -8,3 +8,4 @@ Referenced by issue #138401, 4.5.0 Crash connecting emission node to volume node
 Referenced by issue #138403, Vulkan: Cycles render preview is grey.
 Referenced by issue #138362, incorrect wireframe
 Referenced by issue #138328, Vulkan - Crashes when trying to load heavy nodegroups
+Referenced by issue #138250, Regression: Vulkan: Crash opening specific file
