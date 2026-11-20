@@ -13,3 +13,4 @@ Referenced by issue #62547, Linked collections are deleted globally when the par
 Referenced by issue #62548, Reflection cubemap doesn't bake from objects, displayed as box.
 Referenced by issue #62529, Jerky animation in viewport
 Referenced by issue #62522, switch between edit and object mode is very slow when subsurface modifier is active.
+Referenced by issue #62526, Cannot scroll down in tool options.
