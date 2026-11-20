@@ -7,3 +7,4 @@ Referenced by issue #138669, Face dots visible outside Clipped Region
 Referenced by issue #138654, Geometry Nodes: Menu Switch Reset to Default Value Working for Modifier but not Node Group
 Referenced by issue #138623, unicode combining accent \u0301 rendered inconsistently before/after
 Referenced by issue #138613, Template Output Paths not resolved properly when using ALT+Click
+Referenced by issue #138541, Grease Pencil Geometry on the Default Cube is not Visible until a GP object is created
