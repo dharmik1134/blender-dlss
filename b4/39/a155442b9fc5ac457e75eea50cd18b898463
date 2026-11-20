@@ -4,3 +4,4 @@ Referenced by issue #86997, Knife tool creates incorrect vertices when working i
 Referenced by issue #85641, Freeze when using Object.ray_cast in a driver script
 Referenced by issue #85612, FBX import. Textures with alpha become transparent by default
 Referenced by issue #85185, EEVEE Viewport crash
+Referenced by issue #85067, Crash on viewport shading pie menu with loop cut tool selected
