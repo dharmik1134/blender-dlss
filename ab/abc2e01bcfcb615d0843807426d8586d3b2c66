@@ -1,1 +1,2 @@
 Referenced by commit e6f6db500ef, Fix: ED_view3d_depth_override cannot disable overlays
+Referenced by issue #136335, Orbit & Pan Auto Depth affected by transparent geometry when Viewport Shading is set to Material Preview or Rendered
