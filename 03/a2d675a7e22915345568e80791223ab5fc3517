@@ -8,3 +8,4 @@ Referenced by issue #135136, UI: Shader node template panels can not collapsed o
 Referenced by issue #134810, Grease Pencil - Keyframing Layer "Hide" option doesn't reliably toggle visibility
 Referenced by issue #134784, Regression: Object 'bounds' & 'wire' behavior changed while in cycles render preview
 Referenced by issue #134774, Converting camera doesn't do anything
+Referenced by issue #134764, New node placement is inaccurate on very large nodetree
