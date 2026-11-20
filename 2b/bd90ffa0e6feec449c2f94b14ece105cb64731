@@ -2,3 +2,4 @@ Referenced by commit 3cfd00328a5, Fix #159517: Horizontal drag to toggle propert
 Referenced by issue #159519, Fix #159517: Horizontal drag to toggle properties is broken in outliner
 Referenced by issue #159398, bl_icon_value is now broken for panels
 Referenced by issue #158425, UI: Drag to change sidebar category tab
+Referenced by issue #137983, Release note tools: List of bug fixes per release override
