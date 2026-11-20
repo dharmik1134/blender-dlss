@@ -12,3 +12,4 @@ Referenced by issue #97096, Sculpt Painting: Smear brush erases after using Colo
 Referenced by issue #97097, Sculpt Painting: Color Filter saturates colors that have no saturation
 Referenced by issue #97098, Sculpt Painting: Color Filter smooth causes artefacts when inverted
 Referenced by issue #97100, Color Attribute tab: Type and domain don't scale correctly
+Referenced by issue #97102, Bloom not visible after saving on transparent areas
