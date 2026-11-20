@@ -1,2 +1,3 @@
 Referenced by commit f17ea1f2a7b, Geometry Nodes: Remove realize instances legacy behavior
 Referenced by commit d960c786933, Fix T94545: support realizing instanced collections
+Referenced by issue #152181, Geometry Nodes: Random Value node produce wrong result due to custom ID on part of geometry
