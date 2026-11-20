@@ -7,3 +7,4 @@ Referenced by issue #158713, shortcut conflict with text prompt in VSE
 Referenced by issue #158714, Brush category residue
 Referenced by issue #158715, Areas can overlap in specific editor layout
 Referenced by issue #158716, Crash in Weight Paint when Clean → Deform Pose Bones
+Referenced by issue #158707, GN: NodeTreeInterfaceSocketVector.default_attribute_name behaves differently in Blender 5.2
