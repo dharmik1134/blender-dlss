@@ -3,3 +3,4 @@ Referenced by issue #59584, previous deleted collections are still in the file o
 Referenced by issue #59489, GLIBC on CentOS 7.5
 Referenced by issue #59471, if multiple splines on the same place... no selection is visable
 Referenced by issue #59422, Camera View shows nothing
+Referenced by issue #59391, 2.80 Crash on selecting an entire collection and snappping cursor to active.
