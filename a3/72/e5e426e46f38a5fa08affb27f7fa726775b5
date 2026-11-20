@@ -3,3 +3,4 @@ Referenced by issue #161117, Fix #160310: VSE: Strip animations don't play in se
 Referenced by issue #160310, VSE: Strip Keyframe animations in nested scenes don't play
 Referenced by issue #64212, Drag'n'Drop not working if run as administrator on Windows
 Referenced by issue #64141, Eevee Glare node at High Quality causes seemingly random noise
+Referenced by issue #64124, Principled BSDF base color value export problem.
