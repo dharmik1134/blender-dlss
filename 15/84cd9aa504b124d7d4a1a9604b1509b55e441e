@@ -2,3 +2,4 @@ Referenced by commit e7214cbd31a, Fix: missed point_cloud for node tools and mor
 Referenced by commit 6be8dd16e77, Fix (experimental) Point Cloud properties editor not showing
 Referenced by issue #134927, Fix: missed point_cloud for node tools and more aggressive renaming
 Referenced by issue #134911, Fix: missed point_cloud to pointcloud rename for node tools
+Referenced by issue #134908, Point Cloud: Draw selection overlay
