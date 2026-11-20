@@ -1,1 +1,2 @@
 Referenced by commit 78d2ce19c4f, Fix T84013: Crash closing maximized File Browser opened from Preferences
+Referenced by commit 7e8f6985d89, Fix crash selecting custom asset preview from maximized File Browser
