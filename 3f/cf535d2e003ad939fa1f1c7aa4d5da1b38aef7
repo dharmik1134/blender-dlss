@@ -1,1 +1,2 @@
 Referenced by commit 71df742eb4e, Fix #117795: Add a validation pass on embedded liboverrides.
+Referenced by commit 05af72fc2e2, Fix #117795: Refactor code from 9 years ago forgot to cleanup flags of embedded IDs.
