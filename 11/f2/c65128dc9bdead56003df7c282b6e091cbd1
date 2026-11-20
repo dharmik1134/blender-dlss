@@ -11,3 +11,4 @@ Referenced by issue #60125, Please revisit T49451
 Referenced by issue #60108, Grease Pencil and Surface Projection suddenly won't work.
 Referenced by issue #60109, Transform tool - Gizmo mode not updated in viewport
 Referenced by issue #60114, simultaneous xyz input in "Transform" -> "Dimensions" in object mode broken
+Referenced by issue #60100, Smooth shading is not working in Sculpt Mode
