@@ -2,3 +2,4 @@ Referenced by issue #144017, Crashed while switching modes
 Referenced by issue #140576, Blender 5 Keyframe Problem in Grease Pencil
 Referenced by issue #140394, Grease Pencil: converting Catmull-Rom to Poly curves creates negative vertex weights
 Referenced by issue #140240, Regresion: Buttons overlaps each other in color node with squared color picker
+Referenced by issue #140224, Geometry Nodes: "Group ID" in link-drag search for Merge Layers node not working
