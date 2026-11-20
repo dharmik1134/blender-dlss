@@ -2,3 +2,4 @@ Referenced by issue #166484, Geometry Nodes: Material index assignment issues
 Referenced by issue #166483, Bevel node on mesh extruded edge line deletes the internal edges
 Referenced by issue #166459, Geometry Nodes `Rename Attribute` Node does not update active/default layer names
 Referenced by issue #166420, Dropping end of repeat node pair on a link creates a connection on the free (+) socket
+Referenced by issue #166421, Geometry Nodes: Muted link causes wrong noodle type
