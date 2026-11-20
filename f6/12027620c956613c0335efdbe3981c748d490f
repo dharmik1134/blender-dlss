@@ -7,3 +7,4 @@ Referenced by issue #127834, GLB/GLTF-export do not compress objects, contains o
 Referenced by issue #127829, Gltf export colored vertices: color become inactive and vertices loose color
 Referenced by issue #127830, Blender destroys vertex colors when it import gltf vertex cloud with vertex colors
 Referenced by issue #127818, Unable to select bones in pose mode Blender 3.6.15 LTS
+Referenced by issue #127668, Trim node cuts Curve even if it is in the initial state
