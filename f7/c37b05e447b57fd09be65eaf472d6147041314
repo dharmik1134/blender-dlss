@@ -6,3 +6,4 @@ Referenced by issue #147361, Cycles:  OSL kernel fails to load on GPU Cycles
 Referenced by issue #147355, Compositor: Vector Math missing in the add menu:
 Referenced by issue #147336, Bug with Geometry node simple component translation on nodal GUI
 Referenced by issue #147337, View Pie shortcut not working on macOS Tahoe 26.0.1
+Referenced by issue #147339, Some Nodes are not Supported by Volume Grid and there's No Warning
