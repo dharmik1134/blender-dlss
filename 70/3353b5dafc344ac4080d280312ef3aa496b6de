@@ -8,3 +8,4 @@ Referenced by issue #119342, Toolbar resize cursor appears when hoovering well o
 Referenced by issue #119345, Sculpting draw sharp toolbar icon does not correspond to its default subtract direction
 Referenced by issue #119334, EEVEE-Next: Area Lights Clip Light Spread Relative to Light Position
 Referenced by issue #119316, Regression: Geometry Nodes: Instancing lamps not working
+Referenced by issue #119297, Sculpt brush radius and falloff circles around cursor not shown anymore
