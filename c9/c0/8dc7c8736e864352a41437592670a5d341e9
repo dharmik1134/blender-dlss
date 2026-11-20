@@ -2,3 +2,4 @@ Referenced by issue #74918, 3D Viewport: Jump, when mouse crosses a window corne
 Referenced by issue #74922, 2.83 Crash on startup
 Referenced by issue #74890, Video Editing: Strip Offset Start/End not consistent with adjusting the strip handles
 Referenced by issue #74898, Multiresolution ghost after orbiting
+Referenced by issue #74875, Video Editing: Preview shows previously cached frame after Hard Cut and Extend
