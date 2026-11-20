@@ -1,2 +1,3 @@
 Referenced by issue #147587, Double clicking permit to enter Custom Python node group
 Referenced by issue #147282, Double click on changing value arrows automagicaly gets you into node group.
+Referenced by issue #146930, Regression: Nodes: Double-click on node property can provokate change of editor
