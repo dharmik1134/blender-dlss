@@ -4,3 +4,4 @@ Referenced by issue #74215, shadow catcher is showing a weird black and white re
 Referenced by issue #74058, Material Offset and Vertex Group With Solidify + Subdivision Modifier Causes Visual Glitch
 Referenced by issue #74059, align new object to world doesn't work, it always aligns to 3d cursor
 Referenced by issue #73940, Tangent space normal maps render incorrectly with mirror modifier
+Referenced by issue #73823, transluscent bsdf appears in environment pass when transparent glass is enabled
