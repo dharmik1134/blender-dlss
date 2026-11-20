@@ -8,3 +8,4 @@ Referenced by issue #113202, Regression: Axis constraint in node editors is brok
 Referenced by issue #113173, Path too long on extraction of 4.0.0 archive.
 Referenced by issue #113174, Active UV Map affects Render although a specific UV Map is set in Material
 Referenced by issue #113165, Freeze when double-clicking on ID Template icon
+Referenced by issue #113170, Window background color is changing the node color
