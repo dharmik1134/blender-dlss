@@ -1,0 +1,1 @@
+Referenced by issue #165718, Compositor: animation renders recreate the compositor, and everything it caches, on every frame
