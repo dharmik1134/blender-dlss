@@ -49,3 +49,4 @@ Referenced by issue #90691, Eevee camera clipping inconsistent when using child 
 Referenced by issue #90697, Eevee crash when change hair length [resolved in 2.93.3]
 Referenced by issue #90685, Geometry nodes: No viewport updates after changed inputs
 Referenced by issue #90686, Annotation tool: wrong undo order and different in different modes
+Referenced by issue #90665, Addons: Blender import OBJ loose vertices
