@@ -52,3 +52,4 @@ Referenced by issue #90686, Annotation tool: wrong undo order and different in d
 Referenced by issue #90665, Addons: Blender import OBJ loose vertices
 Referenced by issue #90669, While roatating the hole model is wobbaling BUT shen i use shift+wheel click :)
 Referenced by issue #90672, colorramp node causes software crashes
+Referenced by issue #90653, Rendering an animation of a quick explosion under cycles produces random frames that don't match the animation.
