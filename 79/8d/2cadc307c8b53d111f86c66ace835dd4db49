@@ -1,3 +1,4 @@
 Referenced by issue #62398, Rendering animation makes part of meshes invisible in 2.8
 Referenced by issue #62279, Rendering simple geometry corrupts with greasepencil layer
 Referenced by issue #62206, Color controllers stuck in multiply node and «infect» other nodes. Viral behaviour!
+Referenced by issue #62172, Node editor -> Make new material. -> clear previous instead copying. Interface inconsistance
