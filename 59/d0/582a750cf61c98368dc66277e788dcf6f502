@@ -1,2 +1,3 @@
 Referenced by issue #63327, Issue with add_weighted_dq_dq function in BLI_math_rotation.h
 Referenced by issue #63315, Blender 2.80  crashes when texture paint is being selected
+Referenced by issue #63284, Crash when subsurface pass is enabled in Eevee
