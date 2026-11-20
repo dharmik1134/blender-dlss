@@ -1,3 +1,4 @@
 Referenced by issue #68443, Simple Deform Modifier (Bending Mode, Empty as Pivot Object) and Lattice (w=1): Only Empty's z-axis as bending axis usable
 Referenced by issue #66885, Runtime syntax error when attempting to select object
 Referenced by issue #66321, Particles in grid born far out of volume boundaries
+Referenced by issue #66324, Weight paint settings displays irrelevant properties (weight slider)
