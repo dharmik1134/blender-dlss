@@ -1,0 +1,1 @@
+Referenced by issue #165817, Undo / redo across the first undo step after opening a file re-evaluates every Geometry Nodes object, even unchanged ones
