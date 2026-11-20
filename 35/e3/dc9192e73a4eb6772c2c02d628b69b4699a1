@@ -1,3 +1,4 @@
 Referenced by commit 06567fd553f, Fix #151581: Keymap: move grease pencil weight paint before pose mode
 Referenced by commit 7d152bedc5f, Fix T84216: Drawing a paintcurve [vertexpaint / weightpaint] fails
 Referenced by issue #151640, Fix #151581: Keymap: move grease pencil weight paint before pose mode
+Referenced by issue #84216, Drawing a paintcurve [vertexpaint / weightpaint] fails
