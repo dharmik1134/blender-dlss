@@ -3,3 +3,4 @@ Referenced by issue #86476, using sss on a material causes weird white artifacts
 Referenced by issue #86412, Crash with relinking join node
 Referenced by issue #86413, Creating the 'position' attribute with type 'float' failed.
 Referenced by issue #86414, Showing hints for nodes disconnected to output group node
+Referenced by issue #86416, Crash in node menu of the texture properties
