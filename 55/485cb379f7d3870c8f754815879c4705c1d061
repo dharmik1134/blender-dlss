@@ -40,3 +40,4 @@ Referenced by issue #107420, Blender Crashes when I click on Bake
 Referenced by issue #107359, Lineart modifier UVs rotate randomly when combined with Subdivision modifier (request to backport to 3.3 LTS)
 Referenced by issue #107352, 3.5.1 installation hangs on Windows 10
 Referenced by issue #107329, Dream Texture generating error
+Referenced by issue #107330, Crash - "Freestyle SVG Export" addon and output path to a folder that does not exist on the disk
