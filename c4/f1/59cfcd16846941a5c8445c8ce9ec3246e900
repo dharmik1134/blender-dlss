@@ -1,0 +1,1 @@
+Referenced by issue #95372, When baking a mesh with a hole in it, the new Adjacent Polygon margin generation crashes.
