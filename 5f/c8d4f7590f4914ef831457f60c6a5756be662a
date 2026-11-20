@@ -3,3 +3,4 @@ Referenced by issue #138896, Vulkan GPU Subdive: Crashes Blender after a while
 Referenced by issue #138904, Blender crashes while opening Blender 4.4.3 and Blender 5.0 Alpha
 Referenced by issue #138887, Clay Strips brush is ignoring all Auto-Masking settings
 Referenced by issue #138877, Inserting keyframes via auto-key when modifying a property button does not deselect
+Referenced by issue #138868, Regression: Slow start up on when using certain external ocio config files
