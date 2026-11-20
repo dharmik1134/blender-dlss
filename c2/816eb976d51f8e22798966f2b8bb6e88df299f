@@ -1,3 +1,4 @@
 Referenced by issue #129781, Grease Pencil leaking memory with various stroke operations
 Referenced by issue #129500, OCIO file from Beta 4.3 does not load into Nuke 15.0v1
 Referenced by issue #129346, Grease Pencil - Applying modifier makes layers hierarchy lose track of group - layer relations
+Referenced by issue #129324, Grease Pencil - Merge Down operator causes layer order to change
