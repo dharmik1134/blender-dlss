@@ -13,3 +13,4 @@ Referenced by issue #65790, error when removing an addon and installing an updat
 Referenced by issue #65775, UV projection is dependant of the object position
 Referenced by issue #65777, Application templates: subdirectory addons is not loaded
 Referenced by issue #65778, linked duplicate objects - issues with selection in edit mode
+Referenced by issue #65779, particle info (to-do)
