@@ -1,2 +1,3 @@
 Referenced by issue #68558, Normal overlays / face orientation and Recompute Outside / Inside to reset normals do not work
 Referenced by issue #68561, Vertex colors factor glitch on EEVEE - Blender 2.81
+Referenced by issue #68552, UI does not update driver values during animation
