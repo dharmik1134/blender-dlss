@@ -3,3 +3,4 @@ Referenced by issue #137573, Cycles bug
 Referenced by issue #137321, VSE Regression: Vertical Scrollbar Top is Locked
 Referenced by issue #137313, Clip region bug
 Referenced by issue #137120, 'Current File' asset library catalogs are overwritten by pre-existing `blender_assets.cats.txt` instead of merged
+Referenced by issue #137097, Cycles ignores occlusion when drawing Grease Pencil objects in the viewport
