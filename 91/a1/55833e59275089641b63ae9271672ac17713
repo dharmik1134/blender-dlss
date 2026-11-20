@@ -9,3 +9,4 @@ Referenced by issue #60508, Eevee freestyle lines not updating when camera is an
 Referenced by issue #60441, 2.8 Color code
 Referenced by issue #60444, Blender compositor seperate and combine rgba yields different image.
 Referenced by issue #60435, Proportional editor not not applying on one side of mesh
+Referenced by issue #60423, No smooth shading when sculpting with multiresolution in 2.8
