@@ -5,3 +5,4 @@ Referenced by issue #157689, HIPRT renders certain volume scatter test incorrect
 Referenced by issue #157671, VSE: Camera View is Reset During Undo
 Referenced by issue #157653, Spin-tool not working correctly when spinning a face around a particular axis with the rotation point set as 3D cursor.
 Referenced by issue #157627, Right mouse drag keybindings no longer work in the node editors
+Referenced by issue #157630, Regression: Context menus not working
