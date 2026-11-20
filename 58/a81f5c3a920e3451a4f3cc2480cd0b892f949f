@@ -1,1 +1,2 @@
 Referenced by commit 44faabdedd2, Fix 141742: Crash on startup due to failed shader compilation
+Referenced by issue #141742, GPU shader crash: member access within null pointer of type 'struct Shader'
