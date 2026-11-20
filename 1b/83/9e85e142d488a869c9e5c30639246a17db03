@@ -5,3 +5,4 @@ Referenced by issue #64285, Blender wipes out smoke caches on parameter change.
 Referenced by issue #64089, Some textures are missing from the exported FBX file
 Referenced by issue #64040, New tab crash
 Referenced by issue #63946, Edit Mode takes 2 seconds to select or deselect each vertice
+Referenced by issue #63920, Info Panel won't open when clicking widget
