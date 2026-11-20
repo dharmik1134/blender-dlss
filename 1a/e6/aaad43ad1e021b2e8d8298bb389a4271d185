@@ -6,3 +6,4 @@ Referenced by issue #62942, Blender crashes when trying to change the path of al
 Referenced by issue #62872, Grease pencil extrude generates broken vertex weights
 Referenced by issue #62862, Materials in LookDev in Orthographic experience inconsistent shading.
 Referenced by issue #62852, Crash by display of corrupt file in File Browser with Thumbnail view active
+Referenced by issue #62854, Resizing Blender window on macOS causes artifacts (Red banding)
