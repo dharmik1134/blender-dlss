@@ -3,3 +3,4 @@ Referenced by issue #123607, Plane track deform not showing correctly in viewpor
 Referenced by issue #123479, Extensions: Error on uninstalling extension
 Referenced by issue #123239, Eevee Next shadows volumes not displayed with Sun light when view is facing the light
 Referenced by issue #123129, Sculpting: With Annotate tool the sculpt brush size / active vertex keep showing
+Referenced by issue #123108, Interacting with grease pencil materials causes crash
