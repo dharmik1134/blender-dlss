@@ -1,2 +1,3 @@
 Referenced by issue #133704, Asset Browser: undo is broken after linking Collection asset into scene
 Referenced by issue #133706, Assets: heap-use-after-free ASAN crash, after using pose from poselib, when asset browser is auto-refreshed
+Referenced by issue #133699, Empty as Bone custom shape display error
