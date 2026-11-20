@@ -6,3 +6,4 @@ Referenced by issue #78424, Individual Origins + Normal = Broken Again (works in
 Referenced by issue #78382, Snap does not work on Curve Geometry (bevel, extrude etc)
 Referenced by issue #78367, Certain (generative) modifiers hides sculpt-vertex colors in viewport (Workbench)
 Referenced by issue #78369, Sculpt Vertex Colors render as black color (when the Vertex Color node is used, Attribute node is fine)
+Referenced by issue #78372, Blender crashes when rendering EEVEE animation with motion blur
