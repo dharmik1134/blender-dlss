@@ -22,3 +22,4 @@ Referenced by issue #66507, assign material button doesnt work for multiple sele
 Referenced by issue #66492, 3d cursor becomes 'nan' if invoking "Snap Cursor to selected" when nothing is selected (Edit mode)
 Referenced by issue #66493, Quick favorites Enable addon (not showing the name)
 Referenced by issue #66494, NLA Alt+changing value works for selected object but not for selected strips
+Referenced by issue #66501, Grease Pencil Eraser performance drops when guides are enabled
