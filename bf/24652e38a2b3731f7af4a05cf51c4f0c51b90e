@@ -2,3 +2,4 @@ Referenced by issue #106494, Crash: WSL background rendering eevee  crashes with
 Referenced by issue #104244, Shading is broken with Custom Normals + Triangulate Modifier
 Referenced by issue #104076, Turning off visibility on a linked collection does not hide linked objects from view
 Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
+Referenced by issue #104035, transparent background
