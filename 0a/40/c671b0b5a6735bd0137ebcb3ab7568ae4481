@@ -2,3 +2,4 @@ Referenced by issue #80749, Principled volume doesn't work with EEVEE
 Referenced by issue #79067, Cycles in viewport with Panoramic equisolid resizing windows causes aspect ratio errors
 Referenced by issue #79040, X-ray toggle doesn't work when an armature is in pose mode
 Referenced by issue #79029, 2.83 Mantaflow Smoke Simulation doesn't match 2.82 with Same Object Size when it's smaller than a particular value
+Referenced by issue #79038, Blender freezes on vertex paint on linked mesh data.
