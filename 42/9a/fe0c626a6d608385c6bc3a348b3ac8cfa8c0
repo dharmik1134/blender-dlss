@@ -8,3 +8,4 @@ Referenced by issue #80286, Seemingly random objects in project have become corr
 Referenced by issue #80275, Smoke Simulation: Enabling Noise causes Distortions; Crashes when Baking
 Referenced by issue #80283, Cycles GPU render crashes when using Subsurface Scattering shader
 Referenced by issue #80263, Material Preview Get Artifacts When Resizing Window
+Referenced by issue #80265, Cycles ray visibility broken in render/viewport
