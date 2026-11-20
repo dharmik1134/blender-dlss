@@ -1,3 +1,4 @@
 Referenced by issue #129019, Crash when switching from EEVEE to Cycles while rendering animation
 Referenced by issue #111805, Discontinuous shading with (continuous) custom or mapped normals
 Referenced by issue #111164, Blender viewport and cycle render not working with gpu compute
+Referenced by issue #107730, Vertex edit mode bug
