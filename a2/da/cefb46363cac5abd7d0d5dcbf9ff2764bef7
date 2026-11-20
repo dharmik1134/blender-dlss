@@ -4,3 +4,4 @@ Referenced by issue #98230, Regression: Automatic Constraint doesn't work if cur
 Referenced by issue #98209, Geometry nodes. Fillet curve limit unstable work
 Referenced by issue #98194, Blender 3.2.0 Beta crashes on startup
 Referenced by issue #98185, Assertion saving while fullscreen
+Referenced by issue #98191, Regression: Node detach with alt + left mouse not working if right click selection active
