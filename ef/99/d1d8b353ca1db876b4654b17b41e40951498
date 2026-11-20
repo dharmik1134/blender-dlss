@@ -4,3 +4,4 @@ Referenced by issue #163719, [5.2LTS] Fix #163256: error where filling curves wi
 Referenced by issue #163295, Fix #163256: error where filling curves with holes only output a hole
 Referenced by issue #163256, Regression: Fill Curve N-gon is broken for 5.2
 Referenced by issue #160921, Fix #160787: Refresh CDT face representatives before output
+Referenced by issue #160787, Fill curve Delaunay triangulation crashes in certain situations
