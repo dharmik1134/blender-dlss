@@ -6,3 +6,4 @@ Referenced by issue #84258, Eevee not rendered properly
 Referenced by issue #83897, Select box and select lasso randomly include backfacing geometry
 Referenced by issue #83720, Selecting Grease Pencil object slows down the Blender (object mode)
 Referenced by issue #83576, Light is not working
+Referenced by issue #83432, GPU render fails with Cycles
