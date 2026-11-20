@@ -4,3 +4,4 @@ Referenced by issue #87457, Blender crashes on printing a list
 Referenced by issue #87461, Grease Pencil: Stroke subdivide doesn't work correctly on closed shapes
 Referenced by issue #87464, EEVEE Animation crashes with Motion Blur and Displacement modifier
 Referenced by issue #87435, Loading object from asset management and unable to edit object
+Referenced by issue #87439, Mesh to Volume modifier is recalculated even if the volume object is disabled/hidden
