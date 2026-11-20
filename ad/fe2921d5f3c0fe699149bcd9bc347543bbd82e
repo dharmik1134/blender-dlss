@@ -24,3 +24,4 @@ Referenced by issue #159459, Stereoscopic viewport mode is not saved to file
 Referenced by issue #159339, Geometry Nodes: Trim Curve node causes endpoint to snap to origin on Bezier curves filleted with Fillet Curve (Poly mode)
 Referenced by issue #159122, Crash when using a collection in boolean modifier
 Referenced by issue #158990, outliner is being cut off when rescaling
+Referenced by issue #158999, Any viewport "Local camera" will override render and batch render camera, if the user's cursor is on that viewport, if local camera is toggle ON on that viewport.
