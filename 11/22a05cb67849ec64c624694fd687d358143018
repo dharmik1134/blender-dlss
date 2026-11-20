@@ -11,3 +11,4 @@ Referenced by issue #147653, Crash deleting scene while playing animation
 Referenced by issue #147187, Fix #147182: Duplicating workspace sequencer_scene based on window scene
 Referenced by issue #147083, Playing then pausing causes instant crash in file imported from 4.5
 Referenced by issue #146493, VSE crashes when doing edits
+Referenced by issue #146387, Video Sequencer in video editing workspace not adjusting to format resolution.
