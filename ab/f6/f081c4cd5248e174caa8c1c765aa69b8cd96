@@ -42,3 +42,4 @@ Referenced by issue #49214, Crash Blender 2.77 in Win7x64amd card
 Referenced by issue #49186, Volume Shaded object partially cancels out faces of other objects that touch its own faces
 Referenced by issue #49190, Model scaling distorts hair that uses kink
 Referenced by issue #49177, FBX export parameters aren't saved with the .blend file
+Referenced by issue #49183, Bevel segments bug
