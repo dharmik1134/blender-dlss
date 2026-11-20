@@ -405,7 +405,10 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
 
   for (const int io_input_i : group.interface_inputs().index_range()) {
     const bNodeTreeInterfaceSocket &io_input = *group.interface_inputs()[io_input_i];
-    const bke::bNodeSocketType &stype = *io_input.socket_typeinfo();
+    const bke::bNodeSocketType *stype = io_input.socket_typeinfo();
+    if (!stype) {
+      continue;
+    }
     PointerRNA input_ptr = RNA_pointer_get(&inputs_ptr, io_input.identifier);
 
     auto set_input_type = [&](const GeometryNodesInputType type) {
@@ -423,7 +426,7 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
       set_input_type_if_invalid({type}, type);
     };
 
-    switch (stype.type) {
+    switch (stype->type) {
       case SOCK_FLOAT:
       case SOCK_VECTOR:
       case SOCK_RGBA:
