@@ -1,2 +1,3 @@
 Referenced by issue #99661, Regression: Converting curve object to mesh makes object disappear from 3D view
 Referenced by issue #98693, Regression: Issue with subdivision subsurface modifier and >= 8 levels
+Referenced by issue #97872, Regression: Annotation lines lost AA
