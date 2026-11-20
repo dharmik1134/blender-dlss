@@ -79,3 +79,4 @@ Referenced by issue #148779, Material doesn't save when assigned to a linked ass
 Referenced by issue #148772, Sculpt mode Grab Active Vertex overlay does not show up with OpenGL on some devices.
 Referenced by issue #148775, Depth of Field in Eevee becomes pixelated using view layers in compositor
 Referenced by issue #148732, When switch to matirial preview and render preview always got crash
+Referenced by issue #148723, Geometry Nodes String "File Path" socket does not support blend-relative paths
