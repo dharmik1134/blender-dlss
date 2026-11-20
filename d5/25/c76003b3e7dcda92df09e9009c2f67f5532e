@@ -1,3 +1,4 @@
 Referenced by issue #65921, Access Violation Exception upon import the geometry via python
 Referenced by issue #65546, Weierd faces after painting normaly
 Referenced by issue #65464, Blender 2.8 run away memory usage - crash
+Referenced by issue #65290, Ctrl+(number) for adding subdivisions not working in edit mode
