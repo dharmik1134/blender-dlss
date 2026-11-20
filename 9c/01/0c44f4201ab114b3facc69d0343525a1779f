@@ -2,3 +2,4 @@ Referenced by commit 5cfc7b7c659, Fix #134825: Assert in draw code when enabling
 Referenced by commit ff1ea600c98, Fix T68675: particle edit mode makes blender crash
 Referenced by issue #134856, Fix #134825: Assert in draw code when enabling "Paint Mask"
 Referenced by issue #134825, Weight Paint: Debug assert in draw code when enabling "Paint Mask"
+Referenced by issue #72217, Crash when switching scene
