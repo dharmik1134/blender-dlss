@@ -40,3 +40,4 @@ Referenced by issue #117268, Blender Crash On startUp
 Referenced by issue #117040, Instanced Lights in Geometry Nodes Disappear After Material Replacement
 Referenced by issue #116994, The old hair particle system, when rendered, the hair gets smoothed out.
 Referenced by issue #116774, Sculpt mode - viewport glitch  when Multiresolution applied
+Referenced by issue #116753, Error when resizing surfaces
