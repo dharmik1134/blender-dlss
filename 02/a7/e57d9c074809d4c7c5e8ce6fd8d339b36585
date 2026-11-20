@@ -3,3 +3,4 @@ Referenced by issue #64994, 2.80 - Py API: Exporters: applied modifiers geometry
 Referenced by issue #64748, Crash after local view
 Referenced by issue #64737, Blender 2.80beta Multiresolution subdivide smooth artifacts
 Referenced by issue #64703, alt + right click (for right click mode) don't work for edge loop select
+Referenced by issue #64708, Preferences missing from edit menu
