@@ -1,2 +1,3 @@
 Referenced by commit e573d9dd24d, Revert "Wayland: Set surface color management"
 Referenced by issue #157268, Fix #155467: Wayland: Color management
+Referenced by issue #141688, Vulkan backend crash on startup
