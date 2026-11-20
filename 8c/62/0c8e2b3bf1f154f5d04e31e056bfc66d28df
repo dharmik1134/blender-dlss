@@ -15,3 +15,4 @@ Referenced by issue #58519, Cycle render crashes when using multiview
 Referenced by issue #58524, Cycles Compute Device only shows "none".
 Referenced by issue #58497, CUDA on Linux Mint 19 Tara not working
 Referenced by issue #58504, Displace modifier: Displacement texture doesn't update automatically
+Referenced by issue #58505, Skin modifier — mangled result after subdivision modifier
