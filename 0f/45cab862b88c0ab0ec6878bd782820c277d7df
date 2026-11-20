@@ -89,3 +89,4 @@ Referenced by issue #84853, Sculpt mode - Mask visual artifacts in perspective v
 Referenced by issue #84839, EEVEE viewport poor playback performance with RTX 3090
 Referenced by issue #84840, Library Override resync issues
 Referenced by issue #84810, EEVEE: Most materials appear black initially, then take on background color on movement, renders transparent or black
+Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
