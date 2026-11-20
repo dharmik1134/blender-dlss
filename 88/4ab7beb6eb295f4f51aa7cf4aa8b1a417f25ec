@@ -4,3 +4,4 @@ Referenced by issue #144910, Cycles OptiX: When adjusting material properties th
 Referenced by issue #144916, Blender crashes when snapping after aligning in edit mode
 Referenced by issue #144886, Fix #144281: Missing redraw for Unified Paint Setting toggles
 Referenced by issue #144879, Icon Viewer broken after activating text filter
+Referenced by issue #144625, Vulkan: NVIDIA driver 580.76.05 on Wayland freezes at startup
