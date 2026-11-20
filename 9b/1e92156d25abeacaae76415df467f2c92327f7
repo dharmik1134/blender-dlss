@@ -9,3 +9,4 @@ Referenced by issue #154866, Principal BSDF Coat doesn't appear in any composite
 Referenced by issue #154867, Dithered Alpha not correctly multiplying in compositor
 Referenced by issue #154873, Blended Alpha material doesn't apply shadow option from Ray Visibility till Alpha is set back to 1
 Referenced by issue #154681, Pointclouds and Raycast crash
+Referenced by issue #154665, Compositor > File Output Node: Socket name missing in filename with "Multi-Layer EXR" file format
