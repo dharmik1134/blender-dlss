@@ -54,3 +54,4 @@ Referenced by issue #130402, UI: Alert messages in tooltips don't have red color
 Referenced by issue #130386, Canceling install extension crashing blender
 Referenced by issue #130394, Weird shadow behavior in version 4.2.3 - EEVEE
 Referenced by issue #130354, Greatly reduced playback performance with unconnected Scene Time node present in the tree
+Referenced by issue #130339, setting "Max Shader Compilation Subprocesses" to anything above 0 leads to NDOF navigation to fail a few seconds after loading a file
