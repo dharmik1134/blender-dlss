@@ -1,2 +1,3 @@
 Referenced by issue #80088, Mantaflow FLIP particles not working correctly
 Referenced by issue #80068, Weird Motion Blur render of object with skin + armature modifiers
+Referenced by issue #80041, Crash when switching the viewport shading mode to wireframe.
