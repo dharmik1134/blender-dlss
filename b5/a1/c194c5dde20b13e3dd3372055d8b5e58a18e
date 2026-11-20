@@ -1,3 +1,4 @@
 Referenced by issue #93365, F3 crashes Blender
 Referenced by issue #92954, Loop Cut Tool: Yellow preview line visible during operation
 Referenced by issue #91834, Appending objects with shape keys into new file is broken.
+Referenced by issue #91734, Crash snapping mesh if a beveled curve is present
