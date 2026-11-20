@@ -217,21 +217,24 @@ _result = hashlib.sha256(text.encode('utf-8')).hexdigest()
 }
 
 struct IDKey {
-  ID_Type owner_id_type;
-  std::string owner_id_name;
+  ID_Type id_type;
+  std::string id_name;
 
-  IDKey(ID *id) : owner_id_type(id->id_type()), owner_id_name(id->name + 2) {}
+  IDKey(ID *id) : id_type(id->id_type()), id_name(id->name + 2) {}
 
   auto operator<=>(const IDKey &) const = default;
 
   uint64_t hash() const
   {
-    return get_default_hash(owner_id_type, owner_id_name);
+    return get_default_hash(id_type, id_name);
   }
 };
 
 struct IDDependencyFiles {
+  /** Simple file dependencies. */
   Set<std::string> files;
+  /** Map of formated file name dependency and its expansions. Used to group UDIM or Image
+   * sequences expansions. */
   Map<std::string, Set<std::string>> expanded_files;
 };
 
@@ -264,7 +267,7 @@ static bool foreach_id_path_gater_dependency_files_callback(BPathForeachPathData
 
   ID *owner_id = bpath_data->owner_id;
 
-  char relative_path[FILE_MAX];
+  char relative_path[PATH_MAX];
   STRNCPY(relative_path, ID_BLEND_PATH(bpath_data->bmain, owner_id));
   BLI_path_rel(relative_path, cb_data.library_root.c_str());
 
@@ -283,7 +286,7 @@ static bool foreach_id_path_gater_dependency_files_callback(BPathForeachPathData
     id_dependencies.files.add(relative_path);
   }
   else {
-    char unexpanded_filepath[FILE_MAX];
+    char unexpanded_filepath[PATH_MAX];
     STRNCPY(unexpanded_filepath, bpath_data->unexpanded_filepath.data());
     BLI_path_abs(unexpanded_filepath, ID_BLEND_PATH(bpath_data->bmain, owner_id));
     BLI_path_rel(unexpanded_filepath, cb_data.library_root.c_str());
@@ -327,10 +330,12 @@ static bool foreach_path_id_localize_path_callback(BPathForeachPathData *bpath_d
   }
   STRNCPY(path_dst, localized_path->c_str());
   BLI_path_abs(path_dst.data(), localize_data.localized_library_root.c_str());
-  BLI_path_rel(path_dst.data(), ID_BLEND_PATH(bpath_data->bmain, bpath_data->owner_id));
+  BLI_path_rel(path_dst.data(), BKE_main_blendfile_path(bpath_data->bmain));
   return true;
 }
 
+/** Returns the file dependency map of the `ids` set. Returned file paths in the
+ * dependency map would be relative to library root.  */
 static BlendfileDependencyMap map_blendfile_dependency_files(StringRefNull library_root,
                                                              Set<ID *> ids,
                                                              Main &bmain)
@@ -353,7 +358,7 @@ static BlendfileDependencyMap map_blendfile_dependency_files(StringRefNull libra
     if (!id->lib) {
       continue;
     }
-    char lib_path[FILE_MAX];
+    char lib_path[PATH_MAX];
     STRNCPY(lib_path, BKE_main_blendfile_path_from_library(*id->lib));
     BLI_path_rel(lib_path, library_root.c_str());
     blendfile_dependency_map.lookup_or_add_default(lib_path);
@@ -366,6 +371,8 @@ static BlendfileDependencyMap map_blendfile_dependency_files(StringRefNull libra
   return blendfile_dependency_map;
 }
 
+/** Returns the file dependency map required to import the asset. Returned file paths in the
+ * dependency map would be relative to the owning asset library root.  */
 static BlendfileDependencyMap get_dependency_map_for_id(
     Main *bmain, ID *id, const asset_system::AssetRepresentation &asset)
 {
@@ -382,14 +389,14 @@ static std::string localize_asset_files(StringRefNull working_directory,
                                         StringRefNull blend_path,
                                         const asset_system::AssetRepresentation &asset)
 {
-  std::string library_root = asset.owner_asset_library().root_path();
+  StringRefNull library_root = asset.owner_asset_library().root_path();
   int fileflags = G.fileflags;
   G.fileflags |= G_FILE_NO_UI;
 
   BlendfileDependencyMap blendfile_dep_map = [&]() {
     Main bmain;
     ReportList reports = {};
-
+    /* Link and read dependencies using a temporary Main. */
     ID *id = WM_file_link_datablock(&bmain,
                                     nullptr,
                                     nullptr,
@@ -405,7 +412,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
     return blendfile_dep_map;
   }();
 
-  char localized_library_root[FILE_MAX];
+  char localized_library_root[PATH_MAX];
   const bUserAssetLibrary *user_asset_lib = asset.owner_asset_library().user_asset_library();
   BLI_path_join(localized_library_root,
                 working_directory.c_str(),
@@ -414,9 +421,9 @@ static std::string localize_asset_files(StringRefNull working_directory,
                 SEP_STR);
 
   asset_system::DiskFileHashService file_hash_service = [&] {
-    char hashing_cache_file[FILE_MAX];
-    STRNCPY(hashing_cache_file, localized_library_root);
-    BLI_path_append(hashing_cache_file, "_file_unlocalized_hashes.sqlite");
+    char hashing_cache_file[PATH_MAX];
+    STRNCPY(hashing_cache_file, library_root.c_str());
+    BLI_path_append(hashing_cache_file, "_local_file_hashes");
     return asset_system::DiskFileHashService(hashing_cache_file);
   }();
 
@@ -424,14 +431,14 @@ static std::string localize_asset_files(StringRefNull working_directory,
 
   const auto copy_localized_file = [&](StringRefNull path,
                                        StringRefNull encoded_has) -> std::string {
-    char localized_path[FILE_MAX];
+    char localized_path[PATH_MAX];
 
     STRNCPY(localized_path, path.c_str());
     BLI_path_rel(localized_path, library_root.c_str());
     BLI_path_abs(localized_path, localized_library_root);
     BLI_path_suffix(localized_path, encoded_has.c_str(), "__");
     BLI_file_ensure_parent_dir_exists(localized_path);
-    if (!BLI_exists(localized_path)) {
+    if (!BLI_exists(localized_path) && BLI_exists(path.c_str())) {
       BLI_copy(path.c_str(), localized_path);
     }
     return localized_path;
@@ -440,70 +447,107 @@ static std::string localize_asset_files(StringRefNull working_directory,
   Map<std::string, std::string> localized_names;
 
   const auto path_abs_fn = [&](StringRefNull path, StringRefNull base) -> std::string {
-    char abs_path[FILE_MAX];
+    char abs_path[PATH_MAX];
     STRNCPY(abs_path, path.c_str());
     BLI_path_abs(abs_path, base.c_str());
     return abs_path;
   };
 
   const auto path_rel_fn = [&](StringRefNull path, StringRefNull base) -> std::string {
-    char rel_path[FILE_MAX];
+    char rel_path[PATH_MAX];
     STRNCPY(rel_path, path.c_str());
     BLI_path_rel(rel_path, base.c_str());
     return rel_path;
   };
 
   for (const auto &[blend_file, deps_map] : blendfile_dep_map.items()) {
+
+    /* Copy blender files with localized names into the localized library folder. */
+    {
+      std::string blend_file_path = path_abs_fn(blend_file, library_root);
+      if (!BLI_exists(blend_file_path.c_str())) {
+        continue;
+      }
+      std::string blend_file_hash_str = encode_hash_str(
+          file_hash_service.get_hash(blend_file_path, "sha256"));
+      std::string localized_path = copy_localized_file(blend_file_path, blend_file_hash_str);
+      localized_names.add(blend_file, path_rel_fn(localized_path, localized_library_root));
+    }
+
+    /* Copy files with localized names into the localized library folder. */
     for (const auto &[id_dep_key, id_deps] : deps_map.items()) {
       for (StringRefNull file : id_deps.files) {
         std::string file_abs = path_abs_fn(file, library_root);
+
+        if (!BLI_exists(file_abs.c_str())) {
+          continue;
+        }
+
         std::string encoded_hash_str = encode_hash_str(
             file_hash_service.get_hash(file_abs, "sha256"));
         std::string localized_path = copy_localized_file(file_abs, encoded_hash_str);
         localized_names.add(file, path_rel_fn(localized_path, localized_library_root));
       }
+
+      /* Copy Expanded paths groups into the localized library folder. Each groupd defines a single
+       * localized hash name.  */
       for (const auto &[unexpanded_file, expanded_files] : id_deps.expanded_files.items()) {
         Vector<std::string> expanded_files_vec;
         for (StringRefNull file : expanded_files) {
           expanded_files_vec.append(path_abs_fn(file, library_root));
         }
+
+        /* Skip if any expanded file does not existis. */
+        if (!std::ranges::all_of(expanded_files_vec,
+                                 [](StringRefNull path) { return BLI_exists(path.c_str()); }))
+        {
+          continue;
+        }
+
+        /* Joing expanded files hashes into a single hash string. */
         std::ranges::sort(expanded_files_vec);
         std::string group_hash;
         for (StringRefNull file : expanded_files_vec) {
           group_hash += file_hash_service.get_hash(file, "sha256");
         }
         std::string encoded_hash_str = encode_hash_str(hash_str(group_hash));
+
         for (StringRefNull file : expanded_files_vec) {
           copy_localized_file(file, encoded_hash_str);
         }
+
+        /* Only the unexpaded path must be rewriten in datablock references. */
         std::string localized_path = copy_localized_file(
             path_abs_fn(unexpanded_file, library_root), encoded_hash_str);
         localized_names.add(unexpanded_file, path_rel_fn(localized_path, localized_library_root));
       }
     }
-
-    std::string encoded_hash_str = encode_hash_str(
-        file_hash_service.get_hash(path_abs_fn(blend_file, library_root), "sha256"));
-    std::string localized_path = copy_localized_file(path_abs_fn(blend_file, library_root),
-                                                     encoded_hash_str);
-    localized_names.add(blend_file, path_rel_fn(localized_path, localized_library_root));
   }
+
+  /* Rewrite blender files with the localized paths. */
   for (const auto &[blend_file, deps_map] : blendfile_dep_map.items()) {
     const std::string localized_blend_file = path_abs_fn(localized_names.lookup_as(blend_file),
                                                          localized_library_root);
 
+    if (!BLI_exists(localized_blend_file.c_str())) {
+      continue;
+    }
     BlendFileReadParams params = {};
     params.is_startup = false;
     params.is_factory_settings = false;
 
     BlendFileReadReport reports = {};
+
     BlendFileData *localized_file = BKE_blendfile_read(
-        localized_blend_file.c_str(), &params, &reports);
+        path_abs_fn(blend_file, library_root).c_str(), &params, &reports);
+
     Main *main = localized_file->main;
 
     for (Library &lib : main->libraries) {
       const std::string lib_path = path_rel_fn(BKE_main_blendfile_path_from_library(lib),
                                                localized_library_root);
+
+      /* Rewrite Blend Library paths. */
       if (localized_names.contains_as(lib_path)) {
         BPathForeachPathData bpath_data = {};
         bpath_data.bmain = main;
@@ -521,8 +565,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
     }
 
     for (const IDKey &id_key : deps_map.keys()) {
-      ID *id = BKE_libblock_find_name(
-          main, id_key.owner_id_type, id_key.owner_id_name.c_str(), nullptr);
+      ID *id = BKE_libblock_find_name(main, id_key.id_type, id_key.id_name.c_str(), nullptr);
 
       BPathForeachPathData bpath_data = {};
       bpath_data.bmain = main;
@@ -535,7 +578,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
 
       bpath_data.callback_function = foreach_path_id_localize_path_callback;
       bpath_data.user_data = &data;
-      char directory[FILE_MAX];
+      char directory[PATH_MAX];
       BLI_path_split_dir_part(blend_path.c_str(), directory);
       BKE_bpath_foreach_path_id(&bpath_data, id);
     }
@@ -572,21 +615,6 @@ ID *asset_local_id_ensure_imported(
   if (blend_path.empty()) {
     return nullptr;
   }
-#ifdef WITH_PYTHON
-  if (BKE_blender_project_get(&bmain) || bmain.filepath[0]) {
-    char working_asset_directory[FILE_MAX];
-    if (BKE_blender_project_get(&bmain)) {
-      BKE_blender_project_read_callback(&bmain, [&](const bke::BlenderProject *project) {
-        STRNCPY(working_asset_directory, project->get_root_path().c_str());
-      });
-    }
-    else {
-      STRNCPY(working_asset_directory, bmain.filepath);
-      BLI_path_parent_dir(working_asset_directory);
-    };
-    blend_path = localize_asset_files(working_asset_directory, blend_path, asset);
-  }
-#endif
 
   const eAssetImportMethod method = [&]() {
     const bool no_packing = U.experimental.no_data_block_packing;
@@ -600,6 +628,24 @@ ID *asset_local_id_ensure_imported(
     }
     return ASSET_IMPORT_APPEND_REUSE;
   }();
+
+#ifdef WITH_PYTHON
+  if (ELEM(method, ASSET_IMPORT_APPEND, ASSET_IMPORT_APPEND_REUSE) &&
+      (BKE_blender_project_get(&bmain) || bmain.filepath[0]))
+  {
+    char working_asset_directory[PATH_MAX];
+    if (BKE_blender_project_get(&bmain)) {
+      BKE_blender_project_read_callback(&bmain, [&](const bke::BlenderProject *project) {
+        STRNCPY(working_asset_directory, project->get_root_path().c_str());
+      });
+    }
+    else {
+      STRNCPY(working_asset_directory, bmain.filepath);
+      BLI_path_parent_dir(working_asset_directory);
+    };
+    blend_path = localize_asset_files(working_asset_directory, blend_path, asset);
+  }
+#endif
 
   Scene *scene = instantiate_context ? instantiate_context->scene : nullptr;
   ViewLayer *view_layer = instantiate_context ? instantiate_context->view_layer : nullptr;
