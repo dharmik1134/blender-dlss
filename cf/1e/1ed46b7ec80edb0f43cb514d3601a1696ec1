@@ -86,3 +86,4 @@ Referenced by issue #114492, Invert Zoom Direction Mouse Wheel does not work. di
 Referenced by issue #114477, Blender is really laggy
 Referenced by issue #114480, Geometry nodes mesh boolean fails on certain values
 Referenced by issue #114468, OptiX Denoising does not work on multiple frames
+Referenced by issue #114460, Closes / Crashes when selecting Animate or Render
