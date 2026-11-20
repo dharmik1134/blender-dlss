@@ -1,2 +1,3 @@
 Referenced by issue #117332, Strange behavior of imported dae object
 Referenced by issue #111532, Viewport: Texture limit size generates artifacts during painting
+Referenced by issue #111405, Vertex weights incorrectly display as all the same
