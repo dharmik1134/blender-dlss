@@ -7,3 +7,4 @@ Referenced by issue #95618, Animation is rendered in Eevee instead of cycles (Cr
 Referenced by issue #95373, Bevel not working in extruded polygons
 Referenced by issue #95338, Render Image for composited scene shows inconsistent results
 Referenced by issue #95056, Duplicated objects with children don't have visibility options in outliner just only object
+Referenced by issue #95045, UI: Excessive cut-off while searching in keymap preferences
