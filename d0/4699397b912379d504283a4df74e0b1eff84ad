@@ -6,3 +6,4 @@ Referenced by issue #139068, Cycles HIP: MNEE renders with artifacts on RDNA2
 Referenced by issue #139070, Cycles HIP RT: Bevel renders with artifacts on RDNA2
 Referenced by issue #139071, Cycles HIP: Volumes render with tile artifacts on RDNA2
 Referenced by issue #139058, Warning on wayland: ghost.wl.keyboard.depressed
+Referenced by issue #139063, EEVEE: Purple missing texture appears after some time even though no textures are being used
