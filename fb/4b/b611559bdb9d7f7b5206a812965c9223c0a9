@@ -6,3 +6,4 @@ Referenced by issue #62630, Crash on Material Linking in Grease Pencil Objects
 Referenced by issue #62632, Render Crash on Python Handler Manipulating Vertex Color
 Referenced by issue #62633, Model normals not updating in a modifier stack after a deform modifier
 Referenced by issue #62634, View-oriented Light Threshold & Incorrect Scattering for SSS Materials [EEVEE]
+Referenced by issue #62608, Most edit mode tools do not work
