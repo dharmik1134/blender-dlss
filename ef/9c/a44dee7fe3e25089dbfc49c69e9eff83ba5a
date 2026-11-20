@@ -25,3 +25,4 @@ Referenced by issue #104554, 32 bit Float Image Different Value In 3D Viewport A
 Referenced by issue #104507, New version does not prompt to load old settings if opening file directly
 Referenced by issue #104455, Error when importing ASE palette file
 Referenced by issue #104429, NLA loose custom strip end when editing
+Referenced by issue #104343, Blender crashes on Wayland (SwayWM) if the window has non-default scaling enabled
