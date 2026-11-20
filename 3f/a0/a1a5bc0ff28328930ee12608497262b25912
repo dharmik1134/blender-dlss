@@ -1,1 +1,2 @@
 Referenced by commit d8b8a6e275c, Fix T47683: broken BBox logic when drawing duplis.
+Referenced by issue #47683, Regression displaying bone-children in dupli-groups
