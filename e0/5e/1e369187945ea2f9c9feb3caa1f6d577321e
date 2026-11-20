@@ -32,3 +32,4 @@ Referenced by issue #100584, Hindi font displayed wrongly
 Referenced by issue #100585, Surface smoothing when sculpting does not respect mirror modifier
 Referenced by issue #100531, Inconsistency in a child's location relative to its parent's origin in Mesh vs Curve types.
 Referenced by issue #100520, Blender monstrously slow in sculpt mode
+Referenced by issue #100498, Geometry Nodes has lost ability to instance Grease Pencil
