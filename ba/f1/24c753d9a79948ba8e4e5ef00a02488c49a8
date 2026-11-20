@@ -12,3 +12,4 @@ Referenced by issue #78733, Bevel edge with segment = 1 produces undesired UV re
 Referenced by issue #78719, Can't render with Cycles: OpenCL/AMD
 Referenced by issue #78716, Blender crashes imideatly when trying to open the file "attachement"
 Referenced by issue #78697, EEVEE motion blurred hair renders incorrectly with multiple particle systems on an object
+Referenced by issue #78704, B3D 2.9, Eevee: Normals Render pass polygons disappearing after second time chose same Viewport Viewpoint via Menu or from Numpad.
