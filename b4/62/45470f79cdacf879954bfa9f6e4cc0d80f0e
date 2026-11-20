@@ -5,3 +5,4 @@ Referenced by issue #64093, Look Dev Preview's balls are huge!
 Referenced by issue #64065, Instant Crash upon trying to render in Eevee
 Referenced by issue #64009, Normal Maps not working on EEVEE
 Referenced by issue #63971, Cannot continue work when using Line tool on Microsoft Surface (without keyboard and mouse)
+Referenced by issue #63967, Eevee Shader Node Group Drops Datablock and Crashes
