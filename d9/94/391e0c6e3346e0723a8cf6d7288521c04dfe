@@ -1,2 +1,3 @@
 Referenced by issue #78269, Mirror modifier lost UV offset only
 Referenced by issue #78072, Baking Selected to Active is broken in 2.90
+Referenced by issue #78073, EEVEE new motion blur and overscan produce wrong render
