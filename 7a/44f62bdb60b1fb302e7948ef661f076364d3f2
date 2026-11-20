@@ -16,3 +16,4 @@ Referenced by issue #99359, compositor scopes become unavailable in the composit
 Referenced by issue #99282, Regression: Object invisible in Sculpt Mode when using >8 color attributes
 Referenced by issue #99273, Blender freezing when using cycles GPU compute (metalRt enabled)
 Referenced by issue #99239, Field on Domain weird behaviour
+Referenced by issue #99156, Regression: UV Pins interfere with UV seams (regression)
