@@ -6,3 +6,4 @@ Referenced by issue #61206, Linux and AMD RV770 interface glitches
 Referenced by issue #61210, Crash when accessing new Armature in the Outliner
 Referenced by issue #61197, Mouse pointer stays the same when mode is changed from 'Edit' to 'Object' using undo
 Referenced by issue #61199, When the Object transparency is enabled, the In Fron option in the Viewport Display menu does not work.
+Referenced by issue #58221, Blender crashes on "spin tool" use
