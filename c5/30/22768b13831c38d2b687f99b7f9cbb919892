@@ -2,3 +2,4 @@ Referenced by issue #86152, In BSE haven't any audio reverse !
 Referenced by issue #85705, changing the state of an object in the outliner resets while changing a value in the option-panel for the adding of another object
 Referenced by issue #85695, Crash when creating Hair Particle System
 Referenced by issue #85698, Blender crashes when rendering with OpenCL
+Referenced by issue #85671, OCIO crash/abort using Filmic Medium Contrast
