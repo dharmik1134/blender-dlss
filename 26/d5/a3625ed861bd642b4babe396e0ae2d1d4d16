@@ -40,3 +40,4 @@ Referenced by issue #58244, Proportional editing visualization are in the wrong 
 Referenced by issue #58245, Blender 2.80 Beta crash when attempting to render
 Referenced by issue #58246, Crash on Render with GPU + CPU on Cycles
 Referenced by issue #58249, Studio lighting options aren't available in the shading options in 3D viewport.
+Referenced by issue #58251, Blender ignores linked meshes when rendering in Cycles
