@@ -4,3 +4,4 @@ Referenced by issue #107381, Regression: Geometry Nodes: Fill Volume input disap
 Referenced by issue #107340, Geometry Nodes: UV Unwrap Node Wiki entry is partly outdated
 Referenced by issue #107268, Viewport render ignores transform gizmo
 Referenced by issue #107270, Assets  won't accept custom thumbnails with alpha transparency
+Referenced by issue #107271, Custom preview images with transparency don't load.
