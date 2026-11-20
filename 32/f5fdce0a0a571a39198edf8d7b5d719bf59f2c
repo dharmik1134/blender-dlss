@@ -27,3 +27,4 @@ Referenced by issue #143390, mathutils.geometry.box_fit_2d produces incorrect re
 Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
 Referenced by issue #141907, Bug on basic commands
 Referenced by issue #141810, Crash when using cryptomatte node with image sequence having different sizes
+Referenced by issue #141800, Regression: ASAN `heap-use-after-free` when showing node warning tooltip in geometry nodes while playing animation
