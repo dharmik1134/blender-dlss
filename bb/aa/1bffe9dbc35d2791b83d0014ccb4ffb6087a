@@ -1,2 +1,3 @@
 Referenced by issue #65806, Can't Access bpy.context inside Application Timer
 Referenced by issue #65696, Sequencer fails to create a new sound sequence strip via Python
+Referenced by issue #62653, Crashing with animation rendering and sound
