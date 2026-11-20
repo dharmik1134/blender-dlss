@@ -18,3 +18,4 @@ Referenced by issue #64598, Add texture paint slot crash
 Referenced by issue #64593, Principled Emission missing strength
 Referenced by issue #64580, Naming of new Preference save/revert options
 Referenced by issue #64477, Crash with selection and topology mirror
+Referenced by issue #63802, IES lights not working if Open Shading Language is enabled.
