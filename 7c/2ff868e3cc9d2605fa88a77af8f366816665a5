@@ -1,2 +1,3 @@
 Referenced by commit a274875eeb8, Assets: Better handle deleted libraries in asset shelves
 Referenced by issue #158897, Assets: Better handle deleted libraries in asset shelves
+Referenced by issue #155226, Switching Asset Libraries in asset shelf causes crash
