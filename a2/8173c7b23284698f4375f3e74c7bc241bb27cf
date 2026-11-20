@@ -1,1 +1,2 @@
 Referenced by issue #166205, Compositor does not use Half float type for direct image outputs
+Referenced by issue #159991, Vertex Paint on Grease Pencil, Hue/Saturation/Value does not reset values
