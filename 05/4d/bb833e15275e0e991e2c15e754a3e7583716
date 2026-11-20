@@ -6,3 +6,4 @@ Referenced by issue #66419, Face Selection Color will be removed when pressing D
 Referenced by issue #66340, Missing diaognal layer of particles with default cube and grid distribution
 Referenced by issue #66322, Object with particle system have wrong (expanded) selection region
 Referenced by issue #65465, Missing functionaility in 2.8 "Link Grouped Objects to Scene"
+Referenced by issue #65325, Sub surface scattering yields incorrect results with bevel shader node.
