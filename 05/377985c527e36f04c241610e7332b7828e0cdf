@@ -59,3 +59,4 @@ Referenced by issue #139054, Rendering Animation Crashes!
 Referenced by issue #139022, Mix node gives wrong result in Cycles under specific circumstances
 Referenced by issue #139004, Problem setting snapping from Python.
 Referenced by issue #138928, GPU module, custom shader has a compilation error in 4.4 on macOS
+Referenced by issue #138883, USD Export doesn't convert Text to Mesh
