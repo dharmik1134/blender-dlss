@@ -52,3 +52,4 @@ Referenced by issue #100752, blender still Same bug from 2.91 it did not resolve
 Referenced by issue #100741, UI Crash when opening a folder containing a .webm with dynamic A/R
 Referenced by issue #100728, 3.2 in eevee the roughness disappears
 Referenced by issue #100729, Animated curves dissaper after render
+Referenced by issue #100733, Unwrap failed on default cube
