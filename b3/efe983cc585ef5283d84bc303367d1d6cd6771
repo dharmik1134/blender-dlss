@@ -87,3 +87,4 @@ Referenced by issue #149517, Eevee extremely slow on Ubuntu 25.04 using Dynamic 
 Referenced by issue #149496, EEVEE: Bump node bump strength in EEVEE is stronger than in Cycles
 Referenced by issue #149401, UI freezes with a linked collection with many materials
 Referenced by issue #149391, Blender slow to open when Android phone is plugged in
+Referenced by issue #149384, Hair rendering explodes when instanced on a object with zero scale
