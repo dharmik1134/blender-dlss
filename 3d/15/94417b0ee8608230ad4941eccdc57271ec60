@@ -1,3 +1,4 @@
 Referenced by issue #102851, Hair Particle Cut tool does not preserve relative control point position along hair particle lengths
 Referenced by issue #102853, Shape size of the point, spot and area light not behaving correctly when animated in EEVEE and Cycles
 Referenced by issue #102840, Visual issue with face dots in UV Editor (file seved in 2.93.11 and opened in 3.3.1)
+Referenced by issue #102336, Regression: Enabling Dynamic Topology Causes Crash on Plane Mesh
