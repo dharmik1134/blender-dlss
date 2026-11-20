@@ -1,1 +1,2 @@
 Referenced by issue #160720, Crash deleting an object's data ID in the outliner
+Referenced by issue #160479, Regression: String to curve replaces new lines with placeholder characters
