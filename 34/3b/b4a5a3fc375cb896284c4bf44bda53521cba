@@ -1,3 +1,4 @@
 Referenced by issue #105118, Regression: Curves: Sculpt mode density overlay looks different
 Referenced by issue #104717, AMD GPU not recognise in Blender 3.5 Alpha
 Referenced by issue #104664, Wayland: Lost the ability to use the keyboard shortcuts w/ v3.5 Alpha moved to another GNOME workspace
+Referenced by issue #104655, Live Compositor - adding Mix RGBA crashes blender
