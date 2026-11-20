@@ -24,3 +24,4 @@ Referenced by issue #128727, GP: When using a Brush as Asset, the Pin Mode is no
 Referenced by issue #128728, On color wheel, the cursor is very small if using a 4K monitor.
 Referenced by issue #128722, Eevee Light Link: Removing Collection from Link, Removed Collection from Entire Scene.
 Referenced by issue #128697, Disabled Object Motion Blur Still Effected by Camera Motion
+Referenced by issue #128698, GP: Layer Thickness adjustment grows when you move timeline
