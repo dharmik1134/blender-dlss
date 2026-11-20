@@ -1,2 +1,3 @@
 Referenced by issue #126201, Frames are layered on top of each other separated by a scanline when exporting video with PNG video codec
 Referenced by issue #118344, Compositor: File Output node crash if format is OpenExr and image soket is empty.
+Referenced by issue #116432, Compositor: Crash when changing source of image while viewport compositor is active
