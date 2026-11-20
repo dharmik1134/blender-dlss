@@ -2,3 +2,4 @@ Referenced by issue #62833, Commandline Rendering keeps synchronizing and doesn'
 Referenced by issue #61857, Eevee dephth of field not working if the camera is in orthographic mode.
 Referenced by issue #61769, Zooming to 'max' ends up disabling Zooming & Panning
 Referenced by issue #61741, motion tracking backwards slower
+Referenced by issue #61729, After adding and deleting driver Value node stucks (Material)
