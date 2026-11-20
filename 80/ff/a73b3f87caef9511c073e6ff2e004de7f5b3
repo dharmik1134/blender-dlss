@@ -4,3 +4,4 @@ Referenced by issue #60430, LookDev HDRI map is deleted from disk when removed i
 Referenced by issue #60432, Blender crashes when dragging objects from appended scene
 Referenced by issue #60419, Delete Hierarchy - To delete a hierarchy takes very long
 Referenced by issue #60410, Crash when adjusting torus when edit mode is enabled for new objects
+Referenced by issue #60390, Image Texture Node - mapping settings ignored in the viewport textured mode
