@@ -3,3 +3,4 @@ Referenced by issue #147098, No Default Import method being set on new asset lib
 Referenced by issue #147037, Copy Packed Node Group will only Paste Missing Data Block
 Referenced by issue #147014, Crash when manually typing object dimension
 Referenced by issue #146945, 5.0 isnt creating the principal shader and output nodes on new material created via script
+Referenced by issue #146953, Focus Mode doesn't show Asset Shelf tabs when region is visible
