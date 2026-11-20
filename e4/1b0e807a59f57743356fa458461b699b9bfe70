@@ -14,3 +14,4 @@ Referenced by issue #132368, An error occurs when importing an image as a mesh p
 Referenced by issue #132291, Eevee Next: Light probes do not block world lighting
 Referenced by issue #132253, Merge by distance reports wrong removed value when reducing the Merge distance to 0.01 from a higher value 0.1
 Referenced by issue #132217, Blender became significantly more unstable when loading large amount of linked files after the 4.0 update
+Referenced by issue #132137, Instant Crash when switching to Wireframe View in Object Mode
