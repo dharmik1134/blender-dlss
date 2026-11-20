@@ -38,3 +38,4 @@ Referenced by issue #107490, gltf export fail; parent_bone not being ignored whe
 Referenced by issue #107432, At the beginning of rendering, has been stopping at building 0ptiX acceleration structure
 Referenced by issue #107420, Blender Crashes when I click on Bake
 Referenced by issue #107359, Lineart modifier UVs rotate randomly when combined with Subdivision modifier (request to backport to 3.3 LTS)
+Referenced by issue #107352, 3.5.1 installation hangs on Windows 10
