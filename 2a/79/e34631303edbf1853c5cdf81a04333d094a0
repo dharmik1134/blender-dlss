@@ -12,3 +12,4 @@ Referenced by issue #63437, Eevee - No Principled Volume & Volume Scatter previe
 Referenced by issue #63422, Snapping Panel not showing using shortcut key
 Referenced by issue #63423, Multiple Principled Volume shader failures w/ Eevee
 Referenced by issue #63425, EEVEE: Dot Product of two objects' "object" texture  coordinate results in crash
+Referenced by issue #63412, Open eevee rendering, the program exits
