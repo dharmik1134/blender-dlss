@@ -4,3 +4,4 @@ Referenced by issue #150293, Blender5.0.0 randomly crashes or restarts when usin
 Referenced by issue #147496, Keyframes for Sequencer Compositor Nodes not Show In Timeline、Graph Editor
 Referenced by issue #147497, Color Node Can not Sample Linear Color for Example Position Pass Color
 Referenced by issue #147465, Distribute Points in Volume node has inaccurate  offset
+Referenced by issue #147361, Cycles:  OSL kernel fails to load on GPU Cycles
