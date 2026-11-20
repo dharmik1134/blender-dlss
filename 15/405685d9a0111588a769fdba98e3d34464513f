@@ -5,3 +5,4 @@ Referenced by issue #91412, Blender crashes when trying to render
 Referenced by issue #91360, internal error: modal gizmo-map handler has invalid area
 Referenced by issue #91362, Adaptive sampling bug
 Referenced by issue #91355, Some hotkeys stop functioning after conforming Chinese/Japanese text input
+Referenced by issue #91340, Crash when clicking on a decorator to key a ColorRamp Node's color stop in the material properties menu.
