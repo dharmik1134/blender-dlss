@@ -1,2 +1,3 @@
 Referenced by commit 1ae6d13b5f4, Fix #138178: Grease Pencil strokes loose vertexgroups after Re-Arrange
 Referenced by issue #138202, Fix #138178: Grease Pencil strokes lose vertexgroups after Re-Arrange
+Referenced by issue #138178, Grease Pencil 3 strokes loses bone influence after Re-Arrange (Back to Front)
