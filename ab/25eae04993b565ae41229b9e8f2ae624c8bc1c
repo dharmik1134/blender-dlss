@@ -66,3 +66,4 @@ Referenced by issue #145880, Python API: GPU module on MacOS/Metal fails to rend
 Referenced by issue #145881, Point Distribute affected by hidden vertex weights even after deletion
 Referenced by issue #145874, v4.5.2 LTS keeps crashing
 Referenced by issue #145876, Blender crashes when loading kernels on OptiX with EXCEPTION_ACCESS_VIOLATION
+Referenced by issue #145861, When I enter Blender, nothing appears until I click on the Y, Z or X axis, but if I move it to a side other than these, the cube disappears completely.
