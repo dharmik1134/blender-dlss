@@ -68,3 +68,4 @@ Referenced by issue #163786, Animation data from previous object still visible a
 Referenced by issue #163761, Geometry Nodes: Density Max of -10000 in Distribute Points On Faces Causes Crash in Blender 5.2
 Referenced by issue #163764, Geometry Nodes: Matrix SVD result is non-deterministic across platforms
 Referenced by issue #163748, GP When merging two layers, strokes with fill settings will become unfilled
+Referenced by issue #163718, Crash in pyrna_struct_getattro during MCP timer poll with heavy Geometry Nodes modifier active
