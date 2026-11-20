@@ -95,3 +95,4 @@ Referenced by issue #90057, blender hangs without letting anything act and stays
 Referenced by issue #90047, Enabling Environment pass corrupts view layer in 2.93.1 (regression)
 Referenced by issue #90049, Vertex groups deleting / clearing (2.93 +)
 Referenced by issue #90016, Sudden Blender crashes on complex files
+Referenced by issue #90020, artifacts in viewport-render when screen-space-reflection is enabled
