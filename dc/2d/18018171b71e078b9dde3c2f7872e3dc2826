@@ -71,3 +71,4 @@ Referenced by issue #96232, BUG Particlesystem/ Hair /Mirroring offsets after ap
 Referenced by issue #96240, Blender freeze (allmost crash)
 Referenced by issue #96228, "Copy from Active Track" in the "Movie Clip Editor" does not work with an error.
 Referenced by issue #96230, Some translated menu item are not showed correctly in Traditional Chinese language
+Referenced by issue #96210, [Cycles] Energy Conservation broken with Principled BSDF when using Albedo over 0.9, no clamping and no filter glossy
