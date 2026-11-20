@@ -11,3 +11,4 @@ Referenced by issue #158225, Crash in a presence of a pointer to a scene in 5.2 
 Referenced by issue #157474, Blender crash when using undo while editing pose
 Referenced by issue #157233, Geometry Nodes: Crash when enabling "Input Attribute Toggle" on string socket
 Referenced by issue #156955, Node tools menu cannot find tools marked as assets anymore
+Referenced by issue #156234, 5.1: Appending Object with Geometry Nodes instancing a collection will import the object(s) from the instanced collection if Instance Collections is ticked
