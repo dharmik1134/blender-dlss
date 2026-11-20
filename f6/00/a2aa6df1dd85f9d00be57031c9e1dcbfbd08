@@ -1,1 +1,2 @@
 Referenced by issue #98298, Regression: Attribute capture yields broken results
+Referenced by issue #98306, Convex Hull drops verts when done on a circle
