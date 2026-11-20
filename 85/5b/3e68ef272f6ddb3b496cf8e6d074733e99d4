@@ -1,2 +1,3 @@
 Referenced by issue #62752, Modifier Boolean sometimes not working properly
 Referenced by issue #62134, duplicating a material won't update node group's node tree user count anymore
+Referenced by issue #61836, saving while in multires makes blender crash
