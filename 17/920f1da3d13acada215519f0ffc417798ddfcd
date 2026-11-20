@@ -2,3 +2,4 @@ Referenced by commit b59c99c9a48, Fix: Color Management: Add back blender prefix
 Referenced by issue #163347, Assert when toggle edit mode on empty mesh
 Referenced by issue #163348, Geometry Nodes: Assertion trigger on Dual Mesh Keep Boundaries option with attribute on faces
 Referenced by issue #163276, Core: Assert on copy-paste asset: write_impl(), at 'this->is_valid()'
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
