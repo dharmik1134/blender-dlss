@@ -2,3 +2,4 @@ Referenced by issue #115720, Mac M1 saved files crashing on reload. Maybe Asset 
 Referenced by issue #115670, Selecting HIP causes a complete hanging of Blender 4.0
 Referenced by issue #115405, Big lag with 2 monitors
 Referenced by issue #115330, Pressing ESC during operators of bpy.ops.graph won't cancel de operation.
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
