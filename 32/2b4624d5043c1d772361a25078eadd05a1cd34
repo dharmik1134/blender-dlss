@@ -1,3 +1,4 @@
 Referenced by issue #139126, Undo in Texture Paint mode does not redraw object
 Referenced by issue #136360, Blender 4.4 can crash with certain compositor setups
 Referenced by issue #135768, GPU Module / Fragment Shader¿ extreme performance decrease
+Referenced by issue #135687, Knife tool causing unintended cuts
