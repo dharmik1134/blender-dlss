@@ -10,3 +10,4 @@ Referenced by issue #127903, Blender 4 working harder than 3 - performance issue
 Referenced by issue #126750, Blender closes after a few seconds of starting rendering
 Referenced by issue #126200, Render is empty at the last step - Caused by persitent data and VRAM?
 Referenced by issue #123780, Object Axis Issue
+Referenced by issue #122008, Miniature view of the scene appears at specific viewport camera angle, clip start/end and with Shadows active
