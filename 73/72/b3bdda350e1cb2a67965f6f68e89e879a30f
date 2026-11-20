@@ -6,3 +6,4 @@ Referenced by issue #108578, Regression: Crash on detaching noddle with click-dr
 Referenced by issue #108580, Collision on Properties is very badly LAG
 Referenced by issue #108573, Grease Pencil eraser acts as though full pressure was applied when tablet stylus is released
 Referenced by issue #108564, sphere eyes inside so darkness
+Referenced by issue #108553, Regression: Alt + value change doesn't work for various inputs
