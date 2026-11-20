@@ -1,2 +1,3 @@
 Referenced by issue #129678, Vulkan: Synchronization corruption in viewport toolbar menu on APU platform
 Referenced by issue #127151, Material/Render Modes are much slower at saving the project than Solid/Wired Edges Modes
+Referenced by issue #126990, Regression: A default tool isn't selected when changing editor
