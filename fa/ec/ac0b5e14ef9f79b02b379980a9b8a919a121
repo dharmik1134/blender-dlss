@@ -7,3 +7,4 @@ Referenced by issue #62886, Error in Transformation when the object has Constrai
 Referenced by issue #62892, EEVEE HDRI lightning glitch
 Referenced by issue #62872, Grease pencil extrude generates broken vertex weights
 Referenced by issue #62876, Camera's background image invisible in wireframe mode
+Referenced by issue #62815, Camera outline does not represent Lens shifting in X axis correctly
