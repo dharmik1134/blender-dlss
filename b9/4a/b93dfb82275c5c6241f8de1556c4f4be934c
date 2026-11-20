@@ -13,3 +13,4 @@ Referenced by issue #77315, Selection Highlighting (Outline Selected) not workin
 Referenced by issue #77296, Image viewer shows colour banding when the denoise node is used.
 Referenced by issue #77226, Eyedropper does not work from another blender instance
 Referenced by issue #76301, Crash when selecting face sets in vertex paint mode on macos
+Referenced by issue #71354, Eevee world volume corrupted render on macOS
