@@ -11,3 +11,4 @@ Referenced by issue #139856, 4.5 Elipse mask size inconsistency with 4.4.3, size
 Referenced by issue #139843, Blender crashes when doing things with materals (including resizing windowes)
 Referenced by issue #139814, C++ Python Module Behaves Differently in Blender
 Referenced by issue #139816, Corrupt viewport wireframe with antialiasing off and GPU subdivision
+Referenced by issue #139369, ASAN heap-buffer-overflow crash when copy-pasting to text object with fewer material slots
