@@ -63,3 +63,4 @@ Referenced by issue #47901, CUDA error at cuCtxCreate: Already Mapped
 Referenced by issue #47902, Particle grid not using modifier stack
 Referenced by issue #47906, Speed pass wrong naming
 Referenced by issue #47908, Loop End action does not complete (behaves as Loop Stop)
+Referenced by issue #47909, Significant animation overhead remains after stopping animation playback
