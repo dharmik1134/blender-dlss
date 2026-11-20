@@ -4,3 +4,4 @@ Referenced by issue #114066, While I am on Viewport shading mode, on Cycles rend
 Referenced by issue #113806, Motion blur velocity attribute doesn't work on instanced geometry
 Referenced by issue #113317, Intel Xe shows artifact in compositor screen where it is transparent
 Referenced by issue #113109, Regression: Linked Data is not kept in 4.0 when It's not used
+Referenced by issue #113021, Blender only scan for fonts under system fonts folder.
