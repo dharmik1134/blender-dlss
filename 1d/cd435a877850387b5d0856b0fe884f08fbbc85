@@ -1,1 +1,2 @@
 Referenced by issue #147803, Assert when moving between NLA Strip Influence keyframes with up/down arrows in Graph Editor
+Referenced by issue #130817, Vulkan : High sample count in eevee memory leak and subsequent device lost warning
