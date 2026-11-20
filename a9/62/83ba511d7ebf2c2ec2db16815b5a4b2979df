@@ -1,2 +1,3 @@
 Referenced by issue #80601, Wrong Cavity in Viewport Render Image and Workbench Render
 Referenced by issue #80477, Viewport Optix Denoiser is available when Cycles Render Device is set to None/CUDA, leading to a crash
+Referenced by issue #79404, Bug when using boolean intersect on simple primitives.
