@@ -24,3 +24,4 @@ Referenced by issue #92442, enabling motion blur in EEVEE stops cryptomatte obje
 Referenced by issue #91797, Weird volumetric artifacts in Cycles (X) rendering
 Referenced by issue #91358, Evee crashes when rendering
 Referenced by issue #87966, Mac with m1 chip faile to import any videos in video editing mode
+Referenced by issue #86785, Shading Artefacts 2.93 Alpha M1 Mac
