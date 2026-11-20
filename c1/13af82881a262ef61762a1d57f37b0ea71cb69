@@ -13,3 +13,4 @@ Referenced by issue #80779, Grease Pencil Vibrating Contours
 Referenced by issue #80747, bpy.data.objects['XXX'].vertex_groups.new(name = 'Test')
 Referenced by issue #80729, Crash during execution of python script (bpy.context.scene.collection.objects.link)
 Referenced by issue #80610, I cant see my object
+Referenced by issue #80252, problem with copy and paste and colectio enable/disable
