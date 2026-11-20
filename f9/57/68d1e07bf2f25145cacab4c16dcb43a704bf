@@ -1,1 +1,2 @@
 Referenced by issue #102925, RDNA2 HIP LINUX crashes GPU when rendering default cube
+Referenced by issue #102914, Regression: bpy.ops.wm.append can't run correct in blender 3.4
