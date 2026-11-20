@@ -15,3 +15,4 @@ Referenced by issue #64494, Distortion in viewport
 Referenced by issue #64438, Collection Instance object highlight wrong
 Referenced by issue #64424, Mesh sequence cache modifier not rendering properly
 Referenced by issue #64409, EEVEE: Mixed SSS shader's visual effect is getting less and less.
+Referenced by issue #64410, viewport visibility can't be animated
