@@ -35,3 +35,4 @@ Referenced by issue #79295, toolsettings.use_snap registers an undo when used in
 Referenced by issue #79140, Viewport render colormanagement issues
 Referenced by issue #79060, GPencil: Hardlight blend issue
 Referenced by issue #78968, Call "bpy.ops.screen.screen_full_area()" 2 times causes EXCEPTION_ACCESS_VIOLATION
+Referenced by issue #78932, Reroute node inconsistencies
