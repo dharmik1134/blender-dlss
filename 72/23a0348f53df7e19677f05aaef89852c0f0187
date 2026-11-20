@@ -14,3 +14,4 @@ Referenced by issue #89487, Crash adding Rigid Body to object with shared mesh d
 Referenced by issue #89492, viewport worked in rendered optix mode, but crashed when render [f12]
 Referenced by issue #89477, Crash and/or stall with some geometry
 Referenced by issue #89478, "D" annotation hotkey doesn work with 3d cursor tool
+Referenced by issue #89455, Crash when using Cycles preview or render -  custom data layer / auto smooth
