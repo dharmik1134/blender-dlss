@@ -1,2 +1,3 @@
 Referenced by issue #77069, eevee: mix holdout with transparent fails
 Referenced by issue #77043, Video sequencer memory leak while changing the resolution when a preview window is open.
+Referenced by issue #76274, Program crashes when editing a video file, corrupted it.
