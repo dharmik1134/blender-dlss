@@ -53,3 +53,4 @@ Referenced by issue #166693, Blender 5.3 can't use the undo feature, and some pa
 Referenced by issue #166674, mochila o no se
 Referenced by issue #166675, quit crash
 Referenced by issue #166678, Geometry nodes viewer crash with edge angle node + mesh grid primitive
+Referenced by issue #166681, the problem with Ctrl z
