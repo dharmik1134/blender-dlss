@@ -869,6 +869,7 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
 
   /* Calculate which bounding boxes intersect the clipping shapes. */
   subject_shapes.foreach_index([&](const int64_t shape_i) {
+    /* Only do full calculation with the bounding boxes are intersecting. */
     const Bounds<float2> bbox_i = screen_space_bbox[shape_i];
 
     bool box_intersects = false;
