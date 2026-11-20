@@ -1,2 +1,3 @@
 Referenced by commit df096eab774, Cycles: move oneAPI kernels dynamic library to blender.shared
 Referenced by commit fcd4b584275, CMake/Windows: Fix debug ONEAPI build
+Referenced by issue #106894, Cycles: move oneAPI kernels dynamic library to blender.shared
