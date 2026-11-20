@@ -23,3 +23,4 @@ Referenced by issue #40644, 2.71rc Crashes out when extruding bones
 Referenced by issue #40627, Tiles (image game property) not working in BGE and GLSL 3D view
 Referenced by issue #40630, Blender 2.7.1 RC1: When Lattice's vertices get moved Blender crashes
 Referenced by issue #40631, Crash when trying to exture single bone
+Referenced by issue #40633, 2.71 crashes when I try to duplicate a bone
