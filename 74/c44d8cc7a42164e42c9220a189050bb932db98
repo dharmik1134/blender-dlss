@@ -1,2 +1,3 @@
 Referenced by issue #161062, After migration, lights have emission node by default
 Referenced by issue #157471, Assertion failure when exporting lights to glTF
+Referenced by issue #156753, GLTF/GLB export ignores light color
