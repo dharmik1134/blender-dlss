@@ -5,3 +5,4 @@ Referenced by issue #85894, Grease pencil drawing on tablet
 Referenced by issue #85842, Crash: Viewport render (Eevee) crashes Blender
 Referenced by issue #85832, Stroke issues when using Wacom Tablet
 Referenced by issue #85549, GPencil's draw tool has its strokes offset after using fill tool
+Referenced by issue #85289, Crash when opening a blend file that links a collection which also links a collection
