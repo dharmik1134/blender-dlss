@@ -16,3 +16,4 @@ Referenced by issue #89477, Crash and/or stall with some geometry
 Referenced by issue #89478, "D" annotation hotkey doesn work with 3d cursor tool
 Referenced by issue #89455, Crash when using Cycles preview or render -  custom data layer / auto smooth
 Referenced by issue #89330, Regression: Exact Boolean Fails On Simple Model
+Referenced by issue #85840, Cycles: transparent object has black line where it intersect with other objects
