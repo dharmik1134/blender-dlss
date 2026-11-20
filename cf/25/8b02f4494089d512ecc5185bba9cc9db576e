@@ -1,3 +1,4 @@
 Referenced by commit 5e0465e4ecb, Fix T75343: Wireframe overylay is not working properly with multiple modifiers
 Referenced by issue #75343, Wireframe overylay is not working properly with multiple modifiers
 Referenced by issue #75244, Screw modifier crashes blender
+Referenced by issue #75053, Weight paint: Selected faces are not displayed with the wireframe modifier
