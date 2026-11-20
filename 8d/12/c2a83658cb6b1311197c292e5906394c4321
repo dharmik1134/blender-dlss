@@ -1,3 +1,4 @@
 Referenced by issue #69829, Grease pencil simplify modifier crashes blender in sample mode
 Referenced by issue #69832, border select not reliable for small objects relative to viewport
 Referenced by issue #69836, File browser doesn't save with Enter key
+Referenced by issue #68674, snap to face broken with mirror modifier
