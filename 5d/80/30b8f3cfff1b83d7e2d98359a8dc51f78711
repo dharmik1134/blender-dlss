@@ -6,3 +6,4 @@ Referenced by issue #63765, Value's driver not working with expression based on 
 Referenced by issue #63752, Eevee instancer shadows not updating
 Referenced by issue #63741, Enable 3 mouse emulation breaks icons on left
 Referenced by issue #63717,  Bug in the viewport
+Referenced by issue #63693, 2.8. 'Import images as planes' add-on. Transparency in PNGs not preserved.
