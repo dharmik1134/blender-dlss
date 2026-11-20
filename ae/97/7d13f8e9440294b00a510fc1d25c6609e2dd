@@ -9,3 +9,4 @@ Referenced by issue #62156, Hair particle only shows up in final render when vis
 Referenced by issue #62157, Volumetric density settings not visible on MacOs
 Referenced by issue #62161, Remembering values
 Referenced by issue #62147, Blender crash when I switch scenes
+Referenced by issue #62148, Shader recalc and scene rerender after just adding node (shader wasn`t modified)
