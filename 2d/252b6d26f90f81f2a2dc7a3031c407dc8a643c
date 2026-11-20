@@ -1,2 +1,3 @@
 Referenced by issue #85706, Lack of workspace font size update when the window came from a monitor with a different scale
 Referenced by issue #85626, Multiple Objects edge (loops) sliding issue
+Referenced by issue #85582,  temporary visual UI glitch when Having two monitors with different windows scaling
