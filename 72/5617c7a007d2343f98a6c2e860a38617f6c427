@@ -1,0 +1,1 @@
+Referenced by issue #135354, Executing bpy.ops.render.opengl(animation=True) through python gives no indication
