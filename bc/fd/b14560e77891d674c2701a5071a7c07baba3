@@ -30,3 +30,4 @@ Referenced by issue #100923, Blender 3.2.2 Crashed every time i moved the timeli
 Referenced by issue #100915, Adaptive subdivision crash (computing displacement) and huge memory consumption
 Referenced by issue #100899, Regression: Drag and Drop seems to be broken for image files from desktop
 Referenced by issue #100876, Unable to see the selected object outline.
+Referenced by issue #100879, Bake Action fails with "Nothing to Bake" if the Armature node isn't selected,
