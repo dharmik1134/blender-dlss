@@ -37,3 +37,4 @@ Referenced by issue #146301, GREASE PENCIL Join multiple GP
 Referenced by issue #146259, Boundary case for normal at curve point not handled correctly (maybe?)
 Referenced by issue #146119, Area lamp rectangle adjustment widget does not auto-keyframe when auto-keyframe enabled
 Referenced by issue #145965, USD Import/Export replaces Object Names with Mesh Names
+Referenced by issue #145906, Vertex Paint Blend Modes Hard Transition Using Soft Paint Brush
