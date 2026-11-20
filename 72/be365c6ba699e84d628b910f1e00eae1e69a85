@@ -13,3 +13,4 @@ Referenced by issue #129023, Grease Pencil V3: Deselecting a vertex group does n
 Referenced by issue #129012, Grease pencil crashes when increasing Curve Resolution of Catmull Rom-type curve.
 Referenced by issue #129013, Sculpt: Grab brush with mirror modifier causes artifacts
 Referenced by issue #128999, Smooth brush with deformation set to Surface doesn't show results until Rebuild BVH is run
+Referenced by issue #128972, UI: Linking external Scene then switching to it covers up Header bar
