@@ -1,1 +1,2 @@
 Referenced by commit 256d36683b7, Cleanup: remove redundant 'extern StructRNA' declarations
+Referenced by commit a5578351c38, Auto-generate RNA-structs declarations in `RNA_prototypes.h`
