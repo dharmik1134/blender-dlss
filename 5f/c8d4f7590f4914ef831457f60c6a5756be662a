@@ -4,3 +4,4 @@ Referenced by issue #138904, Blender crashes while opening Blender 4.4.3 and Ble
 Referenced by issue #138887, Clay Strips brush is ignoring all Auto-Masking settings
 Referenced by issue #138877, Inserting keyframes via auto-key when modifying a property button does not deselect
 Referenced by issue #138868, Regression: Slow start up on when using certain external ocio config files
+Referenced by issue #138869, Select Columns on Selected Keys in Dope Sheet/Graph Editor doesn't work when editing action strips that don't start at frame 1
