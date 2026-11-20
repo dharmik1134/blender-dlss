@@ -54,3 +54,4 @@ Referenced by issue #131916, Severe shadow acne with Eevee Next in large scenes
 Referenced by issue #131891, Grid Problems
 Referenced by issue #131895, GP: convert Object to Grease Pencil operator doesn't work
 Referenced by issue #131882, Unfreed memory after exiting sculpt with stencil mask
+Referenced by issue #131889, Grease Pencil select strokes by Material in Point Select Mode is broken
