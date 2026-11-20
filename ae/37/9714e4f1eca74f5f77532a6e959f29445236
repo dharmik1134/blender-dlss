@@ -6,3 +6,4 @@ Referenced by issue #89881, Geometry Nodes: Switch Node gives ERROR (bke.modifie
 Referenced by issue #89860, Mantaflow crashes if the scene has auto running script which disables an addon.
 Referenced by issue #89865, Asset Browser header keeps flipping to top upon file reloading
 Referenced by issue #89842, Crash when baking vertex colors when Auto Smooth is enabled
+Referenced by issue #88738, Blender crashes with Glass BSDF + Sharp + Linux CPU
