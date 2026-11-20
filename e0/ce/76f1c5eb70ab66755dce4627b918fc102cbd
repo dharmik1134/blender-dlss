@@ -1,1 +1,2 @@
 Referenced by issue #87087, Losing geometry attributes when branching geometry nodes
+Referenced by issue #86983, `bl_description = None` triggers segfault on register.
