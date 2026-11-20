@@ -14,3 +14,4 @@ Referenced by issue #157695, #157592: GeoNodes mesh primitive UVs not displaying
 Referenced by issue #157662, Fix #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
 Referenced by issue #157592, Regression: Mesh generated from Geometry nodes do not display texture in Solid Mode
 Referenced by issue #156406, Blender 5.1 Bake Node Doesn't keep textures between sessions
+Referenced by issue #156158, Hard crash when going into edit mode on an object after using "Make Instance Face" and then dublicating the object.
