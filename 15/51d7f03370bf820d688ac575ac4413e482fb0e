@@ -1,3 +1,4 @@
 Referenced by issue #108472, GPencil: Ctrl+LC in Weight Paint mode paints weight on strokes (left-click-select)
 Referenced by issue #108473, GPencil: Auto Normalize unexpected Weight Paint results
 Referenced by issue #108474, GPencil: Missing functionality in Vertex Paint mode Selection tool (left-click-select)
+Referenced by issue #108475, GPencil: Blur, Average and Smear tools in Vertex Paint mode cannot affect lines or fills only
