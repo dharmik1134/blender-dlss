@@ -1,3 +1,4 @@
 Referenced by issue #165231, Snapping tool is messed up again - Dialgoue box does not go away after selecting the snapping type.
 Referenced by issue #150956, Right-clicking to open the floating menu doesn't seem very user-friendly
 Referenced by issue #150425, Menus do not close correctly and block hotkeys on Blender 5.0
+Referenced by issue #150022, Transform Orientations & Pivot Point toolbar & Menus
