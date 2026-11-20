@@ -4,3 +4,4 @@ Referenced by issue #89360, Eevee transforms geometry when using "High Quality N
 Referenced by issue #89341, No pressure for tablet in mouse mode.
 Referenced by issue #89053, Blender crashes if Motion Blur and Persistent Data are enabled
 Referenced by issue #88852, Meta: Improve Wintab tablet handling (smooth lines)
+Referenced by issue #87499, Windows pen input design
