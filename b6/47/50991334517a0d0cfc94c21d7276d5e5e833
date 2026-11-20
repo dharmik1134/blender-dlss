@@ -1,2 +1,3 @@
 Referenced by issue #95903, Geometry node don't expose materials to the solidify modifier
 Referenced by issue #94352, mantaflow isn't updating the domain settings when changing the cache file, causes crash when hitting resume bake if settings have changed.
+Referenced by issue #94161, baking system, alembic and USD export not working
