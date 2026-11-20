@@ -25,3 +25,4 @@ Referenced by issue #125260, Weight Paint Overlay does not show up in Material P
 Referenced by issue #125160, Grease pencil strokes disappear when moving between layers if created with add object line art operator
 Referenced by issue #124758, "Convert to Mesh", "Apply Visual Geometry to Mesh" and similar operators all re-evaluate the modifier stack.
 Referenced by issue #124547, Entire System freezes
+Referenced by issue #124477, Grease Pencil: Vertex color not visible in `Geometry Nodes` workspace.
