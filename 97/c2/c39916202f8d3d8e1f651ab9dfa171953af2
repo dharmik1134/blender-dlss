@@ -2,3 +2,4 @@ Referenced by issue #109713, Regression: It is not possible to edit all objects 
 Referenced by issue #100959, Node editor: Memory leak when moving node with Alt
 Referenced by issue #98546, Regression: Blender crash when baking Multires displacements
 Referenced by issue #96894, Regression: Exported sculpt details are missing till you press clear custom split normals (e.g. after FBX export/import roundtrip)
+Referenced by issue #96880, Regression: 'Viewport Render Animation' stuck and crashes
