@@ -1,1 +1,2 @@
 Referenced by issue #94170, Hide node sockets on group inputs/outputs results in a missing socket until you do an action
+Referenced by issue #94173, Node editor frames don't immediately update to "Toggle Hidden Sockets"
