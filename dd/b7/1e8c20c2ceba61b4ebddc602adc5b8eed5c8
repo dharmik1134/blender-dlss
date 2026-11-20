@@ -3,3 +3,4 @@ Referenced by issue #64951, Grease Pencil: Blender crashes immediately after inv
 Referenced by issue #64305, EEVEE World  Volumetric flickering (like checkerboard ) in Mesa 19
 Referenced by issue #64284, Mirroed Collection Intances have flipped normals/face orientation.
 Referenced by issue #64249, Mirrored collection instances have wrong shading
+Referenced by issue #64240, Can't set active UV for baking
