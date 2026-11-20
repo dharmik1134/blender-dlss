@@ -1,3 +1,4 @@
 Referenced by issue #74246, Widget Label Textsize is broken if you change the size(bigger or smaller than 11px)
 Referenced by issue #74248, Crash when setting a movie clip as a Camera background image.
 Referenced by issue #73880, 2.83 Daily: UDIM Monster demo file causes "GPUShader: compile error: error C1102" errors
+Referenced by issue #73871, Assign selection to material slot for multiple objects
