@@ -6,3 +6,4 @@ Referenced by issue #94166, Geometry Nodes: set handle position node crashed in 
 Referenced by issue #94149, Audio length inconsistency after frame rate change
 Referenced by issue #94150, Geometry Nodes: Curve line direction is wrong.
 Referenced by issue #94136, Cycles: No Hair Shadows with Transparent BSDF
+Referenced by issue #94118, Mesh Sequence Cache still reading UV data from alembic file even if it's turn off
