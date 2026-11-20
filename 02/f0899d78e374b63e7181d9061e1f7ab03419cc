@@ -6,3 +6,4 @@ Referenced by issue #166930, crash problrm
 Referenced by issue #166931, Missing letters in descriptions and buttons
 Referenced by issue #166914, Crash report cant even open app
 Referenced by issue #166918, crash during bone duplication
+Referenced by issue #166904, Cycles: Rendered viewport ignores render pixel aspect for Fisheye Lens Polynomial and Equisolid cameras
