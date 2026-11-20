@@ -6,3 +6,4 @@ Referenced by issue #135071, Vertex Parenting Not Maintained After Geometry Node
 Referenced by issue #135052, `Convert to` option is missing from Grease Pencil context menu
 Referenced by issue #135045, Converting a Grease Pencil to a mesh loses layer attributes
 Referenced by issue #135031, Geometry Nodes: Data race in Remove Attribute node
+Referenced by issue #135029, Blender Crash On Start Up With Vulkan
