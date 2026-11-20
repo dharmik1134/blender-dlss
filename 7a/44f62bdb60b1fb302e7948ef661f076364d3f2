@@ -9,3 +9,4 @@ Referenced by issue #100091, nodes downstream of a mix node are still processed 
 Referenced by issue #100056, The values of the diffuse direct and indirect passes are pre-multiplied with the diffuse colour making it impossible to swap textures in post.
 Referenced by issue #100014, ambient occlusion pass has black pixels baked into the anti-aliasing, making it impossible to use as an inverted mask.
 Referenced by issue #99987, environment is included in object index making it impossible to select all objects by ID in the compositor.
+Referenced by issue #99895, compositor displace node can't move an object's pixels beyond the bounds of it's original position
