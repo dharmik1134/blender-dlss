@@ -1,2 +1,3 @@
 Referenced by commit 098e58ea24b, Attributes: Allow attribute API to create non-deleteable attributes
 Referenced by commit 82ca3d3604b, Fix #107185: Edit mode or existing attribute break rest position
+Referenced by issue #107188, Fix #107185: Set position node skips setting rest positions
