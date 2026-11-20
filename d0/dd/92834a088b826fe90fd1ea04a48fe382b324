@@ -61,3 +61,4 @@ Referenced by issue #116011, Sort Color Attributes by Name Does Not Work
 Referenced by issue #116012, UVW mapping problem with mesh created by spin tool
 Referenced by issue #115996, Blender keep force close
 Referenced by issue #115997, Cycles: Certain Emission Sampling settings will render differently between Light Tree On vs Off
+Referenced by issue #115980, [Sculpt] cavity auto masking seemingly turned on at random during sculpt (but not actually enabled or changed?)
