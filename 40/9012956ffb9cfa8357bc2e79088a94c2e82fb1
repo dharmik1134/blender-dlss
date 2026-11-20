@@ -1,1 +1,2 @@
 Referenced by commit 16ef224abc4, Fix #159102: Pose bone selection cycling order wrong
+Referenced by issue #159102, Pose bone selection cycling order dictated by creation order instead of view distance
