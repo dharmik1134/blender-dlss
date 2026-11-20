@@ -1,1 +1,2 @@
 Referenced by issue #141808, Crash when using a `FileHandler` with an operator without a `filepath`
+Referenced by issue #141621, Point cloud particles ignore lifetime range from USD file
