@@ -48,3 +48,4 @@ Referenced by issue #85360, Exact mode of boolean modifier does not work properl
 Referenced by issue #85364, Bake glossy through Principal BSDF gives the wrong result
 Referenced by issue #85351, Character wont render
 Referenced by issue #85339, Origin Gizmo Bug
+Referenced by issue #85324, failed to create cuda context (misaligned address)
