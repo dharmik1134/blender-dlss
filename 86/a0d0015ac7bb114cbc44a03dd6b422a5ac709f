@@ -8,3 +8,4 @@ Referenced by issue #113078, Texture paint masking options are always visible
 Referenced by issue #113067, Scenes imported have locked Material Texture Sources linked
 Referenced by issue #112985, Outliner - Interface Context Menu now shows Mark and Clear Asset - eg. in Filter popup context menu
 Referenced by issue #112989, View3D Zoom Modal Lag in 4.0 alpha
+Referenced by issue #112991, Crash when switching renderer from Hydra Storm
