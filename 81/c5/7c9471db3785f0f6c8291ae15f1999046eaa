@@ -4,3 +4,4 @@ Referenced by issue #84239, Even point distribution in poisson disk mode
 Referenced by issue #84240, Blender 2.92 Alpha crashes when using Cloth Brush after Remesh
 Referenced by issue #84241, Cycles OptiX crash because of OptiX denoising
 Referenced by issue #84231, OptiX denosier with CPU rendering crashes
+Referenced by issue #84237, Auto smooth disables motion blur in render
