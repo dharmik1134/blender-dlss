@@ -7,3 +7,4 @@ Referenced by issue #149906, Swap Operator will use the old Packed Asset Instead
 Referenced by issue #149890, Blender 5.0 undo system related crash
 Referenced by issue #149885, `print_undo_steps` crash in empty background mode session
 Referenced by issue #149843, Reference Sheres are offset to the bottom and cropped, when tool header and 3d view header are flipped to the bottom
+Referenced by issue #149834, Keyframes reverse/scale incorrectly in 2D animation (Grease Pencil) after copy
