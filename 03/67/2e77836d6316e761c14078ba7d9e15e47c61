@@ -6,3 +6,4 @@ Referenced by issue #64897, Glitchy Camera
 Referenced by issue #64849, EEVEE Viewport render: multisampling is ignored when drawing object lines
 Referenced by issue #64843, Particle Edit mode for non hair particles - 2 Crashes
 Referenced by issue #64813, Remove Double Vertices missing from Vertex Context Menu
+Referenced by issue #64817, Active Tools (Gizmos) does not turn off through the check mark
