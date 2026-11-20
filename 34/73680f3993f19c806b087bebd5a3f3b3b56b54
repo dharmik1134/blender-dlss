@@ -1,3 +1,4 @@
 Referenced by issue #135259, Boolean modifier breaks material set to GN procedural geometry
 Referenced by issue #135215, GPU printf support is pegging the CPU/GPU even while idle
 Referenced by issue #134950, failed to load CUDA kernel
+Referenced by issue #134886, Crash with Subdivision modifier and Wireframe shading
