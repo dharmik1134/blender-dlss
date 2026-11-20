@@ -1,1 +1,2 @@
 Referenced by issue #98538, Geometry input node breaks after adding Displacement Texture in Shader Editor
+Referenced by issue #98528, Build error macOS intel: (error: cannot increment expression of enum type 'AttributeDomain')
