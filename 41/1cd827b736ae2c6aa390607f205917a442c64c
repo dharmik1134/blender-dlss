@@ -2,3 +2,4 @@ Referenced by issue #113988, Issue with weight painting a mesh (with a displacem
 Referenced by issue #112596, Regression: Slower rendering performance
 Referenced by issue #112258, Volumes not working in Eevee on Mac. (4.0)
 Referenced by issue #111718, Mesh: Make vertex normal calculation deterministic
+Referenced by issue #111684, Editing asset shelf preview size can make asset shelf disappear
