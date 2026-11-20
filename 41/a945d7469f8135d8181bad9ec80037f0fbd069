@@ -2,3 +2,4 @@ Referenced by issue #85033, Blender 2.83 crashes opening a file saved in 2.93alp
 Referenced by issue #84926, Sculpt: Switching few options with hi-poly mesh causes lag
 Referenced by issue #84921, Progressive Multi-jitter is causing brown spots to appear in this .blend
 Referenced by issue #84922, viewport shading options not taking effect until clicking in viewport
+Referenced by issue #84924, 3d viewport is not updated immediately after changing the settings
