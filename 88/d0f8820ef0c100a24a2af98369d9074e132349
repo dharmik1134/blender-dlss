@@ -1,3 +1,4 @@
 Referenced by issue #153373, White artifacts when using Subsurface scattering in EEVEE (LTS 4.5.6)
 Referenced by issue #149417, VSE Compositor: Extension modes (Repeat and Extend) not working properly
 Referenced by issue #149278, Compositor Tree will not refer to its View Layer
+Referenced by issue #149226, Geometry Nodes: String Socket Reset to Default Value Working for Modifier but not Node Group
