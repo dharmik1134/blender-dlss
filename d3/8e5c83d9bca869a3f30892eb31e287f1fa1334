@@ -1,3 +1,4 @@
 Referenced by commit 40c194a2a05, Fix: Modeling: Connect Vertex Path crash after recent changes
 Referenced by commit 79d710c4f10, Fix: Startup null pointer dereference when creating operator properties
 Referenced by commit bf6890acb33, Fix: Newly introduced deprecated field warning
+Referenced by issue #163540, Fix: Newly introduced deprecated field warning
