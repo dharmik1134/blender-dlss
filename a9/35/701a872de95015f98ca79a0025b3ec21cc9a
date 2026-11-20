@@ -12,3 +12,4 @@ Referenced by issue #113531, Blender crashes when spliting editor
 Referenced by issue #113505, Regresion: Scale strips in nla with snap active seems broken
 Referenced by issue #113496, Regression: If material uses certain types of attributes, Sculpting in EEVEE ignores it or crashes Blender
 Referenced by issue #113499, EEVEE Next's Displacement is different from Cycles
+Referenced by issue #113478, Adding/removing attribute operator is ignored first time while using dyntopo
