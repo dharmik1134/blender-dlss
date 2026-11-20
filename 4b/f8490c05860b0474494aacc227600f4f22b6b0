@@ -6,3 +6,4 @@ Referenced by issue #154892, CUDA error when disabling light tree
 Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #154877, Stabilize Stroke Issue
 Referenced by issue #154871, NLA Strip Modifier Python API does not have .new()
+Referenced by issue #154854, Grease Pencil trace creates a thicker lines as images becomes smaller
