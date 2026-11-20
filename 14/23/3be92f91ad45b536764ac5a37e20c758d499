@@ -10,3 +10,4 @@ Referenced by issue #122029, Render cause crash guide too fast Blender 4.2.0 May
 Referenced by issue #122031, Cycles: Warning about non-existent Thinfilm parameters in console
 Referenced by issue #122032, Blender Crash on Startup in Blender 4.2 Alpha (extensions platform crash)
 Referenced by issue #122023, Mesh Boolean Node and Store Named Attribute in Node Group Causing Crash
+Referenced by issue #122011, Access violation in python code during `shader_preview_render`
