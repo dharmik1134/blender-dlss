@@ -9,3 +9,4 @@ Referenced by issue #148566, Warnings in console when open overlay popover in UV
 Referenced by issue #148476, Python Error when using "Jump Operators" under Preferences > Animation
 Referenced by issue #148460, Mute node_group.nodes via script, freeze blender
 Referenced by issue #148462, Nothing passes through transparent "Region Overlap" area of the 3D view's sidebar
+Referenced by issue #148465, VSE Scene Sync: Jump to keyframe in referenced scene do not move playhead of Sequencer scene
