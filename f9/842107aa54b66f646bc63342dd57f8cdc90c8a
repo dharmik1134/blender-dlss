@@ -1,1 +1,2 @@
 Referenced by commit be2b8aca916, Fix out of bounds read from recent undo optimization
+Referenced by issue #139376, WIP: BLI_array_store: optional run-length encoding support
