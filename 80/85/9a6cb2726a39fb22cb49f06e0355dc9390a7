@@ -10,3 +10,4 @@ Referenced by issue #100377, 3.2 normalmap node broken in eevee
 Referenced by issue #100278, EEVEE AOV blank if not attached or too distantly connected to material output node
 Referenced by issue #100166, Diffuse Light pass not working as expected in 3.2 Eevee with 'shader to RGB'
 Referenced by issue #100163, Regression: Eevee: Displacement maps affected by the object's rotation.
+Referenced by issue #100125, shader to RGB node doesn't work correctly in blender3.2
