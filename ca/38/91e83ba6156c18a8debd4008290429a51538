@@ -1,2 +1,3 @@
 Referenced by issue #88912, Wrong render region widget after MMB pan
 Referenced by issue #88914, armature.bones[name] returns a different object for the same name each time
+Referenced by issue #88848, Regression, Eevee: Fill with single normal produces wrong result
