@@ -1,2 +1,3 @@
 Referenced by commit 30014b2f47e, Fix: Sculpt: Face Set gesture and brush affect wrong faces with Dyntopo
 Referenced by commit 06e1da72305, Fix #130719: Painting face sets does not work with hidden faces
+Referenced by issue #165357, Fix: Sculpt: Face Set gesture and brush affect wrong faces with Dyntopo
