@@ -68,3 +68,4 @@ Referenced by issue #121677, Turning on a collection moves objects unexpectedly 
 Referenced by issue #121628, Particle System and negative frames
 Referenced by issue #121501, Bad freezing on Mac
 Referenced by issue #121464, Link Material to object in geometry nodes with boolean
+Referenced by issue #121420, Pin in properties doesn't work for bones
