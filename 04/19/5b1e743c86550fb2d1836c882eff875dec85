@@ -1,2 +1,3 @@
 Referenced by issue #79700, vert only meshes are getting spew errors from the Skin modifier about missing root vertex
 Referenced by issue #79324, VR scene inspection - crash with view layers
+Referenced by issue #79312, Videos imported only render the first frame of the respective video file
