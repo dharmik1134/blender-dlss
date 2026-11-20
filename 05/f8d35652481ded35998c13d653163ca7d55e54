@@ -3,3 +3,4 @@ Referenced by issue #122707, blender sculpt Sampling grid density bug
 Referenced by issue #122660, Curve: `Add Rest Position` checkbox does nothing
 Referenced by issue #122654, GPU Compositor: Cryptomatte node crashes blender
 Referenced by issue #122655, The face orientation alpha color doesn't work (not fully transparent with zero alpha)
+Referenced by issue #122643, Extension for Blender 4.2.0 named incorrectly...?
