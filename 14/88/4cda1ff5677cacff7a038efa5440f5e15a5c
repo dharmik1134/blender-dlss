@@ -12,3 +12,4 @@ Referenced by issue #63587, Clipping region (Alt B) crashes
 Referenced by issue #63589, LoopTools - Space with mirror and subdivision modifier not working
 Referenced by issue #63590, Blender crashes when deleting particle hair keys
 Referenced by issue #63580, Issues with new persistent transform gizmo changes
+Referenced by issue #63518, Per viewport transform gizmo settings for select tools, remove transform tool
