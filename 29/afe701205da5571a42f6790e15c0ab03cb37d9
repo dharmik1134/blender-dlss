@@ -1,2 +1,3 @@
 Referenced by issue #155039, (5.1 regression) "Separate" may create a second Basis shape key
 Referenced by issue #154767, Active UV layer resets and is unable to be changed from Edit Mode
+Referenced by issue #152277, Shading errors with harden normals in bevel operator
