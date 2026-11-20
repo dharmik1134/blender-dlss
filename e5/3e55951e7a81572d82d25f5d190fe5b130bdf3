@@ -78,3 +78,4 @@ Referenced by issue #112358, Error importing FBX file
 Referenced by issue #112348, Removing a quick favorite leaves sub-levels of enum menus open
 Referenced by issue #112351, Regression: Crash when sculpting shape keys in 3.6.2 release
 Referenced by issue #112352, Adding a reference image with the name "Front" changes the width.
+Referenced by issue #112334, ALT + H
