@@ -1,3 +1,4 @@
 Referenced by issue #86823, Regression: Eevee SSR refraction depth works only for 1st refractive material and inherited by others
 Referenced by issue #79939, Output time remapping with Eevee motion blur can cause render to fail.
 Referenced by issue #79213, Eevee rendering with motion blur can change current frame
+Referenced by issue #77946, Problem snapping with "Project onto Self" on a curve with generated geometry
