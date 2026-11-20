@@ -15,3 +15,4 @@ Referenced by issue #103116, Sculpting - Symmetry - Tiling doesn't seem to produ
 Referenced by issue #103073, Sculpting - Cloth Filter, Use Face Sets do not work
 Referenced by issue #103052, Regression: Face sets are no longer created in 3.4 when using Box Trim
 Referenced by issue #103035, Blender documentation - Sculpting - Line Mask, where is the 'Front Faces Only' option?
+Referenced by issue #102996, Sculpting - Cloth brush - Snake Hook deformation not working
