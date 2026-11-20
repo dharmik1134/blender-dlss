@@ -1,1 +1,2 @@
 Referenced by issue #88005, Grease pencil. Inverse fill leaves unwanted line at viewport edge.
+Referenced by issue #87984, Grease pencil. Artefacts at beginning of strokes
