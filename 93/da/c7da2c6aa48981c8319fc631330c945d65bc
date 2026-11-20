@@ -6,3 +6,4 @@ Referenced by issue #107690, non stop cpu usage after motion tracking.
 Referenced by issue #107668, shadow catcher data missing from diffuse passes when transparency is disabled, and shadow catcher object is masking environment when transparency is enabled (can't recombine moving scene envronment)
 Referenced by issue #107487, Motion tracking marker's search area is not expanding with tracker, requiring constant manual scaling up.
 Referenced by issue #107488, Crash on `dopesheet_view_all_exec` after motion tracking.
+Referenced by issue #107444, motion tracking delete markers is not undoable.
