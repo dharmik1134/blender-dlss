@@ -64,3 +64,4 @@ Referenced by issue #128837, Vertices popping out of the model
 Referenced by issue #128843, evaluated_depsgraph_get() happen some wrong on repeating Operator.
 Referenced by issue #128824, Eevee next: refracted background with IOR=1
 Referenced by issue #128826, Eevee next: reflection plane reflects what it shouldn`t ad do not reflect what it should.
+Referenced by issue #128833, EEVEE Next 4.2.2 LTS : Shadow flickering in renders
