@@ -5,3 +5,4 @@ Referenced by issue #159775, Online Essentials were disabled by default
 Referenced by issue #159776, Online Assets will only appear if remote libraries are refreshed manually
 Referenced by issue #159777, Downloading an online brush asset doesn't refresh the asset shelf
 Referenced by issue #159778, Active brush highlight missing on online assets in the asset shelf
+Referenced by issue #159773, Disabled Asset Library is still active in the asset shelf
