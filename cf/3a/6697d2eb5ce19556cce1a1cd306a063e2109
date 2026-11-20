@@ -3,3 +3,4 @@ Referenced by issue #129297, Grease Pencil - Unlocking layer leads to no selecti
 Referenced by issue #129276, GPv3: Smooth selected points of a closed stroke leads to wrong results
 Referenced by issue #129265, Vulkan: EEVEE Rendering artifacts on AMD GPU
 Referenced by issue #129266, GPv3: Layer masking doesn't work for grouped layers.
+Referenced by issue #129267, Missing brush thumbnails in sculpt asset shelf in large asset library
