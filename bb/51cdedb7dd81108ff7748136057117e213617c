@@ -1,1 +1,2 @@
 Referenced by issue #108867, Regression: Modifiers: Crash when adding Weighted Normal to large mesh
+Referenced by issue #107863, Crash when executing pose mode operator in other modes
