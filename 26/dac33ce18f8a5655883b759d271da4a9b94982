@@ -7,3 +7,4 @@ Referenced by issue #92014, Cycles big regression GPU performance 40% and 2x mor
 Referenced by issue #92003, Geometry Nodes + EEVEE: Vertex colours work on linux, not on windows
 Referenced by issue #92006, Lighti spot interactively point can't use
 Referenced by issue #91990, Cycles Sampling Presets changes are being completely ignore.
+Referenced by issue #91992, Proxy Render Size is cropping instead of lowering down the resolution
