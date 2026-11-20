@@ -3,3 +3,4 @@ Referenced by issue #98359, Regression: Crash switching to scene with LineArt
 Referenced by issue #98284, EEVEE materials show as completly black
 Referenced by issue #98270, Regression: Nishita Sky - Black Sun Disc(Cycles)
 Referenced by issue #98259, Distribute Point on faces outputs different result in viewport and in final render
+Referenced by issue #98245, Regression: Missing viewport update when shader to RGB is used in nodegroup
