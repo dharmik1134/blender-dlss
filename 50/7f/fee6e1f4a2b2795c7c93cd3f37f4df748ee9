@@ -67,3 +67,4 @@ Referenced by issue #67718, Point density texture crashes
 Referenced by issue #67707, RENDER
 Referenced by issue #67714, UV EDITOR can not select Edge, Vertex, Poly & crash with Grab tool
 Referenced by issue #67693, alpha blend bug
+Referenced by issue #67694, VSE - arrows in a cut clip change size depending on how zoomed in or out it is
