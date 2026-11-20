@@ -4,3 +4,4 @@ Referenced by issue #152242, Vulkan: Exposure increases when unhiding a specific
 Referenced by issue #152249, "Collapse Edges & Faces" may interpolate UV coordinates incorrectly
 Referenced by issue #152150, Vulkan affecting the shader result when mixing color and BSDFs
 Referenced by issue #152159, Blender starts in 16:9 on a 16:10 display
+Referenced by issue #152145, Assert when running "Set Attribute" for a color attribute
