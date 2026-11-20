@@ -18,3 +18,4 @@ Referenced by issue #118689, Grease Pencil surface projection attaches to UI ele
 Referenced by issue #118617, Eyedropper hotkey in texture paint doesn't work.
 Referenced by issue #118592, cant import screen goes white
 Referenced by issue #118482, When layout switch it always gets back to Edit Mode even though I left it in Object mode.
+Referenced by issue #118398, Follow Active Quads - UV unwrapping error
