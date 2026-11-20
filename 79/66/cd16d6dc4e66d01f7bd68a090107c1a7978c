@@ -15,3 +15,4 @@ Referenced by issue #106845, Geometry Nodes: Extrude Mesh node with individual m
 Referenced by issue #106828, Regression: Geometry Nodes: Extrude Mesh node to faceless mesh causes crash
 Referenced by issue #106780, Regression: In sculpt mode, remesh + undo 2 times, closes blender
 Referenced by issue #106783, Regression: Recent MPoly refactor causes crash during FBX or 3DS import
+Referenced by issue #106671, [3.5] Mirror does not Mirror properly Data Transfer modifer, and ignores the Modifier Stack.
