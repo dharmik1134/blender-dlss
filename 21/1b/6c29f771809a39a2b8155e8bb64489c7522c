@@ -63,3 +63,4 @@ Referenced by issue #78347, strong emission leaks in fresnel-like manner in Eeve
 Referenced by issue #78314, Mantaflow: Fire (without smoke) will not render if using transparent film, EEVEE & Cycles
 Referenced by issue #78301, hitting undo once sends me back hours
 Referenced by issue #78291, X Error of failed request:  GLXBadDrawable
+Referenced by issue #78294, Cycles Alpha (mask) broken
