@@ -53,3 +53,4 @@ Referenced by issue #116151, STL and OBJ not exporting correctly
 Referenced by issue #116138, Hidden Bones cant be active (thus cant be accessed in Outliner)
 Referenced by issue #116113, Thickness brush in Grease Pencil keeps reverting to add effect
 Referenced by issue #116063, Blender 4.0.1 still crashes and freezes when I use depth of field in EEVEE and Cycles
+Referenced by issue #116033, mixamo addon 1.11.11 not workin in blander 4
