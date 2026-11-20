@@ -64,3 +64,4 @@ Referenced by issue #45771, Camera fly mode is broken on OSX
 Referenced by issue #45775, Transform Orientation
 Referenced by issue #45757, Cannot resize or rotate objects
 Referenced by issue #45741, In Game Engine Steering Actuator Turn Speed has no effect
+Referenced by issue #45742, Drivers in Game Engine don't work for Spawned objects
