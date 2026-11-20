@@ -1,3 +1,4 @@
 Referenced by issue #91064, Cycles Lower Poly Meshes Having Obvious Black Edges When Shade Smoothed
 Referenced by issue #91085, Voronoi smooth f1 3d high CPU
 Referenced by issue #91025, Frequent crashes when performing minor adjustments with rigid body constraints
+Referenced by issue #91006, Topbar glitch when the Status Bar is hidden due to the process bar display
