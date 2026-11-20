@@ -1,1 +1,2 @@
 Referenced by issue #68740, Mask modifier slow when one of its properties is animated/driven
+Referenced by issue #68692, Building Blender fails because of 'Missing: Python.h'
