@@ -13,3 +13,4 @@ Referenced by issue #58735, Incorrect workbench shadow from n-gons
 Referenced by issue #58683, Toolbar buttons change color and icons become off-centered after using the Reload Scripts operator
 Referenced by issue #58685, Weight paint not painting on mesh in new pose
 Referenced by issue #58673, Blender 2.8 Beta - Geometry disappearing when extrude or grab while in "user perspective (local)"
+Referenced by issue #58674, Knife Tool isnt working with two and more objects in edit mode
