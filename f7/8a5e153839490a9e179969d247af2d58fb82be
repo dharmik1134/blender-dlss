@@ -4,3 +4,4 @@ Referenced by issue #166336, Severe GPU Compositing Errors when using 'Render La
 Referenced by issue #166338, Unified Brush Size Keeps Turning Back On in Sculpt Mode
 Referenced by issue #166329, Render results of non-active view layer is cached in compositor when "Render Single Layer" is enabled
 Referenced by issue #166320, Crash when invoking menu search in window title bar
+Referenced by issue #166297, Crash when deleting root view layer while 'Render Layers' node in Scene Effect references a different view layer (in composited viewport)
