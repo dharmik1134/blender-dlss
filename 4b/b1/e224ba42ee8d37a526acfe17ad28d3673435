@@ -26,3 +26,4 @@ Referenced by issue #49962, Switch to Camera Perspective Misaligned
 Referenced by issue #49955, "Make Vertex Parent" missing from Mesh->Vertex Menu
 Referenced by issue #49935, Mesh deform modifier binding took forever
 Referenced by issue #49941, UV/Image editor unloads image when modifying a new mesh's parameters
+Referenced by issue #49942, Unable to render texture.
