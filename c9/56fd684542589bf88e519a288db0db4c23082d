@@ -1,2 +1,3 @@
 Referenced by issue #166217, Crash changing denoising viewport denoising properties while falling back to OIDN denoise
 Referenced by issue #166199, Usability issues with adding nested collections in 5.3
+Referenced by issue #143655, VSE: Changing scene's framerate would reset video and audio strips that have already been cut.
