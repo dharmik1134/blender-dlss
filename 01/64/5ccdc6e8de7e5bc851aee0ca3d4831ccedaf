@@ -7,3 +7,4 @@ Referenced by issue #38800, Camera lost from scene
 Referenced by issue #38802, Cannot append blendX files
 Referenced by issue #38804, Empty space in UI
 Referenced by issue #38787, NDOF behavior with 'Lock to Cursor' disabled does not function as expected, plus other, possibly related NDOF issues.
+Referenced by issue #38379, Mesh Vertices only update when in cone of last created spotlight
