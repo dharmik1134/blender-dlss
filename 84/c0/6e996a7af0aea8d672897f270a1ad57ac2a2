@@ -9,3 +9,4 @@ Referenced by issue #60559, Color for Viewport Display cannot be changed the val
 Referenced by issue #60562, Yet another SDS related bug(s). Vertex extrude results in a bad looking mesh when using the Subdivision modifier.
 Referenced by issue #60564, Sky Texture does not work with EEVEE as on Cycles.
 Referenced by issue #60567, brightening of the Viewport and subtle dimming of the UI
+Referenced by issue #60568, Mesh Analysis shading options don't work
