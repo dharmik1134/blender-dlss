@@ -2,3 +2,4 @@ Referenced by issue #164087, If disabled compositor effects contain both image n
 Referenced by issue #163253, Hair Slide tool seemingly inoperative in latest main
 Referenced by issue #162541, Regression: Nodes: Node groups added from Add Menu are inserted with large offset.
 Referenced by issue #162525, Antialiasing of lines is applied in the viewport even if No Antialiasing is selected.
+Referenced by issue #162521, Incorrect display of some matcaps
