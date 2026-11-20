@@ -14,3 +14,4 @@ Referenced by issue #61316, Blender crashes when opening Materials Tab
 Referenced by issue #61305, bug on material properties panel
 Referenced by issue #61306, Blender 2.8 close with a default cube, and material is clicked
 Referenced by issue #61196, clipping border allows selection of clipped vertices when x-ray mode is disabled
+Referenced by issue #55628, Crash when creating new material slots
