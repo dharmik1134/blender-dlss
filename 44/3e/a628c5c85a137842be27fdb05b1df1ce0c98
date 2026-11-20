@@ -2,3 +2,4 @@ Referenced by issue #125890, invoke_confirm  key not work
 Referenced by issue #119589, Blender crashes as adding geometry nodes
 Referenced by issue #119591, Erroneous Shadow with Eevee and Sun Lamp and Material with Shadow Mode None
 Referenced by issue #119468, Most invalid drivers return is_valid==True
+Referenced by issue #119456, VSE: adjustment layer strips cause vse to stop updating
