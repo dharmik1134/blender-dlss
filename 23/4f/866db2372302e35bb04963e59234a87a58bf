@@ -1,2 +1,3 @@
 Referenced by issue #111898, Regression: Custom normals data transfer modifier does not work
 Referenced by issue #111899, Regression: Transfer Mesh Data operator set to Custom Normals does not work or crashes
+Referenced by issue #110626, Regression: UV Unwrap node produce NaN vectors
