@@ -7,3 +7,4 @@ Referenced by issue #129441, Light linking doesn't disable lights on Grease Penc
 Referenced by issue #129414, Split area feature messed up then other window in background.
 Referenced by issue #129415, Drop area doesn't work across multiple windows with autofocus enabled
 Referenced by issue #129417, Geometry Node Gizmo doesn't create keyframes if auto keying is on
+Referenced by issue #129412, Brush assets shelf disappears when thumbnails are enlarged enough
