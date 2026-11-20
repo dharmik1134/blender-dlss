@@ -1,2 +1,3 @@
 Referenced by issue #84475, Outliner doesn't update after adding a mesh with a script.
 Referenced by issue #84419, subdivision surface with UV smooth "keep corners" destroys UV/seams
+Referenced by issue #84255, blender crashes often (in nvoglv64.dll) when switching Z pie menu Wireframe
