@@ -1,3 +1,4 @@
 Referenced by issue #108104, Regression: Surface Deform modifier bind to object with different viewport/render subdiv level will be buggy when rendering
 Referenced by issue #107629, Regression: Docstrings in the Python Console no longer list enum items
 Referenced by issue #101954, Regression: Geometry Node: Delete hair curves from end and set radius form sample nearest surface create incorrect shifting of radius on viewport render
+Referenced by issue #101501, Drawing Masks in Image Editor gone?
