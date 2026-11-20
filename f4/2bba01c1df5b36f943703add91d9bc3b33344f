@@ -10,3 +10,4 @@ Referenced by issue #158067, Unable to switch certain enum properties in UI
 Referenced by issue #158053, Annotation doesn't allow color selection when there is no layer
 Referenced by issue #158055, Box selecting origin in pose mode selects first bone in armature
 Referenced by issue #158057, Geometry Nodes: Z Translation on Transform Geometry node has no effect
+Referenced by issue #158045, 5.2 daily: can't select bones in weight paint mode
