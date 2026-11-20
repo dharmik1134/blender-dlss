@@ -73,3 +73,4 @@ Referenced by issue #130114, Blender crashed when press render
 Referenced by issue #130094, Unnecessary Popup Menu call when working Pack Islands with 'INVOKE_DEFAULT'.
 Referenced by issue #130099, Crash in Viewpoint shading
 Referenced by issue #130088, Undo operator without UNDO bl_option crashes Blender
+Referenced by issue #130093, Assign Shortcut to Brush in Sculpt Mode Causes Crash
