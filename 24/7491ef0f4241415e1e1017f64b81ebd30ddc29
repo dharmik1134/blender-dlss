@@ -1,1 +1,2 @@
 Referenced by issue #114315, Outliner Selection gets messed up when unlinking objects
+Referenced by issue #114316, Outliner Selection is passed onto all linked outliner items on undo
