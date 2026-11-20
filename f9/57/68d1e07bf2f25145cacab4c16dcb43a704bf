@@ -1,2 +1,3 @@
 Referenced by issue #102925, RDNA2 HIP LINUX crashes GPU when rendering default cube
 Referenced by issue #102914, Regression: bpy.ops.wm.append can't run correct in blender 3.4
+Referenced by issue #102778, Crash - Blender crashes if an assetbrowser editor has no asset library ref.
