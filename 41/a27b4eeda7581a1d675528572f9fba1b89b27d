@@ -1,2 +1,3 @@
 Referenced by commit 346d005c999, Fix: CPU check broken on Windows
 Referenced by commit 3edfd6e396a, Cleanup: Cycles: Fix some mistakes in error messages and comments
+Referenced by commit a2f667ddb2d, Fix: GPU: Broken Shader C++ compilation
