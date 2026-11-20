@@ -1,3 +1,4 @@
 Referenced by issue #101786, Spreadsheet crash when entering edit mode on a GN attached objects.
 Referenced by issue #101394, Importing file after making a new collection active hits an assert (View Layer Object Base out of sync)
 Referenced by issue #101383, Certain world shader node crashes Blender on EEVEE render/preview
+Referenced by issue #101325, GPencil: Animated Layer Transform does not display correctly when scrubbing if two constant frames
