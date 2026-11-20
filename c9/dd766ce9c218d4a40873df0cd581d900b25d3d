@@ -1,3 +1,4 @@
 Referenced by issue #160975, Point Cloud Assets Generate Previews Broken
 Referenced by issue #160971, Point Cloud Assets drag and drop is broken
 Referenced by issue #160899, Color Sampling (Shift+X) Retains Color from Previous Image Texture
+Referenced by issue #160698, Crash (Segmentation Fault) on Linux when reopening a file containing collections linked via Asset Browser
