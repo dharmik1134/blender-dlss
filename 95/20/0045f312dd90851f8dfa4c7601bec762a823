@@ -1,1 +1,2 @@
 Referenced by issue #73033, Gizmo : "target_set_handler" doesn't show the tooltip description when the mouse moves over the Gizmo.
+Referenced by issue #73035, Eevee crashes when rendering a completely empty scene with just an animated camera
