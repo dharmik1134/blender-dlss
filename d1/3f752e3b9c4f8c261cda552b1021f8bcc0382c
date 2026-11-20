@@ -41,3 +41,4 @@ Referenced by issue #165439, vertex paint smooth operator doesnt work
 Referenced by issue #165390, Vulkan: Mesh with Subdivision Surface modifier disappears in viewport when GPU Subdivision is enabled (AMD RX 7800 XT)
 Referenced by issue #165358, Crash when adjusting "Max Ray Distance" in native Cycles Bake panel (Blender 5.2.2 regression)
 Referenced by issue #165359, osl texture persistent data crash
+Referenced by issue #165334, Exact Boolean Difference produces unexpected inner-shell geometry
