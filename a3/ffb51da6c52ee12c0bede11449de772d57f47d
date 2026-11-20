@@ -3,3 +3,4 @@ Referenced by issue #118706, Ctrl-X between Vector and Rotation will not preserv
 Referenced by issue #118643, Regression: Tooltip translation in properties tab is affected
 Referenced by issue #118583, Bad Curve to Mesh generation when Set Curve Normal at 0,0,0
 Referenced by issue #118555, Rendering an animation skip some frames for compositing with 4.1
+Referenced by issue #118550, Vertical Scrollbar sensitivity and difference to Horizontal Scrollbar
