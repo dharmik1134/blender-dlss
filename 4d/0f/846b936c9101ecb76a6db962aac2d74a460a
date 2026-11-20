@@ -4,3 +4,4 @@ Referenced by commit 048c769774a, Fix T97277: Tweak drag transforming is broken 
 Referenced by commit 567aad9dcdc, Fix T97152: Selection tools do nothing in particle hair edit
 Referenced by commit d66b047ca39, WM: use pass-through for cursor placement operator
 Referenced by issue #114282, Extrude to Cursor tool: it don't allow to correct position of new vertex after LMB pressed
+Referenced by issue #104026, Regression: Click-Drag to select channels in Graph Editor no longer working
