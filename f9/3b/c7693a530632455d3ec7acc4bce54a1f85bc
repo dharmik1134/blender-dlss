@@ -15,3 +15,4 @@ Referenced by issue #41482, Transparent background and volume emission material
 Referenced by issue #41490, When storing time.time() in a game property, the game property doesn't return the same time
 Referenced by issue #41460, Animations in world space
 Referenced by issue #41361, Video Sequencer Editor freeze in preview.
+Referenced by issue #41209, Run Armature actuator not working with DupliGroup object.
