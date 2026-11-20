@@ -3,3 +3,4 @@ Referenced by issue #115715, Boolean Modifier works like as if object is in orig
 Referenced by issue #114946, Calling Mesh.clear_geometry results in a crash when the object has a Points to Volume geometry node
 Referenced by issue #114926, HDRI selector does not update when switch to Workbench from render preview
 Referenced by issue #114706, 4.0: Candidates for corrective releases
+Referenced by issue #114647, Blender 4.00 beta drops to desktop immidiately on start attempt
