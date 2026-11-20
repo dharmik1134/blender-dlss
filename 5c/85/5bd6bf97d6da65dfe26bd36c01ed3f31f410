@@ -1,3 +1,4 @@
 Referenced by issue #128864, macOS EEVEE - "Error: Shadow buffer full, may result in missing shadows and lower performance"
 Referenced by issue #128870, Intel Mac incompatible GPU
 Referenced by issue #128827, Grease Pencil fill doesn't work on macOS
+Referenced by issue #120024, Blender crashes with a segmentation fault after matplotlib figure window is closed.
