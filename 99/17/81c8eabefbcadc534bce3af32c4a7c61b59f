@@ -2,3 +2,4 @@ Referenced by issue #96124, Cloth Filter Doesn't respect collision outer surface
 Referenced by issue #95918, Pink material in Eevee, but renders fine in Cycles?
 Referenced by issue #95901, Crash - Geometry nodes using Mesh to curve > Fill curve (set to N-gon)
 Referenced by issue #95907, GeoNodes modifier frontend color picker broken
+Referenced by issue #95470, GP Lineart ignores subdivision modifier with GPU subdivisions on
