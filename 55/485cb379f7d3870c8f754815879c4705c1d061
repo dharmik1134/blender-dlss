@@ -28,3 +28,4 @@ Referenced by issue #108918, Blender closes in wireframe mode
 Referenced by issue #108813, Issue with what monitor Blender starts on
 Referenced by issue #108516, crash when rendering with optics
 Referenced by issue #108455, Crash without warning when opening material properties panel.
+Referenced by issue #108317, Transform Bug: 'Align Selected to Active'
