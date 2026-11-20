@@ -6,3 +6,4 @@ Referenced by issue #60584, Texture Painting feature currently bugged, Add Textu
 Referenced by issue #60569, EEVEE eats up huge amounts of memory with grayscale textures.
 Referenced by issue #60558, Render as camera not matching view
 Referenced by issue #60559, Color for Viewport Display cannot be changed the value from keyframed value
+Referenced by issue #60562, Yet another SDS related bug(s). Vertex extrude results in a bad looking mesh when using the Subdivision modifier.
