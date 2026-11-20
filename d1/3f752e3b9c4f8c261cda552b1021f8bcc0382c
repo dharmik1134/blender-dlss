@@ -38,3 +38,4 @@ Referenced by issue #165456, Sculpt mode Color Filter tool does not have access 
 Referenced by issue #165459, Cycles MetalRT: bright square blocks on Apple M5 Max with instanced (subsurface) objects, avoided by CYCLES_METALRT_EXTENDED_LIMITS=1
 Referenced by issue #165450, Jump to Next/Previous marker operator ignores pose markers
 Referenced by issue #165439, vertex paint smooth operator doesnt work
+Referenced by issue #165390, Vulkan: Mesh with Subdivision Surface modifier disappears in viewport when GPU Subdivision is enabled (AMD RX 7800 XT)
