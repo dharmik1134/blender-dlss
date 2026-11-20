@@ -2,3 +2,4 @@ Referenced by issue #153398, Crash when using threads in python (the supported w
 Referenced by issue #152399, The File named untitled
 Referenced by issue #149599, VSE: Blender crashes when a locked strip are being overwritten in the middle
 Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
+Referenced by issue #142300, Import Wavefront Object Not Working - File Size: 0 Bytes; Date Modified: 01 Jan 1970 09:00
