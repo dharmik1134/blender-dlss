@@ -5,3 +5,4 @@ Referenced by issue #86203, Geometry nodes: second group input interrupts node t
 Referenced by issue #86204, Crash: Geometry nodes, node group, second group input crashes Blender
 Referenced by issue #86207, Geometry nodes: copying node tree with several inputs do not work
 Referenced by issue #86208, Geometry nodes. New/Copy button inconsistent behavior
+Referenced by issue #86190, final image(or video) color is different.
