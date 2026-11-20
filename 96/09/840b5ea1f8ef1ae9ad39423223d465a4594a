@@ -5,3 +5,4 @@ Referenced by issue #70024, Node Bug
 Referenced by issue #70014, Any instance of the new browser crashes Blender - all other Blender functions good
 Referenced by issue #70020, Sculpt mode transform tools. Weirdness with 3d cursor.
 Referenced by issue #70004, EEVEE: Texture Coordinate Node in world shader render artifacts (AMD)
+Referenced by issue #70006, Crash when using Curve as Stroke Method for Crease or Pinch in sculpt mode
