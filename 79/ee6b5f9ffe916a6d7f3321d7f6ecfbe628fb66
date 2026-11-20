@@ -4,3 +4,4 @@ Referenced by issue #155020, Dyntopo - Constant Detail - Resolution till Inf
 Referenced by issue #155021, Empty attribute names crash blender entering Edit mode (e.g. from importing with legacy FBX importer)
 Referenced by issue #155006, Offset and Linking issues when asset-dropping **nested** Instance Collection Empty Assets using Append Import Method
 Referenced by issue #154996, Blender Plugins are blocking requests from Vietnam
+Referenced by issue #155003, Geometry Nodes: Set ID with random integer crashes with division by zero
