@@ -56,3 +56,4 @@ Referenced by issue #154234, Keyframe Insertion can cause bone's transforms to b
 Referenced by issue #154221, Asset Shelf Flickering When Hidden
 Referenced by issue #154153, 'Scatter on Surfaces' modifier goes completely blank if you select new node tree
 Referenced by issue #154159, Console View > Languages menu empty
+Referenced by issue #154140, fbx export
