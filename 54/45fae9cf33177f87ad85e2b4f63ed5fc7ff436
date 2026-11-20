@@ -1,1 +1,2 @@
 Referenced by commit cdf59b7355c, Refactor: Move preview image runtime data to runtime struct
+Referenced by issue #161362, Crash when accessing ImagePreview.bl_rna.properties["image_preview"].is_overridable
