@@ -5,3 +5,4 @@ Referenced by issue #160299, Crash after unlinking sound in VSE
 Referenced by issue #160117, Geonodes Mesh Bevel Deletes UV Maps
 Referenced by issue #160104, `bl_versions` schema in Remote Asset Library listing is inconsistent (`from`/`min`/`until`/`max`)
 Referenced by issue #160072, Import USD file issue (Missing Attributes)
+Referenced by issue #160041, Crashes when I try to replace a compositor node noodle with another one.
