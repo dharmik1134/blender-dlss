@@ -19,3 +19,4 @@ Referenced by issue #80218, Shader editor: nodes moved with G key added to frame
 Referenced by issue #80176, All versions since 2.82 crash anytime I render out an animation sequence
 Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data" after Averaging Face Area
 Referenced by issue #80132, Metadata in Image Editor getting cropped
+Referenced by issue #80109, The Outliner doesn't fold/unfold
