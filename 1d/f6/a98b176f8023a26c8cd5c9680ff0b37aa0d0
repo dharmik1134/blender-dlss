@@ -1,2 +1,3 @@
 Referenced by issue #62975, Blender 2.8 freezes when painting/filling color on specific unwrapped model.
 Referenced by issue #62473, Blender 2.80 Canceling  of visibility actions during opened panel with object default parameters.
+Referenced by issue #62442, move action "confirm on release" shortcut doesn't work
