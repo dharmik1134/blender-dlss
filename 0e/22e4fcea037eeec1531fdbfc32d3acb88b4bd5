@@ -47,3 +47,4 @@ Referenced by issue #130430, Backface culling + show face orientation won't cull
 Referenced by issue #130417, Incorrect memory usage report in blender
 Referenced by issue #130419, Viewport Render Error: "Illegal address in CUDA queue copy... "
 Referenced by issue #130424, Regression: Solidify Modifier Overrides Subdivision Surface Wireframe Optimal Display
+Referenced by issue #130413, Blender crash
