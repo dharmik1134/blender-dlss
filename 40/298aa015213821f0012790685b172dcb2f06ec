@@ -3,3 +3,4 @@ Referenced by issue #154123, Workbench Radial Tiling Render fails in background 
 Referenced by issue #154128, Cycles normal map rendering is wrong on some objects
 Referenced by issue #154093, Grease Pencil Fill material does not display drawn shape when using Blender 5.1
 Referenced by issue #154095, Border Cropping + walk navigation causes EEVEE camera view to render incorrectly (again)
+Referenced by issue #154084, Reference Spheres are not shown in camera view if the passpartout is 1
