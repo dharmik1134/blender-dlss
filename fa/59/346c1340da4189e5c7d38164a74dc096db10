@@ -1,3 +1,4 @@
 Referenced by commit 7484ed9bdcb, NLA Editor: box-select was selecting wrong elements
 Referenced by issue #64837, Collision with particles physics won't render in eevee
 Referenced by issue #64129, Unable to select vertices/edges/faces in edit mode (but not on default cube). Selection works in wireframe/ x-ray turned on.
+Referenced by issue #64138, Wacom tablet messes up Continues Grab
