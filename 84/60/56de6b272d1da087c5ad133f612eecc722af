@@ -11,3 +11,4 @@ Referenced by issue #65322, Normals don't show up inverted on meshes with negati
 Referenced by issue #65324, Array modifier shows wrong array number of objects in edit mode of linked objects
 Referenced by issue #65311, Crash when right click on buttons
 Referenced by issue #65314, Annotate tool
+Referenced by issue #65301, Convert to mesh with Keep Original loses adjust operator panel
