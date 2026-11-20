@@ -1,2 +1,3 @@
 Referenced by issue #73809, sculpting with a shapekey on is laggy
 Referenced by issue #73810, middle eastern writing formats (Persian, Arabic) are not working.
+Referenced by issue #73707, object normals not updating on undoing a linked object in sculpt mode
