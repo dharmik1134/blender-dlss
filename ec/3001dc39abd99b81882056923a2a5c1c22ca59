@@ -3,3 +3,4 @@ Referenced by issue #149998, GP: Materials are white in Vertex Paint mode on Sol
 Referenced by issue #149939, VSE: Scene Time Sync affects all workspaces
 Referenced by issue #149743, GPU compositor; Any interaction triggers crash dialog
 Referenced by issue #149725, Dimensions given by mesh to curve geonode include radius, even if it isn't visible
+Referenced by issue #149719, Playback control buttons are visible twice templates
