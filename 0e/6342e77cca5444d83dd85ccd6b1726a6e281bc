@@ -1,2 +1,3 @@
 Referenced by issue #159661, Freestyle Edge Marks Removed on Saving and Reloading .blend File
 Referenced by issue #157350, Freestyle Python API: NotUP1D(pyNatureUP1D(Nature.EDGE_MARK)) causes empty strokes error
+Referenced by issue #157125, Fix #155830: Invalid freestyle attributes on CustomData
