@@ -13,3 +13,4 @@ Referenced by issue #142400, Fix #142006: Grease Pencil color jitter settings no
 Referenced by issue #142104, Fix #142006: Grease Pencil color jitter settings not transferred
 Referenced by issue #142006, 4.5 - Grease Pencil - Color Jitter still not working
 Referenced by issue #141001, Fix #140998: Grease Pencil stroke-level color jitter doesn't work
+Referenced by issue #140998, Blender 4.5b - Grease Pencil randomize per stroke not working for vertex color
