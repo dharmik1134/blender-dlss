@@ -3,3 +3,4 @@ Referenced by issue #50264, Append Grease pencil
 Referenced by issue #50227, Alembic uv export/load issue
 Referenced by issue #50235, export UV layout opacity
 Referenced by issue #50209, Is glossy ray broken in light path node
+Referenced by issue #50200, Cycles AMD OpenCL Objects cannot be seen, only World seems to be rendered
