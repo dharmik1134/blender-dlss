@@ -2,3 +2,4 @@ Referenced by issue #126595, Regression: Group ID in Fill Curve Evaluate inconsi
 Referenced by issue #121458, Crash if `draw_buttons_ext()` for `GeometryNodeBake` from `invoke_popup()`
 Referenced by issue #121311, Eyedropper for float prop. Bug?
 Referenced by issue #121143, Constant switching when updating after hide node and hold.
+Referenced by issue #121061, Crash when sculpting brush has "Occlusion" enabled under "Advanced > Auto-Masking > View Normal"
