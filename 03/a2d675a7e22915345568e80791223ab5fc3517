@@ -5,3 +5,4 @@ Referenced by issue #138325, Inconsistent `selected_objects` with `context.temp_
 Referenced by issue #135215, GPU printf support is pegging the CPU/GPU even while idle
 Referenced by issue #135190, FILE_PATH subtype for StringProperty shows DIR_PATH view in 4.5 Alpha
 Referenced by issue #135136, UI: Shader node template panels can not collapsed on press and drag
+Referenced by issue #134810, Grease Pencil - Keyframing Layer "Hide" option doesn't reliably toggle visibility
