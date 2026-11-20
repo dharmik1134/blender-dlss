@@ -25,3 +25,4 @@ Referenced by issue #59970, Blender crashing when opening file without blender b
 Referenced by issue #59975, Invisible button when Light interface theme used.
 Referenced by issue #59958, Blender 2.80 - Removing second Particle System cache causes crash
 Referenced by issue #59960, Blender shuts down
+Referenced by issue #59947, Animated texture node (in Compositor) remains static in render
