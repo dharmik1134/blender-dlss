@@ -3,3 +3,4 @@ Referenced by issue #45290, Selecting passes in image editor does no longer work
 Referenced by issue #45268, Cycles - OpenCL - EXR Image loading is different to CPU / CUDA
 Referenced by issue #45237, Dither dosn't work in Blender Internal Renderer 2.75 rc2
 Referenced by issue #45242, Blender hangs closing node group
+Referenced by issue #45193, Image Node
