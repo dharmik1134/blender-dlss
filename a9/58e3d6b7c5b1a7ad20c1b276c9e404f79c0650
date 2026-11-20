@@ -28,3 +28,4 @@ Referenced by issue #154190, Fix #154189: Transfer Mesh Data UVs are not set act
 Referenced by issue #154133, UVs from Store Named Attributes node cannot be previewed in UV/Image Editors (e.g. curve objects converted to meshes in geometry nodes)
 Referenced by issue #154126, Fix #154020: Renaming a UV Map loses its active state
 Referenced by issue #154127, Fix #154020: Renaming a UV Map loses its active state
+Referenced by issue #152527, Fix #152517: FBX import Blender 5.1 UV maps are not active
