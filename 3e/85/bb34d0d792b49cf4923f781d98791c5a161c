@@ -40,3 +40,4 @@ Referenced by issue #84578, Image Editor don't display correct image during rend
 Referenced by issue #84514, Preview mode renders everything pitch black (possibly due to volume shaders)
 Referenced by issue #84449, Crash Hide Non Selected Viewport Shading Cycles CPU
 Referenced by issue #84342, Material Preview and Rendered View isn't working
+Referenced by issue #84328, Documentation grammar confusing
