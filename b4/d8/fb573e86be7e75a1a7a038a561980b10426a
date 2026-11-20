@@ -21,3 +21,4 @@ Referenced by issue #43405, HSV color value does not translate properly to RGB
 Referenced by issue #43385, Driver script which executes bpy.context.scene.update() crashes Blender
 Referenced by issue #43337, Group objects disappear after appending
 Referenced by issue #43338, Cuda error with file from 2.71
+Referenced by issue #43322, Crash
