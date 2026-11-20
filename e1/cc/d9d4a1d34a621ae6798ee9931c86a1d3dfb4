@@ -59,3 +59,4 @@ Referenced by issue #109650, PySide2 widget's deleteLater() method not working i
 Referenced by issue #109651, Can't render camera as texture
 Referenced by issue #109621, Blender 3.6.0 - Vertex Snap not snapping through mesh in Wireframe view
 Referenced by issue #109569, EXCEPTION_ACCESS_VIOLATION  - v3.5.1
+Referenced by issue #109566, magic uv addon
