@@ -2,3 +2,4 @@ Referenced by issue #129464, TRANSPARENT NUMERIC PANEL IN GEOMETRY NODES!!!(NOT 
 Referenced by issue #129435, Compositor: Cryptomatte produces bad output with border viewport
 Referenced by issue #129275, Regression: extrude to verts from a single point not working!
 Referenced by issue #129283, Face Orientation Overlay artifacts on high density meshes with older Intel GPUs
+Referenced by issue #129254, GPv3: LineArt not recognized by GreasePencil and GeoNodes setup
