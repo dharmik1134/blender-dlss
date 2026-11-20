@@ -6,3 +6,4 @@ Referenced by issue #79676, Video Editor: sequence SOURCE PATH goes haywire when
 Referenced by issue #79680, Viewport denoiser interrupts on late sample start.
 Referenced by issue #79652, New Sky Texture Node Overexposing the Scene
 Referenced by issue #79653, Left arrow button for Rigid Body World, Cache field doesn't go down to 0
+Referenced by issue #79637, Motion blur gives artifacts when changing the camera
