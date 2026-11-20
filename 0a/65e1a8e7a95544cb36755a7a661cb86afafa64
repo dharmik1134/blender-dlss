@@ -2,3 +2,4 @@ Referenced by issue #103913, Triangulate faces sometimes produces degenerate tri
 Referenced by issue #100874, **UW unwrap** unwraps UVs incorrectly
 Referenced by issue #100830, Wrong transform "orient_matrix" after resize from console
 Referenced by issue #100508, Can't deselect selected vertex when more than one is selected with the one that I want to deselect
+Referenced by issue #100469, Why these color values not the same when copying the same color
