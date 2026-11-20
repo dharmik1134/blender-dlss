@@ -2,3 +2,4 @@ Referenced by issue #126949, Regression: Geometry nodes - instances and boolean 
 Referenced by issue #121187, Regression: Dyntopo with manual detail crash if resolution is too low
 Referenced by issue #117355, The normal is pointing in the negative direction when a shape is closed so extrude isn't moving in the correct direction when a positive value is typed in
 Referenced by issue #117335, Slow selection in scene with drivers
+Referenced by issue #117338, Regression: Texture Painting: Subdiv modifier breaks texture color sampling
