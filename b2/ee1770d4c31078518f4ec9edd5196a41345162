@@ -1,2 +1,3 @@
 Referenced by commit fc43e8c5e87, Cleanup: Rename `ar` ARegion variable to `region` in view3d_draw
 Referenced by commit 905c0269f30, Cleanup: Rename ScrArea variables from sa to area
+Referenced by commit 10c2254d412, Cleanup: Continue renaming ARegion variables from ar to region
