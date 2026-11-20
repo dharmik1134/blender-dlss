@@ -2,3 +2,4 @@ Referenced by commit 641bbc820f9, Curves: Don't allow resolutions less than 1
 Referenced by commit 4f284873d0e, Fix: Crash after recent attributes commit
 Referenced by issue #102926, Crash: Geometry nodes, Set spline resolution to negative will crash Blender
 Referenced by issue #100952, Geometry nodes lets users create negative material indices
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
