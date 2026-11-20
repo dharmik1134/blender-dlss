@@ -6,3 +6,4 @@ Referenced by issue #66332, Move gizmo stays in place when vertex is deleted
 Referenced by issue #66335, artefacts for edit mesh drawing of in front objects
 Referenced by issue #66322, Object with particle system have wrong (expanded) selection region
 Referenced by issue #66323, In Rendered mode, the Viewport Shading menu does not populate with options
+Referenced by issue #61360, Smooth Vertex Weights operator affects ALL objects that are in weight paint mode(even deselected ones)
