@@ -14,3 +14,4 @@ Referenced by issue #70570, Error opening Blender 2.81 on AMD GCN1 card
 Referenced by issue #70554, Snake Hook + Ctrl does not set the brush stroke in its normal direction
 Referenced by issue #70556, OptiX viewport render breaking when adding material nodes.
 Referenced by issue #70557, Eevee doesn't render image textures properly
+Referenced by issue #70558, Eevee: unneccesary viewport re-renders triggered by clicking many UI elements
