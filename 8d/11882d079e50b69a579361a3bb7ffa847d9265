@@ -3,3 +3,4 @@ Referenced by issue #131983, Revert "Fix #128257: Crash when using Set Vertex Co
 Referenced by issue #128536, Add-on: 2 broken versions of rigify in add-on shelf
 Referenced by issue #128528, 3D cursor orientation setting broken
 Referenced by issue #128414, Compositor: Crash on file reopen
+Referenced by issue #128415, Geometry Nodes: Realize Instances operator not working properly with geometry nodes instancing
