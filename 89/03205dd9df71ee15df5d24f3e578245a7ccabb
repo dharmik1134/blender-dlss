@@ -2,3 +2,4 @@ Referenced by commit 23f2db9eedf, FFmpeg: Simplify code for determining video fr
 Referenced by commit cab93f77eb4, Fix #126865: Added movie has incorrect length
 Referenced by issue #127010, FFmpeg: Simplify code for determining video frame count
 Referenced by issue #126865, Regression: Added movie has incorrect length
+Referenced by issue #126866, Fix #126865: Added movie has incorrect length
