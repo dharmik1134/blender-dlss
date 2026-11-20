@@ -5,3 +5,4 @@ Referenced by issue #67770, Gpencil + clipping 0.5m = heavy glitches because ign
 Referenced by issue #67763, 2D mask brush not working
 Referenced by issue #67755, Empty tool-panel in 2d-editor for mask-mode
 Referenced by issue #67671, Blender crashes when sidebar in Shader Editor is resized
+Referenced by issue #67670, Blender does not ask to save when closing software out of sculptmode
