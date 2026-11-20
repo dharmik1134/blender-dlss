@@ -1,1 +1,2 @@
 Referenced by commit 88aff1400da, Compositor: dont show exection time if node is unconnected
+Referenced by issue #147802, Fix: Compositor: dont show exection time if node is unconnected
