@@ -1,3 +1,4 @@
 Referenced by issue #121235, Regression: File browser shows all folders as empty if opened too soon
 Referenced by issue #115605, Quick favorites item could not be deleted
 Referenced by issue #114870, 4.1 Regression: Dimension is not reading information from modifiers
+Referenced by issue #114848, Crash when adding specular texture slot in texture paint mode
