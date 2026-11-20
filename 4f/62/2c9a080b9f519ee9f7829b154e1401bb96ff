@@ -3,3 +3,4 @@ Referenced by issue #76955, Transform > Align To Transform Orientation > Face - 
 Referenced by issue #76934, Cycles viewport render glitch with fullscreen window
 Referenced by issue #76935, Current orientation not taken in account when using "Align to transform orientation"
 Referenced by issue #76926, Crash on saving or opening files with the Full Screen file browser window preference
+Referenced by issue #76894, Mesh cage appears outside of Clipping Region in Edit mode in Material and Render preview
