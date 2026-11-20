@@ -78,3 +78,4 @@ Referenced by issue #103395, Node: Incorrect node socket indexing when connectin
 Referenced by issue #103400, Regression: Not possible to transfer Color Attributs Layer with "Transfer Mesh Data Layout"
 Referenced by issue #103385, Regression: Asset Browser Thumbnails take long time to load
 Referenced by issue #103367, Lighting problems
+Referenced by issue #103371, Error when switching viewport shading .
