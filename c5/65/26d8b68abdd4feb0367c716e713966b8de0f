@@ -2,3 +2,4 @@ Referenced by commit 98fe05fb5b9, Fix T91810 Bevel not working well with certain
 Referenced by issue #73126, Eevee: light probe baking (irradiance volume) ignores indirect bounces from SSS
 Referenced by issue #73127, Eevee: reflection plane preview can not be seen in viewport
 Referenced by issue #73128, Extremely slow vertex paint, depending on mesh polycount and not on brush size.
+Referenced by issue #73129, Sculpt mode: freezes after each stroke
