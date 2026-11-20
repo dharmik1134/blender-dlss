@@ -9,3 +9,4 @@ Referenced by issue #61994, Box selecting instanced objects causes Blender to cr
 Referenced by issue #61995, Blender intermitently won't open due to not recognizing Open GL API version
 Referenced by issue #61996, Crash snapping to vertex, snap to self
 Referenced by issue #61997, Material changes are not updated in collection instances placed in other scenes
+Referenced by issue #61985, NLA Bake action broken for bone following path
