@@ -76,3 +76,4 @@ Referenced by issue #160912, Multiply layer in the VSE clips the alphaed area fr
 Referenced by issue #160888, Moving a mesh vertex with Vertex Slide (GG) while preserving the existing UV layout unexpectedly welds separate UV vertices
 Referenced by issue #160838, Blender 5.1.2 (Cycles) - Animated Shutter Speed Doesn't yield expected results
 Referenced by issue #160823, Enabling or disabling the **Light Tree** affects caustic brightness.
+Referenced by issue #160810, A linked object overriden material is ignored when linked again.
