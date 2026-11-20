@@ -1,2 +1,3 @@
 Referenced by commit f1664e17778, Fix #131097: Color space settings of >8bpp movie images do not work
 Referenced by issue #139365, VSE performance decrease since 4.4 on 10/12 bpp videos (due to float conversion)
+Referenced by issue #136433, H265 Colors wrong when rendering with VSE to 12 bit
