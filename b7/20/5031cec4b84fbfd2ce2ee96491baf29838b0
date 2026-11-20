@@ -45,3 +45,4 @@ Referenced by issue #91941, "Whole Character" keying set not working properly wi
 Referenced by issue #91929, Crashing randomly
 Referenced by issue #91918, crash on export / import / file saving (xcb)
 Referenced by issue #91921, Renaming of Object Data Properties becomes difficult or impossible with bad mesh performance
+Referenced by issue #91923, Save/Apply as Shape Key ignores active shape keys
