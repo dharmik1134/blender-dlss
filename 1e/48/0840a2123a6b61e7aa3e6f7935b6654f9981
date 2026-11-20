@@ -7,3 +7,4 @@ Referenced by issue #72182, GPencil: Fade Layers Option does not work when activ
 Referenced by issue #72159, Topology brush active and using shift for smoothing crashes Blender.
 Referenced by issue #72138, Crashing when scene doesn't have meshes and using command searcher, 100% repro
 Referenced by issue #72130, Wireframe overlay still visible after turning it off
+Referenced by issue #72133, Viewport material is darker than the rendered version
