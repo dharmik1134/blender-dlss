@@ -13,3 +13,4 @@ Referenced by issue #133681, OpenEXR file sizes are significantly larger than ex
 Referenced by issue #133632, Users can modify the Smooth by Angle node group, and Blender continues to use it.
 Referenced by issue #133633, Smooth by Angle node group can be edited such that it causes Blender to crash
 Referenced by issue #133638, Overlay Next: Some overlays no long display in X-Ray mode
+Referenced by issue #133614, Grease Pencil: Bezier Strokes with Automatic or Vector handles don't update correctly after "Selection to Cursor" operator
