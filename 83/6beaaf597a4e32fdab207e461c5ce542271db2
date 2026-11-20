@@ -37,3 +37,4 @@ Referenced by issue #152101, Crash in draw_subdiv_create_requested_buffers durin
 Referenced by issue #152067, Inconsistent "Convert to Curve" behavior: Subdivision modifier is forcibly applied only when additional constructive modifiers (Array, Bevel, etc.) are present
 Referenced by issue #151974, Strange material slot synchronization behavior between linked objects (Object vs Data link)
 Referenced by issue #151904, my pc got crashed just when i work with blender
+Referenced by issue #151840, OSL: Material index cannot be retrieved via trace() in Cycles
