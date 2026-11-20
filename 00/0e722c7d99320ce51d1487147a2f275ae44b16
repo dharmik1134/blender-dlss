@@ -1,1 +1,2 @@
 Referenced by commit 3b44fd3655e, Fix #112184: Adapt optimized case of Points of Curve node for domain
+Referenced by commit 2a7440176e5, Fix: Missing const specifier for curve field input
