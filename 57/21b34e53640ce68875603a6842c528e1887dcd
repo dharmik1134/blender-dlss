@@ -1,1 +1,2 @@
 Referenced by issue #107228, Crash creating reserved-name attributes with the wrong domain/type with `AttributeGroup.new`
+Referenced by issue #107232, Crash creating "position" attribute with the wrong type while in Edit mode
