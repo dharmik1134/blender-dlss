@@ -5,3 +5,4 @@ Referenced by issue #129134, When creating a new file, the software crashes æ–°å
 Referenced by issue #129135, Sculpt: Automask topology option affecting outside vertices
 Referenced by issue #129140, Editing mesh through Corrective Smooth results in distortion after exiting Edit Mode
 Referenced by issue #129128, I cannot use a material named "red" in geometry nodes "set material" node
+Referenced by issue #129116, Line stroke preview gizmo(?) not seen in 4.3
