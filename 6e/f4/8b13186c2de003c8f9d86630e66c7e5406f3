@@ -5,3 +5,4 @@ Referenced by issue #64571, Selecting Faces in Texture Paint Crashes Blender
 Referenced by issue #64488, VSE, Post ffmpeg cut, blender 2.79 and 2.80 beta do not render footage in the same way (audio sync issues)
 Referenced by issue #64407, Crash when adding Workspace after appending Brushes
 Referenced by issue #64411, crash when using LookDev or Eevee render viewport mode.
+Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated dupli instances
