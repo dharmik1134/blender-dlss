@@ -9,3 +9,4 @@ Referenced by issue #127909, Grease Pencil 3: proportional editing doesn't work 
 Referenced by issue #127896, Grease Pencil 3: Material preview color (stroke) don't show up in the Material Properties
 Referenced by issue #127897, GPv3 Trim Stroke Ends does not preserve lines without intersections
 Referenced by issue #127899, GPv3 Drawing guides are missing
+Referenced by issue #127901, Grease Pencil 3: pasting a stroke (edit mode) to a layer with strokes that contain armature weights, it removes the weights of those strokes
