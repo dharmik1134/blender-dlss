@@ -12,3 +12,4 @@ Referenced by issue #148492, Audio desync when overlapping video clips with Cros
 Referenced by issue #148493, Node outline theme color is hardcoded
 Referenced by issue #148497, Blender closes with an error message "Not freed memory blocks: 1" in the terminal
 Referenced by issue #148482, Cycles: Issues with transparent hairs based on Intercept
+Referenced by issue #148484, UI: Mouse events are blocked in the bottom of UI region under N-Panel
