@@ -1,2 +1,3 @@
 Referenced by issue #72197, Effect of Collection order on Linking with scaled proxy armature
 Referenced by issue #72028, Crash switching to vertex paint (from editmode, mesh with modifier, after adding/removing geometry in editmode)
+Referenced by issue #71038, keyframe animation for 2 objects created by separating geometry remains linked
