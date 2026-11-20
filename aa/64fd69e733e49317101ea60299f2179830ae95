@@ -7,3 +7,4 @@ Referenced by issue #84511, Keymap manager - double entry Image Paint (Global)
 Referenced by issue #84230, Grease Pencil: Radius property misses blue slider background to visualize the percentage between soft min and max
 Referenced by issue #84217, Segmentation fault upon entering local view from rendered view
 Referenced by issue #84218, Scaling object with wrapping the mouse snaps object scale back to screen size
+Referenced by issue #84224, Sliding image transparency to 1 jumps it to 0
