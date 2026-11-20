@@ -1,2 +1,3 @@
 Referenced by commit 7c4826d9717, Fix T98552: Experimental Tweak Select: Curve handle tweak is difficult
 Referenced by issue #98552, Bezier curve knot/handle selection (only select the knot when picking)
+Referenced by issue #98254, Experimental Tweak Select: Difficult tweaking of curve handles
