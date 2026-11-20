@@ -1,3 +1,4 @@
 Referenced by issue #85672, Some modifiers remove Image Editor Texture Paint UV's
 Referenced by issue #85579, Mix Shader node misses Subsurface shading if it comes from second socket
 Referenced by issue #85555, Geometry Nodes: Attribute Vector Math Wrap function is broken
+Referenced by issue #84939, Blender Crashes when select Quick Fur or any hair related function
