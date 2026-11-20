@@ -81,3 +81,4 @@ Referenced by issue #88688, GLTF export mishandles shape keys that are relative 
 Referenced by issue #88672, Problem with axis colors
 Referenced by issue #88675, Freestyle fails to render some contours when using an orthographic camera
 Referenced by issue #88661, Blender Crashes at Random After Clicking Anything After a While
+Referenced by issue #88662, Cannot Apply Multi Objects
