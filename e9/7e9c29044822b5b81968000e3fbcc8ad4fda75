@@ -11,3 +11,4 @@ Referenced by issue #138933, `Move to Nodes` operator fails when using menu swit
 Referenced by issue #138910, Crash: Sculpt mode + ObjetColor  Texture
 Referenced by issue #138914, Crash on extruding Circle mesh with Subdivision Surface
 Referenced by issue #138897, Regression: Geometry Nodes Crash: side-tab "Node" with any that has a list to draw upon clicking with (Menu Switch; Capture Attribute; ect)
+Referenced by issue #138856, Vulkan : Blender crash when you're abusing of moving in render window
