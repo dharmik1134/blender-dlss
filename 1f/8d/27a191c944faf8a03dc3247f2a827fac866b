@@ -5,3 +5,4 @@ Referenced by issue #86570, 75% jpg compression on reload
 Referenced by issue #86573, Point Separate Node causes position attribute to reset
 Referenced by issue #86564, All symbols keys and keyboard shortcuts doesn't work on Russian language
 Referenced by issue #86473, Screen Space Reflections artifacts (most noticable when using half res trace)
+Referenced by issue #86448, EEVEE SSR Refraction Depth regression
