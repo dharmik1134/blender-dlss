@@ -7,3 +7,4 @@ Referenced by issue #130100, Sculpt Mode: Boundary brush breaks mesh on Multires
 Referenced by issue #130101, Sculpt Mode: Boundary brush radius broken on mesh without Multires
 Referenced by issue #130102, Sculpt Mode: Boundary brushes ignore masking with Multires
 Referenced by issue #130086, Weight Paint bug
+Referenced by issue #130089, GPv3 : Unchecking "Display Cursor" in draw mode show mouse cursor
