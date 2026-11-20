@@ -1,2 +1,3 @@
 Referenced by issue #120366, Regression: Grid snap can be obstructed by other mesh
 Referenced by issue #120374, Knife crashes Blender 4.2 when displaying measurements along edge.
+Referenced by issue #93199, Crash when playing metaball particle animation in rendered view (cycles)
