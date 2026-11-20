@@ -1,2 +1,3 @@
 Referenced by commit fdf77341cdc, CMake: Remove duplicate WITH_GMP options.
 Referenced by commit f1fee433be9, GMP/CMake: Remove duplicate GMP search logic.
+Referenced by issue #160437, Assertion/hang in debug builds when radial loops exceed `BM_LOOP_RADIAL_MAX`
