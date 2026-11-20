@@ -4,3 +4,4 @@ Referenced by commit 180be4ab76f, Fix: EEVEE: Vector Transform functions name mi
 Referenced by issue #166454, Fix: Lighting nodes socker order backward compatibility (5.3)
 Referenced by issue #166460, Fix: Lighting nodes socker order backward compatibility
 Referenced by issue #164907, Shader compilation error when swapping Add Shader outside LightAccumulation with RepeatZone and Light nodes
+Referenced by issue #164421, Fix: Missing link error for Light Attribute node
