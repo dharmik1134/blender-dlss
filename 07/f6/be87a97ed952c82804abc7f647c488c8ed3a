@@ -13,3 +13,4 @@ Referenced by issue #62950, Point Light broken in negative value.
 Referenced by issue #62958, F-Curve imprecisions for exponential interpolation
 Referenced by issue #62937, Object parenting doesn't show up in the Outliner UI
 Referenced by issue #62938, Blender crash while playing/baking the rigid body with force field simulation
+Referenced by issue #62941, Subdivision Modifier Showing all face dots instead of just the nonsubdivided dot.
