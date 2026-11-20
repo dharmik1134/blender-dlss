@@ -1,2 +1,3 @@
 Referenced by issue #76559, Crash after deleting material leaves invalid pointer in node editor
 Referenced by issue #76522, GPencil: Transform fill and Adjust Last Operation panel do not work
+Referenced by issue #76503, Switching view modes to and from Cycles GPU / starting renders hangs system for a few seconds.
