@@ -52,3 +52,4 @@ Referenced by issue #111703, VSE: Banding and color shift when decoding some vid
 Referenced by issue #111671, Grid artefacts in ortho view on Intel Arc 770
 Referenced by issue #111618, Python error when saving blender file
 Referenced by issue #111556, Shader compilation freeze Blender on Intel Arc770
+Referenced by issue #111549, Geonodes 'Curve to Mesh' Fill caps not working
