@@ -1,1 +1,2 @@
 Referenced by commit e516f25e8f7, Fix #109060: Crash with mask modifier smooth option
+Referenced by issue #109061, ui_list_generic.py template does not display the expected UI list
