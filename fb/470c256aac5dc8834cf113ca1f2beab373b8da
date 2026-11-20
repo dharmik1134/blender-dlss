@@ -2,3 +2,4 @@ Referenced by issue #97605, I can't see glass through another glass in eevee.
 Referenced by issue #94380, UI behavior Inconsistency: Mouse scroll changes scale of spreadsheet panel
 Referenced by issue #93392, can't use boolean modifier to mask out Geometry Node text, bleed text & flickering in some frames
 Referenced by issue #93344, Hair dynamics stopped working after editing and combing in "Particle Edit"
+Referenced by issue #93332, Unable to set the Start Frame to a negative value
