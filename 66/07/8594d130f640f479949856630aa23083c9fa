@@ -8,3 +8,4 @@ Referenced by issue #80707, Texture Coordinate's Generated mapping differs on In
 Referenced by issue #80700, Artefacts on denoising normal and albedo pass with branched path tracing
 Referenced by issue #80705, Texture Paint, New Single image, Segmentation fault: 11
 Referenced by issue #80679, File browser system folders doesn't change with interface language.
+Referenced by issue #80664, Tiny node sockets
