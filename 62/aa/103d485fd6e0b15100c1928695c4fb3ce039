@@ -15,3 +15,4 @@ Referenced by issue #78305, New layout of Mirror modifier doesn't have UV offset
 Referenced by issue #78307, Drawing artifacts in the Blender UI on macOS
 Referenced by issue #78286, Crash after selecting the remesh modifier
 Referenced by issue #78292, 2.90 takes twice as much to start up as 2.83
+Referenced by issue #78054, Crash with Material preview
