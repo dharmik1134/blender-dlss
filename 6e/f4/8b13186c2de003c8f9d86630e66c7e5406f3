@@ -1,2 +1,3 @@
 Referenced by issue #65059, Shift Ctrl Alt LMB / Ctrl Alt LMB in an empty scene closes / crashes Blender
 Referenced by issue #65049, rotate/pan the viewport makes blender crash (in very specific case)
+Referenced by issue #64721, scatter object pannel gone missing
