@@ -22,3 +22,4 @@ Referenced by issue #111705, more and more armatures after import
 Referenced by issue #111557, Marker "jumping" on player when moving timeline cursor
 Referenced by issue #111398, Cycles GPU rendering crash error
 Referenced by issue #111365, Shape keys for surface not working - no active option
+Referenced by issue #110126, Under reporting VRAM use(AMD GPU Windows)
