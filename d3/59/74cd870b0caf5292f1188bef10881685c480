@@ -2,3 +2,4 @@ Referenced by issue #88376, Vertex groups in copy linked object with wrong nammi
 Referenced by issue #88364, blender can't run in my remote PC.
 Referenced by issue #88296, Cycles Render Devices / No compatible GPUs found for path tracing
 Referenced by issue #88163, OpenGL shader parser from gpu module is wrongly optimizing away uniforms
+Referenced by issue #88086, Problems with planes and Booleans
