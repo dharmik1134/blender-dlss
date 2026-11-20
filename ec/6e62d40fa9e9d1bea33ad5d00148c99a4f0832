@@ -52,3 +52,4 @@ Referenced by issue #161179, Blender crashes on startup with Vulkan backend (Seg
 Referenced by issue #161165, EEVEE: Crash in GPU_shader_get_ssbo_binding when generating material preview thumbnail via bpy.ops.material.new()
 Referenced by issue #161152, Bump mapping stops working after going to edit mode
 Referenced by issue #161127, File GLTF Not Showing in Export (List Items)
+Referenced by issue #161133, Blender window doesn't show Min & Max buttons in Ubuntu 24.04
