@@ -19,3 +19,4 @@ Referenced by issue #99145, Snap not working correctly - missed verts, edge, fac
 Referenced by issue #99146, Viewport is change perspective when switching between scenes
 Referenced by issue #99098, Axes x,y,z are not turned off if gizmo is set perpendicular to axes
 Referenced by issue #98871, Driver not updated when [join] armature
+Referenced by issue #98559, Unexpected behavior when applying Geometry Nodes modifier on top of the Multires.
