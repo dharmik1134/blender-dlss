@@ -669,7 +669,7 @@ static void space_text_update_drawcache(SpaceText *st, const ARegion *region)
 
   if (st->wordwrap) {
     /* Update line heights. */
-    if (full_update || !drawcache->line_height) {
+    if (full_update || !drawcache->line_height_table) {
       drawcache->valid_head = 0;
       drawcache->valid_tail = 0;
       drawcache->update = true;
@@ -746,7 +746,7 @@ static void space_text_update_drawcache(SpaceText *st, const ARegion *region)
   drawcache->showlinenrs = st->showlinenrs;
   drawcache->tabnumber = st->tabnumber;
 
-  STRNCPY(drawcache->text_id, txt->id.name + 2);
+  STRNCPY_UTF8(drawcache->text_id, txt->id.name + 2);
 
   /* Clear update flag. */
   drawcache->update = false;
@@ -1130,7 +1130,7 @@ static void draw_suggestion_list(const SpaceText *st, const TextDrawContext *tdc
   uint pos = GPU_vertformat_attr_add(immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
 
-  immUniformThemeColor(TH_SHADE1);
+  immUniformThemeColor3(TH_SHADE1);
   immRectf(pos, x - 1, y + 1, x + boxw + 1, y - boxh - 1);
   immUniformThemeColorShade(TH_BACK, 16);
   immRectf(pos, x, y, x + boxw, y - boxh);
@@ -1147,7 +1147,8 @@ static void draw_suggestion_list(const SpaceText *st, const TextDrawContext *tdc
 
     y -= line_height;
 
-    BLI_strncpy_utf8(str, item->name, len + 1);
+    memcpy(str, item->name, len);
+    str[len] = '\0';
 
     w = st->runtime->char_width_px * space_text_get_char_pos(st, str, len);
 
@@ -1157,7 +1158,10 @@ static void draw_suggestion_list(const SpaceText *st, const TextDrawContext *tdc
       immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
 
       immUniformThemeColor(TH_SHADE2);
+      /* Blend translucent theme color with the background, see #163821. */
+      GPU_blend(GPU_BLEND_ALPHA);
       immRectf(posi, x + margin_x, y - 3, x + margin_x + w, y + line_height - 3);
+      GPU_blend(GPU_BLEND_NONE);
 
       immUnbindProgram();
     }
