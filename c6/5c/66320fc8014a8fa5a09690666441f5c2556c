@@ -13,3 +13,4 @@ Referenced by issue #79904, Edit Mode is Non-Functional in Blender 2.91.0 Alpha
 Referenced by issue #79873, Boolean Modifier Intersection still not working.
 Referenced by issue #79874, VSE - NoneType error with using clear fade without adding a fade before.
 Referenced by issue #79863, Making and displaying selection not working in Edit Mode
+Referenced by issue #79835, Any model with sub-d modifier on it flickers in edit mode
