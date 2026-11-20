@@ -95,3 +95,4 @@ Referenced by issue #92483, Plane + array modifier
 Referenced by issue #92491, Panoramic camera doesn't render when clip plane is inside a volume
 Referenced by issue #92473, bpy.ops.wm.gpencil_export_pdf() does not exist.
 Referenced by issue #92481, Memory leak with loose wire and subsurf modifier
+Referenced by issue #92463, Blender doesn't recognize my GPU
