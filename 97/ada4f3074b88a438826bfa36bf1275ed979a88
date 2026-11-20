@@ -1,1 +1,2 @@
 Referenced by commit 39d0cff1dcd, Refactor: Compositor: Remove initial reference count
+Referenced by issue #145403, Compositor Cyclic links warning doesn't disappear
