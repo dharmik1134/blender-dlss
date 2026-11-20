@@ -18,3 +18,4 @@ Referenced by issue #150968, Poly build tool can add or delete faces that are oc
 Referenced by issue #150722, Import en link puis make override crash
 Referenced by issue #150458, Scaling skin modifier crashes blender
 Referenced by issue #150424, textures en suite d'image non encapsulé alors que indiqué comme tel.
+Referenced by issue #150341, UI: Can not select UIList item by clicking in readonly property element
