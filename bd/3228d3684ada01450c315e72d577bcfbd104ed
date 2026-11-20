@@ -2,3 +2,4 @@ Referenced by issue #148755, Blender crashing on Intel PV (GPU) before rendering
 Referenced by issue #144435, Artifacts appear on dense meshes when using pointiness
 Referenced by issue #144390, Naming attribute 'pointiness' make differences in rendering between Eevee and Cycles
 Referenced by issue #144078, Blender Crashes
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
