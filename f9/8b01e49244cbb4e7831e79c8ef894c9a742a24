@@ -1,3 +1,4 @@
 Referenced by commit 62fcd012cf5, Fix #135582: Crash box selecting in sequence editor without a sequence
 Referenced by commit fad031a3a94, Fix (unreported) crash when setting current frame from the UI.
 Referenced by issue #135623, Fix #135582: Crash box selecting in sequence editor without a sequence
+Referenced by issue #124955, VSE strip drag-handle cursor is not scaled when using HiDPI displays
