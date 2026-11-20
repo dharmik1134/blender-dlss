@@ -1,2 +1,3 @@
 Referenced by commit e90d8422d0e, Revert "Windows: support high resolution tablet pen events for Wintab"
 Referenced by issue #75620, Sun light tracking interactive point inverts direction (regression)
+Referenced by issue #75616, Preference menu is missing in Keymap
