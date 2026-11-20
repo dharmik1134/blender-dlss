@@ -52,3 +52,4 @@ Referenced by issue #90308, Crash when moving data from dedicated GPU memory to 
 Referenced by issue #90312, blender crashes when second geo node instance added in hierarchy.
 Referenced by issue #90301, None  != 0 and vertex_groups.values()) sometime crash blender
 Referenced by issue #90305, volume displacement displace things diagonally
+Referenced by issue #90286, activate Verticices in an object with active Mirror modifier
