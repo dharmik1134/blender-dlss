@@ -40,3 +40,4 @@ Referenced by issue #129817, 4.0 Principled Fresnel/IOR/Specular Doesn't Work Wi
 Referenced by issue #129779, Compositor transform operations don't render as expected from File Output nodes
 Referenced by issue #129748, Video playback error in the image editor
 Referenced by issue #129743, EEVEE Paste Material - crash
+Referenced by issue #129663, Copying Render Changes Colours/Exposure
