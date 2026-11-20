@@ -4,3 +4,4 @@ Referenced by issue #61585, Blender 2.80 copy node will cause freeze
 Referenced by issue #61586, Crash within a few frames with all renderers while rendering animation with animation nodes
 Referenced by issue #61574, Eevee dynamic paint auto refresh
 Referenced by issue #61584, Cycles will crash Blender/cause reboot in GPU mode
+Referenced by issue #61567, Objects lose physics attributes on moving to a New Collection
