@@ -91,3 +91,4 @@ Referenced by issue #78300, Mac version Chinese Language missing Text
 Referenced by issue #78287, Checker texture in Eevee breaks if using object coordinates on plane
 Referenced by issue #78290, Mantaflow smoke simulation render looks different in 2.82 and 2.83
 Referenced by issue #78293, bad selection in edit mode , bad cloth simulation, bad shading in cycles, not moving object only the origin.
+Referenced by issue #78275, Sclupt brush goes back to default (draw) when pressing ctrl+z
