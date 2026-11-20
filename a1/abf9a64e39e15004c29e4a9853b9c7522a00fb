@@ -1,2 +1,3 @@
 Referenced by commit 6ebe4a10ec7, Fix #150638: Crash on relocate linked file.
 Referenced by commit 77e700a081a, Fix #145295: Crash if not finding the linked data after relocating the library.
+Referenced by issue #150702, Fix #150638: Crash on relocate linked file.
