@@ -1,2 +1,3 @@
 Referenced by issue #85867, Blender doesn't recognize my second monitor.
 Referenced by issue #85030, Cycles adaptive subdivision pre-subdivides the mesh with the "hidden" render levels setting
+Referenced by issue #85016, Performance regression when rendering at very high resolution CPU+GPU - Cycles
