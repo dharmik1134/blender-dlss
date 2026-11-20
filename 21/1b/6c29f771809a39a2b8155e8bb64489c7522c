@@ -8,3 +8,4 @@ Referenced by issue #87393, Blender crashes immediately after startup or after a
 Referenced by issue #85957, when I create a Material it doesn't change the base color unless I render the image
 Referenced by issue #84890, The red part turned into shocking pink
 Referenced by issue #84891, The red part turned into shocking pink
+Referenced by issue #84892, The color of the mesh has changed.
