@@ -31,3 +31,4 @@ Referenced by issue #130907, USD Format - Action/Take Names Renamed To "Anim" Up
 Referenced by issue #130876, Repository: "Extensions.blender.org" remote data unavailable, sync with remote repository.
 Referenced by issue #130857, Missing some parts of text with certain outline shapes in fonts
 Referenced by issue #130827, Shadow catcher doesn't work
+Referenced by issue #130767, The PointCacheItem.index of the active cache differs from PointCacheItems.active_index
