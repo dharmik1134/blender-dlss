@@ -1,3 +1,4 @@
 Referenced by issue #79464, Crash in frame_change_pre handler when deleting and creating a new object in Python
 Referenced by issue #79451, Clicking Item Excluded from View Layer crashes Blender
 Referenced by issue #79440, Lattice modifier isn't deforming the mesh correctly in edit mode
+Referenced by issue #73838, Mantaflow: Viewport shading of gas changes as "Initial Temperature" is modified.
