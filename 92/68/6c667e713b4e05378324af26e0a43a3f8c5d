@@ -1,3 +1,4 @@
 Referenced by issue #70346, Render Animation: FFmpeg > DNxHD fail
 Referenced by issue #70329, Timeline menus and button tooltips are missing shortcuts in many workspaces
 Referenced by issue #70291, Sculpt remesh inverts normal when fix poles is activated.
+Referenced by issue #70292, Sculpt remesh connects vertex that are fare away on the mesh
