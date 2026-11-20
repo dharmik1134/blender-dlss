@@ -11,3 +11,4 @@ Referenced by issue #159615, Window.screenshot crashes Blender on Windows
 Referenced by issue #159607, Texture Cache File Path does not evaluate Path Templates
 Referenced by issue #159584, [COMPOSITOR 5.2 LTS] "Denoise Node" crashing blender
 Referenced by issue #159589, Incorrect Collection Name in 3D Viewport Stats
+Referenced by issue #159592, Visual differences with texture cache on vs off
