@@ -13,3 +13,4 @@ Referenced by issue #62586, Camera background properties are not able to be anim
 Referenced by issue #62572, unwrapping bug
 Referenced by issue #62557, object display as wire , invisible when overlay is turned off
 Referenced by issue #62550, error traceback call during unwrapping
+Referenced by issue #62524, Panels with Keep Open enabled jumping around
