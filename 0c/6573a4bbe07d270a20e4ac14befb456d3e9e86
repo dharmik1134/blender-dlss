@@ -7,3 +7,4 @@ Referenced by issue #150746, Blender 5.1 crashes randomly
 Referenced by issue #150705, Switching Multires levels not possible if the object is not selected
 Referenced by issue #150712, UI: Tree View: select state disappear
 Referenced by issue #150684, Anim: Motion paths data for library-overrides are lost upon reloading
+Referenced by issue #150676, Outliner: Moving collections reorders or deletes them unexpectedly
