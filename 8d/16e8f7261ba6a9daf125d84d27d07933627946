@@ -2,3 +2,4 @@ Referenced by issue #106399, Can't drag and drop node from asset library if the 
 Referenced by issue #106289, Regression: Optimal display for subdivision does not work when there's other modifier after that
 Referenced by issue #106274, I can not see the CUDA device GPU
 Referenced by issue #106256, hotkeys enabled by addons dont work popper
+Referenced by issue #106261, Viewer node socket cycling ignores some sockets
