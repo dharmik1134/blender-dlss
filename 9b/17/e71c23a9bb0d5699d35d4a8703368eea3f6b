@@ -1,1 +1,2 @@
 Referenced by issue #84546, When using 2 windows for the 3d view and sculpting in one , the other one does not update in realtime
+Referenced by issue #84470, Undo Can Get Stuck If Sculpt Mode Has Been Entered via Undo
