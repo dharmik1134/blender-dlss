@@ -3,3 +3,4 @@ Referenced by issue #159220, Assets: Can't add online assets from the add menu
 Referenced by issue #159135, Cycles texture cache: Images with odd pixel dimensions shift when the texture cache is used
 Referenced by issue #159136, Cycles: Illegal address error or crash when removing a texture previously used in viewport texture cache
 Referenced by issue #159138, Statistics do not show mesh statistics if a non mesh object is selected
+Referenced by issue #159139, Linked duplicates break scene stats
