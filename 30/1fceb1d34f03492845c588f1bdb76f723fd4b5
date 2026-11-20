@@ -3,3 +3,4 @@ Referenced by commit af119d5a21f, Fix #160521: Object modifier operators disable
 Referenced by commit dd7832a20eb, Fix #159701: Edit mesh not visible when object has a modifier
 Referenced by issue #160522, Fix #160521: Object modifier operators disabled for empty objects
 Referenced by issue #159856, Fix #159701: Edit mesh not visible when object has a modifier
+Referenced by issue #159701, original mesh is not visible in edit mode under geonodes modifier
