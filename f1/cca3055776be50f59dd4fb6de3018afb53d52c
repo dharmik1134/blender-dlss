@@ -1,2 +1,3 @@
 Referenced by issue #159524, blender curve convert mesh problem
 Referenced by issue #159522, Intel Arc Linux Vulkan: raycast_visibility fails
+Referenced by issue #159460, Assert form invalid normals after resize in mesh edit-mode
