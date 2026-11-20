@@ -65,3 +65,4 @@ Referenced by issue #58206, EEVEE lights have a dragable energy value between 0-
 Referenced by issue #58207, Render time going crazy!
 Referenced by issue #58208, Selecting particle system as Dynamic paint Brush crashes Blender
 Referenced by issue #58210, Surface Deform modifier doesn't indicate a successful bind, and shows a warning
+Referenced by issue #58211, Node inputs and output "hit boxes" are smaller when different select options are used.
