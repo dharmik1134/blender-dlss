@@ -4,3 +4,4 @@ Referenced by issue #129618, image datablock replace function doesn't trigger ge
 Referenced by issue #129570, geo node properties of types image, texture, collection, and material are greyed out when used in an addon panel.
 Referenced by issue #129404, (node wrangler) existing layout hierarchy is lost after using Shift P (Frame Selected)
 Referenced by issue #129405, ACCESS VIOLATION when changing workspace from python
+Referenced by issue #128960, The scene in a reflection plane does not include baked light probe lighting
