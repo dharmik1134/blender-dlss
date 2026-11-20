@@ -14,3 +14,4 @@ Referenced by issue #66312, Undo don't restor proper geometry in sculpt mode
 Referenced by issue #66295, Collection instance duplicates don't have selection outline
 Referenced by issue #66301, Blender crush when using Vertex slide.
 Referenced by issue #66287, Invalid function call in file 2.80\scripts\startup\bl_operators\freestyle.py on line 222
+Referenced by issue #66292, Alpha Blend transparency glitches with volume
