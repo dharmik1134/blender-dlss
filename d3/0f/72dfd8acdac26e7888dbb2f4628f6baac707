@@ -35,3 +35,4 @@ Referenced by issue #65959, Alembic import issue with multiple materials on a me
 Referenced by issue #65944, ColoRamp value change from 0.501 to higher value results in slowdown and shading error
 Referenced by issue #65945, Timeline showing key-frames for trackers all the time.
 Referenced by issue #65948, UV Map node seems to be broken
+Referenced by issue #65917, Python API: Access Violation crash running operator from a timer
