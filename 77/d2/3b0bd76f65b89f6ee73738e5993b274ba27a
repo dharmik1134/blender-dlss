@@ -23,3 +23,4 @@ Referenced by issue #79024, 2.83.2 and 2.9.0 problem with bone selection inside 
 Referenced by issue #78851, Typo found - Eng
 Referenced by issue #78392, [2.83.5, 2.90, 2.91] Crash on undo/ redo after changing modes
 Referenced by issue #78224, Multiple Material Error
+Referenced by issue #78088, GPencil: Reference Image is Shown Instead of Strokes & Fills
