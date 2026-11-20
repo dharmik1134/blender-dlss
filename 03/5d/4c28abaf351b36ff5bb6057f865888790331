@@ -3,3 +3,4 @@ Referenced by issue #90777, vse partially adhering to fps but only under certain
 Referenced by issue #90786, Geometry nodes: editor do not refresh immediately if GN modifier clicked out of icon.
 Referenced by issue #90716, Regression: project knife do not work at all
 Referenced by issue #90718, Object selection toggle do not work inside edit mode
+Referenced by issue #90720, Boolean modifier: self intersection do not work with single object
