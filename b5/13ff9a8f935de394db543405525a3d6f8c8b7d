@@ -1,1 +1,2 @@
 Referenced by issue #138032, Vulkan: Crash when opening files with minimized windows (NVIDIA Windows only)
+Referenced by issue #137969, GPU Compositor eventually runs out of the system memory and crashes the system.
