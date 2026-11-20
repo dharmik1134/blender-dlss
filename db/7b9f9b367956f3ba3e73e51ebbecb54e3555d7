@@ -1,1 +1,2 @@
 Referenced by commit 3cb431d1374, Revert "Fix: UI: Low contrast alert in drag-drop and tooltips"
+Referenced by issue #159994, Subsurface Random Walk method produces significantly stronger scattering than Random Walk (Legacy) at the same Scale, and the default Scale value is 10× smaller
