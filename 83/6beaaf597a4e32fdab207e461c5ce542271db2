@@ -54,3 +54,4 @@ Referenced by issue #151026, The Get Extensions window freezes when moving it
 Referenced by issue #151031, Perhaps Blender's viewport performance for render previews could be further improved?
 Referenced by issue #151021, Enabling pressure for randomize color causes crash when texture painting with attached file on Blender 5.0
 Referenced by issue #150752, Geometry Nodes: Inconsistent default Color value after Mesh Boolean between solvers
+Referenced by issue #150728, Geometry Nodes: Float Mesh Boolean solver invalidateds captured Face Corner Normals if input meshes don't have UV maps
