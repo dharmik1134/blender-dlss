@@ -1,2 +1,3 @@
 Referenced by issue #104799, Geometry Node's Join node discards custom split normal data
 Referenced by issue #104744, CommandBuffer Failed: cycles metal --Intel MacOS 13.2.1--
+Referenced by issue #104586, Regression: Blender 3.5: Hair: Cycles render passes GlossDir, GlossInd, GlossCol, TransDir, TransInd, and TransCol
