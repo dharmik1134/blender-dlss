@@ -5,3 +5,4 @@ Referenced by issue #63480, All metaballs are same object?
 Referenced by issue #63468, Volumetrics broken in current compiled version
 Referenced by issue #63377, "Principled Volume" node not working anymore in EEVEE.
 Referenced by issue #63246, Ditry Vertex Color does not work correctly
+Referenced by issue #63210, Glow points appear during the use of "bloom" in eevee render output
