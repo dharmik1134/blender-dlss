@@ -80,3 +80,4 @@ Referenced by issue #115813, Curve handles in the graph editor are broken when s
 Referenced by issue #115784, Blender 4.0.1 edit mode completely freezing/crashing application for even simple topology
 Referenced by issue #115787, Crash when switching to Edit mode in a specific mesh object (selection order index out of bounds for MSelect)
 Referenced by issue #115776, BMesh data copy with many layers is extremelly slow (100x slower) compared to blender 3.6
+Referenced by issue #115778, Unable to load coreclr from Pythonnet in blender 4.0
