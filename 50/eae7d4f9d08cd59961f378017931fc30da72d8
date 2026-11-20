@@ -1,3 +1,4 @@
 Referenced by issue #158900, Vulkan Validation Error: image layout and usage are not compatible.
 Referenced by issue #158901, Vulkan Validation Error: incorrect image layout transition.
 Referenced by issue #158904, Vulkan Validation Error: READ-AFTER-WRITE when dynamic rendering local read is used.
+Referenced by issue #158905, Vulkan Validation Error: incorrect image aspect is specified when dynamic rendering local read is enabled
