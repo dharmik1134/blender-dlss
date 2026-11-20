@@ -1,3 +1,4 @@
 Referenced by issue #141837, Blender 5.0 Alpha: Apply a World Enviroment Texture (Crash)
 Referenced by issue #141841, Problem when Deleting and Readding bone with Bone Constraint that has a Driver
 Referenced by issue #141805, Vulkan: Control points do not show up on Bézier curve profile
+Referenced by issue #141811, Remesh Segmentation fault
