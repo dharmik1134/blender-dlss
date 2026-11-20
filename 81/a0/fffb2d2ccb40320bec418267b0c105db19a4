@@ -1,1 +1,2 @@
 Referenced by issue #82251, Outliner Material Drag&Drop GUI issue
+Referenced by issue #82255, Using the combination to_mesh + to_mesh_clear makes my mesh's poly indices list corrupted in my custom exporter addon
