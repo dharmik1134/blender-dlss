@@ -1,2 +1,3 @@
 Referenced by issue #118484, Cycles: Ray Visibility > Diffuse is different than using Is Diffuse Ray in shader
 Referenced by issue #117570, Memory leak loading tooltips from f3 search menu items
+Referenced by issue #117524, Dark caustics when motion blur is enabled on a Mantaflow fluid simulation with speed vectors
