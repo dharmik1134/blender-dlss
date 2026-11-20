@@ -10,3 +10,4 @@ Referenced by issue #77293, nodes are darker than node background when both are 
 Referenced by issue #77294, annotation association is lost more than one level down in nested groups.
 Referenced by issue #77295, Snapping in edit mode only works for non-selected polys/verts/edges
 Referenced by issue #77296, Image viewer shows colour banding when the denoise node is used.
+Referenced by issue #77297, the file view is squashed right down on the 4k monitor every time it's opened from an image editor on a 1080p monitor, resizing doesnt take effect next time opened.
