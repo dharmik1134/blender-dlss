@@ -95,3 +95,4 @@ Referenced by issue #100524, Playback in active viewport works only when the mou
 Referenced by issue #100532, Fake Dependency Cycle: 'Disable in Viewport' depends on 'Disable in Renders'
 Referenced by issue #100512,  Boundary Strokes(temporary to fill) don't work with fill tool when using Alt+LMB
 Referenced by issue #100497, VSE SRT tools/operators dont show/work in "Sequencer & Preview" mode
+Referenced by issue #100502, GPencil: Primitive drawing tools apply offset incorrectly when using `Stroke` mode
