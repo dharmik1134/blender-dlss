@@ -35,3 +35,4 @@ Referenced by issue #46694, Edge Loop Slide Correct UV random vertex Pin on the 
 Referenced by issue #46696, Crash when render large (>2GB) voxel data image sequence on  Windows, OsX, Ubuntu
 Referenced by issue #46679, Render Image output renders correctly but Render Animation output is incorrect.
 Referenced by issue #46682, Bl VS Cycles UV editor difference
+Referenced by issue #46684, As of 2.76 Cycles matcap materials no longer work
