@@ -26,3 +26,4 @@ Referenced by issue #128299, A large number of fake dependency cylces freeze ble
 Referenced by issue #127631, Many operations not Mirrored with Edit Mode's Mirror Transform
 Referenced by issue #127272, blender aplication dosn't show from the windows takbar. Only lanches from the file explorer.
 Referenced by issue #126909, Checker deselect seems to skip vertices selection order
+Referenced by issue #126875, OBJ with only edges and verts exports with each edge as a separate mesh item
