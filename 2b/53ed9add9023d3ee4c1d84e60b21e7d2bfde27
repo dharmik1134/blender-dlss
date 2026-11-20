@@ -2,3 +2,4 @@ Referenced by commit 0bcc088a367, Fix #147934: VSE: Reset retiming never active
 Referenced by issue #147960, Fix #147934: VSE: Reset retiming never active
 Referenced by issue #147934, VSE: Reset Retiming never active
 Referenced by issue #146166, Python API: Make context.tool_settings never null
+Referenced by issue #145877, Outliner > Data API mode, Shift+A Crash
