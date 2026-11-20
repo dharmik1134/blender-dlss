@@ -95,3 +95,4 @@ Referenced by issue #115732, Vertex Texture Paint
 Referenced by issue #115714, Dragging in Poly Haven HDRI w/ACES colorspace crashes (viewport render or full render)
 Referenced by issue #115716, WM_keymap_poll error hammering System Console when using Industry Compatible keymap
 Referenced by issue #115721, After setting the transparent background to render, the background remains black.
+Referenced by issue #115722, Blender 4.0.1 Segfault on Launch
