@@ -21,3 +21,4 @@ Referenced by issue #114204, Cuda errors rendering large, untiled cube
 Referenced by issue #114209, Dark bar in result when rendering large image with multiple samples (can crash, too)
 Referenced by issue #114211, Texture in sculpt mode when using Multires is not displaying well
 Referenced by issue #114103, Exit code 134 at "Updating Shaders" on CPU rendering
+Referenced by issue #114072, Delta number in 3D View-> Zoom View  no work
