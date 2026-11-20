@@ -1,3 +1,4 @@
 Referenced by commit 21796ad1f7e, Fix: EEVEE: All material have less available sampler slot than 5.2
 Referenced by commit 1eb7db14071, Fix: EEVEE: Wrong material thickness mode on Metal optimized shaders
 Referenced by issue #165876, Fix: EEVEE: All material have less available sampler slot than 5.2
+Referenced by issue #164401, Crash in default scene after switching workspaces (VKUniformBuffer::ensure_updated)
