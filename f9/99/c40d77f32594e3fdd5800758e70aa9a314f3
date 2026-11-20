@@ -1,1 +1,2 @@
 Referenced by issue #64192, Crash on opening a file with a View Layer active which is not the first in the scene enumeration
+Referenced by issue #64178, the 2d cursor is invisible
