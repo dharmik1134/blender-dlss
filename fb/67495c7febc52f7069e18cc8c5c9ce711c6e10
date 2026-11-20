@@ -4,3 +4,4 @@ Referenced by issue #91829, Domain cache (Gas) will not show Paste Driver RMB me
 Referenced by issue #91557, Texture Paint Stencil doesn't use assigned UV Layer
 Referenced by issue #91518, Remesh Function Crashes Blender after Reconstructing Data
 Referenced by issue #91393, Duplicating an action with python crashes Blender
+Referenced by issue #90732, crash when alt+LMB  to change custom properties of different bones
