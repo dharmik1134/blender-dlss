@@ -32,3 +32,4 @@ Referenced by issue #157539, Crash when opening .blend file
 Referenced by issue #157286, Nodes: Add versioning for interface socket indentifier sanitization
 Referenced by issue #157233, Geometry Nodes: Crash when enabling "Input Attribute Toggle" on string socket
 Referenced by issue #157065, Saving a file containing node tools does not resolve node tool registration errors.
+Referenced by issue #157016, Fix: Geometry Nodes: Color input soft limits are broken
