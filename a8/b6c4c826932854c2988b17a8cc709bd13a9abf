@@ -1,0 +1,1 @@
+Referenced by issue #155282, WIP: Python: Force immediate exit on sys.exit(), avoid hang on Windows
