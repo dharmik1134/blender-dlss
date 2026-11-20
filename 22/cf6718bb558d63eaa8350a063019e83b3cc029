@@ -1,1 +1,2 @@
 Referenced by commit bb6d9c9e5bd, Fix #153876: Crash dropping into the VSE with uninitialized Editing
+Referenced by issue #153881, Fix #153876: Crash dropping into the VSE with uninitialized Editing
