@@ -89,3 +89,4 @@ Referenced by issue #120162, File output node gives a black image while it shoul
 Referenced by issue #120116, Vertex Paint Turning Black
 Referenced by issue #120068, Python Script: gpu.types.GPUTexture not loading cubemap faces correctly
 Referenced by issue #120053, Output renders view and the render layers.
+Referenced by issue #120013, Pose Library - asset shelf sub-catalogs gone after restart
