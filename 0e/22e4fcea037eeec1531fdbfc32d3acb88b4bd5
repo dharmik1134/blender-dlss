@@ -17,3 +17,4 @@ Referenced by issue #132397, install: HTTP error (403) access token may be incor
 Referenced by issue #132195, Cannot insert keyframe on attribute from Python
 Referenced by issue #132164, Baking motion path to active camera ignores camera's lens
 Referenced by issue #132120, `bpy.types.VIEW3D_MT_empty_add` Error when appending menu
+Referenced by issue #131747, Viewport Render Image does not show Viewport Overlays (Edge Length)
