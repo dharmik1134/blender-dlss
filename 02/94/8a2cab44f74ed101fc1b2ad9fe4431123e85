@@ -38,3 +38,4 @@ Referenced by issue #89450, Slicing certain BMEditSelSeq objects crashes Blender
 Referenced by issue #89428, Slowdown of Adjust Last Operation panel after changing remesh modifier settings
 Referenced by issue #89382, boxcutter - cut is changing the scale of the obj
 Referenced by issue #89389, Optix kernels not loading
+Referenced by issue #89320, Smooth Shading renders semi abrupt triangles
