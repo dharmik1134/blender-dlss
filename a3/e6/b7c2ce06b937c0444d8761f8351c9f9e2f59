@@ -1,1 +1,2 @@
 Referenced by issue #79929, Cycles OpenImageDenoise makes Blender crash on MacOS
+Referenced by issue #78776, Split kernel error: failed to load Kernel_path_init on openCL
