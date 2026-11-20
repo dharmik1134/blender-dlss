@@ -1,2 +1,3 @@
 Referenced by issue #116599, Why were the SDF Volume Nodes removed?
 Referenced by issue #114217, Opening the file does not work when the operator is active.
+Referenced by issue #114046, Regression: Crash if turn on socket 'enable' for `GeometryNodeSwitch`
