@@ -67,3 +67,4 @@ Referenced by issue #90245, Strange behaviour with 2 windows/monitor set up in 2
 Referenced by issue #90250, Character actions animation in NLA editor works in viewport but not apear in rendering
 Referenced by issue #90227, persistent data on -> shader: Displacement drift issue / persistent data off -> shader: Displacement perfect
 Referenced by issue #90228, Library Override inconsistency : Deleting the base linked object in outliner removes the override functionality but deleting in 3D viewport does not
+Referenced by issue #90229, Grab Active Vertex, visual base wireframe not visible
