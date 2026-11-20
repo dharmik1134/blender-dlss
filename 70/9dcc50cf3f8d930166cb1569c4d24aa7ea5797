@@ -1,2 +1,3 @@
 Referenced by issue #116818, Unlinking an Object in the Scene Collection unlinks all linked objects
 Referenced by issue #116820, Geometry Nodes: Viewer node inside simulation zone not evaluating correctly when group output is disconnected
+Referenced by issue #116822, Geometry Nodes: Crash when adding new simulation nodes input
