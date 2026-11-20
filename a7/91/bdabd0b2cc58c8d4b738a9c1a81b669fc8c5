@@ -98,3 +98,4 @@ Referenced by issue #92481, Memory leak with loose wire and subsurf modifier
 Referenced by issue #92463, Blender doesn't recognize my GPU
 Referenced by issue #92456, Crash whenever saving file and when closing any window menus inside Blender
 Referenced by issue #92429, bug
+Maximum number of references exceeded
