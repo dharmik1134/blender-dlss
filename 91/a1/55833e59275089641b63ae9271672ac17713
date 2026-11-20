@@ -20,3 +20,4 @@ Referenced by issue #60368, Move tool and its settings appear instead of paint t
 Referenced by issue #60371, Reference/Background Image with Movie don't refresh
 Referenced by issue #60373, Particle edit lag when interpolated children display amount is high
 Referenced by issue #60362, When "Motion Blur" is turned on, materials look distorted in Viewport
+Referenced by issue #60363, project left in texture paint mode brings pink object after open
