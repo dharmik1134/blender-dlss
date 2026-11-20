@@ -1,1 +1,2 @@
 Referenced by commit db4d8d1046b, Fix: Video CRF being reset when switching to AV1 codec
+Referenced by issue #129050, Fix: Video CRF being reset when switching to AV1 codec
