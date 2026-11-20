@@ -8,3 +8,4 @@ Referenced by issue #70283, Python: broken access of the parent of a proxy objec
 Referenced by issue #70271, Shader Node Links (Noodles) disappearing
 Referenced by issue #70273, Keyframes not applied when using Auto Keying with certain Gizmos (camera, forcefield, lamp, ...)
 Referenced by issue #70274, Transform Affect Only unavailable when header is disable
+Referenced by issue #70275, Node Editor - invisible and disappering connections
