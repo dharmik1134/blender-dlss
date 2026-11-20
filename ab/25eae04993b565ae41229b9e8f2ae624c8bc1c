@@ -19,3 +19,4 @@ Referenced by issue #148964, Setting Interpolation mode of a keyframe in the Gra
 Referenced by issue #148897, Starting point of curve is inconsistent between different spline types in case of cyclic
 Referenced by issue #148815, Node Can Not Be Dragged Away When Overlapping with Other Nodes‘ Socket
 Referenced by issue #148786, Curve dimensions incorrect display
+Referenced by issue #148695, macOS: UI lag when dragging value slider
