@@ -2,3 +2,4 @@ Referenced by commit 71b13cc016d, Fix #155878: Point light gizmo doesn't stick t
 Referenced by issue #157124, Fix #155878: Point light gizmo doesn't stick to cursor anymore
 Referenced by issue #156194, Fix #155878 Point light gizmo doesn't stick to cursor anymore
 Referenced by issue #155878, Point light gizmo doesn't stick to cursor anymore
+Referenced by issue #143830, Use scale gizmo for camera orthographic scale
