@@ -5,3 +5,4 @@ Referenced by issue #134155, Crash when searching in properties editor
 Referenced by issue #134124, Geometry Nodes: mute behavior is different compared to other node editors
 Referenced by issue #134111, Nodes are greyed out even no need (4.4)
 Referenced by issue #134107, Node resizing snapping doesn't work as intented because of resolution scaling
+Referenced by issue #134080, Deleting an attribute deletes the vgroup of the same name when there is name collision
