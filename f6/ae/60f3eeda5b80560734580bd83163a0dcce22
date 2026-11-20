@@ -4,3 +4,4 @@ Referenced by issue #121404, Sculpt Brush Cursor SHRINKS or GROWS during resize 
 Referenced by issue #120594, Regression: Mesh deformed through keyframes does not update normals on frame change
 Referenced by issue #119070, Lasso Trim / Lasso Add crash when clicking after accessing through Sculpt menu
 Referenced by issue #118405, Crash on loading desktop shortcuts
+Referenced by issue #118152, Crashes when I click on Viewport shading.
