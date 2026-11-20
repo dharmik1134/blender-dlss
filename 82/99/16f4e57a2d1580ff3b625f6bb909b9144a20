@@ -1,3 +1,4 @@
 Referenced by commit 2cbb07d7adc, Fix: error reading RLE compressed Iris images
 Referenced by issue #137322, Fix: error reading RLE compressed Iris images (4.4x backport)
 Referenced by issue #53683, 2.79a release
+Referenced by issue #52776, Proposal: Remove SGI image format support
