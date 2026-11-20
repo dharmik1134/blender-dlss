@@ -56,3 +56,4 @@ Referenced by issue #83566, bpy.props.CollectionProperty() gives incorrect error
 Referenced by issue #83499, Broken Twist on meshes deformed with Particle Instance Modifier with Along Path
 Referenced by issue #83491, Unselectable Vertex/Edge
 Referenced by issue #83456, Blender doesn't render the scene either through Eevee or Cycles!
+Referenced by issue #83389, Error: Not freed memory blocks: 16 - Possible Memory Leak
