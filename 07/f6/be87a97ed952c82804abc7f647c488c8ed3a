@@ -4,3 +4,4 @@ Referenced by issue #63411, Changing a meta-cube's radius to a small value in th
 Referenced by issue #63080, Irradiance volume Distance should not be affected by scale
 Referenced by issue #63020, Linked collection visibility bug
 Referenced by issue #63025, Viewport Render, Quad View
+Referenced by issue #63004, Linked Instanced collection data loss
