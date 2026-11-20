@@ -1,0 +1,1 @@
+Referenced by issue #109127, heap-use-after-free when cancelling animation playback from frame change handler
