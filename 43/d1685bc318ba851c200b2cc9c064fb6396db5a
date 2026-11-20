@@ -3,3 +3,4 @@ Referenced by commit 3d5aeb85366, Fix #151083: Separate by Material breaks custo
 Referenced by issue #155069, Fix #155039: "Separate" may create a second Basis shape key
 Referenced by issue #155039, (5.1 regression) "Separate" may create a second Basis shape key
 Referenced by issue #151423, Fix #151083: Separate by Material breaks custom normals part II
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
