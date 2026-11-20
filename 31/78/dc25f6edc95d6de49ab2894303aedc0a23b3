@@ -7,3 +7,4 @@ Referenced by issue #81494, Eevee: Image Texture Node: Switching the source from
 Referenced by issue #81478, Selection mesh in Object tree in outliner not switching to Edit Mode as in 2.7~2.90
 Referenced by issue #81479, Hiding in the Outliner and hiding in the 3D viewport bug
 Referenced by issue #81480, Input 0 to scale in redo panel resets to 1
+Referenced by issue #81470, Property Search: Buttons in closed panel sometimes visible during
