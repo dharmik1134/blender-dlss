@@ -4,3 +4,4 @@ Referenced by issue #38820, drag editing on Dimensions only effects one scale
 Referenced by issue #38823, Shadows + Occluders Severely Drop Framerate
 Referenced by issue #38824, dupliobject which is constrained on a hidden layer causes cycles crash
 Referenced by issue #38800, Camera lost from scene
+Referenced by issue #38802, Cannot append blendX files
