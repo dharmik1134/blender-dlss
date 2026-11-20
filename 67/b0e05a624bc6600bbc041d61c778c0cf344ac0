@@ -5,3 +5,4 @@ Referenced by issue #140625, Blender 4.5 Shaded Viewport Gliching
 Referenced by issue #140627, Geometry Nodes: Join Geometry node don't propagate original indices
 Referenced by issue #140614, Edit bone selection cycling order dictated by creation order instead of users viewpoint
 Referenced by issue #140610, Blender 4.5 beta crash while changing Texture paint to Modelling tab
+Referenced by issue #140592, Vulkan and Subdivision Modifier crash
