@@ -2,3 +2,4 @@ Referenced by issue #98646, crash in preview mode with volume shader
 Referenced by issue #97547, Regression: Stereoscopy rendering crashes
 Referenced by issue #97511, Geometry nodes, shrinkwrap loose target. Probably circular dependence.
 Referenced by issue #97455, Crash to desktop after adding Adjustment Layer strip in VSE
+Referenced by issue #68926, Color Management Improvements
