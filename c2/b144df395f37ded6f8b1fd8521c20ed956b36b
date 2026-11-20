@@ -24,3 +24,4 @@ Referenced by issue #80385, Grease Pencil Bug? Everything White
 Referenced by issue #80284, Blender won't append this armature
 Referenced by issue #80285, Blender multires sculpt undo duplicates shape keys effect
 Referenced by issue #80286, Seemingly random objects in project have become corrupted and cause Blender to crash
+Referenced by issue #80280, Bone Constraints disappear after Undo
