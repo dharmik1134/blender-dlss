@@ -3,3 +3,4 @@ Referenced by issue #164540, Alt+Shift+LMB on Compositor Nodes won't link it to 
 Referenced by issue #164547, Compositor: Alt+LMB to connect to Group Output
 Referenced by issue #129534, Node Editor Shortcut Entry missing in "Industry Compatible" Mode
 Referenced by issue #122978, Node Wrangler Ctrl+Shift+LMB ("view" node) doesn't do anything.
+Referenced by issue #122401, Missing animation rendering scene with "Render Single Layer"
