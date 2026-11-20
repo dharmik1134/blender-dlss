@@ -64,3 +64,4 @@ Referenced by issue #49591, Mouse over logic sensor
 Referenced by issue #49576, Cycles hangs with normal map node
 Referenced by issue #49553, Blender 2.78 crashes when File->Data Previews ->Refresh Datablock Previews
 Referenced by issue #49556, noise, voronoi and musgrave textures not working 3d viewport in blender 2.78
+Referenced by issue #49548, Entering Cycles Rendered Viewport Unlinks Material from Objects
