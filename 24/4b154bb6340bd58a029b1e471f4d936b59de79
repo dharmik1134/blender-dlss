@@ -3,3 +3,4 @@ Referenced by commit 6d3a322c21d, Fix #155851: Cycles crash with background scen
 Referenced by commit f199d160e42, Fix #153093: Cycles: Adaptive subdivision ignores viewport display option
 Referenced by issue #156029, Fix #155897: Cycles crash with object level materials
 Referenced by issue #155897, Crash when rendering specific object in Cycles (viewport and final render)
+Referenced by issue #155876, Fix #155851: Cycles crash with background scene
