@@ -1,2 +1,3 @@
 Referenced by issue #38895, Unstable behavior using VehicleWrapper in blender 2.70 test build
 Referenced by issue #38630, Outset tool; complete glitch-out when 5-edge poles are involved.
+Referenced by issue #38623, Knife tool completely non-functional on interior geometry
