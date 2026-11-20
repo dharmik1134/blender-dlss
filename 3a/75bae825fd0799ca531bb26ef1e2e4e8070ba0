@@ -1,3 +1,4 @@
 Referenced by issue #155985, 5.1 breaks legacy hair simulation grooms when object has "Mirror" modifier and hair uses "Use Modifier Stack"
 Referenced by issue #151799, VSE: Snap line does not draw
 Referenced by issue #148209, VSE: Duplicating 2 scene strips that share the scene should only create 1 new scene
+Referenced by issue #148160, 'Playback' menu closes if hover 'Keying' button.
