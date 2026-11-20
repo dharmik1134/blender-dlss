@@ -1,2 +1,3 @@
 Referenced by commit 587ddace882, Cleanup: Remove redundant node wrangler operator
 Referenced by issue #119488, Complete File Handler support
+Referenced by issue #117621, Rationalize the existing drag/drop handling code with the new FileHandlerType support
