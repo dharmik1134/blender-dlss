@@ -4,3 +4,4 @@ Referenced by issue #65564, Modifiers are not applied to geometry on layers disa
 Referenced by issue #65536, String Properties of Path Subtypes Will Not Open Blender's File-Chooser When Placed in a Dialog
 Referenced by issue #65533, Dyntopo Constant Detail crash
 Referenced by issue #65520, Assigning Material a second time crashes Blender
+Referenced by issue #65504, Point Density causes Crash
