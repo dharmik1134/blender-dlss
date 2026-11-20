@@ -15,3 +15,4 @@ Referenced by issue #165794, AOV alpha coupled to Surface alpha in EEVEE and vie
 Referenced by issue #165778, Crashes when selected armature bone enters edit mode
 Referenced by issue #165753, Blender crashes on macOS when starting in background mode during Metal detection
 Referenced by issue #165761, Operator material_slot_remove_unused() fails poll on objects with no material slots (regression since 5.0)
+Referenced by issue #165722, Curve bevel creates duplicate vertices when bevel end is mapped exactly onto a the end of a segement
