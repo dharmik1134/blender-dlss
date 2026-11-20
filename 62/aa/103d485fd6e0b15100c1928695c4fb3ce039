@@ -1,2 +1,3 @@
 Referenced by issue #80224, Crash after duplicating and hiding vertices while using X Axis Mirror
 Referenced by issue #79374, Render audio produces random clipping
+Referenced by issue #78447, Vertex Paint not showing on hair in Cycles and Viewport Vertex Color missing
