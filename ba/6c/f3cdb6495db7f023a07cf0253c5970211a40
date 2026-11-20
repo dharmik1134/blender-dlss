@@ -6,3 +6,4 @@ Referenced by issue #61546, No button to collapse sidebar
 Referenced by issue #61518, Normal map isn't working correctly (wrong Roughness and SSR, even light)
 Referenced by issue #61502, Object Texture Coordinates do not work with OSL enabled
 Referenced by issue #61505, Tab dragging in Properties Editor skips over first clicked tab
+Referenced by issue #61497, Old keymap causes error on startup
