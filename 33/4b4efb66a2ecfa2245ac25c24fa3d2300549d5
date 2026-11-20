@@ -4,3 +4,4 @@ Referenced by commit 2f07881a009, Fix #151320: Render modal operator crash after
 Referenced by issue #153083, Fix: XR: Ensure correct Python XR modal operator is called on XR action
 Referenced by issue #152934, Fix #152153: XR modal operators wrongly re-executing when multiple actions are executed at once
 Referenced by issue #152153, Displacement in VR limited to one controller at a time
+Referenced by issue #151361, Fix #151330: Editor resizing and other modal operators crash
