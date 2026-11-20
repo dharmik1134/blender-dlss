@@ -2,3 +2,4 @@ Referenced by issue #55926, [2.8] Crash enabling collection viewport with object
 Referenced by issue #55930, won't open projects from v7.9
 Referenced by issue #55914, Blender 2.8 Crashes when increasing the repeat count for a track in NLA
 Referenced by issue #55923, [2.8] Crash on shape key tranfer above 200 vertexs
+Referenced by issue #55924, [2.8] Crash when enabled collection vierport with child collections
