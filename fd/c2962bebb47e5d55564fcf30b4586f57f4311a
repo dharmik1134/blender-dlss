@@ -1,2 +1,3 @@
 Referenced by commit 2aa9203f2f6, Cycles: Reintroduce noinline keyword for oneAPI device
 Referenced by commit f9a75d1e406, Fix #122976: Cycles light linking broken for volumes with light tree
+Referenced by commit 56cbde568ba, Fix #120046: Broken render on AMD Metal GPUs
