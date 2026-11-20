@@ -1,1 +1,2 @@
 Referenced by issue #116056, Geometry nodes. Make instances real breaks with Set material node
+Referenced by issue #115555, Shrinkwrap offset moves points alon one face normal instead average normal
