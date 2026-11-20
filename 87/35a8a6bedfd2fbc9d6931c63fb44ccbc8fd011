@@ -4,3 +4,4 @@ Referenced by issue #123583, sculpt mode face sets no longer visible in material
 Referenced by issue #123327, Regression: ACCESS VIOLATION for operators using class properties
 Referenced by issue #123146, EEVEE-Next: Mesh see-through in edit mode with orthographic material preview and render preview
 Referenced by issue #122786, Multiresolution > Apply Base produces garbled meshes
+Referenced by issue #122057, Blender crashes in Sculpt mode when invoking the sculpt tools pop up menu
