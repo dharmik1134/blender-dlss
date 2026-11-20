@@ -9,3 +9,4 @@ Referenced by issue #86940, Crash with certain file. Sculpt mode. Vertex color f
 Referenced by issue #86941, Recursive cleanup clears all opened texts
 Referenced by issue #86942, Grease Pencil export as SVG or PDF does not export line art when the camera is in orthographic mode
 Referenced by issue #86924, Enabling UV Sync selection with individual origins creates new UV islands
+Referenced by issue #86928, Error: OSL script compilation failed
