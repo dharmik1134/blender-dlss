@@ -15,3 +15,4 @@ Referenced by issue #67114, Grease Pencil - Layer Opacity behaves the same as Ma
 Referenced by issue #67117, Font thumbnails crash to desktop
 Referenced by issue #67119, Shape Keys  and graph editor synchronized
 Referenced by issue #67099, Setting Shader Color to #B3FF4A causes Value + Alpha Sliders to not match their numerical values, causes weird color wheel sliding behavior
+Referenced by issue #67105, Camera Background Images - drag and drop image in camera view doesn't show image
