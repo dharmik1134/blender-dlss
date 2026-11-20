@@ -90,3 +90,4 @@ Referenced by issue #73417, Cycles GPU/CPU render difference with more than 64 t
 Referenced by issue #73404, Crash when using added hair particles
 Referenced by issue #73386, Macbook pro crash/freeze from small tasks on Blender
 Referenced by issue #73380, Material not rendered on mirrored object
+Referenced by issue #73361, Selection problem with grease pencil
