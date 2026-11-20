@@ -7,3 +7,4 @@ Referenced by issue #101711, Regression: Geometry Node: Delete points created fr
 Referenced by issue #101424, Regression: Node search menu exposes an empty node group
 Referenced by issue #101341, Node editor: Add driver to socket slots list?
 Referenced by issue #101316, Workbench texture mode does not work if the material was set by Geometry Nodes
+Referenced by issue #101273, Shortcut for window recursions doesn't work
