@@ -5,3 +5,4 @@ Referenced by issue #137412, When you make local a nested override collection, t
 Referenced by issue #137395, Vulkan: UI flickering with area resize
 Referenced by issue #137385, Grease Pencil: Thickness modifier affects strokes that are not part of the vertex group
 Referenced by issue #137386, Grease Pencil/UI: No arrow cursor in dialogs and context menus, cursor is hard to see
+Referenced by issue #137391, UI: Bind Camera to Marker is disabled at default timeline area height
