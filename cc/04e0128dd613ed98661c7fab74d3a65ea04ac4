@@ -2,3 +2,4 @@ Referenced by issue #155317, Check Reflection MatCap is broken
 Referenced by issue #148531, Shader Editor + Geometry Nodes: Unexpected curve offset after "Reset Curve" in "Vector Curves" node
 Referenced by issue #147540, OSL Camera Failed to load OptiX OSL shadeops kernel
 Referenced by issue #147442, Manifold boolean crashes when duplicating cutter [4.5x only]
+Referenced by issue #147376, Can't Apply New Array Modifier when Realize Instances is Turned Off
