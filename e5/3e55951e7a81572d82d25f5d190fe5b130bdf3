@@ -92,3 +92,4 @@ Referenced by issue #112300, Crash at the end of preview generation for a delete
 Referenced by issue #112302, Unexpected space between enum in pie.
 Referenced by issue #112274, project turning purple automatically  after closing and opening later+zoom in/out buttons not working properly.
 Referenced by issue #112279, Moving object used by a modifier ls slow and lags, even though modifier is disabled (is the mod stack evaluated anyway?)
+Referenced by issue #112266, zoom in/out and move buttons not working
