@@ -11,3 +11,4 @@ Referenced by issue #118786, A disabled layout only changes the alpha, not the c
 Referenced by issue #118764, Freezing if `Viewport Render Image` during EEVEE shaders compilation.
 Referenced by issue #118765, Crash if you change the workspace when the script warning is displayed.
 Referenced by issue #118766, f2 addon error.
+Referenced by issue #118767, Incorrect syntax highlighting.
