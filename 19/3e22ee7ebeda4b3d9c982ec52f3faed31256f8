@@ -5,3 +5,4 @@ Referenced by issue #145306, Regression: 5.0 Geometry Viewer Node is broken in 3
 Referenced by issue #145295, Crash if not finding the linked data after relocating the library
 Referenced by issue #145261, Vulkan: screen sometimes flickers or gets dark when Blender is not focused
 Referenced by issue #145266, Curves: Radius gets stuck at 0
+Referenced by issue #145259, Segmentation fault on grease_pencil_export_svg with frame_mode='SELECTED'
