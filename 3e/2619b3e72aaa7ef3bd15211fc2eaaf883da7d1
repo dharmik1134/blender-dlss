@@ -1,1 +1,2 @@
 Referenced by commit d5fe4c40ed9, Fix #79961: Outliner Data API crash with a MeshSkinVertex in editmode
+Referenced by commit 04905c56523, Fix T87969: crash accesing FaceMaps / PaintMask data in editmode
