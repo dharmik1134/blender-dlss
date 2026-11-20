@@ -25,3 +25,4 @@ Referenced by issue #91228, "Select by active material slot" can not be mapped t
 Referenced by issue #91194, Keyed rendering differs from the viewport
 Referenced by issue #91196, Save As dialog does not complete with Enter button
 Referenced by issue #91149, Blender crashes on opening file explorer window (Open, Save as, Import, Export)
+Referenced by issue #91137, Geometry Nodes input values corrupted during animation when using keyframes or drivers
