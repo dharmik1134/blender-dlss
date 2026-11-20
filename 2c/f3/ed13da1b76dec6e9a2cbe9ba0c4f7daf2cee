@@ -1,3 +1,4 @@
 Referenced by issue #95375, Textures in lights broken in 3.1
 Referenced by issue #95377, OGL Subdiv doesn't show in cycles viewport
 Referenced by issue #95330, Crash on render preview viewport interaction while rendering
+Referenced by issue #95315, Crash when clicking on Override Layers subpanel of Mesh Sequence Cache when no cache file is selected
