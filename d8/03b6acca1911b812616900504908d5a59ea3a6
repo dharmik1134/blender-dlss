@@ -1,2 +1,3 @@
 Referenced by issue #118666, Regression: VSE Scopes and Preview artifacts and bad behaviour
 Referenced by issue #118379, Segfault in `rna_Collection_all_objects_get`
+Referenced by issue #118369, Bone Collections UI: Drivers on `is_visible` are invisible
