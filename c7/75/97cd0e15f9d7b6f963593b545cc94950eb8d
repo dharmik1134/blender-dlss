@@ -48,3 +48,4 @@ Referenced by issue #97679, MeshVertex.co contains incorrect data after calling 
 Referenced by issue #97645, not possible to make multiple fabrics with different properties collide
 Referenced by issue #97647, Hair Children Particles not stitching to the surface
 Referenced by issue #97654, Clicked through detached viewport
+Referenced by issue #97620, CameraView limits incorrect when using Vertical Sensor Fit
