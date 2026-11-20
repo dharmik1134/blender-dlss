@@ -44,3 +44,4 @@ Referenced by issue #97741, Blender 3.2.0 make crash April 30, 2022
 Referenced by issue #97718, Regression: Crash Using Text on Curve
 Referenced by issue #97695, Blocky artifacts in Cycles, when rendering thin VDB data
 Referenced by issue #97670, Pose library converter disabled
+Referenced by issue #97679, MeshVertex.co contains incorrect data after calling ShapeKey.normals_polygon_get()
