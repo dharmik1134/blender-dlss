@@ -1,2 +1,3 @@
 Referenced by issue #96703, Transform properties move the object instead of the Origin when "Affect Only Origins" is On
 Referenced by issue #95669, Texture Coordinates node glitches
+Referenced by issue #95404, Persistent Data causes the Image Editor to not update during rendering + pixel glitches in topper pixel lines
