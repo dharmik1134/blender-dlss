@@ -5,3 +5,4 @@ Referenced by commit 29d18c45e4e, Fix #145890: Crash using playhead snapping in 
 Referenced by commit 423203c0fbe, Fix: PyDocs: Missing `tool_settings` in `context_type_map`
 Referenced by issue #160809, Fix #160596: Crash stopping playback after deleting the view-layer
 Referenced by issue #153024, Fix #152998: Cancel animation in VSE does not restore start frame
+Referenced by issue #149314, Regression: Undoing last action stop animation play
