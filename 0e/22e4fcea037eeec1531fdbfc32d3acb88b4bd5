@@ -76,3 +76,4 @@ Referenced by issue #130088, Undo operator without UNDO bl_option crashes Blende
 Referenced by issue #130093, Assign Shortcut to Brush in Sculpt Mode Causes Crash
 Referenced by issue #130075, image de référence
 Referenced by issue #130054, HDRI Preview rendering black if no visible mesh is in the scene and reload scripts gets executed
+Referenced by issue #130062, Cuda Errors
