@@ -1,2 +1,3 @@
 Referenced by issue #70726, font.move is called text.move in the keymap
 Referenced by issue #70727, text.move - two missing operators File Top and File Bottom in the adjust last operation panel
+Referenced by issue #70614, Texture won't display or won't do correctly on eevee when used as bump and other input
