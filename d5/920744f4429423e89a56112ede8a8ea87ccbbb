@@ -4,3 +4,4 @@ Referenced by issue #93674, Glitched render in Eevee viewport
 Referenced by issue #93676, Light 'normal' texture coordinates in nodes for spotlight not working anymore like it does in blender 3.00 as expected.
 Referenced by issue #93630, Regression: Attribute Node Object Attribute not updating in Cycles GPU Compute
 Referenced by issue #93565, Spot light no longer projecting an image texture in Blender 3
+Referenced by issue #81785, Implementation: Modal Key Manipulation Operators
