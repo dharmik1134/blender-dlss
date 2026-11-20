@@ -4,3 +4,4 @@ Referenced by issue #129591, Camera View / Render Preview looks very strange wit
 Referenced by issue #129453, Add Mesh > Editing Values > reseting to default closes the popup.
 Referenced by issue #129386, Cannot Consistently Drag Extrude Handle
 Referenced by issue #129379, Updated OpenVDB file will not / can not be reloaded from disk
+Referenced by issue #129364, Missing redraw with Geometry Node Gizmos
