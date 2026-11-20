@@ -2,3 +2,4 @@ Referenced by issue #78717, Eevee motion blur crash when switching cameras
 Referenced by issue #78444, Duplication of 'From Radius' tick box in Cast Modifier
 Referenced by issue #78413, Sculpt paint bug
 Referenced by issue #78401, Convert Mesh to Grease Pencil with empty material slot crashes
+Referenced by issue #78392, [2.83.5, 2.90, 2.91] Crash on undo/ redo after changing modes
