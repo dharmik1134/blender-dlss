@@ -6,3 +6,4 @@ Referenced by issue #140578, Blender 4.5b Regression - When several UiLists are 
 Referenced by issue #140561, The material preview crashes after switching to Vulkan
 Referenced by issue #140527, Vulkan: Rendering animations with Cycles GPU keeps increasing VRAM until crash
 Referenced by issue #140515, Point Cloud: Data panel UI Missing
+Referenced by issue #140485, Breakdown tool not working in newer 4.5.0 builds
