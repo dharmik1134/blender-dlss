@@ -6,3 +6,4 @@ Referenced by issue #107156, Regression: UV: Cylinder/Sphere Projection does not
 Referenced by issue #106467, Regression: Crash when loading project using custom material nodes
 Referenced by issue #105277, Alt key is always stuck when changing to Blender on Windows11
 Referenced by issue #105257, Incorrect Anti-Aliasing in suggestion search box
+Referenced by issue #105246, Repeating sculpt mesh filter via menu causes crash
