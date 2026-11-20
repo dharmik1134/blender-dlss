@@ -4,3 +4,4 @@ Referenced by issue #119361, Regression: face sets drawing does not work with mu
 Referenced by issue #118360, 4.1 Problem with paint.mask_flood_fill when faces are hidden
 Referenced by issue #116031, EEVEE Next: Nishita sky does not work
 Referenced by issue #115925, Accessing material panel after switching to EEVEE Next crashes Blender
+Referenced by issue #115909, Walk Navigation: Up and Down is interrupted by WASD
