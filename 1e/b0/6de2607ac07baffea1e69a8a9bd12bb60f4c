@@ -33,3 +33,4 @@ Referenced by issue #90806, Motion blur drops on random frames in Cycles/Eevee w
 Referenced by issue #90791, Knife project leaks memory each time a text, curve, or surface object is used for cutting
 Referenced by issue #90792, vertex painting not working
 Referenced by issue #90764, Hiding object in outliner will unhide automatically if you keep changing the settings of a newly added object.
+Referenced by issue #90773, Convert particles function does not preserve animation
