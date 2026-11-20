@@ -51,3 +51,4 @@ Referenced by issue #151170, Some operators (e.g. Insert Keyframe) do not work i
 Referenced by issue #151044, LINEART - 4.5.5 crash when adding lineart collection
 Referenced by issue #151045, FBX Export Fails with Integer Values in Vector Custom Properties
 Referenced by issue #151026, The Get Extensions window freezes when moving it
+Referenced by issue #151031, Perhaps Blender's viewport performance for render previews could be further improved?
