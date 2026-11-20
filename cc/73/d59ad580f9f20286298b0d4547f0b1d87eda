@@ -10,3 +10,4 @@ Referenced by issue #63358, Parent to armature with automatic weights seems to b
 Referenced by issue #63361, Eevee crashing on render
 Referenced by issue #63348, Use after free bug - file browser
 Referenced by issue #63354, bug on make parent function- CTRL-P
+Referenced by issue #63343, Duplicated object is hidden whereas it should not
