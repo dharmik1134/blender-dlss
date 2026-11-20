@@ -26,3 +26,4 @@ Referenced by issue #58721, Keyframing one transform option reset other transfor
 Referenced by issue #58703, Constrain to Image Bounds does not work properly when using transform tool
 Referenced by issue #58705, Difficulty selecting individual components when using multiple mode selecting
 Referenced by issue #58708, Viewport refresh issue when using the "In Front" option
+Referenced by issue #58709, Slowdown FPS with subsurf in last daily build (4th December)
