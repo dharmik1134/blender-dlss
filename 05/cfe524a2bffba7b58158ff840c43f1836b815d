@@ -7,3 +7,4 @@ Referenced by issue #153395, UI: Join Area cause crash
 Referenced by issue #153401, Node: make group cause crash
 Referenced by issue #153293, Random "worlds" being added automatically.
 Referenced by issue #153276, Crash: Mesh Deform modifier with blank mesh
+Referenced by issue #153282, Some toolsettings are undo'able, but changing them does not insert undo step
