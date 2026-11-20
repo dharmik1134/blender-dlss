@@ -1,1 +1,2 @@
 Referenced by commit 963569caf47, Fix #146086: Regression: OpenSubdiv: GPU Shaders gets recompiled for each evaluation
+Referenced by issue #146097, Fix #146086: Regression: OpenSubdiv: GPU Shaders gets recompiled for each evaluation
