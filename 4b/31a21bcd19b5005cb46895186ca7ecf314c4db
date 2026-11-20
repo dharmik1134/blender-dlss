@@ -6,3 +6,4 @@ Referenced by issue #92160, Geometry Nodes: Geometry Proximity produces invalid 
 Referenced by issue #92139, Something wrong with the VRAM
 Referenced by issue #92146, EXCEPTION_ACCESS_VIOLATION closing render result window after alt-tab
 Referenced by issue #92127, String to Curve text accept no color attribute
+Referenced by issue #92131, Missing some texture input option in yellow color socket node in material properties
