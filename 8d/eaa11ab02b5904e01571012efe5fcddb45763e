@@ -1,1 +1,2 @@
 Referenced by issue #157220, Blender crashes when trying to paint on an empty image
+Referenced by issue #157221, `Add Constraint (with Targets)` operator triggers an assert
