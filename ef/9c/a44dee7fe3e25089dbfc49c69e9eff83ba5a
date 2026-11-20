@@ -48,3 +48,4 @@ Referenced by issue #103587, Redo panel doesn't appear for spin operator
 Referenced by issue #103549, incorrect viewport representation of collision shapes with radial components for non-uniformly scaled rigid bodies
 Referenced by issue #103537, Crash when texture painting
 Referenced by issue #103473, Blender 3.4.1 OBJ 100X scale issue while export/import to/from other applications
+Referenced by issue #103396, Regression: Crash when extruding a creased vertex in GPU subdivision
