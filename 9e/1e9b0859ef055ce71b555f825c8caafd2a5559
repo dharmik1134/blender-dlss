@@ -7,3 +7,4 @@ Referenced by issue #139617, Regression: crash when changing brushes in a specif
 Referenced by issue #139197, ScreenCast Key on certain Setting Disrupts Drawings of the Node Editor.
 Referenced by issue #139199, Grease Pencil Data Pass is Not Available in Compositor until actual rendering it once
 Referenced by issue #139170, Regression: The Linked Node Group Socket Name is Editable
+Referenced by issue #139114, Regression: Auto-offset Not working in a case where the node is inside a Frame
