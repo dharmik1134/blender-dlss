@@ -4,3 +4,4 @@ Referenced by issue #67768, GPencil glitch: inverted visibility through mesh, no
 Referenced by issue #67770, Gpencil + clipping 0.5m = heavy glitches because ignore clipping planes
 Referenced by issue #67763, 2D mask brush not working
 Referenced by issue #67755, Empty tool-panel in 2d-editor for mask-mode
+Referenced by issue #67671, Blender crashes when sidebar in Shader Editor is resized
