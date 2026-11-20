@@ -1,2 +1,3 @@
 Referenced by commit 44eb32f68dd, Release note tools: Only check for issue numbers if they contain a space before them
 Referenced by issue #136744, Release note tools: Only check for issue numbers if they contain a space before them
+Referenced by issue #135075, PyAPI Docs: Properly document byte string types
