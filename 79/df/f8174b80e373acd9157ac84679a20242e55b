@@ -3,3 +3,4 @@ Referenced by issue #116038, Vert, Edge and Face Slide Crash Blender
 Referenced by issue #116025, Geometry Nodes: Single value links not propagated correctly
 Referenced by issue #116027, Crash Using Edge Slide
 Referenced by issue #116016, Inset Faces causes Crash in Edit Mode
+Referenced by issue #116017, Slide Vertices causes Crash in Edit mode
