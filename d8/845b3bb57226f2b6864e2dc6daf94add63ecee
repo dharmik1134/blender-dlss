@@ -66,3 +66,4 @@ Referenced by issue #138109, The 'Add' is uncompleted tools
 Referenced by issue #138115, Horizontal Scroll is not Working
 Referenced by issue #138090, Unknown key error
 Referenced by issue #138072, UV stitch operator from menu doesn't allow user to configure what get's stitch
+Referenced by issue #138073, Crash in Blender 4.4.1 related to custom properties and drivers
