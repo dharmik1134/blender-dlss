@@ -3,3 +3,4 @@ Referenced by commit f3399a41e23, Fix #141355: Set attribute operator broken for
 Referenced by commit bf57be965c4, Fix #141325: Convert attribute operator broken for meshes
 Referenced by issue #144702, Fix: Incorrect attribute type check during USD shape import
 Referenced by issue #141721, Nodes: 'Set Curve Resolution' broken with particular node setup
+Referenced by issue #141355, `Set Attribute` operator not working properly
