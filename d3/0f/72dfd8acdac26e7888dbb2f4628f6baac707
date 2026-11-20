@@ -1,2 +1,3 @@
 Referenced by issue #66843, gizmo_tweak() does not return 'FINISHED' when invoked on gizmo
 Referenced by issue #66403, Dynotopology Sculpting Bug
+Referenced by issue #66394, Blender crash on edit path with solidify modifier
