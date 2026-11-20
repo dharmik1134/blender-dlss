@@ -55,3 +55,4 @@ Referenced by issue #128911, render crash
 Referenced by issue #128895, Weird dark artifacts while rendering with EEVEE
 Referenced by issue #128896, Regression: Floating Info Icon Near Group Nodes in Material Nodes
 Referenced by issue #128878, Deselecting and tab switching, non-logical workflow.
+Referenced by issue #128882, Scene time updates nodegraph even if it is not connected to node tree
