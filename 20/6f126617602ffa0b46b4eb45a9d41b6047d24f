@@ -1,1 +1,2 @@
 Referenced by commit ab18bd6f840, CMake: revert use of cmake_language as it's unavailable in v3.10
+Referenced by issue #104774, WIP: Build: increase minimum CMake version to 3.20
