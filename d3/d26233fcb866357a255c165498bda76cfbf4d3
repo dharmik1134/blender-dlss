@@ -1,2 +1,3 @@
 Referenced by issue #131553, Crash when activating `Q` quick menu after putting Overlay operators in it.
 Referenced by issue #130580, Cycles perf regression in Blender 4.3.0 Release vs Release Candidate
+Referenced by issue #130489, Normals calculated incorrectly for multiple face selection
