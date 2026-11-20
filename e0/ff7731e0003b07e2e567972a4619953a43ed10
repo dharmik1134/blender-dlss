@@ -1,1 +1,2 @@
 Referenced by commit 4b2d60a2c39, Ghost: Make special user directory query thread safe
+Referenced by issue #141083, Ghost: Make special user directory query thread safe
