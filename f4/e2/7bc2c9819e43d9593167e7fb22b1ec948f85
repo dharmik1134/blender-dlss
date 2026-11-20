@@ -2,3 +2,4 @@ Referenced by issue #68624, Ctrl to isolate collection don't store prev setting.
 Referenced by issue #68612, "Threaded sculpt" not working
 Referenced by issue #68521, Unexpected behaviour of object mode mirror, doesn't mirror rotation.
 Referenced by issue #68417, constraints["IK"].target causes unnecessary frame update
+Referenced by issue #68355, Blender 2.81 crashed working on "Edit mode" and with "Solid", "LookDev" and "Rendered" shading modes, with several simple actions that do not occur with Blender 2.80
