@@ -25,3 +25,4 @@ Referenced by issue #150150, scene.ray_cast in 5.0 no longer considers scene whe
 Referenced by issue #150042, Boolean operations are applied also to hidden objects, slowing the scene down
 Referenced by issue #149941, Depsgraph evaluation is dependent on object visibility
 Referenced by issue #149946, Alembic Deforming Object - Cycles Motion Blur Creating See Through Clothing
+Referenced by issue #149905, Crash while entering Edit Mode/Sculpt Mode on Grease Pencil object used in geometry node setup a specific way
