@@ -3,3 +3,4 @@ Referenced by issue #137439, Vulkan causes GPU to reset
 Referenced by issue #137314, Opening files from Splash executes scripts even from excluded folders
 Referenced by issue #137320, Local View's Independent cursor location is not working
 Referenced by issue #137245, Misleading icon for Animate Property of library override properties
+Referenced by issue #137234, Image Editor shifts, and mis-filters, the image when painting
