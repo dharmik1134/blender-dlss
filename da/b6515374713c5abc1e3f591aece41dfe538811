@@ -1,0 +1,1 @@
+Referenced by issue #117656, SystemError setting ID custom property to a list containing NumPy scalars
