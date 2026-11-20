@@ -35,3 +35,4 @@ Referenced by issue #158630, Benchmark: Update submodules when building
 Referenced by issue #158636, Rendering Issue in Blender 5.1 Beta
 Referenced by issue #158602, Crash when changing Stroke Type of Grease Pencil converted from Mesh after multiple conversions
 Referenced by issue #158563, Crash when previewing
+Referenced by issue #158521, Grease Pencil Line Art fails to render Freestyle Edges on file load
