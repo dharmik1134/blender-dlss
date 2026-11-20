@@ -1,2 +1,3 @@
 Referenced by issue #103850, Regression: Geometry Node: Crash: Empty meshes -> Join Geometry -> Convex Hull
 Referenced by issue #101462, Regression : Geometry nodes: Time-dependent delete points is not taken into account by velocity pass on render
+Referenced by issue #99805, Regression: Crash on entering in edit mode while rendering
