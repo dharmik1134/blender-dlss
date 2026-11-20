@@ -4,3 +4,4 @@ Referenced by issue #122399, blender 4.2 crash when saving the rended picture
 Referenced by issue #122328, blender 4.2 crash when saving the rended picture
 Referenced by issue #122305, Segmentation fault while generating Python API documents
 Referenced by issue #122241, "Apply selected as rest pose" not working
+Referenced by issue #122227, OSX crash report after manual Quit
