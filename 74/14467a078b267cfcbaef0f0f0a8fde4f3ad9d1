@@ -1,1 +1,2 @@
 Referenced by commit b9070964de3, Fix #163011: Cycles blocky shadow artifacts with Metal
+Referenced by issue #163011, Blocky shadow artifacts following recent change in transparent shadows
