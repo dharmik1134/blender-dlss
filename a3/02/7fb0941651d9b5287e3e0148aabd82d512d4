@@ -6,3 +6,4 @@ Referenced by issue #91711, Blender 3.0 - The Rain demo scene breaks (Proxy to O
 Referenced by issue #91697, EEVEE regression: Generated texture coordinates completly missing
 Referenced by issue #91694, Crash when switching to video editing workspace in new scene
 Referenced by issue #91680, Selection in the 3d view is broken in build from Xcode 13
+Referenced by issue #91662, VSE Transform tools: Backdrop outline
