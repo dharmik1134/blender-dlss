@@ -3,3 +3,4 @@ Referenced by issue #79733, Copy/Paste Behavior in Viewport
 Referenced by issue #79734, Blurry interface when open in low resolution option is used (macOS)
 Referenced by issue #79722, Enable Dyntopo makes crash Blender from master
 Referenced by issue #78859, Hair and Rigid Body
+Referenced by issue #77685, Object position calculated in the Rigidbody simulation is ignored by the modifiers
