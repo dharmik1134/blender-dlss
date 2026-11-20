@@ -41,3 +41,4 @@ Referenced by issue #67576, New File After Save Does Not Create New File
 Referenced by issue #67580, Regular crashes when working in Sculpting window
 Referenced by issue #67581, Principled Volume doesn't render well
 Referenced by issue #67558, Dynamic Paint Does Not Show In Viewport
+Referenced by issue #67559, Crash on switching to Object Mode after using the Snake Hook brush in Sculpt mode with Dynotopo enabled
