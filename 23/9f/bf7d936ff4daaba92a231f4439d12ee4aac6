@@ -79,3 +79,4 @@ Referenced by issue #78824, Save As window don’t block background window from 
 Referenced by issue #78807, subdivision modifier
 Referenced by issue #78810, Windows Ink - Pen Pressure broken
 Referenced by issue #78811, When rendering the output is blank.
+Referenced by issue #78812, Eevee - multiple noise texture/bump nodes look wrong
