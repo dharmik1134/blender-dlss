@@ -3,3 +3,4 @@ Referenced by issue #141535, Loading rigged character crashes
 Referenced by issue #141513, GP: Strokes duplicated when joining strokes from different layers
 Referenced by issue #141496, Dropping images into image editor fails
 Referenced by issue #141489, GP: Converted strokes from text vanish when strokes are moved to different layers
+Referenced by issue #141465, Discrepancy in Normal Map Rendering Between Cycles and Eevee Causes Hard Edge Artifacts
