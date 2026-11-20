@@ -7,3 +7,4 @@ Referenced by issue #146412, HIP RT: Some objects leak light
 Referenced by issue #146418, Bug when translating two empty at the same time (linked to geonode)
 Referenced by issue #146401, Grease pencil: New parts of the currently drawn stroke render behind older parts
 Referenced by issue #146403, Segfault when using triangulate geometry node on 4.5.3 LTS
+Referenced by issue #146394, Compositor: ACES as Built-in colorspace is slower than other view transforms in CPU and GPU mode
