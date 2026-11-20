@@ -18,3 +18,4 @@ Referenced by issue #99320, Boolean objects randomly appears during playback / r
 Referenced by issue #99184, When applying or exporting an object with geometry nodes the Instance on Points disappear
 Referenced by issue #99141, Regression: "Copy Location" constraint doesn't work if the control object is a vertex and we're in edit mode.
 Referenced by issue #99123, GeoNodes Strings converted to cruves won't have the modifier applied
+Referenced by issue #99014, WHY?
