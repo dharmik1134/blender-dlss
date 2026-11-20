@@ -18,3 +18,4 @@ Referenced by issue #130942, Vulkan: Visual artifacts while resizing areas
 Referenced by issue #130934, Vulkan: assert when switching principal BSDF normal input
 Referenced by issue #130922, Geometry Nodes: Hiding empty panels in modifier UI does not consider socket visibility properly
 Referenced by issue #130907, USD Format - Action/Take Names Renamed To "Anim" Upon Export
+Referenced by issue #130899, Materal 'Blending' is getting depth order wrong when Origin is offset
