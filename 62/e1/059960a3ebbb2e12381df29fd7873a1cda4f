@@ -5,3 +5,4 @@ Referenced by issue #118020, Cycles: Instant crash when switching to OptiX with 
 Referenced by issue #116671, Regression: Factor and Length inputs is both visible in Simple Curve node
 Referenced by issue #116647, Regression: Sculpt: Smooth brush stops working when the strength goes below 0.5
 Referenced by issue #116518, UI: Not the same placeholders for socket and modifier inputs
+Referenced by issue #116308, Regression: The color ramp node behaves strangely in geometry nodes
