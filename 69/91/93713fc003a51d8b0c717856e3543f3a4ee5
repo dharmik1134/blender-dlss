@@ -15,3 +15,4 @@ Referenced by issue #66516, Crash when select bone in weight paint with face pai
 Referenced by issue #66522, AMD pro render don't enable traceback error
 Referenced by issue #66523, Multiobject editing UV stretching overlay doesn´t work
 Referenced by issue #66524, CRASH Eyedropper operator crash blender
+Referenced by issue #66525, Applying Rotation or Scale change object position if parent-child relation has more two nesting levels
