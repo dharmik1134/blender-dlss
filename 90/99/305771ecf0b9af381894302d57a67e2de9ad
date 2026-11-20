@@ -10,3 +10,4 @@ Referenced by issue #62763, Blender 2.8.  Transparent areas of N and T pop-up vi
 Referenced by issue #62755, Blender 2.8. 'Pickers' doesn't work[supports] between windows [any new windows]. Windows focusing problem.
 Referenced by issue #62746, Blender 2.8. Autosnapping to vertexes doesn't work with  sliding vertex by edge.
 Referenced by issue #62737, 'Snap during transform' enabled doesn't work with Scale and Rotate
+Referenced by issue #62719, rendering face dots from the reverse side of mesh
