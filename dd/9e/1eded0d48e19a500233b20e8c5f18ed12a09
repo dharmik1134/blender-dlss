@@ -7,3 +7,4 @@ Referenced by issue #103819, Render make crash guide January 11, 2023
 Referenced by issue #103774, Crash scaling object with boolean modifier
 Referenced by issue #103423, Crash with boolean modifier exact mode depending on face orientation (regression from 3.3.1 to 3.3.2)
 Referenced by issue #95966, Struct of Arrays Refactor for Mesh Edges
+Referenced by issue #72011, Visible wireframe artifacts after baking normal map with bevel shader (2)
