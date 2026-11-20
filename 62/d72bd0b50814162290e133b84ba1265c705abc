@@ -4,3 +4,4 @@ Referenced by commit a0f49096f28, Fix: UV selection not updated when de-selectin
 Referenced by commit 8931427c0a5, Fix #164323: UV Edge Ring Select hangs in select-sync & vertex selection
 Referenced by commit 11633ceea7a, Fix #153492: Slow UV island box selection
 Referenced by commit 9d5225a5820, Fix #152045: Crash when selecting UV islands while in edge selection mode
+Referenced by issue #164586, Fix #164323:  UV Editor: Edge Ring Select (Ctrl+Alt+Click) freezes Blender with UV Sync Selection in vertex select mode
