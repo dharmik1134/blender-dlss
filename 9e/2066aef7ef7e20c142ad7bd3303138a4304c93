@@ -15,3 +15,4 @@ Referenced by issue #165770, Solidify thickness slider is far more sensitive whe
 Referenced by issue #165623, Extensions: a locked wheel's `.libs` folder is queued as stale under its real name, so the re-extracted copy is deleted on the next start (Windows)
 Referenced by issue #165534, Copy and Paste from a file, and Append Collection from file, does really weird things
 Referenced by issue #165522, Cycles: Bump mapping derived from another bump map does not work
+Referenced by issue #165473, Animation: Action: Linking a Scene Action / Slot to multiple scenes cause visual ordering of Scene Browser to display wrong
