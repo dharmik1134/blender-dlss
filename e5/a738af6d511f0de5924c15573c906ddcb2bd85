@@ -1,1 +1,2 @@
 Referenced by issue #108916, Regression: Directional light caustics absence in indirect diffuse lighting bake
+Referenced by issue #101365, Regression: Can't save second Viewlayer as .exr
