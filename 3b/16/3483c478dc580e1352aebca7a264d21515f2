@@ -3,3 +3,4 @@ Referenced by issue #72492, Remesher: Voxel Size and Smooth Normals Toggle keep 
 Referenced by issue #72480, Сritical error that crashes Blender (2.8-2.82)
 Referenced by issue #72482, Image-Texture node mapping "Box" not working in cycles
 Referenced by issue #72469, Crash in Edit Mode when CTRL clicking with X-Ray enabled
+Referenced by issue #72361, Menu "VIEW3D_PT_sculpt_context_menu" not found
