@@ -2,3 +2,4 @@ Referenced by issue #119455, Regression: dropping ANY asset into this file crash
 Referenced by issue #119262, For unknown reason, Drag the node between the link will not insert itself into.
 Referenced by issue #119182, Motion Blur Lost when Realize Instance for Simulated Points
 Referenced by issue #119035, Out of GPU memory when rendering animations with Cycles and GPU denoising in Blender 4.1
+Referenced by issue #117583, Wayland: Mouse cursor becomes resize on the title bar of the render view window.
