@@ -52,3 +52,4 @@ Referenced by issue #165665, Metal crash when displaying materials with “•�
 Referenced by issue #165657, 3d models after importing them don't show up on the menu
 Referenced by issue #165660, Cycles loads textures from excluded collections when referenced by Light Linking
 Referenced by issue #165637, The cursor moves when camera settings are changed
+Referenced by issue #165612, Mouse cursor moving to middle of window after interacting with number input field
