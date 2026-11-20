@@ -1,3 +1,4 @@
 Referenced by issue #117882, Geonode does not propagate Freestyle Edge Data properly
 Referenced by issue #117828, Freestyle edge data isn't correctly transferred by Data Transfer modifier
 Referenced by issue #117795, Crash when opening the Compositor in an old file
+Referenced by issue #117779, EEVEE-Next: Artifacts appear when your scaling your mesh in big
