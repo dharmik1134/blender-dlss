@@ -3,3 +3,4 @@ Referenced by issue #128143, Sculpt: Face Set Paint brush does not relax the bor
 Referenced by issue #127356, Sculpt Mode: Mask Expand doesn't snap to Face Sets
 Referenced by issue #127166, Undoing dyntopo stroke causes affected vertices to disappear
 Referenced by issue #126865, Regression: Added movie has incorrect length
+Referenced by issue #126826, VSE: Video rendering extremely slow with effects in 4.3
