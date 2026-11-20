@@ -1,1 +1,2 @@
 Referenced by issue #84016, Crash when baking with OptiX enabled 2.92
+Referenced by issue #83925, Crash when rendering with OptiX denoiser enabled
