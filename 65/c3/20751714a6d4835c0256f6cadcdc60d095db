@@ -4,3 +4,4 @@ Referenced by issue #45743, Stencil of Material Textures Influence does not work
 Referenced by issue #45747, Make proxy is not working with new depsgraph
 Referenced by issue #45748, Bump node : height input value bug
 Referenced by issue #45749, Segfault (missing MTFace cdlayer from SubSurf DM).
+Referenced by issue #45754, When Cache BVH is effective, Cache folder is generated under the 2.75 folder in defiance of setting of File Paths of User Preferrences.
