@@ -55,3 +55,4 @@ Referenced by issue #49082, Crash when connecting nodes with to node group input
 Referenced by issue #49085, screen UI redraw bad characters
 Referenced by issue #49077, Collada exporter does not respect 'shadeless' flag
 Referenced by issue #49059, CUDA error: Launch failed in cuCtxSynchronize()
+Referenced by issue #49062, "Rotate" compositor node units inconsistent
