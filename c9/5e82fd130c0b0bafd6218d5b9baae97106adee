@@ -1,1 +1,2 @@
 Referenced by commit 0b625ad0815, Fix compiler unresolved symbol `IMB_get_exr_display_window` using blender lite
+Referenced by issue #150043, Fix compiler unresolved symbol `IMB_get_exr_display_window` using blender lite
