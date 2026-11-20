@@ -1,2 +1,3 @@
 Referenced by issue #90131, blender extrudes individual vertices after selecting with "c" for the first time
 Referenced by issue #90029, Cycles culling broken when using material assign node (GeoNodes)
+Referenced by issue #89994, Asset Browser: Unable to use actions from "Animations" tab
