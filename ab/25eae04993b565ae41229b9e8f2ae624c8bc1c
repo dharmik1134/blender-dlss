@@ -23,3 +23,4 @@ Referenced by issue #148695, macOS: UI lag when dragging value slider
 Referenced by issue #148683, temp_data().images.load fails to handle relative paths
 Referenced by issue #148397, Rigid Body Physics Glitch - collision with non-existent object? persistent buggy state?
 Referenced by issue #148382, EEVEE: Specular color input causes roughness to stop working
+Referenced by issue #148318, Test
