@@ -64,3 +64,4 @@ Referenced by issue #148982, Append Link greyed out - cannot be used - in blende
 Referenced by issue #148961, Blender Crash after activating VDM Brush Baker & Trying to save the VDM Brush
 Referenced by issue #148959, Python crash on `bpy` module cleanup
 Referenced by issue #148946, Blender crashed af
+Referenced by issue #148947, When opening a Blender file saved with this version (4.5.3), Blender crashes.
