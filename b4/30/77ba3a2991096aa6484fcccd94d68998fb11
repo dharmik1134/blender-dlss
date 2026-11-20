@@ -1,3 +1,4 @@
 Referenced by issue #92787, Cursor jumping to edge of screen when lifting pen from tablet area (wintab)
 Referenced by issue #92736, Geometry Nodes: Hole in mesh after Set Position
 Referenced by issue #92700, IME will cause the shortcut keys not work
+Referenced by issue #92626, Snapping is Global instead of Relative
