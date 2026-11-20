@@ -1,3 +1,4 @@
 Referenced by issue #85229, Enabling Normal option for Orientation not working
 Referenced by issue #85174, Crash when adding image as plane, and interface slower than 2.91
 Referenced by issue #84972, Crash When Trying to UV Unwrap
+Referenced by issue #84928, Lattice vertices at unexpected positions when changing lattice resolution from 1 to 3 or more.
