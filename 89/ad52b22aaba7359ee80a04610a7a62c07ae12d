@@ -9,3 +9,4 @@ Referenced by issue #138279, Geometry Nodes: Realize Instance on nested Collecti
 Referenced by issue #138273, Python API: GPU module always draws in front of overlays
 Referenced by issue #138250, Regression: Vulkan: Crash opening specific file
 Referenced by issue #138236, Vulkan: Using compositor results in artifacts
+Referenced by issue #138174, OSL Camera does not work on GPU.
