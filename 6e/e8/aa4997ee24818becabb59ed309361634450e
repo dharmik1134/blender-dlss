@@ -21,3 +21,4 @@ Referenced by issue #108065, auto select problem
 Referenced by issue #108020, Filter color bug
 Referenced by issue #108006, In Edit Mode, curve options in the "Geometry" category do not work with undo/redo
 Referenced by issue #107906, sculpt box hide missing update with non-deform modifiers
+Referenced by issue #107860, Interactions with timeline after undo makes Blender crash
