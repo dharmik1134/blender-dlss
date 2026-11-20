@@ -38,3 +38,4 @@ Referenced by issue #100462, Different filepath image will be overwrite into one
 Referenced by issue #100416, Crashed out when start rendering
 Referenced by issue #100404, Doesn't finish rendering in cycles
 Referenced by issue #100369, Blender 3.2.1 - Particles - Particles generate differently on Linux vs Windows
+Referenced by issue #100296, PILLOW not installed in console
