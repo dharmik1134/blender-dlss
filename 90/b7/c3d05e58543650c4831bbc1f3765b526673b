@@ -1,2 +1,3 @@
 Referenced by issue #103947, Crash on Mac when starting with `--debug-gpu` flag
 Referenced by issue #100335, cant redo paint steps after undo them
+Referenced by issue #100336, weird behavior happen when undo paint steps in color attributes
