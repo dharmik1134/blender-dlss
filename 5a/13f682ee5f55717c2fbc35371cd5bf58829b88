@@ -11,3 +11,4 @@ Referenced by issue #78582, Blender erorr
 Referenced by issue #78586, In compositor image previews inside nodes don't update/refresh when they should
 Referenced by issue #78569, Blender crashes when trying to bake "Noise" with Adaptive Domain using Mantaflow
 Referenced by issue #78570, Vert/Edge slide doesn't preserve UVs
+Referenced by issue #78575, Assert when using prop_tabs_enum
