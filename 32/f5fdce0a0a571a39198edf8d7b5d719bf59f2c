@@ -4,3 +4,4 @@ Referenced by issue #153226, Regression: Sculpting: Shapekey Solo breaks undo st
 Referenced by issue #151613, Bug with Boolean modifier
 Referenced by issue #150414, [linux] copying on the steam version of blender crashes steam and then blender when you try to re open it
 Referenced by issue #150019, Compositor: AOV causes viewport to stop updating
+Referenced by issue #149746, Crash sculpting grease pencil while playing animation
