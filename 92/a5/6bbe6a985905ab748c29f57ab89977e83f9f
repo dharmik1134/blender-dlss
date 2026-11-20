@@ -2,3 +2,4 @@ Referenced by issue #73912, Highlight selected face option causes overall fade o
 Referenced by issue #73885, Drag and drop Tree Creature blend file into 2.83 crashes Blender  RTX 2070 Super
 Referenced by issue #73857, cursor tool always appears when I click on the 3d viewport
 Referenced by issue #73858, bpy.types.Gizmo's boolean scaling properties seem incorrectly inter-related
+Referenced by issue #73842, [2.83] Hair Dynamics: Collision has too much minimum distance from objects and leaves a gap.
