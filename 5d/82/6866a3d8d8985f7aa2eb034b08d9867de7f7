@@ -3,3 +3,4 @@ Referenced by issue #84717, Shading changes in the viewport shading popup menu r
 Referenced by issue #84691, Rendering with cycles opencl crashes blender
 Referenced by issue #84692, No undo
 Referenced by issue #84695, Cycles GPU Crash: Blender 2.80 - Spring Demo File
+Referenced by issue #84680, Material name field missing from Shader Editor
