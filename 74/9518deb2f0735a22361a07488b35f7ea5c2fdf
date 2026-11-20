@@ -1,3 +1,4 @@
 Referenced by issue #161954, Blender crash when painting (clone tool)
 Referenced by issue #161724, Regular Blender crashes on Qualcomm device
 Referenced by issue #161498, Bokeh Blur will tint the entire image when radius is small and with a non-zero color shift
+Referenced by issue #161434, Transmission passes are empty for objects using materials that have 'thin wall' ticked.
