@@ -5,3 +5,4 @@ Referenced by issue #77023, blender either crashes immediately after rendering w
 Referenced by issue #77015, box select doesnt select cameras when zoomed out, lasso and circle select do work.
 Referenced by issue #77017, grouping nodes that have some parameters driven by drivers results in the drivers being disabled because wires are connected to the sockets of the driven parameters.
 Referenced by issue #76946, Crash with Align to Transform Orientation when using custom created transform orientation
+Referenced by issue #76934, Cycles viewport render glitch with fullscreen window
