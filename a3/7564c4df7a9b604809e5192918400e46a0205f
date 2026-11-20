@@ -32,3 +32,4 @@ Referenced by issue #156908, Geonodes breaks mirror
 Referenced by issue #156713, Deform toggle shortcut - Crashes blender
 Referenced by issue #156318, Smoke simulation volume offset from emitter object when viewed in Cycles
 Referenced by issue #156319, How to Move Camera/Zoom In & Out in Blender 5.0 Storyboarding Mode?
+Referenced by issue #156105, this file's keyframe values don't update in the property editors, but display correctly in the viewport
