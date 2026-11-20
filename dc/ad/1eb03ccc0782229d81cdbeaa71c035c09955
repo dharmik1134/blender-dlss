@@ -1,2 +1,3 @@
 Referenced by issue #68334, scaling keyframes doesn't work wit numerical input
 Referenced by issue #68335, No textures in Sculpt Mode in Workbench Color Mode Texture
+Referenced by issue #68268, Crash when switching to/from Weight Paint mode
