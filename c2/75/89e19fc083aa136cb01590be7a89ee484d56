@@ -75,3 +75,4 @@ Referenced by issue #45669, Skin modifier root exploit
 Referenced by issue #45670, Weight paint not showing in viewport
 Referenced by issue #45658, linked library object loses particle settings
 Referenced by issue #45644, bpy.utils.smpte_from_frame drops frames
+Referenced by issue #45628, Bump or displacement turns to black
