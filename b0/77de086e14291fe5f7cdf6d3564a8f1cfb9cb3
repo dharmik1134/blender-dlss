@@ -1,1 +1,2 @@
 Referenced by commit 1019df81ffb, Fix T82251: Outliner Material Drag&Drop missing tree update
+Referenced by commit 5129e2e042a, Fix T81675: Renaming collapsed collection in Outliner renames nested items
