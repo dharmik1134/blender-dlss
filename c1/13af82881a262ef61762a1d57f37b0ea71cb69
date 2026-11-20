@@ -58,3 +58,4 @@ Referenced by issue #79747, Freezes and starts consuming ram for no reason.
 Referenced by issue #79727, Add new WorkSpace Problems.
 Referenced by issue #79730, Blender 2.83.4: Object with Ghost Vertices
 Referenced by issue #79721, Blender crashes when i create a 2d animation file
+Referenced by issue #79724, Opencl GPU Compute Rendering Tiles Incorrectly For Mix Glass and Transparent Shaders When Hair is Present.
