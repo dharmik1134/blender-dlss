@@ -1,1 +1,2 @@
 Referenced by issue #149673, Crash when trying to dupli-instance a Text object with scene statistics enabled
+Referenced by issue #149613, Stabilize Stroke gives inconsistent results when using the scene brush size
