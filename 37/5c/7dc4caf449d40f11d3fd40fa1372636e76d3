@@ -45,3 +45,4 @@ Referenced by issue #77514, The view layer adjustment doesn't seem to work at al
 Referenced by issue #77504, Operator Search gives the wrong result
 Referenced by issue #77432, Mantaflow Liquid not work when "Data File Format" is changed to "OpenVDB"
 Referenced by issue #77344, matrix_world not updated for a Follow Path constrained object when rendered with Eevee from the command line
+Referenced by issue #77310, Snap problem in edit mode
