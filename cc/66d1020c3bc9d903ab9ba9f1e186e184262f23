@@ -97,3 +97,4 @@ Referenced by issue #98490, Rigify incorrect neck behaviour
 Referenced by issue #98473, Sculpting laggy with Auto Masking > Topology
 Referenced by issue #98474, Unable to Select Objects
 Referenced by issue #98464, Blender crashes when I press Ctrl-2
+Referenced by issue #98468, Arbitrary Object Texture Coodinate won't work on Instaced Collections.
