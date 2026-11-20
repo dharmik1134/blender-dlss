@@ -1,3 +1,4 @@
 Referenced by issue #68551, Crash When Trying to Un-tick Motion Blur Box in Cycles
 Referenced by issue #68188, pen pressure bug
 Referenced by issue #67907, Unwanted light reflections in EEVEE on surfaces facing away from light
+Referenced by issue #67898, Knife Tool. No preview dot of where the cut will start.
