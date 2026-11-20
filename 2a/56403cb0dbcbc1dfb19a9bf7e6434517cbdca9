@@ -1,1 +1,2 @@
 Referenced by commit b48a3d79151, Fix #161952: Skin Modifier root and radii lost when joining objects
+Referenced by commit cc5ed48cd34, Modifiers: Add custom attribute weight support to bevel modifier
