@@ -75,3 +75,4 @@ Referenced by issue #75341, Blender 2.81 and blender 2.82a crash when I click on
 Referenced by issue #75323, Scene strips are not cached
 Referenced by issue #75304, Blender shuts down while rendering, no error message
 Referenced by issue #75278, Crash when modifier "Array-Fit Curve-Relative Offset" nears zero
+Referenced by issue #75245, UV editor ignores UV layer dropdown when editing multiple objects
