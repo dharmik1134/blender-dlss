@@ -80,3 +80,4 @@ Referenced by issue #101710, Bug with autosave in edit mode
 Referenced by issue #101679, Duplicate objects are created when a library overridden collection has new objects added that are then also overridden.
 Referenced by issue #101673, Cycles render causes rigged object offset
 Referenced by issue #101637, Image not appearing
+Referenced by issue #101617, Linked rig position artifacts on render
