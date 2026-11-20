@@ -14,3 +14,4 @@ Referenced by issue #148402, CUDA error with transparency on single point curves
 Referenced by issue #148403, PyConsole Autocomplete: missing function parameters with type annotation
 Referenced by issue #148382, EEVEE: Specular color input causes roughness to stop working
 Referenced by issue #148369, EXCEPTION_ACCESS_VIOLATION on assigning a node tree via Python
+Referenced by issue #148374, Snap "Vertex" is not working inside a 2D curve with fill mode other than "none".
