@@ -1,1 +1,2 @@
 Referenced by issue #100276, Wayland: Windows reset when reloaded on a multi-monitor configuration
+Referenced by issue #100242, blf_kerning/blf_unscaled_F26Dot6_to_pixels heap-use-after-free
