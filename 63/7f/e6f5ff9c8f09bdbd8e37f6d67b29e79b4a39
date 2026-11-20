@@ -2,3 +2,4 @@ Referenced by issue #97455, Crash to desktop after adding Adjustment Layer strip
 Referenced by issue #97172, In fluid simulations, the Curve Guide force field does not work along the curve (just a single direction).
 Referenced by issue #97115, Cycles CUDA not rendering image whilst viewport shading set to Rendered mode
 Referenced by issue #97042, Blender crashes when added subdivision modifier to any mesh
+Referenced by issue #97025, bmesh.from_object() - SystemError: More keyword list entries (5) than format specifiers (4)
