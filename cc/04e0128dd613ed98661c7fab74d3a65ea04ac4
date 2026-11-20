@@ -8,3 +8,4 @@ Referenced by issue #147176, Qualcomm Vulkan: Diffuse materials in EEVEE do not 
 Referenced by issue #147177, Qualcomm Vulkan: EEVEE does not render shadows
 Referenced by issue #147157, Scale node in compositor misses X value indicator
 Referenced by issue #147162, Curves Sculpt: Invalid library for 'BRComb'
+Referenced by issue #147147, Grease Pencil: Hardness property doesn't affect Square line type
