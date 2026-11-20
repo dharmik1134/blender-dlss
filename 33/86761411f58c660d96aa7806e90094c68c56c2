@@ -1,2 +1,3 @@
 Referenced by commit cb03748e45d, Assets: Update asset repository hash for brush asset changes
 Referenced by issue #129678, Vulkan: Synchronization corruption in viewport toolbar menu on APU platform
+Referenced by issue #127025, Overriding __init__() in bpy.types.NodeSocket continually updates depsgraph
