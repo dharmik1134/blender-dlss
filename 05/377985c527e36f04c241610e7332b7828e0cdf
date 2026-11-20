@@ -83,3 +83,4 @@ Referenced by issue #138064, Querying a `CollectionProperty` in poll-style metho
 Referenced by issue #138046, blender no me sale que no se puede leer el archivo
 Referenced by issue #138039, Cycles artifacts with HIP/HIPRT
 Referenced by issue #138012, Grease Pencil Crushes Blender when saving SVG when not in Camera View
+Referenced by issue #137995, Selection menu, order of items incorrect in clipped view
