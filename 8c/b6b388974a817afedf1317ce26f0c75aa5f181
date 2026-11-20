@@ -33,3 +33,4 @@ Referenced by issue #154244, Purging 'Unused Data' Causes Blender to Freeze/Cras
 Referenced by issue #154111, Crash
 Referenced by issue #154065, Crash
 Referenced by issue #153924, Light linking collections and "full copy" scene unintended behavior
+Referenced by issue #153912, Why benchmark scenes run packed blend files, take almost double the vram
