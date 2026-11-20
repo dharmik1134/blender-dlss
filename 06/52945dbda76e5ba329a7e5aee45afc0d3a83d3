@@ -1,1 +1,2 @@
 Referenced by commit 20b19f2b121, Fix: calculating duplicates in kdtree does not work with selection
+Referenced by issue #116215, Regression: VSE: Crash unlinking packed font file from text strip with more than one user
