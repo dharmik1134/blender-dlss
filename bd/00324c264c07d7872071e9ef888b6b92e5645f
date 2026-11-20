@@ -1,0 +1,1 @@
+Referenced by commit 88a6df24aa9, Fix #113552: NLA Markers do not reset when length reaches 0.0
