@@ -4,3 +4,4 @@ Referenced by issue #78746, Slow EXR multilayers
 Referenced by issue #78735, Face sets boundary automasking not working with Multires.
 Referenced by issue #78736, Material keyframes [on nodes] not showing up on Dope Sheet  (or any other Animation Screen) if the nodes are unselected [Selected Only option]
 Referenced by issue #78739, EEVEE Motion Blur + Cloth sim crashes after rendering few frames
+Referenced by issue #78723, F1 button Help function is not fully working
