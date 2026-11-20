@@ -5,3 +5,4 @@ Referenced by issue #65265, Two identical Quit buttons in quick favourites, two 
 Referenced by issue #65165, Weights are not displayed in "Weight Paint" mode when Subdivision modifier is placed after Armature modifier.
 Referenced by issue #65166, Difficult to paint weights when Subdivision modifier is on
 Referenced by issue #65169, View render (F11) don work
+Referenced by issue #65159, Reflection Plane cause crash if used with any Particle Simulation
