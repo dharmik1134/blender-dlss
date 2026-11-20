@@ -3,3 +3,4 @@ Referenced by issue #106552, Regression: Memory leak during rendering #105148 pa
 Referenced by issue #106473, Zoom in image viewer full screen is very laggy.
 Referenced by issue #106474, Application freezes and needs force quitting when moving with cycles viewport render active.
 Referenced by issue #106431, Blender freezes with Metal render device
+Referenced by issue #106315, Regression: Smooth shading artefacts with mirror modifier (in 3.5, 3.6 is fine, for corrective release)
