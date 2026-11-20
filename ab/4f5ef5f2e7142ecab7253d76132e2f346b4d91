@@ -3,3 +3,4 @@ Referenced by issue #152892, Fix #138360: Batch-Generate Previews fails to save
 Referenced by issue #140601, cashing
 Referenced by issue #140602, crashing
 Referenced by issue #140600, crashing when using hdri
+Referenced by issue #140522, move_to_meta() doesn't update meta strip render
