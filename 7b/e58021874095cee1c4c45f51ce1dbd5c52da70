@@ -12,3 +12,4 @@ Referenced by issue #122142, Crash when trying to rename a mesh imported from an
 Referenced by issue #122131, Crash on Undo after editing an Image from a Linked Library
 Referenced by issue #122135, Extensions: lock is held by other session
 Referenced by issue #122137, Crash after Rename a mesh
+Referenced by issue #122125, Using a dynamic enum property in Operator crashes Blender
