@@ -37,3 +37,4 @@ Referenced by issue #112887, EXCEPTION_ACCESS_VIOLATION when running Blender for
 Referenced by issue #112843, Error when editing displacement values: Illegal address in CUDA queue copy_from_device
 Referenced by issue #112835, Exploding mesh in render
 Referenced by issue #112742, Color Space override in file output node does not override scene colors
+Referenced by issue #112724, APPLINK OBSELETE VS 3D COAT TEXTURA
