@@ -1,1 +1,2 @@
 Referenced by issue #92454, Crashes when trying to change image type or size using python
+Referenced by issue #89880, overlay.show_paint_wire doesn't work anymore
