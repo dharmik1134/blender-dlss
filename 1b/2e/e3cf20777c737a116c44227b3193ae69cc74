@@ -8,3 +8,4 @@ Referenced by issue #93297, Eevee motion blur or Geometry node is bugging materi
 Referenced by issue #93280, Sometimes, mark as Asset will cause the menu bar to disappear
 Referenced by issue #93274, Assigning asset catalog doesn't mark file as modified
 Referenced by issue #93279, The asset manager put all the .blend files together
+Referenced by issue #93266, Geometry Nodes > Alembic Velocity
