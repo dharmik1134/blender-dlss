@@ -1,2 +1,3 @@
 Referenced by commit b352d2705d1, Depsgraph: Fix crash with copy-on-write enabled
 Referenced by issue #54712, Error in console after multi-object editing undo
+Referenced by issue #54713, Crash when opening file saved inside edit mode with multiple objects
