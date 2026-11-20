@@ -1,3 +1,4 @@
 Referenced by issue #150890, Crash when join mesh from old version
 Referenced by issue #149154, Regression: muted nodegroup's output is wrong (and is affected by unconnected input)
 Referenced by issue #146705, Blender crashes when running a large number of iterations in the Shader Repeat Zone.
+Referenced by issue #146587, Subdivision modifier cage applied on Undo in Sculpt Mode
