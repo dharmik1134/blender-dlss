@@ -71,3 +71,4 @@ Referenced by issue #101904, Keymap Option Tweak Missing
 Referenced by issue #101911, Crash when switched to viewport render or hit render (F12)
 Referenced by issue #101879, [bug] Screw modifier seemingly generates inaccurate geometry with "Calulate order" enabled - only when being unapplied.
 Referenced by issue #101862, Cycles: Bump node does not support Texture Coordinate -> Reflection
+Referenced by issue #101825, Persistent Data not working - same amount of VRam is being held by Blender, but rendering takes same amount of time to build and finish
