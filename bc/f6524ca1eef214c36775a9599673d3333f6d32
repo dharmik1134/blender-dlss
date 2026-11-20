@@ -7,3 +7,4 @@ Referenced by issue #128917, Sculpt: Crash or artifacts when using Scale Tool wi
 Referenced by issue #128920, Open the attached file cause Blender crash
 Referenced by issue #128906, Crash when splitting editors and Blender goes into the background
 Referenced by issue #128912, module 'bpy_extras' has no attribute 'image_utils'
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
