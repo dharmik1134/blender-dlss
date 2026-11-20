@@ -2,3 +2,4 @@ Referenced by issue #160216, Picking the "Annotate Line" tool throws exception
 Referenced by issue #159881, Regression: Auto Smooth operator broken
 Referenced by issue #158853, pyGPU: Crash on switching between rendered and material preview IF a shader is compiled
 Referenced by issue #156958, 5.2 tooltip typo: Converting curve types' tooltip for "Threshold" has an extra "for".
+Referenced by issue #156952, Error if Brushstroke Tools add-on is enabled
