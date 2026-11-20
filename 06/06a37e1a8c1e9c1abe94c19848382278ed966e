@@ -10,3 +10,4 @@ Referenced by issue #88557, Geometry Nodes result looks a lot different in viewp
 Referenced by issue #88545, Unable to set the input values of geometry nodes modifier through python
 Referenced by issue #88546, Breakdowner value input with typing numbers displayed in the info bar but not working
 Referenced by issue #88526, Blender Crashes When Renaming a Linked Scene After Deletion
+Referenced by issue #88530, Silent crash when applying fire + smoke to monkey
