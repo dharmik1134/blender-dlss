@@ -1,2 +1,3 @@
 Referenced by commit b7262967399, Cleanup: GHOST: Use `using` instead of `typedef` in GHOST_WindowCocoa.hh
 Referenced by commit 3652b7cd0e1, Fix #159615: Window.screenshot crashes Blender
+Referenced by issue #159806, Fix #159615: Window.screenshot crashes Blender
