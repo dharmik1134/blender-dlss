@@ -89,3 +89,4 @@ Referenced by issue #145768, Unable to save the file
 Referenced by issue #145769, 4.5.2 LTS: Painting Fails in Certain Areas Despite Disabled Normal Falloff
 Referenced by issue #145757, cant scroll horizontally on the menus
 Referenced by issue #145743, VRAM leak when Stereoscopy and motion blur are both enabled
+Referenced by issue #145745, Color Picker fails picking any reference image color while "Scene World" toggle is active
