@@ -1,2 +1,3 @@
 Referenced by issue #110917, Slow View2D scrolling on a high-resolution (hiDPI) screen
 Referenced by issue #107391, The viewport operation stutters inexplicably
+Referenced by issue #107169, Alpha mistakenly affected other channels when using Combine Color node in Compositor
