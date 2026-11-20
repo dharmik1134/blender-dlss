@@ -1,3 +1,4 @@
 Referenced by issue #93081, Cycles rendering artefacts when camera placed inside volumetric material
 Referenced by issue #92873, incorrect texture mapping in Cycles
 Referenced by issue #92880, Compositor crashing when rendering
+Referenced by issue #92844, 3d view's header no longer transparent (with Tool Settings hidden)
