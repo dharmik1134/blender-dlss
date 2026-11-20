@@ -10,3 +10,4 @@ Referenced by issue #79889, "RENDER_OT_render" called with "EXEC_DEFAULT" freeze
 Referenced by issue #79891, Using python handlers introduces artifacts with EEVEE motion blur
 Referenced by issue #79870, Blender 2.90 HDRI
 Referenced by issue #79859, MacOS EEVEE 2.90 crash on second render
+Referenced by issue #79533, Crash when opening file
