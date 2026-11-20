@@ -50,3 +50,4 @@ Referenced by issue #77314, Glare node bug when using NLM denoising
 Referenced by issue #77301, EEVEE: Depth of Field not working properly in ReflectionPlane
 Referenced by issue #77306, Tablet - cheap XP-Pen: Pressure sensitivity not working
 Referenced by issue #77287, Cycles render broken on Nvidia p106-100 rig, but renders fine on other machine.
+Referenced by issue #77275, ctrl alt numpad 0 is not working.
