@@ -1,0 +1,1 @@
+Referenced by issue #135072, Cycles produces NaN in diffuse direct pass in some situations
