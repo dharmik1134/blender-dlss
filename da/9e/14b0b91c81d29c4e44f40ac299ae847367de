@@ -1,1 +1,2 @@
 Referenced by commit 5dfff02437c, Fix switching between different grab types with GHOST/Wayland
+Referenced by issue #98462, Save Screenshot (glReadPixels) fails under Wayland
