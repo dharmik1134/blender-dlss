@@ -97,3 +97,4 @@ Referenced by issue #102872, Average: Custom Normal's functions probably doesn't
 Referenced by issue #102873, Can't create library override for a material on an object inside a collection with a library override
 Referenced by issue #102875, Crash when Undo after Removing color attribute
 Referenced by issue #102856, Clickable area of Current File Assets in 'template_asset_view' is reduced when no 'drag_operator' is used
+Referenced by issue #102860, blender crash itself while importing a dae (collide) file
