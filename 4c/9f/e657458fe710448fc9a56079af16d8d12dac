@@ -1,2 +1,3 @@
 Referenced by commit 96fa5e1e84d, Cleanup: remove unused 'VIEW3D_MT_brush_context_menu_paint_modes'
 Referenced by issue #68835, Auto Perspective does not work with Align View to Active
+Referenced by issue #68838, Edge loop selection doesn't work in some cases
