@@ -1,3 +1,4 @@
 Referenced by issue #80080, Cycles - Fixed Threads Cap UX inconsistency
 Referenced by issue #79796, Linked override datablock fails to keep NLA strips if a driver is present
 Referenced by issue #79655, Shortcut Malfunction
+Referenced by issue #79626, 2.91 Mantaflow crash when adaptive domain + noise are enabled
