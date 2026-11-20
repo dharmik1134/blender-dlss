@@ -7,3 +7,4 @@ Referenced by issue #94960, Crash on opening new file
 Referenced by issue #94952, When GPU subdivision is enabled, normal maps don't render correctly in Eevee
 Referenced by issue #94877, Bevel modifier/tool expands vertex groups into surrounding geometry
 Referenced by issue #94858, Blender 3.1a sticks and doesn't render when rendering with Metal GPU on Mac
+Referenced by issue #94815, Drag to add node search prioritizes wrong node type
