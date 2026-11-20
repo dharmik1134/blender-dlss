@@ -1,1 +1,2 @@
 Referenced by commit 85df16286f7, Fix #154935: Crash due to missing handling of system properties in ID remapping.
+Referenced by commit d989117f09e, Fix: correct RNA property access in Rigify
