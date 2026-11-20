@@ -5,3 +5,4 @@ Referenced by issue #137392, Cut particles to shape leads crash
 Referenced by issue #136779, Regression: Effector object of a fluid simulation is ignored when changing the Domain's resolution
 Referenced by issue #136443, Fix #136317: Mantaflow moving Collision not detected
 Referenced by issue #136317, Mantaflow moving Collision not detected
+Referenced by issue #134707, Dynamic paint broken in last 4.5 alpha
