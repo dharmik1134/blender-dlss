@@ -2,3 +2,4 @@ Referenced by issue #119268, Lattice with modifier (show in editmode enabled) do
 Referenced by issue #87868, Plane with transparent scattered as particle generates artifact in the intersection with the emitter object
 Referenced by issue #87412, White artifacts in Blender EEVEE 2.93Alpha
 Referenced by issue #87178, Sculpt brush with texture breaks sculpt tiling
+Referenced by issue #87034, Bushing under the Displace modifier will change the primitive mesh
