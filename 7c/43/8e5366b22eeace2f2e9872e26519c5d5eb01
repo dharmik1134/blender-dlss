@@ -9,3 +9,4 @@ Referenced by issue #60176, Tool shortcut assignment via right click on tool is 
 Referenced by issue #60127, particles texture mapping coordinates objects
 Referenced by issue #60122, crash during bone creation
 Referenced by issue #60066,  Object deleted, but can still be referenced in modifier
+Referenced by issue #60049, Collada Export UV Set
