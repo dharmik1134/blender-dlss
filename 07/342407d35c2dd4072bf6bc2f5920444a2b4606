@@ -8,3 +8,4 @@ Referenced by issue #140417, Blender no longer starts with Vulkan (AMD-NVIDIA-Wi
 Referenced by issue #140407, Blender 4.50 Beta crash while opening "2D Animation". Worked fine with the same Setup in Blender 4.0
 Referenced by issue #140408, "Exact" Boolean union deletes part of geometry
 Referenced by issue #140396, bmesh.ops.dissolve_edges() - keeps verts even with use_verts arg set
+Referenced by issue #140399, Crashes when rendering from viewport
