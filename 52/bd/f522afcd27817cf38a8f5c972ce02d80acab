@@ -2,3 +2,4 @@ Referenced by issue #70432, Workbench animation renders are extremely slow (2.79
 Referenced by issue #70408, Alembic import - Incorrect object pivots
 Referenced by issue #70288, Wokrbench doesn't render black world to true black
 Referenced by issue #70218, When changing the system audio device, Blender continues to play sound using startup device (OpenAL)
+Referenced by issue #70193, Grid floor disappears for orthographic camera with large Clip End value
