@@ -5,3 +5,4 @@ Referenced by issue #85459, Viewport render gives black background when overlays
 Referenced by issue #85448, Side panel on the right side of file browser always closes after clicking on a file.
 Referenced by issue #85427, crush import FBX, Obj
 Referenced by issue #85414, Blender 2.91 - 2.92 beta - Image editor dither passes outside Render Result image
+Referenced by issue #85357, Outliner: Can only set collection color in view layer mode
