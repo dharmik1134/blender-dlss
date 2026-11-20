@@ -8,3 +8,4 @@ Referenced by issue #117142, Append a Rigify rig via asset Browser breaks IK/FK 
 Referenced by issue #116406, unfilled patches in bezier curves from SVG import
 Referenced by issue #116367, Regression: Snapping no longer works with scaling in graph editor
 Referenced by issue #115902, Undo while Playing Animation causes Simulation Zone to Break
+Referenced by issue #114799, in current file, Asset browser Append does reuse data, instead of creating new data blocks (2 users instead of .001)
