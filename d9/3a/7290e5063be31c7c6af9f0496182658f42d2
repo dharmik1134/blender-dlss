@@ -4,3 +4,4 @@ Referenced by issue #65758, Eevee screenspace reflections disabling AO
 Referenced by issue #65761, Eevee render inconsistency between 3D View, Viewport render, and F12 Render
 Referenced by issue #65745, X-ray Broken in Pose mode
 Referenced by issue #65738, Blender 2.8 - No way of previewing the final render in the viewport
+Referenced by issue #65741, Removing a Grease Pencil Object's Material Slot deletes the strokes assigned to it
