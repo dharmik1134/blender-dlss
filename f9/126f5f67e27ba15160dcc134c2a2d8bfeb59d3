@@ -8,3 +8,4 @@ Referenced by issue #150114, Cycles hangs and stuck on sample 0
 Referenced by issue #150119, Cycles Metal GPU kernel compilation is significantly slower in Blender 5.0
 Referenced by issue #150105, Crash adjusting colour management settings when launching Blender from a path that contains `$`
 Referenced by issue #150094, Error  importing .jpg image sequence in video editor.
+Referenced by issue #150071, Texture doesn't update in viewport when reloaded in Cycles
