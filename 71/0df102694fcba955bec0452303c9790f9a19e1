@@ -3,3 +3,4 @@ Referenced by issue #162344, Crash creating library override on character.
 Referenced by issue #162316, Grease Pencil: Pasted stroke keeps hidden bone influence
 Referenced by issue #161631, Sculpt mode mask gesture tools do not respect the Clip Border region.
 Referenced by issue #161418, UI: Some enum tooltips have a period and colon at the end
+Referenced by issue #161397, Default Materials for Geometry Nodes Don't Populate In Modifier Panel (5.2)
