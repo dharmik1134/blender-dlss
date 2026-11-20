@@ -7,3 +7,4 @@ Referenced by issue #164982, Regression: Skin modifier after subdivision surface
 Referenced by issue #164962, Cycles regression: CPU OSL Spring benchmark is slower in 5.3 than 5.2
 Referenced by issue #164952, Cycles: Mutli-GPU OSL texture cache renders may load textures incorrectly
 Referenced by issue #164941, Windows AMD RDNA3+: Point clouds render incorrectly
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
