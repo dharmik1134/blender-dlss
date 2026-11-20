@@ -1,1 +1,2 @@
 Referenced by commit 1514298cc25, Revert "Tests: Temporarily disable test_undo.compositor_make_group"
+Referenced by issue #154248, Can’t drop asset from custom asset shelf if view scrolled
