@@ -4,3 +4,4 @@ Referenced by issue #160930, Freestyle crash on exit: EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #160915, Regression: Geometry Nodes: Incorrect socket structure inferencing
 Referenced by issue #160916, Compositor: Zebra drawn at half threshold in Exposure Visualisation online asset
 Referenced by issue #160918, Array modifier Z rotation not working properly
+Referenced by issue #160913, Blender crash on opening file or pasting because 1 certain object with smooth by angle
