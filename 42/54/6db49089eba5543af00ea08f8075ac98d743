@@ -4,3 +4,4 @@ Referenced by issue #91141, Problem rendering non flat quads
 Referenced by issue #91143, Grease Pencil Vertex Paint - Set Vertex Color using wrong Gamma
 Referenced by issue #91092, Render crash
 Referenced by issue #91054, List of strings custom property cannot be edited
+Referenced by issue #89942, Sculpt: Grid overlay for Grab active point do not work.
