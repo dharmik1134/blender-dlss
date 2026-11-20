@@ -65,3 +65,4 @@ Referenced by issue #88814, Riging - unpredictable behaviour with Constraint Tra
 Referenced by issue #88759, Basis shape key not behaving as expected
 Referenced by issue #88761, Bone constraints have bugs around Limit locations and rotations as unknow shift other cases.
 Referenced by issue #88763, Hooks and bezier curve offset control point in edit mode
+Referenced by issue #88750, 2.93 won't open
