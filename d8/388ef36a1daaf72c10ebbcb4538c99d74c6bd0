@@ -5,3 +5,4 @@ Referenced by issue #110164, Spreadsheet does not update during/after playing an
 Referenced by issue #110041, Regression: Gizmo stuck in place when I playback my animation.
 Referenced by issue #109232, Pyhon API: Add playback pre/post handlers
 Referenced by issue #109218, Frame change handler no longer entered when playback stops
+Referenced by issue #109168, Regression: Immediate Blender Crash in 4.0 when updating image data blocks during playback
