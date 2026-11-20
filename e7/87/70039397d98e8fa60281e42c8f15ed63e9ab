@@ -30,3 +30,4 @@ Referenced by issue #64945, Bake Indirect Lighting Crashes Blender
 Referenced by issue #64946, Inconsistent viewport display of Stroke objects with visual effects
 Referenced by issue #64947, OpenGL Viewport Render transparent alpha artifacts
 Referenced by issue #64948, alpha difference between viewport and render (Cycles)
+Referenced by issue #64949, Can't Select any objects in pose mode
