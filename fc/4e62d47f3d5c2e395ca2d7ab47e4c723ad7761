@@ -1,2 +1,3 @@
 Referenced by commit 36c832149d6, Fix: VSE: Sequencer-input scene strip cache not cleared from outer depsgraph
 Referenced by issue #162188, Blender v5.2 release backports
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
