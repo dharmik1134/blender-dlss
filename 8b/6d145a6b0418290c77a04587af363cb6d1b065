@@ -2,3 +2,4 @@ Referenced by issue #121761, Access violation crash when updating image databloc
 Referenced by issue #121742, Access violation when updating an image datablock's filepath from a frame change handler during playback.
 Referenced by issue #118459, Compositor - Extreme performance degradation requiring Blender restart after approx. 1 minute
 Referenced by issue #118461, Compositor GPU mode, only partial backdrop/image editor update if output percentage less than image resolution.  CPU mode works correctly.
+Referenced by issue #118404, GPv3+GeoNode: Crashes when moving point(s) in 'Edit Mode' with a GeoNode applied
