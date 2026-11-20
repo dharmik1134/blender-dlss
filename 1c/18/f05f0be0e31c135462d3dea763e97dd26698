@@ -1,2 +1,3 @@
 Referenced by issue #92252, User after free when opening file after Blender starts
 Referenced by issue #92255, Christensen-Burley rendering differences on scaled objects
+Referenced by issue #92259, UI: File Browser header has an inconsistent color compared to other headers
