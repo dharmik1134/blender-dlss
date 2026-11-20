@@ -1,1 +1,2 @@
 Referenced by commit 3b2c0b6cd58, Fix: integer overflows calculating the number of pixels
+Referenced by issue #137457, [4.4x backport] Fix: integer overflows calculating the number of pixels
