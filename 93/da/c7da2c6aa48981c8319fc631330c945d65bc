@@ -1,1 +1,2 @@
 Referenced by issue #108074, dragging a wire from one node input to an occupied node input, no longer swaps them over.
+Referenced by issue #107955, bake operator reports uninitialised image that isn't even in use in the shader..
