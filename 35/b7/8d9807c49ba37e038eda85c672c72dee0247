@@ -3,3 +3,4 @@ Referenced by issue #62770, Setting bpy.types.Constraint.mute from script does n
 Referenced by issue #62621, object scale changes tangent node output in Eevee
 Referenced by issue #62625, force fields parameters effects particles when the force field strength is 0.
 Referenced by issue #62626, pinning particle system panel hides keyed physics/relations section
+Referenced by issue #58793, Volumetric Clouds in Eevee not working | MacOs
