@@ -10,3 +10,4 @@ Referenced by issue #70419, alt + mouse click for  editing parameter of multiple
 Referenced by issue #70407, Blender 2.81 Alpha on macOS 10.14.6 crashes upon launch starting with ff10ff782bde
 Referenced by issue #70409, Propagate Pose not updating correctly
 Referenced by issue #70390, Dyntopo smooth shading broken
+Referenced by issue #70252, BL 2.81 Instant crash OSX 10.11.6
