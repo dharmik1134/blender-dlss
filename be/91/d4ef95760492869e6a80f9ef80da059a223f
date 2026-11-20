@@ -3,3 +3,4 @@ Referenced by issue #58892, particle system reinit emitter
 Referenced by issue #58889, Python "region_2d_to_vector_3d" error "viewinv = rv3d.view_matrix.inverted()"
 Referenced by issue #58790, Displacement map in Cycles fails
 Referenced by issue #58768, Circle Select Tool Bugs
+Referenced by issue #58760, Lost textures after closing file and reopening, and can't texture paint anymore
