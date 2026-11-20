@@ -4,3 +4,4 @@ Referenced by issue #95869, when the zooming in on the image editor removes meta
 Referenced by issue #95814, OptiX Denoiser created a horizontal yellow ribbon
 Referenced by issue #95815, Crash with nested linked objects and zoom to (numpad ".") function.
 Referenced by issue #95806, Blender 3.2 Cycles - Subdivision surface not working in render
+Referenced by issue #95808, Extrude to Cursor hotkey Ctrl-Shift-RMB will cause rotation setting of tool to be stuck
