@@ -32,3 +32,4 @@ Referenced by issue #58387, Voronoi(Cells) does not work on eevee
 Referenced by issue #58363, Vector Curves node incorrect output after changing clip range
 Referenced by issue #58365, Paint masking causes crash
 Referenced by issue #58351, Make Single User crashes
+Referenced by issue #58354, Rip Region Tool is unpredictable
