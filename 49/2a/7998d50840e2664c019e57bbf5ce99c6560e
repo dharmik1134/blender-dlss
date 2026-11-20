@@ -1,1 +1,2 @@
 Referenced by issue #70082, undoing a group input removal crashes blender immediate shut down.
+Referenced by issue #70034, increasing viewport samples no longer resumes rendering from current result as it did in 2.79 and previous 2.8 builds
