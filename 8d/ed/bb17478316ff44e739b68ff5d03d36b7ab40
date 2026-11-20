@@ -3,3 +3,4 @@ Referenced by issue #76074, Multires on Sculpt Mode gives graphic viewport glitc
 Referenced by issue #76062, Nurbs curve vertex radius wrong subdivision
 Referenced by issue #76033, Video Sequence Editor crash with prefetch and meta strips
 Referenced by issue #76037, Image as Planes don't render on the sequencer 2.83
+Referenced by issue #76025, Flip/recalc steep normals produces wrong result (gimbal lock?)
