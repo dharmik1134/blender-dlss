@@ -1,1 +1,2 @@
 Referenced by commit d76a0e98bae, Fix: Avoid node reevaluations for selection and parenting
+Referenced by commit f613614fceb, Fix T103136: Cannot activate viewer node in group
