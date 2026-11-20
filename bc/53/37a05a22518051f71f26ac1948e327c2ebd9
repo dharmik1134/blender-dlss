@@ -3,3 +3,4 @@ Referenced by issue #103681, Image texture visible in cycles but not in eevee wh
 Referenced by issue #103683, Volume scatter and absorption shaders do not work with mesh to volume modifier in eevee
 Referenced by issue #103635, Metal backend shows everything in pink
 Referenced by issue #103507, Light Groups World Environment anomaly
+Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
