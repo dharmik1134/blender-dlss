@@ -1,0 +1,1 @@
+Referenced by issue #143390, mathutils.geometry.box_fit_2d produces incorrect results for certain coordinates
