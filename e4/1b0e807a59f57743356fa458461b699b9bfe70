@@ -21,3 +21,4 @@ Referenced by issue #131962, LIGHT LINKING : Lights can't illuminate object insi
 Referenced by issue #131934, Color Ramp: Color value flips when both sliders at same pos
 Referenced by issue #131935, GLTF export of Undefined node throws python error `AttributeError: 'Node' object has no attribute 'data_type'. Did you mean: 'rna_type'?`
 Referenced by issue #131888, Text `Fast editing` overrides `Fill Mode` in object mode
+Referenced by issue #131826, Playback of a added sound file to a speaker objects via python only works after another object gets added and sound datablock of first object gets reselected in the UI
