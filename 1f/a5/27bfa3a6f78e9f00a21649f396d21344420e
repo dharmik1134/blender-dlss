@@ -4,3 +4,4 @@ Referenced by issue #59026, Blender 2.8, lock camera to view in a copied scene
 Referenced by issue #58910, Motion Tracking - no toggle to show marker search area?
 Referenced by issue #58895, 2.8 Can't interact with Transform Gizmos or use Selection tools in Edit mode
 Referenced by issue #58896, OBJ file import fails for objects with vertex groups defined when polygroups option is selected
+Referenced by issue #58882, Proportional Edit Influence Circle is Always draw in Origin in Projected 2D Mode
