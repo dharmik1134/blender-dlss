@@ -11,3 +11,4 @@ Referenced by issue #92192, Geometry Nodes: Curve Circle primitive inconsistent 
 Referenced by issue #92174, Override Auto Resync breaks IK-FK switch in old blend files
 Referenced by issue #92176, Instanced mesh geometry with no faces are not visible in viewport.
 Referenced by issue #92180, Subdivide Curve Node: Shifts First Point Position
+Referenced by issue #92183, Blender Crash when doing    Make Single User > Object Data Animation
