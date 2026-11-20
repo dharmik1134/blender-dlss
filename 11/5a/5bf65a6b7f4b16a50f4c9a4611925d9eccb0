@@ -1,2 +1,3 @@
 Referenced by issue #72027, BGL MODULE: Bug with genTextures on a Buffer of type GL_SHORT
 Referenced by issue #72006, Sculpt size pressure corrupts mesh when using a tablet, crash/hang after remesh
+Referenced by issue #71897, Optix not working when RTX card is installed on same motherboard with additional GTX graphics cards
