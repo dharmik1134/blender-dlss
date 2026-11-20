@@ -2,3 +2,4 @@ Referenced by commit 80e6c7531a0, Fix #159732: Unit hint for absolute time prope
 Referenced by commit 6421f4c8273, Fix: Python GIL leak in unit hint expression compilation
 Referenced by issue #159790, Fix #159732: Unit hint for absolute time property not working
 Referenced by issue #159732, Absolute time input always resets to "seconds" unit
+Referenced by issue #159396, Fix: Python GIL leak in unit hint expression compilation
