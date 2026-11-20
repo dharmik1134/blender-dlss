@@ -1,0 +1,1 @@
+Referenced by issue #37741, When splitting a Node Editor area containing Python nodes, the new area shows nodes but does not have an active nodetree
