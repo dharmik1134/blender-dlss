@@ -13,3 +13,4 @@ Referenced by issue #64359, Blender not reconizing the AMD GPU's after adding an
 Referenced by issue #64363, Texture node in EEVEE makes shader pink in lookDev and render view mode
 Referenced by issue #64348, Blender Crash: Adding a modifier to curves crash Blender
 Referenced by issue #64349, Pink placeholders in Eevee instead of textures that point in the right path
+Referenced by issue #64350, Grid not showing up in top orthographic view
