@@ -1,2 +1,3 @@
 Referenced by issue #105043, Proportional editing O hotkey doesn't work on hair curves in edit mode
 Referenced by issue #105044, Rotation of hair curves in edit mode with proportional editing "connected only" enabled crashes Blender
+Referenced by issue #105052, Crash when using meshfilter tool with topology automasking turned on
