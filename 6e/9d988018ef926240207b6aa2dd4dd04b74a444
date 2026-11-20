@@ -1,2 +1,3 @@
 Referenced by issue #131072, Selected hidden animated objects will not show up in graph editor
 Referenced by issue #131017, Incomplete or grammatically incorrect tooltip for subframes
+Referenced by issue #130991, Crash when rendering a animation of a specific rigid body setup (without baking dynamics first)
