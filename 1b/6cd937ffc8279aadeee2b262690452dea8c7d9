@@ -9,3 +9,4 @@ Referenced by issue #115929, CMake: Fix Compiling Shader Builder on macOS
 Referenced by issue #115915, Very strange constraint jiggling not present in blender 3.6.3
 Referenced by issue #115816, removing shortcuts in the f3 menu doesn't work
 Referenced by issue #115821, right click context menu doesn't work on menus opened from custom keymap
+Referenced by issue #115617, Eyedropper (also drag and drop) ignores unselectable IDs (e.g. objects marked unselectable in the Outliner or objects other than armatures in posemode with XRay turned ON)
