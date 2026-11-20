@@ -32,3 +32,4 @@ Referenced by issue #165507, Blender 5.2.2 Crashes on StartUp
 Referenced by issue #165492, Permanent 3D-Viewport FPS-drop when opening a separate Preferences Window
 Referenced by issue #165497, Blender 5.2.2 LTS: Cycles viewport does not update after Python assignment to Geometry Nodes material modifier input, while native UI does
 Referenced by issue #165481, Weird deformation with bone parented to another bone with stretch to constraint
+Referenced by issue #165488, Blender 5.2.2, causes computer-wide stalls on Nvidia 5070
