@@ -44,3 +44,4 @@ Referenced by issue #115642, Settings windows broken in 3.6 after running projec
 Referenced by issue #115341, Mixing with a value produces a different result depending on the Blender version
 Referenced by issue #115259, Property state colors do not respond to changes from keyframed values
 Referenced by issue #115231, All interface colours are desaturated
+Referenced by issue #115205, Blender often shuts down without giving an error
