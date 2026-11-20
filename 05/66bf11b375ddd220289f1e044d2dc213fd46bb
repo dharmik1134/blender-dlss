@@ -1,2 +1,3 @@
 Referenced by issue #123349, Regression: Incorrect initialization of face sets by material
 Referenced by issue #122707, blender sculpt Sampling grid density bug
+Referenced by issue #122697, 3D视图显示问题，摄像机在正交模式下，视图着色模式为材质预览和渲染，显示叠加层，出现错误的透视线条。
