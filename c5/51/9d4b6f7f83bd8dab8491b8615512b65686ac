@@ -1,2 +1,3 @@
 Referenced by issue #101995, Regression: Bisect: Unstable display when UV editor is open
 Referenced by issue #79894, Wireframe viewport mode with color set to single do not show color picker widget.
+Referenced by issue #79855, Segmentation 11 fault on macOS Catalina
