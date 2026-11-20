@@ -2,3 +2,4 @@ Referenced by issue #128962, Crash when switching to shading workspace in Blende
 Referenced by issue #128649, Regression: Tool icon in toolbar shrinked down
 Referenced by issue #128595, Crash to desktop when using 'Mesh Filter' 'Erase Displacement' on a mesh that has no Multires
 Referenced by issue #128601, Crash to desktop when in sculpt mode user moves an object
+Referenced by issue #128592, Material preview crash
