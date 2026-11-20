@@ -29,3 +29,4 @@ Referenced by issue #105572, cant use lightmap pack
 Referenced by issue #105424, Blender bug
 Referenced by issue #105334, Separate Loose Parts crashes Blender with calloc error.
 Referenced by issue #105325, Python: Crash when bpy.ops.wm.previews_ensure() called after queuing asset_generate_preview() job
+Referenced by issue #105283, Regression: Match interface of custom group nodes and custom group trees.
