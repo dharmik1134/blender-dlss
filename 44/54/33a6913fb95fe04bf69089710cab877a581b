@@ -2,3 +2,4 @@ Referenced by issue #61347, Crashes while turning on preview in the light proper
 Referenced by issue #61269, Crash when entering Particle Edit Mode with macOS + NVIDIA
 Referenced by issue #61220, Behavioural problem creating New Collection with Ctrl-G
 Referenced by issue #61204, Can't select Camera in Stereoscopy mode
+Referenced by issue #61206, Linux and AMD RV770 interface glitches
