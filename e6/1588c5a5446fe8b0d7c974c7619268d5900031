@@ -1,3 +1,4 @@
 Referenced by commit d7392d7d625, Fix #154313: Use-after-free of stale editor data with "Load UI" disabled
 Referenced by commit e4fef1dd9bc, Tests: UI: Add more UI tests for stacked full-screens (cont.)
 Referenced by commit ef7fd50f8a9, UI: Rewrite stacked full-screen logic, fixing issues
+Referenced by issue #154799, Fix #154313: Use-after-free of stale editor data with "Load UI" disabled
