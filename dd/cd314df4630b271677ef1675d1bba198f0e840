@@ -17,3 +17,4 @@ Referenced by issue #140153, Color Attributes data loss using Auto Masking with 
 Referenced by issue #140155, Crashed moved view with Eveee rendering
 Referenced by issue #140159, Crash after rotating around a file a bit...
 Referenced by issue #140160, Shortcut does not trigger operator with keymap `Shift + Alt + R`
+Referenced by issue #140120, Multiplane Scrape sculpting messes up mesh surface
