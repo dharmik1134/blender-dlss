@@ -11,3 +11,4 @@ Referenced by issue #104008, Mesh selection in viewport broken with scenes using
 Referenced by issue #104012, Crash when left-clicking in the 3D viewport, Object Mode only.
 Referenced by issue #104017, unexpected crash while beveling and moving edges along Z axis
 Referenced by issue #104018, Metal viewport crash on startup
+Referenced by issue #103997, Blender 3.5.0 alpha: segmentation fault on restart after enabling Metal GPU backend.
