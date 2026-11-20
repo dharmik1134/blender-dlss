@@ -2,3 +2,4 @@ Referenced by issue #88483, Blender freezes
 Referenced by issue #87576, Smoke: "changing Flow Type" does not affect already computed frames.
 Referenced by issue #87555, Default View Transform for "General" Start Up Becomes "Standard" Instead of "Filmic"
 Referenced by issue #87553, 2.93 April 15th Build; Mouse working Animation, Control-S goes to Window Selections, and Isolate mode has some parts unselectable
+Referenced by issue #87533, Options affect only > parents > manipulating objct via menus affects children
