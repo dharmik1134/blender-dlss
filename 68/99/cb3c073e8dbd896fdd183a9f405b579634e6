@@ -3,3 +3,4 @@ Referenced by issue #78020, Duplicate collection every time crashed Blender
 Referenced by issue #77867, Duplicate Object, then Linked Duplicate Object, then Repeat Last Tool causes crash
 Referenced by issue #77531, Crash on accessing an empty's properties after adding a modifier on another mesh object
 Referenced by issue #77348, Blender LTS: Maintenance Task 2.83
+Referenced by issue #77095, Artefacts when rendering with the GPU in Blender 2.90.2 and 2.83 release
