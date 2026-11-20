@@ -2,3 +2,4 @@ Referenced by commit 25b27ba981d, Fix #91467: Grease Pencil: Update dot rotation
 Referenced by commit 9be3c42271b, Fix: Accidental change in versioning code
 Referenced by issue #162167, Grease Pencil brush aspect does not work with 5.2 material placement settings
 Referenced by issue #160193, Fix #91467: Grease Pencil: Update dot rotation tooltip
+Referenced by issue #157328, Grease Pencil Strokes Visible behind Mesh Objects
