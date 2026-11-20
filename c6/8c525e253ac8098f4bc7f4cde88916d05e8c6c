@@ -3,3 +3,4 @@ Referenced by issue #162043, Geometynodes Fillet Curve Limit Radius
 Referenced by issue #161837, Mesh with shapekey does not display in editmode
 Referenced by issue #161732, Blender 5.2 Mesh Level Exact Boolean Difference causing inverted faces
 Referenced by issue #161363, Crash when switching to Weight Paint on a mesh with a geometry nodes modifier
+Referenced by issue #160584, Inputs get disconnected when swapping a switch node with an index switch node
