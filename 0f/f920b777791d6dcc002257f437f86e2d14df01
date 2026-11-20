@@ -1,3 +1,4 @@
 Referenced by issue #109718, Regression: Cycles render crash using F12 render after running script that uses bpy.ops.render
 Referenced by issue #103027, Weight Paint gradient tool doesn't work with Paint Mask on
 Referenced by issue #101000, Color picker colors drift value for some OCIO configurations
+Referenced by issue #100854, Regression: Crash when leaving a file after editing a mesh with shape keys
