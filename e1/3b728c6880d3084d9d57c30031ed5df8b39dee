@@ -11,3 +11,4 @@ Referenced by issue #166290, HDR luminance values appears to get clamped to SDR 
 Referenced by issue #166293, Blender stops responding randomly when editing text in video sequencer.
 Referenced by issue #166278, Lightmap Pack: UV layout differs between runs with multiple objects (meshes collected in a set)
 Referenced by issue #166282, "Pin Scene to Workspace" breaks if there's another window.
+Referenced by issue #166273, "Math Add" Default Values Are 0.5, but New Nodes Initialize Both Sockets to 0 Since 5.2
