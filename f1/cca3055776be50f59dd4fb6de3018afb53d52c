@@ -14,3 +14,4 @@ Referenced by issue #158240, import bpy  # Очистка сцени bpy.ops.obj
 Referenced by issue #158076, ققق
 Referenced by issue #157958, viewport shading
 Referenced by issue #157948, blender NLA render crash issue
+Referenced by issue #157858, Node Wrangler: texture detection fails when map keywords are adjacent to parentheses or CJK characters
