@@ -98,3 +98,4 @@ Referenced by issue #115092, Cycles materials will occasionally turn black in th
 Referenced by issue #115077, Crashes in edit mode
 Referenced by issue #115082, Python API: Draw handle will not work in custom drag operator in Custom AssetToolShelf
 Referenced by issue #115068, Preferences are not saved when Blender Crashes or force closed
+Maximum number of references exceeded
