@@ -8,3 +8,4 @@ Referenced by issue #91687, Build 3.0 Sept 22 release
 Referenced by issue #91689, shape keys animation lost when append
 Referenced by issue #91685, Sockets for attributes in glare node (compositor) are missing
 Referenced by issue #91657, Set Curve Radius does not work with default value
+Referenced by issue #91647, Geometry nodes: deleting group input crashes Blender with certain node tree.
