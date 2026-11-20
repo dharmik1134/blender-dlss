@@ -60,3 +60,4 @@ Referenced by issue #85785, Curve deform modifier affect tilt
 Referenced by issue #85765, Slow performance in Edit Mode
 Referenced by issue #85772, Image scale is reset after rendering in background mode
 Referenced by issue #85737, Color Picker popup in secondary monitor immediately closes while still hovering
+Referenced by issue #85743, Select hierarchy in outline not working
