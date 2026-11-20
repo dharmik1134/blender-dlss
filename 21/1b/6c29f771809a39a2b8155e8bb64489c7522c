@@ -17,3 +17,4 @@ Referenced by issue #82305, getting GPU render crashes on all versions after (an
 Referenced by issue #81211, Fast circular strokes by Paint and Sculpt brushes using mouse are angular.
 Referenced by issue #80603, Inverted alpha when rendering in workbench
 Referenced by issue #80589, Translations in python scripts are missing.
+Referenced by issue #80238, Crash on Node Tree Custom Property Update function
