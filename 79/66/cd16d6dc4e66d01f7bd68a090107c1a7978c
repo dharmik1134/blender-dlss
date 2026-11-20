@@ -9,3 +9,4 @@ Referenced by commit 1a6cfa1ae16, Fix: Incorrect mesh data used in mesh remap co
 Referenced by commit 11ba8c6ab4d, Fix #106622: Various errors filling cone/cylinder primitive faces
 Referenced by issue #108226, glTF 2.0 Import crashes
 Referenced by issue #108219, STL import crashes Blender
+Referenced by issue #108108, Regression: Crash when try to add remesh modifier
