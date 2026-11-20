@@ -17,3 +17,4 @@ Referenced by issue #62847, Grease pencil active material highlighting is weird
 Referenced by issue #62832, Eevee separate window light (or bump/normals?) mess up
 Referenced by issue #62837, Cannot access particles through Python API
 Referenced by issue #62839, object scale changes normal map output in eevee
+Referenced by issue #61413, Grease Pencil crashes in 32-Bit version
