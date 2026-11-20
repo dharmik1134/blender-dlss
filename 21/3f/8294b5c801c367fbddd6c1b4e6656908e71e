@@ -1,2 +1,3 @@
 Referenced by issue #85287, Generated Grid image textures deadlock background Cycles renders.
 Referenced by issue #85182, Memory overload with HDRI thumbnails in File Browser Blender 2.91.2 and 2.92 Beta
+Referenced by issue #84906, Loop selection corner case
