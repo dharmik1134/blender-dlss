@@ -10,3 +10,4 @@ Referenced by issue #129284, Missing names in repeat node
 Referenced by issue #129275, Regression: extrude to verts from a single point not working!
 Referenced by issue #129279, Shading: Volumetric textures in OptiX OSL have different default texture coordinates
 Referenced by issue #129266, GPv3: Layer masking doesn't work for grouped layers.
+Referenced by issue #129267, Missing brush thumbnails in sculpt asset shelf in large asset library
