@@ -4,3 +4,4 @@ Referenced by commit 08dcd263ac7, Fix: Images: Parallel loading of EEVEE image t
 Referenced by commit 984c1f3dc13, Fix #162957: Grease pencil missing in displayed render result
 Referenced by commit c2f4d4219f7, Fix #160588: EEVEE sampling does not converge with missing image texture
 Referenced by commit 6e6cde6be12, Fix #160201: Render Result image not updating for compositing
+Referenced by issue #165617, Render output in image viewer is occasionally missing parts
