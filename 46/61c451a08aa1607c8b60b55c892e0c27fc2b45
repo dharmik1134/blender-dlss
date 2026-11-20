@@ -1,1 +1,2 @@
 Referenced by issue #154798, Crash cancelling .blend registration on Linux
+Referenced by issue #152626, Raw cache doesn't update for metastrips when changing render resolution
