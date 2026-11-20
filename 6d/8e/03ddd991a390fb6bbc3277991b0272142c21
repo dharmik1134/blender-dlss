@@ -4,3 +4,4 @@ Referenced by issue #81861, 2.9x: Crash when editing curves with Cycles (Embree 
 Referenced by issue #81685, CPU-only Rendered view (cycles) crash
 Referenced by issue #81102, Blender crashing a lot randomly in the rendered viewport
 Referenced by issue #80736, Cycles CPU Preview Artifact
+Referenced by issue #80306, Blender Crash when toggling object visibility Holdout.
