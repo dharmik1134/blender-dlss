@@ -5,3 +5,4 @@ Referenced by issue #134265, Saving catalogs to an asset library after undoing b
 Referenced by issue #134267, Adding catalogs to an asset library without a `blender_assets.cats.txt` file creates it in the wrong location
 Referenced by issue #134241, cant cancel move with esc button if using right mouse button anymore
 Referenced by issue #134248, Color wheel backspace issues on rgb shader node and others
+Referenced by issue #134234, Shader Compile Error on the shader compilation with gpu.types.GPUShader
