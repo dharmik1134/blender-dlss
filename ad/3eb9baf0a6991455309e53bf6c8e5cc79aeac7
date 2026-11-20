@@ -4,3 +4,4 @@ Referenced by issue #145879, 4.2.5 LTS - 5.0.0 alpha: Crashing after using UV Sc
 Referenced by issue #145807, Some part of bl_info are missing from the addon panel
 Referenced by issue #145783, Crash when selecting edge behind bounds or wireframe object when using Retopology
 Referenced by issue #145771, cycles fetch a wrong uv result when manually assigning attribute named "uv"
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
