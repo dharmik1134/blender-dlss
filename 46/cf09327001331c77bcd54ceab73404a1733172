@@ -1,1 +1,2 @@
 Referenced by commit 820f0c24c41, Mesh: Add versioning to convert old face maps to boolean attributes
+Referenced by commit e9de2f9fb74, Fix: Sculpt: Remove face map option from face set initialization
