@@ -1,3 +1,4 @@
 Referenced by issue #86355, sequences.new_effect() parameter frame_end always gets treated as 0
 Referenced by issue #86343, Empty Images react with Viewport World Opacity
 Referenced by issue #85703, objects rendered black on repeated CUDA renders with 'persistent images'
+Referenced by issue #85014, Mouse cursor moves after mouse middle button up if xinput coordinate transformation matrix is used
