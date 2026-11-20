@@ -3,3 +3,4 @@ Referenced by issue #147379, Closure: "Recursion is not allowed" triggered witho
 Referenced by issue #147372, VSE Transparency not working with Compositor Modifier
 Referenced by issue #147359, incorrect text alignment on Separate Bundle node
 Referenced by issue #147361, Cycles:  OSL kernel fails to load on GPU Cycles
+Referenced by issue #147355, Compositor: Vector Math missing in the add menu:
