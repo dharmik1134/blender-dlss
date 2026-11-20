@@ -9,3 +9,4 @@ Referenced by issue #97853, Crash upon entering Edit Mode and toggling X-Ray
 Referenced by issue #97854, overlay_shader_shared.h:XX:0: Error: C7011: implicit cast from "int" to "uint"
 Referenced by issue #97849, Blender 3.2 gpu shader overlay crash
 Referenced by issue #97827, Regression: Material Preview Not Displaying Textures
+Referenced by issue #97833, "Object Custom Properties" Drivers don't work while Object Custom Properties are created with simple script.
