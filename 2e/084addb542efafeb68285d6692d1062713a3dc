@@ -3,3 +3,4 @@ Referenced by issue #114065, Blender does not remember the state of the 'Pause P
 Referenced by issue #114036, Edge Slide is not respecting the keymap defaults for the clamp flag
 Referenced by issue #114041, Regression: Freeze after connecting capture attribute to repeat zone output
 Referenced by issue #114019, bpy.data.libraries.load() produce error when try to load node_groups
+Referenced by issue #110878, VSE: Frame Rate Base Rounding Leads To Vid / Audio Strips Out Of Sync by 1 Frame
