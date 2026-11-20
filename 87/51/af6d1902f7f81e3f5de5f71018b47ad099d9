@@ -18,3 +18,4 @@ Referenced by issue #74689, Open Document make Blender 2.83 Alpha crash too fast
 Referenced by issue #74692, Sculpt Mode significantly laggy after the addition of Face Sets?
 Referenced by issue #74680, Incorrect mixing in Glare node
 Referenced by issue #74663, GPencil – Fills are Flickering
+Referenced by issue #74495, Shrink/Fatten gives strange results when Transform Pivot is Individual Origins
