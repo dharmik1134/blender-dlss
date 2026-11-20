@@ -1,1 +1,2 @@
 Referenced by commit 179199cc075, Fix #157387: Crash on undo after certain 'no-undo' Brush operations.
+Referenced by commit 66264e6b239, Fix #155831: Linking: Linking Objects with Shape Keys leads to error.
