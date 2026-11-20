@@ -4,3 +4,4 @@ Referenced by issue #108034, Multires - Crash with Simple subdivision
 Referenced by issue #107416, Debug assert in uv layer `data.foreach_get` when called on an Edit Mode mesh
 Referenced by issue #107422, Regression: Mesh edit context menus do not open with the last used option under the cursor
 Referenced by issue #107393, Volume highlighted where intersected by other volume's bounding box or even transparent material
+Referenced by issue #107381, Regression: Geometry Nodes: Fill Volume input disappeared from the Mesh to Volume node
