@@ -58,3 +58,4 @@ Referenced by issue #90899, screencast keys not working
 Referenced by issue #90901, Weird edge lines in 3D Viewport (Edit Mode - Orthographic View)
 Referenced by issue #90886, Object wont refresh through next frames in compositing
 Referenced by issue #90887, PulseAudio breaks animation playback in new scene (no imported sound involved) LTS backport, 3.0 is fine
+Referenced by issue #90888, PulseAudio noise
