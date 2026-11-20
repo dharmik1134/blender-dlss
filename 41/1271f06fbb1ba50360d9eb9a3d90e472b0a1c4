@@ -1,2 +1,3 @@
 Referenced by commit 776377509f5, Fix: GPU: Shader Tool: Positional pipeline constants are dropped
 Referenced by commit 44b47df3afa, Fix: GPU: Shader Tool: Non integral pipeline constants are not rejected
+Referenced by commit fa669ea1544, Fix: GPU: Shader Tool: Non constant ternary evaluated as constant
