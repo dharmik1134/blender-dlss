@@ -1,3 +1,4 @@
 Referenced by commit 52cc73c0eee, Fix #151840: Cycles OSL trace() not returning attributes from other surface
 Referenced by issue #153654, Fix #151840: Cycles OSL trace() not returning attributes from other surface
 Referenced by issue #151909, OSL getmessage("trace", "geom:uv", trace_uv); not finding attribute
+Referenced by issue #151840, OSL: Material index cannot be retrieved via trace() in Cycles
