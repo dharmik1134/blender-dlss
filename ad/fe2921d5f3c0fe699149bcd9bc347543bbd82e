@@ -16,3 +16,4 @@ Referenced by issue #160463, Sculpt: Stabilize Center on Plane brush does not wo
 Referenced by issue #160441, Segfault When Adding Objects Via Python API During Render: bpy.ops.mesh.primitive_uv_sphere_add
 Referenced by issue #160369, Crash assigning shortcut to Apply Modifier
 Referenced by issue #160335, commented out multiline comment with single line comments in shader code is still commenting out code it wraps
+Referenced by issue #160264, Weird Paint Brush rotation when falloff shape is "projected"
