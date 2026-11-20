@@ -6,3 +6,4 @@ Referenced by issue #69718, Particles: 'render as' collection does not render/di
 Referenced by issue #69672, When the Bump node is placed in a node-group, bump is not working.
 Referenced by issue #69675, No undo in save menu text boxes
 Referenced by issue #69656, Can't change property values in "Add new object" pop up window.
+Referenced by issue #69658, VSE: Preview in Video Sequencer window sometimes displays wrong frame
