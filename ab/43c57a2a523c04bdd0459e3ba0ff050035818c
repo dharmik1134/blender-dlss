@@ -7,3 +7,4 @@ Referenced by issue #146560, Multires Crashes blender when the backend is set to
 Referenced by issue #146510, GP: Auto Keying not Working with Pen Tool
 Referenced by issue #146365, Fix: infinite loop when region is too small
 Referenced by issue #146300, Fix #146288: Crash displaying frames without a scene
+Referenced by issue #146288, Crash when open old video edit workspace
