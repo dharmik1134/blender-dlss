@@ -1,1 +1,2 @@
 Referenced by commit 42c53034099, Cleanup: Typos in comments (window-manager files)
+Referenced by issue #81729, Object Color change doesn't update the rendering in 2.90+ for instanced collections (both linked and local)
