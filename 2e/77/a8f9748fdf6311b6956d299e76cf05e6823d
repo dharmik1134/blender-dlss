@@ -6,3 +6,4 @@ Referenced by issue #97277, Regression: Tweak drag transforming is broken for ma
 Referenced by issue #97257, Color Attributes tab: Different domain name for the same attribute
 Referenced by issue #97258, System Crash on GPU Compute
 Referenced by issue #97233, Gpu cycles rendering broken with hair particles
+Referenced by issue #97237, Asset Browser: dragging custom node group asset adds broken node
