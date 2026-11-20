@@ -2,3 +2,4 @@ Referenced by issue #94506, Crash in Compositing
 Referenced by issue #94204, Python segfault or incorrect select_set()
 Referenced by issue #94198, Blender 3.0.0 crashes when rendering both Evee and Cycles on Mac
 Referenced by issue #93420, Eternal compilation of Eevee shaders
+Referenced by issue #78300, Mac version Chinese Language missing Text
