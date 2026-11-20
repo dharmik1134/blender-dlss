@@ -4,3 +4,4 @@ Referenced by issue #148541, Viewer node not being updated in image viewer when 
 Referenced by issue #148326, SEVERE! 5.0 bug corrupts any files made in 5.0 when pc is shut off!
 Referenced by issue #148296, Matrix Attribute Mixer (float4x4Mixer) Wipes Row 4 Data
 Referenced by issue #148274, Regression, Wayland: Window decorations are broken when un-maximizing a Blender window
+Referenced by issue #148231, Selection of curve object with Geometry Nodes limited to original curve bounds
