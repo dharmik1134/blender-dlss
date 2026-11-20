@@ -1,2 +1,3 @@
 Referenced by commit 24140444f2f, Fix T75556: Select Emitter Object via Hair
 Referenced by commit 849672a9912, Fix T75556: Select Emitter Object via Hair
+Referenced by issue #85015, Objects with negative and small scale cant be selected using Select Box without zooming. But Select Circle and Select Lasso work fine
