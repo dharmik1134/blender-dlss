@@ -2,3 +2,4 @@ Referenced by issue #81484, Weight/Vertex paint with mirror and viewport clippin
 Referenced by issue #81485, Texture painting with mirroring and viewport clipping does not mirror
 Referenced by issue #80942, Blender 2.9 crashes in Material Preview mode
 Referenced by issue #80739, Particle Created at Object's Origin Even If No Face Is There
+Referenced by issue #80537, Particle source face creates an unwanted object in the middle of mesh
