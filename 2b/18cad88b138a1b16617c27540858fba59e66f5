@@ -25,3 +25,4 @@ Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when open
 Referenced by issue #136646, Crashed while using Interpolate tool in Grease Pencil
 Referenced by issue #136263, Volume data over ~4GB makes all views except `Cycles` unresponsive/extremely slow
 Referenced by issue #136129, Getting "Missing Textures (or linked)" when trying to paint textures
+Referenced by issue #135897, Freeze/hang while playing audio with audaspace
