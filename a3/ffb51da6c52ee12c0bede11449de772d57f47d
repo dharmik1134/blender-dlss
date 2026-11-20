@@ -2,3 +2,4 @@ Referenced by issue #119019, Geometry Nodes: Instance Index can't be used for Gr
 Referenced by issue #118706, Ctrl-X between Vector and Rotation will not preserve the linkage
 Referenced by issue #118643, Regression: Tooltip translation in properties tab is affected
 Referenced by issue #118583, Bad Curve to Mesh generation when Set Curve Normal at 0,0,0
+Referenced by issue #118555, Rendering an animation skip some frames for compositing with 4.1
