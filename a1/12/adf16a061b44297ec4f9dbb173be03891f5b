@@ -1,2 +1,3 @@
 Referenced by issue #90887, PulseAudio breaks animation playback in new scene (no imported sound involved) LTS backport, 3.0 is fine
 Referenced by issue #90122, Resetting viewport color causes visual artifacts
+Referenced by issue #89748, Render Animation Crash. Linux.
