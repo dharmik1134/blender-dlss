@@ -7,3 +7,4 @@ Referenced by issue #62333, Weight Paint Mode Crashes Randomly When Switching To
 Referenced by issue #62315, Crash when armature made parent of Suzanne with Automatic weights or envelope weights
 Referenced by issue #62302, Frequent crashes during modeling with current 2.8 build
 Referenced by issue #62305, Unconnected node group vector inputs map [X,Y,Z] to [Y,Z,-]
+Referenced by issue #62306, Blender 2.8 crash
