@@ -1,1 +1,2 @@
 Referenced by issue #70586, principled shader alpha bleeding issues in Eevee
+Referenced by issue #69538, Texture Paint - External editor using only 8bit PNG (only!) even if texture 16bit int or even if texture is 32bit float!
