@@ -53,3 +53,4 @@ Referenced by issue #158227, Blender File View freezes regularly
 Referenced by issue #158213, Snap to grid with pivot set to Active Elements not using the origin of active object as snapping point
 Referenced by issue #158208, Bonsai/BIM Missing Tool
 Referenced by issue #158197, [Crash] Cannot open Blender
+Referenced by issue #158152, Cannot set custom property value with certain numpy datatype
