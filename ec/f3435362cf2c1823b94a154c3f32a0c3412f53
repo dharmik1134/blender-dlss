@@ -16,3 +16,4 @@ Referenced by issue #101199, Color Attributes: identical join objects result in 
 Referenced by issue #101201, Regression: Missing filter from outliner header in Blender File View
 Referenced by issue #101188, Regression: Fluid Physics not working
 Referenced by issue #101186, Rendered Nishita Sun Becomes Black
+Referenced by issue #101045, Deleting a baked action results in an error
