@@ -2,3 +2,4 @@ Referenced by commit 58af30f9b90, Refactor: Transform: Unify logic of "orient_ax
 Referenced by issue #141809, New time offset modifiers cannot overwrite the previous ones
 Referenced by issue #141521, ASAN `heap-use-after-free` when duplicating an area from a second main window into new a window by shift-draggging
 Referenced by issue #141504, Grease Pencil: Merging layers using geometry nodes breaks masks
+Referenced by issue #141494, Sun Position - the sundoes not move
