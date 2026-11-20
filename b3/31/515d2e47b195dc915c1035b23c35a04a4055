@@ -8,3 +8,4 @@ Referenced by issue #64100, OpenGL 3.3 Version Error
 Referenced by issue #64101, Crash entering edit mode with particle system
 Referenced by issue #64106, Graph Editor - Box select and transform keys issue
 Referenced by issue #64094, Freeze & sudden crash when opening file.
+Referenced by issue #64053, Shading, BaseColor duplicated onto transmission on export to OBJ/FBX
