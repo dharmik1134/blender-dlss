@@ -2,3 +2,4 @@ Referenced by issue #129135, Sculpt: Automask topology option affecting outside 
 Referenced by issue #128820, Regression: Sculpt: Mask filters are bugged when used on partially hidden mesh
 Referenced by issue #126226, Regression: Crash after bake completed
 Referenced by issue #125945, Eevee Next:  Incorrect Global Diffuse when using Background Strength >10 (ex. Sky Texture)
+Referenced by issue #125747, Regression: Previewing Instance on Points node causes crash.
