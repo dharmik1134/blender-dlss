@@ -4,3 +4,4 @@ Referenced by issue #149229, Blender crashes when using the Boundary Brush (Defo
 Referenced by issue #149219, reroute nodes affect node output + muting mix node regression
 Referenced by issue #149212, Stabilize 2D in VSE uses wrong frame data when prefetching
 Referenced by issue #149214, Regarding the Texture Mask for Hair Node: Interpolate Hair Curves
+Referenced by issue #149215, Drivers: Constraint toggleability property mismatch between Outliner and Property editors.
