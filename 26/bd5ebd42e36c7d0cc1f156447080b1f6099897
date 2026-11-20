@@ -7,3 +7,4 @@ Referenced by issue #80039, Blender crashes when in the Multresolution modifier 
 Referenced by issue #79619, Sequencer window not updating whilst playing animation
 Referenced by issue #79621, Region Overlap does not work on VSE editors
 Referenced by issue #79415, error loading a gear from mesh
+Referenced by issue #79198, Cycles AMD OpenCL compiler crash with RX 5700
