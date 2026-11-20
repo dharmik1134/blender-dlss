@@ -1,1 +1,2 @@
 Referenced by commit f7a14b2ac06, Cleanup: clang format
+Referenced by issue #87969, Crash: Editmode + facemap + looking at facemap data through Data API (Outliner)
