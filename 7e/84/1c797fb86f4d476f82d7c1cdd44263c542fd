@@ -1,2 +1,3 @@
 Referenced by issue #88575, Geometry Nodes: spreadsheet preview does not work when the node is not connected to a group output
 Referenced by issue #88569, UI VSE: Menu-based range change, doesn't update the Timeline scrollbar width
+Referenced by issue #88494, Geometry Nodes Drag & Drop Collection Info Node Does not Include SubSur Modifier if the Collection is Turned Off Before the Dragging
