@@ -73,3 +73,4 @@ Referenced by issue #80014, Blender header principal menu is hided when make ren
 Referenced by issue #79986, circle vertex with no face is not drawing as circle in object mode, the circle is drawn as line
 Referenced by issue #79993, Can't enter Weight Paint mode when a rig is in Pose mode
 Referenced by issue #79997, animated texture not working in cycles - blender 2.83.5
+Referenced by issue #79963, Camera Field of View Modal Operator Error
