@@ -5,3 +5,4 @@ Referenced by issue #118996, Cycles: Crash when switching to GPU OSL
 Referenced by issue #118981, Eevee Next error at render, gpu.shader gpu_BaseInstance - code marked as unreachable has been executed
 Referenced by issue #118956, GPv3: Separate by material creates new objects when material is not used
 Referenced by issue #118948, Blender 4.x: "Shade Smooth by Angle" doesn't work as exspected
+Referenced by issue #118952, VSE: Retiming freeze frame does not work for audio strips
