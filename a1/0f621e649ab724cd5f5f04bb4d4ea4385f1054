@@ -11,3 +11,4 @@ Referenced by issue #139180, Cycles Render Viewport breaks in Blender 4.2.9 LTS,
 Referenced by issue #139019, Blender 4.4.3 Grease Pencil Conversion Loses SVG Material and Applies Thick Stroke on Imported Circle
 Referenced by issue #138923, blender-v4.2 / blender-v3.6 do not build with gcc 15
 Referenced by issue #138381, cryptomatte node can't adsorb object
+Referenced by issue #138369, Texture paint. Color picker take color from hidden mesh
