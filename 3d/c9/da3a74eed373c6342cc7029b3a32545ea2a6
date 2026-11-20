@@ -34,3 +34,4 @@ Referenced by issue #64316, Scene strip headless render problem
 Referenced by issue #64318, Update of material icons during animation 2x performance penalty (1/2 speed or worse).
 Referenced by issue #64320, Joining objects with facemaps
 Referenced by issue #64322, Window operator options cant be dragged
+Referenced by issue #64304, Objects in appended scene disappear after saving
