@@ -1,1 +1,2 @@
 Referenced by issue #103724, Regression: Disappearing mesh with cloth brush fresh multires modifier
+Referenced by issue #101797, Regression: Geometry Node: Assert and crash: Add new material on object with geometry nodes
