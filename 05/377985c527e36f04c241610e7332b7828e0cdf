@@ -77,3 +77,4 @@ Referenced by issue #138155, Template_icon_view not drawing some thumbnails for 
 Referenced by issue #138136, Severe Render Time Degradation Over Frames in Blender Eevee with RTX 5070 Ti
 Referenced by issue #138137, Failed to load CUDA kernel from '/content/blender-4.4.0- on google colab A100
 Referenced by issue #138126, rig layers wont appear
+Referenced by issue #138082, Opening a folder of heavy, Multi-layer EXRs in Blender File View with Display Mode - Thumbnails turned on crashes Blender
