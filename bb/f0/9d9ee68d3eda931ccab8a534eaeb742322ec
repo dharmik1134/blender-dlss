@@ -72,3 +72,4 @@ Referenced by issue #43529, Blender 2.73a crashes on startup on Ubuntu 14.04.1 x
 Referenced by issue #43517, Mark Sharp information ignored on Export
 Referenced by issue #43494, Mark Sharp information lost after Join
 Referenced by issue #43498, Wrong creation in rotated curve objects
+Referenced by issue #43482, Blender don't start
