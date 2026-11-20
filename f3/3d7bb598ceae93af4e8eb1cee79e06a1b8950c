@@ -1,3 +1,4 @@
 Referenced by issue #109588, Assert: lib_link_all(), at 'fd->flags & FD_FLAGS_IS_MEMFILE'
 Referenced by issue #109590, Regression: Outliner: Assert in outliner_collect_objects_to_delete
 Referenced by issue #109586, Geometry Nodes: Simulation Cache disable cause asserting on Jump to First frame for geometry depend on time
+Referenced by issue #109587, Dependency Graph: Assert for DEG_get_evaluated_scene
