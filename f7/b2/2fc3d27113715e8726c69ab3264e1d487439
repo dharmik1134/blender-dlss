@@ -5,3 +5,4 @@ Referenced by issue #88505, Blender crashes with 'mutex failed' error on opening
 Referenced by issue #88506, Twitchy behavior in Eevee during walk/fly mode.
 Referenced by issue #88483, Blender freezes
 Referenced by issue #88484, Compositor: adding viewer node with volume object causes crash in DebugInfo::graphviz
+Referenced by issue #88475, use after free Fluid sim seg fault
