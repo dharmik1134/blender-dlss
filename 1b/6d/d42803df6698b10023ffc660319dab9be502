@@ -11,3 +11,4 @@ Referenced by issue #80745, Texture painting - Erase alpha creates dark halo aro
 Referenced by issue #80746, Image blur in compositor creates halo from alpha
 Referenced by issue #80721, opening a custom startup file from the bl_app_templates_system folder immediately crashes blender
 Referenced by issue #80715, using shift + tilde to move the viewport when in camera mode repositions the camera even if lock camera to view is disabled.
+Referenced by issue #80704, bpy.ops.transform.rotate() ignores orient_type
