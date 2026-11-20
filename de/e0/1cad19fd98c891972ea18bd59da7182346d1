@@ -1,1 +1,2 @@
 Referenced by issue #73383, Batch Rename doesn't strip the punctuation (".") when armature mirror enabled
+Referenced by issue #73384, Context Menu brings up Pose Mode menu while in Weight Paint mode if armature is also selected
