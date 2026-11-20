@@ -47,3 +47,4 @@ Referenced by issue #139504, Armature problem, model twists, automatic weight op
 Referenced by issue #139483, Grease pencil creates buggy weights for some strokes
 Referenced by issue #139400, Number of objects shown in statistics does not match correct number of objects when using Geometry Nodes.
 Referenced by issue #139374, レンダリング中に落ちてしまう
+Referenced by issue #139327, Movie Distortion Node Does Not Redistort Properly with Overscan Renders
