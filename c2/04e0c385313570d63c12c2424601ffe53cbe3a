@@ -1,2 +1,3 @@
 Referenced by issue #87855, always closs blender
 Referenced by issue #87822, Add Library Override Hierarchy on object data-blocks not adding lib overrides to dependency children data-blocks
+Referenced by issue #87417, Crash when adding an object to asset with geometry nodes modifier
