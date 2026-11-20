@@ -3,3 +3,4 @@ Referenced by issue #135342, normal and multi nodes randomly added in older grou
 Referenced by issue #135327, Vulkan system Not Working says "Failed to load using Vulkan, using OpenGL instead. Updating GPU drivers may fix this issue.
 Referenced by issue #135330, Incorrect pasted flipped armature animations
 Referenced by issue #135315, Crash after opening differents new default template files
+Referenced by issue #135305, Tips for importing glb models Extension EXT meshopt compression is not available on this addon version
