@@ -11,3 +11,4 @@ Referenced by issue #86377, Edit Mode - Selection glitch
 Referenced by issue #86384, Add to selection with Ctrl+left click requires additional click
 Referenced by issue #86366, Vertex group for new particle system with same settings resets.
 Referenced by issue #86373, Crash picking colors in geometry nodesockets
+Referenced by issue #86357, Eevee Shadow Caster has exponential performance degradation with many (distinct) objects
