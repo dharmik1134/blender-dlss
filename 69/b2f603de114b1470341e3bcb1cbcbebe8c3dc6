@@ -7,3 +7,4 @@ Referenced by issue #134241, cant cancel move with esc button if using right mou
 Referenced by issue #134248, Color wheel backspace issues on rgb shader node and others
 Referenced by issue #134234, Shader Compile Error on the shader compilation with gpu.types.GPUShader
 Referenced by issue #134235, world volume is not working in eevee
+Referenced by issue #134212, Crash when appending Curves datablock
