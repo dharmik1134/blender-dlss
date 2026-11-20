@@ -6,3 +6,4 @@ Referenced by issue #138877, Inserting keyframes via auto-key when modifying a p
 Referenced by issue #138868, Regression: Slow start up on when using certain external ocio config files
 Referenced by issue #138869, Select Columns on Selected Keys in Dope Sheet/Graph Editor doesn't work when editing action strips that don't start at frame 1
 Referenced by issue #138851, Assert on entering the Sculpt workspace
+Referenced by issue #138837, Regression: EEVEE produces strange shadows on simple meshes
