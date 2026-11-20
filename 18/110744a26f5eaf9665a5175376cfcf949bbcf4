@@ -18,3 +18,4 @@ Referenced by issue #138620, blender stopped working
 Referenced by issue #138621, connecting points node to group output causes crash
 Referenced by issue #138607, Cycles MNEE render test stalls on RDNA3
 Referenced by issue #138609, Regression: Camera view is incorrect when opening a file with camera's 'Disable in Viewports' property animated to off
+Referenced by issue #138598, Geometry Nodes: Instance Bounds Node Not working
