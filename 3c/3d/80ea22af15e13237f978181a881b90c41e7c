@@ -6,3 +6,4 @@ Referenced by issue #60484, Possible Z-fighting background images using Depth = 
 Referenced by issue #60487, Background images from < 2.80 should be imported
 Referenced by issue #60408, Extruded vertex from subdivion surface shows edge incorrectly in viewport
 Referenced by issue #60355,  option "None" in the drag action menu of Transform tool behaves like "Move"
+Referenced by issue #58489, Particle edit mode crash on macOS + NVIDIA
