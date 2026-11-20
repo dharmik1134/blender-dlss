@@ -5,3 +5,4 @@ Referenced by issue #153862, Error traces on shutdown (Win32 Error# (5): Access 
 Referenced by issue #153796, Wayland: Fullscreen startup files start in the wrong position with the wrong size on dual monitor setups.
 Referenced by issue #153799, Wayland: Blender can not enter full screen on second montior
 Referenced by issue #153770, Blender Vulkan activates NVIDIA G-Sync when it's not supposed too
+Referenced by issue #153732, Curves Info > Intercept broken under EEVEE in specific circumstances
