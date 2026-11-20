@@ -1,3 +1,4 @@
 Referenced by issue #125375, Blender crashes when undoing during sculpting on duplicate object
 Referenced by issue #124853, Regression: Blur in vertex paint does not work and stuck with Blur Weight brush
 Referenced by issue #124387, Crash when opening Curves submenu under Color Management
+Referenced by issue #124384, Brush shelf refreshes after every undo
