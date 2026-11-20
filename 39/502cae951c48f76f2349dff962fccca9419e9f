@@ -1,2 +1,3 @@
 Referenced by issue #154561, No crash occurred; it only displays errors.
 Referenced by issue #152696, Nested object doesn't FBX export correctly when using bake_space_transform=True
+Referenced by issue #152600, Blender causes system to limp until restart
