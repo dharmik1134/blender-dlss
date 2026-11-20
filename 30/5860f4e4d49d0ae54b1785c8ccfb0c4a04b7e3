@@ -1,2 +1,3 @@
 Referenced by issue #162997, Cycles viewport stutters when cursor wrapping occurs
 Referenced by issue #153033, Walk navigation causes EEVEE camera view to render incorrectly
+Referenced by issue #153030, VSE: Blender crashes eventually when rendering (memory leak)
