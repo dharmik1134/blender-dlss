@@ -10,3 +10,4 @@ Referenced by issue #113486, Crash snapping with clipping borders (alt+b)
 Referenced by issue #113434, Blender 40 new default font taking up too much space in custom panel button labels, getting cropped unnecessarily.
 Referenced by issue #113430, Solid viewport shading shadow rendering bug
 Referenced by issue #113416, Geometry Nodes: Repeat Zone gives Inspection Warning when Iteration is 0
+Referenced by issue #113404, Middle Mouse Click to lock axis not working on 2D workspaces
