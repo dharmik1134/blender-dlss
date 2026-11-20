@@ -1,2 +1,3 @@
 Referenced by issue #100558, Blender randomly crashes with use of custom Python operator.
 Referenced by issue #100361, bpy.ops.file.unpack_all only unpacks one file for similar filenames
+Referenced by issue #100265, Regression? - Old keymaps aren't read properly
