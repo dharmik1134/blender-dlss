@@ -42,3 +42,4 @@ Referenced by issue #156748, Regression: Geometry Nodes modifiers lose pointer p
 Referenced by issue #156706, VSE: Expose compositor node group inputs to strip modifier UI
 Referenced by issue #156686, Crash on add-on registration
 Referenced by issue #155807, String to Curves Font users forever increasing
+Referenced by issue #154125, Duplicating objects with array modifier shows missing `Randomize` & `Merge` panels
