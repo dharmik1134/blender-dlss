@@ -38,3 +38,4 @@ Referenced by issue #65302, Blender 2.8 - EDIT Mode - Crashing after selecting o
 Referenced by issue #65303, Driver / Python Script error resets blend file and Button missing in UI Promt
 Referenced by issue #65293, Error import obj file
 Referenced by issue #65294, 3D View orbit navigation widget doesn't work in paint modes
+Referenced by issue #65242, Convert curve with bevel object to mesh only working if depth is nonzero
