@@ -3,3 +3,4 @@ Referenced by issue #45833, Light group instances are not rendered in the 3D vie
 Referenced by issue #44028, Vertex Colors Bakinng error
 Referenced by issue #43969, Viewport Display Issue in Solid Mode
 Referenced by issue #43558, Brush fails in some perspectives and in certain distances from the object.
+Referenced by issue #43454, Brush changes the tone color to choose a texture.
