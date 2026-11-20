@@ -4,3 +4,4 @@ Referenced by commit 63d77f028f6, Fix #147097: Prevent crash when joining meshes
 Referenced by commit c58a789673f, Fix #146966: Crash joining mesh objects
 Referenced by issue #161957, Fix #161952: Skin Modifier root and radii lost when joining objects
 Referenced by issue #151536, Fix #151488: another crash joining specific objects
+Referenced by issue #151488, Blender crashes when trying to merge object A (the troublemaker) with any other object
