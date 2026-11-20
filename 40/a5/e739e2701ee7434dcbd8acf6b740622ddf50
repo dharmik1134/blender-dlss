@@ -85,3 +85,4 @@ Referenced by issue #121005, search for geometry node menu
 Referenced by issue #120990, EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #120978, Geometry Nodes Simulation Zone interferes with Armature Modifier
 Referenced by issue #120953, Eevee render crash with motionblur and geometry nodes
+Referenced by issue #120924, Objects getting transformed together when origin is at same position
