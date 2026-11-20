@@ -2,3 +2,4 @@ Referenced by issue #113358, Regression: EEVEE: Crash on extract UV from evaluat
 Referenced by issue #109583, Regression: Crash on COW delete of shared custom data
 Referenced by issue #103878, Regression: Crash when try recover last session
 Referenced by issue #103871, Sculpting doesn't tag depsgraph for update without modifiers on sculpted object
+Referenced by issue #103754, Connecting Curve To Points > Rotation crashes Blender with an access violation
