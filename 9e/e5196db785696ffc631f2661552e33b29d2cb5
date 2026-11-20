@@ -3,3 +3,4 @@ Referenced by issue #142780, Can't Keyframe or add driver to UV Map active rende
 Referenced by issue #142025, Unexpected Behavior on Closed Grease Pencil Curves with Connected Proportional Editing
 Referenced by issue #139553, EEVEE Vulkan raytracing denoising pink propagation
 Referenced by issue #138916, Edit mode and click 15mm or 18mm button on Item Push the 'n' key is bug.
+Referenced by issue #138857, Set Instance Transform resurrects ghost instances
