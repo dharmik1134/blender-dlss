@@ -1,2 +1,3 @@
 Referenced by commit fd79ab459ef, Fix: EEVEE: Undefined behavior in FastGI and AO distance
 Referenced by issue #158838, EEVEE: Performance regression Linux/AMD in shader balls
+Referenced by issue #158149, Blender looks darker using Vulkan
