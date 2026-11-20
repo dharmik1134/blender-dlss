@@ -6,3 +6,4 @@ Referenced by issue #76682, Applying negative scale inverts multires displacemen
 Referenced by issue #76668, The Denoise Node Turns the Rendered Image into Pure Black at the Resolution of 1920 *1920
 Referenced by issue #76670, Moving objects with gizmo crashes blender
 Referenced by issue #74339, Editing mesh.vertices.co in frame_change_pre handler and export mesh as alembic causes random crash and results in a static mesh
+Referenced by issue #74243, Workbench x-ray, wireframe and anti-aliasing artifacts on NVIDIA / Linux
