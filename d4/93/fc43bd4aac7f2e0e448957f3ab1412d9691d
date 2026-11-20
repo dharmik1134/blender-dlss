@@ -1,1 +1,2 @@
 Referenced by issue #79186, When returning to an open instance of Blender from other application, Blender (often) crashes immediately.
+Referenced by issue #79151, Crash on opening file
