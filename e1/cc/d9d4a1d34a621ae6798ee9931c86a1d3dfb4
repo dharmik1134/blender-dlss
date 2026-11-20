@@ -46,3 +46,4 @@ Referenced by issue #110246, Cannot create visible link to/from mix shader node 
 Referenced by issue #110113, liboverride_troubleshoot_operation() can only be called with "incorrect context"/outliner
 Referenced by issue #110077, Camera
 Referenced by issue #109989, Viewport fps tanks when application is full screened on macOS
+Referenced by issue #109986, Regression: Using Grease Pencil Sculpt Grab Tool on a Stroke affected by Subdivide Modifier will Crash Blender
