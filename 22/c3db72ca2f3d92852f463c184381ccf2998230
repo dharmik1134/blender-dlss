@@ -5,3 +5,4 @@ Referenced by issue #101699, Regression: Crash in sculpt mode using shift+h
 Referenced by issue #101694, Regression: Sculpting Faceset menu: SHOW_ALL not found error
 Referenced by issue #101583, Regression: apply data transfer crash
 Referenced by issue #101502, Regression: Artifacts/crash when sculpting with Dyntopo
+Referenced by issue #101480, Blender GPU Render crashes with NVidia in Ubuntu
