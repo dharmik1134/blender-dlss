@@ -3,3 +3,4 @@ Referenced by issue #71479, Blender 2.81/2.82 - OpenCL - Significan slow render 
 Referenced by issue #71457, Changing brush size causes lag.
 Referenced by issue #71460, Hair dynamics don't work with smooth shading
 Referenced by issue #71434, Sculpt Performance Regression in 2.81
+Referenced by issue #71437, Affect Only: Origin/Parents not working in Transform Panel of the 3D View
