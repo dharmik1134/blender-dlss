@@ -1,1 +1,2 @@
 Referenced by commit 3e633128230, UI: Rename "HDRI Preview Size" to "Reference Spheres Size"
+Referenced by issue #140439, Regression: heap-use-after-free if you use Edit Source on Overlay settings
