@@ -9,3 +9,4 @@ Referenced by issue #157630, Regression: Context menus not working
 Referenced by issue #157631, F3 Search Menu crashes Blender
 Referenced by issue #157626, No menu pops up when right-clicking on the 3D viewport or on any parameter or property.
 Referenced by issue #157606, VSE: Compositor Sequencer Node Group asserts with Integer Vector Input
+Referenced by issue #157435, (OpenGL) Blender crashes when using X-Ray-mode in solid Shading with Image Texture (fixed with Mesa 26.0.5)
