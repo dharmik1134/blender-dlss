@@ -76,3 +76,4 @@ Referenced by issue #114602, Bone Heat Weighting: failed to find solution for on
 Referenced by issue #114577, Grease Pencil not rendering in 3D space as expected
 Referenced by issue #114559, Blender 4.0 crashes when sculpting
 Referenced by issue #114551, Blender Crash Problem
+Referenced by issue #114553, Cycles freezes when using AMD Radeon VII GPU under macOS Ventura 13.6.1
