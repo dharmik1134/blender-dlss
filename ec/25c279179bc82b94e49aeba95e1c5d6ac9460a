@@ -3,3 +3,4 @@ Referenced by issue #158029, Crash when opening Scopes in image editor
 Referenced by issue #157701, Cycles texture cache tests do not work reliably on a multi GPU setup
 Referenced by issue #157707, Clipped tab drawing when switching to compact tabs
 Referenced by issue #157687, Image editor shows image with an incorrect pixel offset
+Referenced by issue #157670, Local repositories construct the addon ID incorrectly
