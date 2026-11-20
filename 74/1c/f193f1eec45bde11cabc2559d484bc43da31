@@ -1,1 +1,2 @@
 Referenced by issue #46249, Boid goal object that has a force field set to 'Every Point' shape causes crash
+Referenced by issue #46250, OpenSubdiv Corruption on Intel GPUs
