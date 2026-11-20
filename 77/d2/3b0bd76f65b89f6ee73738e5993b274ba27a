@@ -61,3 +61,4 @@ Referenced by issue #75806, Zoom and Move seem to be disabled when using this fi
 Referenced by issue #75804, Could not insert key frame due to zero NLA influence or base value
 Referenced by issue #75742, Cycles error no compatible Gpus for path tracing
 Referenced by issue #75747, Baking in cycles doesn't support particle system
+Referenced by issue #75686, Animating scene audio volume doesn't work
