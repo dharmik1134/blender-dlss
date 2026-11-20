@@ -8,3 +8,4 @@ Referenced by issue #151912, Regression: Can't copy paste names in shape keys pa
 Referenced by issue #140045, Fix: Value property in shape key tree rows
 Referenced by issue #139942, ASAN heap-use-after-free crash when replacing an area by dragging an area from another window
 Referenced by issue #139943, Fix: Build warning due to unnecessary default constructor
+Referenced by issue #136838, Shape Keys: multi-select & copy to selected
