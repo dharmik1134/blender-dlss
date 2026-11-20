@@ -10,3 +10,4 @@ Referenced by issue #91685, Sockets for attributes in glare node (compositor) ar
 Referenced by issue #91657, Set Curve Radius does not work with default value
 Referenced by issue #91647, Geometry nodes: deleting group input crashes Blender with certain node tree.
 Referenced by issue #91652, Geometry nodes: index as input for rotation always produce zero
+Referenced by issue #91637, Undo texture image change due to crash
