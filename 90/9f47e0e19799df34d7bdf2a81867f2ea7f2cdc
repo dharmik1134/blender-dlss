@@ -1,3 +1,4 @@
 Referenced by issue #115226, A Shader Compile Error Occurs with Two AOV Outputs in a Specific Shader Node Configuration
 Referenced by issue #103027, Weight Paint gradient tool doesn't work with Paint Mask on
 Referenced by issue #102508, VDB render hangs when motion blur is turned on (GPU only, CPU is fine)
+Referenced by issue #102479, crash testing copy paste uv
