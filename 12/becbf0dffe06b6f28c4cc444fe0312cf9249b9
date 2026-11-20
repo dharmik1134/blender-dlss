@@ -10,3 +10,4 @@ Referenced by issue #102852, Dyntopo warning will always activate when there is 
 Referenced by issue #102318, Regression: Smoothing a Mesh in Edit Mode Causes Segmentation Fault
 Referenced by issue #95965, Mesh Struct of Arrays Refactor
 Referenced by issue #95966, Struct of Arrays Refactor for Mesh Edges
+Referenced by issue #95967, Struct of Arrays Refactor for Mesh Polygons
