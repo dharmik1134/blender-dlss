@@ -11,3 +11,4 @@ Referenced by issue #113358, Regression: EEVEE: Crash on extract UV from evaluat
 Referenced by issue #111807, UVMap cannot be renamed to the default name
 Referenced by issue #108150, Repeated file block addresses in files saved with 3.5.1
 Referenced by issue #108053, Collada Export: texcoord set="N" no longer starts at 0
+Referenced by issue #107500, Python API: Mesh editing: Editing uvs after normals with a previously assigned variable doesn't work
