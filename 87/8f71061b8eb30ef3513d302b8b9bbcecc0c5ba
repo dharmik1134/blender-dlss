@@ -44,3 +44,4 @@ Referenced by issue #116753, Error when resizing surfaces
 Referenced by issue #116742, View3D Rotate Modal  Keymap setting error in blender 4.0
 Referenced by issue #116702, Spot light radius creates a circular glow.
 Referenced by issue #116666, Regression: Rotate and Scale gizmo is always active when Rotation and Scale are locked
+Referenced by issue #116403, Sculpt: Viewport drawing problem with clip and brush radius
