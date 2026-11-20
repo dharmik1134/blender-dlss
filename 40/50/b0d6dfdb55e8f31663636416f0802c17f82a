@@ -7,3 +7,4 @@ Referenced by issue #114292, Python API: Meshes with "Auto Smooth" applied get d
 Referenced by issue #114251, Regression: Compare Node Angle gets auto disconnected on reload
 Referenced by issue #114162, Can't Display right Dimension after Subdivision.
 Referenced by issue #114141, Crash when extrude with E key
+Referenced by issue #113820, Blender Crash when undo GP2 to GP3 conversion
