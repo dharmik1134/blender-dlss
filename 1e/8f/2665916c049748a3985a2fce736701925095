@@ -13,3 +13,4 @@ Referenced by issue #84376, Skin Resize(Ctrl + A) does not work in Symmetry
 Referenced by issue #84386, Compositing / Image Editor Alpha Broken
 Referenced by issue #84365, Blender crash when using the mask brush on a recently remeshed sphere
 Referenced by issue #84366, Export to gltf 2.0 causes closing the program
+Referenced by issue #84368, Segmentation fault when changing size of added objects
