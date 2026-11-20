@@ -10,3 +10,4 @@ Referenced by issue #147997, Drivers in older saves no longer can Hide/Unhide bo
 Referenced by issue #148001, Images size changes at viewport borders when using scale node in compositor
 Referenced by issue #148002, ACEScg color space makes color picker behave weirdly
 Referenced by issue #148004, UI: Dope Sheet editor playback controls are off by default
+Referenced by issue #147993, Space bar not playing on Playback Controls footer
