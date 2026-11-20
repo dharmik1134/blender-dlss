@@ -24,3 +24,4 @@ Referenced by issue #147261, Blender 5.0 Reproducible crash when deleting object
 Referenced by issue #147264, Immediate Crash when Switching to some specific workspace
 Referenced by issue #147254, Intel Arc Vulkan: User interface artifacts
 Referenced by issue #147236, GN Tools Crashes -  input values modification
+Referenced by issue #147083, Playing then pausing causes instant crash in file imported from 4.5
