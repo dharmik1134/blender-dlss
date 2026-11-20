@@ -1,3 +1,4 @@
 Referenced by commit 87d9d33c006, Fix T96691: Heap corruption in file_browse_exec
 Referenced by issue #96691, Heap corruption in file_browse_exec
 Referenced by issue #90896, Objects scale weirdly when moving around keyframes in dopesheet/action-editor
+Referenced by issue #90865, Eevee crash when change viewport size (MacOS/Intel)
