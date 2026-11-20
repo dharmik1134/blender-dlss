@@ -1,3 +1,4 @@
 Referenced by issue #93068, Cycles Transparent Shading BUG with rough Multiscatter GGX
 Referenced by issue #92858, [Unexpected Behavior] Console remains open even after Blender boots up
 Referenced by issue #92839, viewport denoiser
+Referenced by issue #92848, Geometry Nodes: Attribute Capture crash when joining curves
