@@ -3,3 +3,4 @@ Referenced by issue #134366, obj.closest_point_on_mesh() always returns null vec
 Referenced by issue #132830, Regresion: Mouse cursor updated to default in gemetry node input
 Referenced by issue #131373, Object selection in viewport is messed up
 Referenced by issue #131376, Vertex cursor in sculpt mode is shifted with Vulkan
+Referenced by issue #131363, Curves ignore Surface Object Setting
