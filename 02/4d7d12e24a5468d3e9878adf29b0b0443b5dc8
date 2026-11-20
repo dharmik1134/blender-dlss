@@ -3,3 +3,4 @@ Referenced by commit 312579ce822, Fix #134366: `object.closest_point_on_mesh` al
 Referenced by commit 2d09305490f, Fix #131977: BVH tree memory leak in some cases
 Referenced by issue #137392, Cut particles to shape leads crash
 Referenced by issue #136779, Regression: Effector object of a fluid simulation is ignored when changing the Domain's resolution
+Referenced by issue #136443, Fix #136317: Mantaflow moving Collision not detected
