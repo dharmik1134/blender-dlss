@@ -6,3 +6,4 @@ Referenced by issue #62754, Video preview disappears when scrubbing cursor over 
 Referenced by issue #62723, Grease Pencil layer clamp mode alpha error
 Referenced by issue #62628, explosions
 Referenced by issue #62622, Blender 2.8 - viewport does not show changes in animated vertex positions without clicking a viewport shading button every time
+Referenced by issue #62614, Eevee - adding new scene using 'Copy Settings' produces new scene but with the default settings
