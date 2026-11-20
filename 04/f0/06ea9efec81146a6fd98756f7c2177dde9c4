@@ -1,2 +1,3 @@
 Referenced by issue #75795, error: `srgbTarget' redeclared
 Referenced by issue #75753, Blender crashes when you check 'Header > Gizmo > Object Gizmos >Rotate' in Modelling workspace
+Referenced by issue #73783, Incorrect shading on Intel HD 6000
