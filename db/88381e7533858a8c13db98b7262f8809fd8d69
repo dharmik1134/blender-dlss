@@ -7,3 +7,4 @@ Referenced by issue #147465, Distribute Points in Volume node has inaccurate  of
 Referenced by issue #147361, Cycles:  OSL kernel fails to load on GPU Cycles
 Referenced by issue #147327, When the illuminated area is too large (such as over 1000m), insufficient shadow accuracy will occur
 Referenced by issue #147076, Crash when changing object dimensions
+Referenced by issue #147077, bug animation data in 5.0
