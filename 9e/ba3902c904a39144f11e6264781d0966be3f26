@@ -4,3 +4,4 @@ Referenced by issue #115630, Only Selected Keyframe Handles
 Referenced by issue #115275, Regression: Vector Math Node Operations Menu Always Single Column
 Referenced by issue #115255, Regression: Slider fail when the window is off-screen.
 Referenced by issue #115219, Sometimes rotate view with middle mouse button the rotation freezes
+Referenced by issue #115206, Sheen doesn't render on perpendicular faces in orthographic view.
