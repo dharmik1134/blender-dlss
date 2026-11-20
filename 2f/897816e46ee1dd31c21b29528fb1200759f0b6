@@ -3,3 +3,4 @@ Referenced by issue #141225, Regression: Overlapping scrollbars in node editors 
 Referenced by issue #140577, Random Crach!?
 Referenced by issue #140419, EEVEE "High Quality Normals" option prevents edges from being highlighted in Edit mode
 Referenced by issue #140017, Regression: Geometry Nodes: AddressSanitizer: access-violation on unknown address 0x000000000000
+Referenced by issue #139975, Geometry Nodes: Socket shape propagation make different result depend on a structure type
