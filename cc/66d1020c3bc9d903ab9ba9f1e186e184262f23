@@ -65,3 +65,4 @@ Referenced by issue #98687, Blender 3.1.2 Viewport Shading Mode EXTREMELY slow i
 Referenced by issue #98667, Can the font function support Chinese input?
 Referenced by issue #98672, Noise texture shows incorrect behaviour for large scale values
 Referenced by issue #98654, GPUOffScreen example give strange
+Referenced by issue #98650, Surface Subdivision Crash
