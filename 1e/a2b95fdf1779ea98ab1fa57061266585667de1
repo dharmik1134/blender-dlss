@@ -9,3 +9,4 @@ Referenced by issue #148791, Compositor Regression: Make Links operation does no
 Referenced by issue #148792, Blender Crashes in Potrace library
 Referenced by issue #148777, bmesh.types.BMFace.calc_tangent_edge_pair() is broken since 4.3
 Referenced by issue #148778, In 5.0 Beta, bmesh UV selection isn’t updated when using Select All in UV Sync mode.
+Referenced by issue #148724, Regression: NLA editor does not show NLA strips
