@@ -2,3 +2,4 @@ Referenced by commit 9a82d8acf3b, Fix: Cycles: Texture cache issues with distrib
 Referenced by commit 79d757ce3d5, Fix: Cycles: Wrong MultiDevice::is_shared for peer memory
 Referenced by issue #164644, Fix: Cycles: Texture Cache: Various issues
 Referenced by issue #164225, Rendering artifacts with certain textures with texture cache and cubic interpolation on RTX 5000 (Blackwell) series
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
