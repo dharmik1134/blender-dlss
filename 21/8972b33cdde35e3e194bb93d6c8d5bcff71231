@@ -3,3 +3,4 @@ Referenced by commit 96ae7ff32d6, Fix: out-of-bounds read in mathutils.geometry.
 Referenced by commit b555da64bbb, Fix: Use after free in Grease Pencil fill after recent refactor
 Referenced by issue #162017, Fix: Use-after-free in mask rasterization
 Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
+Referenced by issue #161233, Fix: Use after free in Grease Pencil fill after recent refactor
