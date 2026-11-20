@@ -8,3 +8,4 @@ Referenced by issue #101388, Self-object node's rotation is clamped to
 Referenced by issue #101376, OpenColorIO Error: Error could not read OCIO profile (Blender 3.3 and newer versions) (Path with Unicode characters)
 Referenced by issue #101379, Regression: Trim curve make spline disapear.
 Referenced by issue #101314, Sudden slow down in sculpt/edit mode after using UV project
+Referenced by issue #101045, Deleting a baked action results in an error
