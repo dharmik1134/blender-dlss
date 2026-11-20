@@ -18,3 +18,4 @@ Referenced by issue #165522, Cycles: Bump mapping derived from another bump map 
 Referenced by issue #165473, Animation: Action: Linking a Scene Action / Slot to multiple scenes cause visual ordering of Scene Browser to display wrong
 Referenced by issue #165474, Geometry Nodes: Materials inconsistent when joining a primitive mesh to a base mesh using an Object Material override
 Referenced by issue #165345, BVH Importer with 'Update Scene Duration' option causes scene's end frame to be 1 higher than expected
+Referenced by issue #165346, Importing BVH animation sets end frame to 1 higher than expected when frame number > current end frame and 'Update Scene Duration' option is selected
