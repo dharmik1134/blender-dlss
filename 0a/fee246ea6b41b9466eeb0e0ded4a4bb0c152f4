@@ -2,3 +2,4 @@ Referenced by issue #124798, UV on hair changes unexpectedly in EEVEE
 Referenced by issue #124788, Compositor does not recognize EXR Multilayer passes immediately if imported by drag and drop
 Referenced by issue #124692, Eeevee Next: Inconsitent shadows with sun lamp
 Referenced by issue #124676, Shadows become buggy with 74 lights in the scene
+Referenced by issue #124677, Spin tool: inconsistent pivot used
