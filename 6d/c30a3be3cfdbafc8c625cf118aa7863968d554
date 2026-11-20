@@ -6,3 +6,4 @@ Referenced by issue #135259, Boolean modifier breaks material set to GN procedur
 Referenced by issue #135174, Bevel  + edtrude edge results in scrambled edge/vert order.
 Referenced by issue #134929, Path in material panel shows material as child of object instead of mesh
 Referenced by issue #134716, Bone Spline IK Constraint Option settings are missing in 4.2 LTS
+Referenced by issue #134447, Compositor: Render Animation (CPU) of EXR sequence will cause random magenta images
