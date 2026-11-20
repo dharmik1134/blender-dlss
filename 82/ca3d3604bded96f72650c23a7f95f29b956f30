@@ -2,3 +2,4 @@ Referenced by issue #111958, Fix #111933: wrong rest position
 Referenced by issue #111396, Revert "Fix #107185: Edit mode or existing attribute break rest position"
 Referenced by issue #110925, mirror modifier and subdivision surface.on_cage enabled crashes blender
 Referenced by issue #110136, Crash when switching to the Face select mode in 3.6
+Referenced by issue #109432, Regression: Selection Fails to Highlight in Edit Mode (with restposition and modifier/shapekey displayed in editmode), also crash switching to wireframe or x-ray
