@@ -1,1 +1,2 @@
 Referenced by issue #95965, Mesh Struct of Arrays Refactor
+Referenced by issue #95196, Crash when modifing materials after using BMesh in Depsgraph-Pre event
