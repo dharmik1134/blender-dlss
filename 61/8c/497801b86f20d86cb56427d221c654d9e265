@@ -1,2 +1,3 @@
 Referenced by commit ac41116a1f5, Revert "Release: Updates for the 4.2 branch"
 Referenced by issue #123342, Random crashes during animation rendering, and system console is getting flooded.
+Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
