@@ -26,3 +26,4 @@ Referenced by issue #114016, [Weight Paint][Smooth] Seems to Undo
 Referenced by issue #113622, Broken Xray wireframe for bones since 2.80
 Referenced by issue #113384, (Linux) amdgpu_job_timedout
 Referenced by issue #113238, Regression: Crash with a custom socket in interface of a custom tree
+Referenced by issue #113134, Regression: Impossible to add new socket to interface of a custom tree
