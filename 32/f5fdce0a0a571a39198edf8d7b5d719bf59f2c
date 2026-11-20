@@ -36,3 +36,4 @@ Referenced by issue #140947, Edge case copying error involving drivers and shape
 Referenced by issue #140757, Cycles loads unused packaged textures when using material overrides
 Referenced by issue #140748, In Front display interferes with Face Orientation overlay
 Referenced by issue #140713, Right Click in object mode doesn't work
+Referenced by issue #140501, crashes when importing image mac
