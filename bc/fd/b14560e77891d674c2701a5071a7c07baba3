@@ -56,3 +56,4 @@ Referenced by issue #100733, Unwrap failed on default cube
 Referenced by issue #100711, Blender crashes when opening a file dialog in Cycles on AMD/ROCM
 Referenced by issue #100712, System crash on cycles/GPU viewport shading in object mode
 Referenced by issue #100717, Glitch, Crash and Froze Problem
+Referenced by issue #100705, my blender alwyas closed when i'm at view mode ex, i press 1 or 3
