@@ -3,3 +3,4 @@ Referenced by issue #91263, Crash when selecting a folder in folder browser
 Referenced by issue #91269, invisible object renders in cycles viewport
 Referenced by issue #91255, Setting custom property value through python resets the default value
 Referenced by issue #91256, Custom property settings not preserved when changing its type
+Referenced by issue #91257, Custom properties created through python initialize with wrong min/max
