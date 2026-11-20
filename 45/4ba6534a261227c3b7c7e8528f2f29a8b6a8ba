@@ -1,0 +1,1 @@
+Referenced by commit 27649fab259, Fix: Image: Don't request ImBuf 'for_write' buffers during save
