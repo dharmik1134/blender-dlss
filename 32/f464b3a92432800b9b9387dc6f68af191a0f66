@@ -15,3 +15,4 @@ Referenced by issue #140001, When loading or updating a texture, the model displ
 Referenced by issue #140008, Sculpt bug
 Referenced by issue #140009, Blender crash using circle selector
 Referenced by issue #139995, i did three times, also crash. i did "split" face normals, then blender crash
+Referenced by issue #139998, [4.5.0 Beta] Crash on Mesh Element Selection and Loop Cut in Vulkan Backend
