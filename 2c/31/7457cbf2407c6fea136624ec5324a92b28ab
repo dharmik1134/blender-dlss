@@ -4,3 +4,4 @@ Referenced by issue #81820, difference in rendering of alpha material between 2.
 Referenced by issue #81639, C.T.D When Selecting HDRI in Viewport Shading Modes.
 Referenced by issue #81552, Solidify "Thickness" value snaps when scene Units set to "Imperial" at Scale of thousandths (0.001) or less
 Referenced by issue #81507, Missing tooltips at Stretch-to-constraint
+Referenced by issue #81365, Not being able to render on OpenCl GPU
