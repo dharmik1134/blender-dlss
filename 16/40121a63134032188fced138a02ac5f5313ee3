@@ -6,3 +6,4 @@ Referenced by issue #119609, Dragging linked collection from outliner into geono
 Referenced by issue #119612, UI: Markers bar in NLA blocks view of final track in list
 Referenced by issue #119549, Reseting operator properties invalidates filepath in drag-and-drop
 Referenced by issue #119453, Screen Space Reflections disable Subsurface Material effect in EEVEE
+Referenced by issue #119455, Regression: dropping ANY asset into this file crashes Blender 4.1 release candidate
