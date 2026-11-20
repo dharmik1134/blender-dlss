@@ -6,3 +6,4 @@ Referenced by issue #155426, "Fix" #155387: Performance regression on undo in me
 Referenced by issue #155387, Performance regression doing Ctrl+Z & Ctrl+Shift+Z in a heavy scene.
 Referenced by issue #152648, Fix #152087: Crash when undoing object.subdivision_set
 Referenced by issue #152087, crashing in sculpt mode, multires, Ctrl+Z
+Referenced by issue #151430, Blender 5.0/5.1 selecting object is noticeable slower(Delay) than blender 4.5.5 in large scale files
