@@ -18,3 +18,4 @@ Referenced by issue #138148, Curve interpolation produces hair with wrong length
 Referenced by issue #138143, If current/active object disabled in viewport, you can`t switch object or mode
 Referenced by issue #138030, Blender viewport freezing when using EEVEE in any way.
 Referenced by issue #137984, Sculpt mode crash with certain mesh
+Referenced by issue #137967, System Reboots Instantly When Using GPU Rendering with Cycles (No BSOD)
