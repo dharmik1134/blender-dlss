@@ -46,3 +46,4 @@ Referenced by issue #112458, Theme > Shader Editor, Sidebar > Alpha value does n
 Referenced by issue #112416, Can't setting camera.
 Referenced by issue #112361, Reloading movie in Image Editor looses Frame Start and Offset parameters upon reloading Blender.
 Referenced by issue #112201, 360 by 180 degree IES files don't work.
+Referenced by issue #112168, Trouble starting Blender on Wayland with dedicated NVIDIA card
