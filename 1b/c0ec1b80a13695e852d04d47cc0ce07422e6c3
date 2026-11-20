@@ -6,3 +6,4 @@ Referenced by issue #127368, Filled icon overflows ctrl icon when holding ctrl
 Referenced by issue #127356, Sculpt Mode: Mask Expand doesn't snap to Face Sets
 Referenced by issue #127357, Sculpt Mode: Using Expand operators outside of geometry crashes Blender
 Referenced by issue #127358, Sculpt Mode: Scrape brush is broken on Multiresolution
+Referenced by issue #127342, Regression: Strokes are not responding to selection/deselection in vertex groups
