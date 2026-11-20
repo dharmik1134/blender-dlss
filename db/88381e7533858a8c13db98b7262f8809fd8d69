@@ -10,3 +10,4 @@ Referenced by issue #147076, Crash when changing object dimensions
 Referenced by issue #147077, bug animation data in 5.0
 Referenced by issue #147055, bug of easy auto smooth shader in 5.0
 Referenced by issue #146920, Crash using Lattice on object with linked mesh data
+Referenced by issue #146910, Blender 5.0 alpha - Right click shade auto smooth no asset found at path error
