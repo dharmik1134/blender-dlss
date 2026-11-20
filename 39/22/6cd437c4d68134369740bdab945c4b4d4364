@@ -1,3 +1,4 @@
 Referenced by issue #88739, changing frame by clicking timeline with mouse results in incorrect number of frame change handler calls
 Referenced by issue #88726, python render.render() calls frame change handler even if it's rendering a single frame.  Leads to recursion and crash if handler executed render.render() in the first place.
 Referenced by issue #88585, calling an operator from a handler causes a runtime error if the operator has a self.report function.
+Referenced by issue #87922, Texture mask brush can't move/rot/scale stencil
