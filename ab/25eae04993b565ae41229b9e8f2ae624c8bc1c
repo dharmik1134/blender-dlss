@@ -56,3 +56,4 @@ Referenced by issue #145985, OSL Custom Camera Rendering has Memory Leak
 Referenced by issue #145986, Object is not visible in perspective material preview
 Referenced by issue #145961, Vulkan: Render Preview Error with Multiple 3D Viewports
 Referenced by issue #145953, The caustics in 4.5 looks wired...  (some wired  black pieces in the cuastics), but what  in 4.2 which is smooth grandient.
+Referenced by issue #145958, Grease Pencil does not support a Geometry Nodes + Mirror modifier.
