@@ -8,3 +8,4 @@ Referenced by issue #155867, Fix #155858: accessing UV vectors in Python is extr
 Referenced by issue #155858, Blender 5.1 performance regression when accessing UV vectors in Python
 Referenced by issue #155798, subdiv broken
 Referenced by issue #155763, Global Undo causes playback stuttering in large animation scenes.
+Referenced by issue #155727, Weight Paint mode switch brush turns Auto Normalize and Multi-Paint on
