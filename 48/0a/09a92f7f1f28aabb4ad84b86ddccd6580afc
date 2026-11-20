@@ -17,3 +17,4 @@ Referenced by issue #64069, Blender 2.79 to 2.80 material edit breaks material
 Referenced by issue #64057, Blender crash when use motion paths
 Referenced by issue #64058, Grease Pencil Object saved in editmode is not appended in objectmode correctly [cannot be moved and causes assert]
 Referenced by issue #64059, ColorRamp node crash
+Referenced by issue #64038, Extrude not working
