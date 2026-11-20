@@ -1,2 +1,3 @@
 Referenced by issue #138084, Geometry Nodes: Closures and Bundles are accessible on Switch Node even if experimental flag is disabled
 Referenced by issue #138085, Nodes: Adding output socket to panel yanks out existing toggle
+Referenced by issue #138071, World Cycles Ray Visibility is not updated in viewport when changed with Python script
