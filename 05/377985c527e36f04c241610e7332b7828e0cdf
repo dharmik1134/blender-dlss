@@ -64,3 +64,4 @@ Referenced by issue #138885, USD export doesn't approximate unsupported shader t
 Referenced by issue #138838, Grease Pencil: Opacity modifier bug with vertex group influence
 Referenced by issue #138733, The use of bone position as a driver to control GP layer visibility is invalid
 Referenced by issue #138709, Selecting faces of moderate polycount mesh freezes Blender for dozens of seconds at a time
+Referenced by issue #138555, GPV3 The masked logic does not conform to normal logic
