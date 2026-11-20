@@ -1,1 +1,2 @@
 Referenced by commit ba81f03c41e, Fix: Geometry Nodes: assert with a boolean input after recent refactor
+Referenced by commit 8d985f38dec, Fix broken build.
