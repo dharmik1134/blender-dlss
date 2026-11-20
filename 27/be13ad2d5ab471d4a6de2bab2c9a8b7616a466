@@ -4,3 +4,4 @@ Referenced by issue #135925, Append light with light linking also append its lig
 Referenced by issue #134778, Compositor - "File Output"  node doesn't work while GPU mode is enabled and the "File Output" node is inside of a Node Group
 Referenced by issue #134372, Menu Bar disappeared under Wayland environment
 Referenced by issue #134350, Blender intersection select mode only considers mesh visible on screen (if in xray mode)
+Referenced by issue #134334, Cycles viewport updates are slow due to unused packed textures in the Material.
