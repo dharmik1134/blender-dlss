@@ -11,3 +11,4 @@ Referenced by issue #114168, EEVEE Next: Viewport render does not use samples pr
 Referenced by issue #114169, GP3: Display glitches after making more than 512 strokes on same the object
 Referenced by issue #114170, EEVEE Next: Shadow does not update with shader changes
 Referenced by issue #114151, Volume drawing: Assert hit when saving Volume Cube node output
+Referenced by issue #114134, Make Local (All) operator is crashing Blender with Library Override Collections
