@@ -3,3 +3,4 @@ Referenced by issue #135016, UI: number input fields lose precision when clickin
 Referenced by issue #135009, Python: Can't Set PointerProperty to None
 Referenced by issue #135010, Immediate crash if compositor contains denoise nodes that have both denoise normal and denoise albedo sockets populated.
 Referenced by issue #134991, crash when going into wireframe view
+Referenced by issue #134989, Crash when pressing "Accept" in file selector after deleting the thing from which it was opened
