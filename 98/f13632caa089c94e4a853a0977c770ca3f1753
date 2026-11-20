@@ -1,1 +1,2 @@
 Referenced by commit 41669ad95cc, Fix: Object: Wrong default axis in pivot constraint
+Referenced by commit 0d5a793e044, Fix: Physics: Invalid point cache extra data read
