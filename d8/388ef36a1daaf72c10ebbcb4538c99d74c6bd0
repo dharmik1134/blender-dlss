@@ -2,3 +2,4 @@ Referenced by commit 5f23e0fa8de, Fix #120012: 3D Viewport sidebar not updating 
 Referenced by commit f8981b64927, Pyhon API: Add animation playback pre/post handlers
 Referenced by issue #120300, Fix #120012: 3D Viewport sidebar not updating when playback stops
 Referenced by issue #110164, Spreadsheet does not update during/after playing animation
+Referenced by issue #110041, Regression: Gizmo stuck in place when I playback my animation.
