@@ -1,2 +1,3 @@
 Referenced by issue #69916, Cycles not rendering shadows on GPU when MotionBlur enabled
 Referenced by issue #69906, Blender crash when adding an edge loop.
+Referenced by issue #69908, clCreateBuffer driver crash
