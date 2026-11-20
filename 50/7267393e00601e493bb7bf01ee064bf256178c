@@ -2,3 +2,4 @@ Referenced by issue #140878, Cycles has geometry contour artefacts similar to fr
 Referenced by issue #139543, Blender sometimes crashes on open with vulkan
 Referenced by issue #139492, Blender freezes when rendering anything with CUDA or Optix
 Referenced by issue #139482, The alt+s key combination occasionally fails to adjust the chamfer size of the path
+Referenced by issue #139453, Showing Text in Frames Broken
