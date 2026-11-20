@@ -1,3 +1,4 @@
 Referenced by issue #99295, Blender 3.30 seems to default to using integrated graphics card by default
 Referenced by issue #97384, Camera Depth of field - Strange halo against HDRI when viewport resizes
 Referenced by issue #97315, Regression: Cycles visual glitches and hangs in alpha using HIP GPU
+Referenced by issue #97307, Blender Crash MacOS Arm M1 - Wireframe - Memory issue
