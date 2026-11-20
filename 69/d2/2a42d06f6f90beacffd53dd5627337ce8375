@@ -13,3 +13,4 @@ Referenced by issue #116348, Geometry Nodes: Crash when adding data socket to Ba
 Referenced by issue #116349, GPv3: `Connected Only` option not working for proportional editing in edit mode
 Referenced by issue #116335, Eevee Next - Soft Shadows edge incorrect behavior.
 Referenced by issue #116342, GP3: Blender crashes when moving grease pencil keyframe in timeline
+Referenced by issue #116343, GP3: Drawing on frame without keyframe with auto-keying off gives error
