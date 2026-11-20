@@ -1,3 +1,4 @@
 Referenced by issue #89649, Alembic is exporting objects with geometry nodes as empty objects.
 Referenced by issue #89629, Objects with "In Front" don't appear when overlays are reenabled until viewport update
 Referenced by issue #88877, 2.93: Crash on system with a non-English locale
+Referenced by issue #87558, Create only one input socket for each opposite socket during node group creation.
