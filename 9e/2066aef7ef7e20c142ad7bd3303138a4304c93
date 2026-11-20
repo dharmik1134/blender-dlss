@@ -64,3 +64,4 @@ Referenced by issue #163821, Burned-in text in the text editor while scrolling a
 Referenced by issue #163808, Video sequencer should lock in with scene change
 Referenced by issue #163811, Crash on the next XR event after Global Undo rebuilds Main
 Referenced by issue #163816, Various motion blur issues
+Referenced by issue #163786, Animation data from previous object still visible after selecting a different object with "Only show selected" enabled.
