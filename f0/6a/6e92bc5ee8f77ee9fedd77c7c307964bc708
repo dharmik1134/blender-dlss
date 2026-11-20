@@ -7,3 +7,4 @@ Referenced by issue #74823, Baking pixel-perfect maps is extremely inaccurate
 Referenced by issue #74831, Crash in sculpting while undoing hide action with mask data
 Referenced by issue #74832, Shape Keys disables Origin editing.
 Referenced by issue #74814, Movie clip playback FPS is reduced in 3DView.
+Referenced by issue #74817, Sculpt Mode: Resizing brush influences mask color.
