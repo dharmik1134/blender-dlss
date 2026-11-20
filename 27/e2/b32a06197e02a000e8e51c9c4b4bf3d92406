@@ -3,3 +3,4 @@ Referenced by issue #104586, Regression: Blender 3.5: Hair: Cycles render passes
 Referenced by issue #104363, Regression: Assert on rendering spot light gizmo for old file
 Referenced by issue #104333, Quick Smoke crash guide February 3, 2023
 Referenced by issue #104329, viewport render with path guiding crashes
+Referenced by issue #104305, Crash when adding nodegroup asset in node editor (when large Asset Libraries are present)
