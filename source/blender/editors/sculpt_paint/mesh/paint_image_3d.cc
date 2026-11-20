@@ -27,8 +27,8 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector.hh"
-#include "BLI_vector_set.hh"
 #include "BLI_task_c.hh"
+#include "BLI_vector_set.hh"
 #ifdef DEBUG_PIXEL_NODES
 #  include "BLI_hash_c.hh"
 #endif
@@ -1196,13 +1196,14 @@ static void do_paint_pixels_from_source_texture(const PaintStepContext &ctx,
                                                 const float4 &brush_color,
                                                 const MTex &color_mtex,
                                                 ImageData &image_data,
-                                                bke::pbvh::Node & /*node*/,
+                                                bke::pbvh::MeshNode &node,
                                                 PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
 
   foreach_run(ctx,
               image_data,
+              node,
               pixel_node,
               [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
                 const int img_index = run.y * tile.image_buffer.x + run.x;
