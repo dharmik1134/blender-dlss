@@ -26,3 +26,4 @@ Referenced by issue #57406, meshediting-bug seen in object-mode
 Referenced by issue #57387, Undesirable deformation when applying bezier curve
 Referenced by issue #57369, indirect lightning baking crash
 Referenced by issue #57365, Blender crashes and won't reload from last saved point
+Referenced by issue #57329, Shader nodes don't work
