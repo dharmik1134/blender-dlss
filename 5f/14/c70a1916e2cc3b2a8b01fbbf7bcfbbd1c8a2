@@ -1,1 +1,2 @@
 Referenced by issue #129917, blender 4.3 and 4.4 does not start with vulkan backend on x86_64 with nvidia
+Referenced by issue #129907, Grease Pencil: When Radius is set to near 0 it cannot be scaled up
