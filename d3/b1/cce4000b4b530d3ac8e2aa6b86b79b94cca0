@@ -6,3 +6,4 @@ Referenced by issue #97085, GPU subdivision breaks when another modifier and ano
 Referenced by issue #96845, Regression: GPU Subdivision with mirror/Array modifier shows artifacts
 Referenced by issue #95851, Crash when dragging mesh bool node onto the noodle
 Referenced by issue #89747, Cycles Render - Textures Disappear then Crashes the Render
+Referenced by issue #89113, Displacement working incorrectly on OSX nvidia GPU
