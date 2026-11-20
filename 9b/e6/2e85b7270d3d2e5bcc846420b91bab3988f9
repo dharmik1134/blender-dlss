@@ -27,3 +27,4 @@ Referenced by issue #127631, Many operations not Mirrored with Edit Mode's Mirro
 Referenced by issue #127272, blender aplication dosn't show from the windows takbar. Only lanches from the file explorer.
 Referenced by issue #126909, Checker deselect seems to skip vertices selection order
 Referenced by issue #126875, OBJ with only edges and verts exports with each edge as a separate mesh item
+Referenced by issue #126136, Lack of "Unsupported GPU" GUI message when Blender crashes on startup on linux.
