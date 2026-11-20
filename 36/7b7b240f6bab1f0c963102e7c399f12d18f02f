@@ -1,2 +1,3 @@
 Referenced by commit 8e735b48839, Fix: Nodes: grouping nodes does not preserve nested node refs
 Referenced by issue #151892, Fix: Nodes: grouping nodes does not preserve nested node refs
+Referenced by issue #151351, Grouping a keyframed single node results in removed animation
