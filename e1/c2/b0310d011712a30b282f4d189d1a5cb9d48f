@@ -1,3 +1,4 @@
 Referenced by issue #161117, Fix #160310: VSE: Strip animations don't play in sequencer-type scene strips
 Referenced by issue #160685, Assert loading file with specific asset from Blender 5.0 packed
 Referenced by issue #160671, Reloading packed library causes assert
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
