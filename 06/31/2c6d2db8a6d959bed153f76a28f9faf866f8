@@ -4,3 +4,4 @@ Referenced by issue #90808, BoundBox/Dimensions of curve not showing correct val
 Referenced by issue #71886, Overwriting "X" Shortcut leads to error message on clicking
 Referenced by issue #71593, Changes to a PropertyGroup in the preferences of an addon do not trigger the flag indicating changes to save
 Referenced by issue #71506, Handler save_pre doesn't get called for session recovery save
+Referenced by issue #71209, Startup File doesn't save Rendered Viewport Display
