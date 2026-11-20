@@ -12,3 +12,4 @@ Referenced by issue #58878, Selection Miss-registering
 Referenced by issue #58758, Eevee unable to render correctly without screen space reflections turned on.
 Referenced by issue #58763, "Sample colour" picks incorrect colour if Mirror modifier exists on mesh
 Referenced by issue #58642, smoke simulation bug
+Referenced by issue #58599, macOS: 3D View Stutter in Full Screen Mode
