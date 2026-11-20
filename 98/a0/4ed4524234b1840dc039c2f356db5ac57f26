@@ -1,3 +1,4 @@
 Referenced by commit 3693e1d8e80, Revert commits to increase button flag bitfield size
 Referenced by commit 59cd616534b, UI: Update rest of UI code for increased button flag bitfield
 Referenced by issue #100321, Regression: Extrude Tool XYZ Handles overlap on orthographic view and small world scale
+Referenced by issue #97969, Some curve instances are not converted to mesh
