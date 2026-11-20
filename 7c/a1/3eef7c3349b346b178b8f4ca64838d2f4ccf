@@ -2,3 +2,4 @@ Referenced by issue #98853, Regression: Blender crashes when moving grease penci
 Referenced by issue #97799, Regression: Transforming a layer in GreasePencil doesn't transform Onion skin in >3.2
 Referenced by issue #96280, Grease pencil recursive modifiers bug
 Referenced by issue #96233, GPencil: Crash when multi-user grease pencil object has vertex groups
+Referenced by issue #96216, GPencil: Crash when opening a file that has a gpencil data block with layer transforms
