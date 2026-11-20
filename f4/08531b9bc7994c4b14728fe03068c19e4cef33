@@ -3,3 +3,4 @@ Referenced by issue #130003, GN: Socket subtype "Angle" ignores min and max valu
 Referenced by issue #129992, Face-select causes flickering in Eevee render mode
 Referenced by issue #129889, Rebaking an eevee volume probe produces significant lighting changes
 Referenced by issue #129550, Node Groups don't have their custom width when created with the drag-from-socket option
+Referenced by issue #129551, Assigning a shortcut a sculpt brush in the tools panel actually assigns a shortcut to the asset browser
