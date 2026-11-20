@@ -1,3 +1,4 @@
 Referenced by issue #75200, GPU Crash out of Render.
 Referenced by issue #75172, Memory leak in image_paint operator
 Referenced by issue #75175, Can't see faces filled by fill tool on sculpt mode
+Referenced by issue #75161, Grease Pencil Random UV don´t work with fats drawing
