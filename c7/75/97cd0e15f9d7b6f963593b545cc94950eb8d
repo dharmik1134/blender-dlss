@@ -60,3 +60,4 @@ Referenced by issue #97480, Keying set failed to insert any keyframes
 Referenced by issue #97465, Cannot stop moving background image with escape in Compositor
 Referenced by issue #97447, Particles systems set with subframes prevents the parent object from being animated properly
 Referenced by issue #97450, Enabling/disabling "Keep Original" checkbox when converting Bezier Curve to Mesh crashes Blender 3.1
+Referenced by issue #97454, Mist Problem
