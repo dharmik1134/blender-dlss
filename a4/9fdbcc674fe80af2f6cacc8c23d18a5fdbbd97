@@ -6,3 +6,4 @@ Referenced by issue #59208, Blender 2.8 - Error when setting reference image in 
 Referenced by issue #59183, Blender Crash when enter in edit mode
 Referenced by issue #59184, Blender 2.8 Crash After you apply a modifier and passed to EditMode
 Referenced by issue #59175, Compress file isn't working when Load UI is disabled
+Referenced by issue #58951, Subdivision not displaying correctly in edit mode
