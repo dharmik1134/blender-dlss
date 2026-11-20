@@ -3,3 +3,4 @@ Referenced by commit cc636db8f2f, Fix T91823: Regression not showing idblocks wh
 Referenced by commit 214baf54226, Assets: Enable recursive reading for the asset view template as well
 Referenced by issue #91823, File Browser "Blend File" recursion level broken (regression)
 Referenced by issue #91680, Selection in the 3d view is broken in build from Xcode 13
+Referenced by issue #91670, VSE: Color strips are missing content color and overlay texts are not on top
