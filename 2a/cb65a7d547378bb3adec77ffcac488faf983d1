@@ -1,2 +1,3 @@
 Referenced by commit 1b3dbae02b4, Fix #164679: Selection outline can be shown during editing
 Referenced by issue #165079, Fix #164679: Selection outline can be shown during editing
+Referenced by issue #164679, Geometry Nodes modifier prevents outline selection to be hidden when in Draw Mode, Sculpt Mode, Texture Paint Mode etc
