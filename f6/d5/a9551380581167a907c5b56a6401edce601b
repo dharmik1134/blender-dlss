@@ -2,3 +2,4 @@ Referenced by issue #74018, CRLF vs LF mismatches errors when patching OpenColla
 Referenced by issue #73998, Grease Pencil - Brushes in "2D Animation" and "General" templates not in sync
 Referenced by issue #73973, Grease Pencil - Zooming in 2D canvas causes "Fill" tool to malfunction
 Referenced by issue #73944, Generated texture coordinates incorrect on file load in presence of modifiers
+Referenced by issue #73941, Custom normals from normal edit modifier ignored by further modifiers
