@@ -1,2 +1,3 @@
 Referenced by issue #66491, Inaccurate highlighting of custom gizmos (can't select them properly)
 Referenced by issue #66409, Chain of modifies doesn't work properly on the curves
+Referenced by issue #66262, Extremely slow preview icon loading
