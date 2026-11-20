@@ -22,3 +22,4 @@ Referenced by issue #160845, Possible Map UV issue: jagged / dirty silhouette ar
 Referenced by issue #160833, Abnormal playback speed of GIF images
 Referenced by issue #160784, Undo will Influence two Action Together For Set Pivot In Sculpt Mode
 Referenced by issue #160734, Texture Paint wont work When Close to Surface
+Referenced by issue #160743, Emission Node Strength can not Influence Eevee Light
