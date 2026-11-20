@@ -1,3 +1,4 @@
 Referenced by issue #64295, Custom Property list not updating in UI when editing properties from Python
 Referenced by issue #64175, Blender crash on Ctrl+Z when two windows are used
 Referenced by issue #64170, Drivers applied to modifier values don't get deleted when the modifier is applied or deleted
+Referenced by issue #64153, RenderEngine update_result() not showing intermediate result anymore
