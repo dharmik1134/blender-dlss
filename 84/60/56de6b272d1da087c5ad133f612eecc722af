@@ -5,3 +5,4 @@ Referenced by issue #65329, Cursor not updating when switching tools using short
 Referenced by issue #65330, Blender crash when double click on face with subsurf modifier
 Referenced by issue #65332, Texture Image Node's Color Space Are Linked When Using Duplicates Of The Same Texture.
 Referenced by issue #65317, crash on apply wave deformer with modifier texture
+Referenced by issue #65319, Crash when selecting vertices in edit mode
