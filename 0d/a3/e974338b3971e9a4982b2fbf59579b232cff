@@ -1,1 +1,2 @@
 Referenced by commit bd65fc176d3, revert 0da3e97, fix for T39279
+Referenced by issue #39279, Weight/Vertex Paint doesn't work on small mesh with Mirror Modifier
