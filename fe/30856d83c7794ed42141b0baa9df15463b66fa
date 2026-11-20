@@ -6,3 +6,4 @@ Referenced by issue #103136, Regression: Geometry Nodes: Viewer node permanently
 Referenced by issue #103107, Filmic sRGB in material textures broken/wrong calculated with overdriven values
 Referenced by issue #103064, Realtime Compositor: Crash on undo after dissolve node
 Referenced by issue #102992, GPencil: Array modifier relative offset don't respect restriction by layer
+Referenced by issue #102967, 3.4: Potential candidates for corrective releases
