@@ -4,3 +4,4 @@ Referenced by issue #64553, (EEVEE) Emission material not lighting other objects
 Referenced by issue #64513, Blender 2.80 Hair particles
 Referenced by issue #64443, No Cycles GPU rendering available using current Debian Buster nvidia driver (GeForce GTX 1050 Ti)
 Referenced by issue #64238, Scene Full Copy:  Cameras bound to markers does not update
+Referenced by issue #64197, Many Blender's keyboard shortcuts do not work on Russian keyboard layout
