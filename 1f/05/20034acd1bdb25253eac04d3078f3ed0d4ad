@@ -1,3 +1,4 @@
 Referenced by commit f622b4ce96e, Fix #113201: Assets in same folder as current file ignored in All library
 Referenced by issue #120231, Crash on `bpy.ops.uv.pack_islands` for certain geometry with `shape_method='CONVEX'`
 Referenced by issue #113794, Driver Values change after move order of Node Group Input
+Referenced by issue #113774, "Select objects" doesn't work for multiple selected Collections
