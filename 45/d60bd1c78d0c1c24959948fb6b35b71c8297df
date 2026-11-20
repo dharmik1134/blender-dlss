@@ -1,0 +1,1 @@
+Referenced by issue #144716, Removing `TOPBAR_PT_grease_pencil_vertex_color` with `AppOverrideState` doesn't remove the panel and causes crash when trying to open it
