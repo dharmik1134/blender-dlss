@@ -1,2 +1,3 @@
 Referenced by issue #63890, Popover: Color Sampling doesn't work
 Referenced by issue #63893, Drivers Mini Menu: Target Sampling doesn't work
+Referenced by issue #63896, Removing Drivers (in python) Leads to Crash
