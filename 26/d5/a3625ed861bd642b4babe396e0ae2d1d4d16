@@ -7,3 +7,4 @@ Referenced by issue #58951, Subdivision not displaying correctly in edit mode
 Referenced by issue #58774, Objects in viewport become white after consecutive sleep and wake. Fedora, NVIDIA drivers installed)
 Referenced by issue #58775, scrambling of UVs
 Referenced by issue #58742, Segmentation faults while trying to render with GPU and CPU hybrid rendering in Cycles
+Referenced by issue #58672, Error by using modifiers
