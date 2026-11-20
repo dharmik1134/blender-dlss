@@ -2,3 +2,4 @@ Referenced by issue #77239, Snap 3D cursor in edit mode doesn't work.
 Referenced by issue #77103, [Interface: Scenes] Blender crashes on making new scene
 Referenced by issue #77105, 2.83 beta crashes when clicking "new scene" button
 Referenced by issue #77109, Blender 2.83 Crash on Undo
+Referenced by issue #77088, Crash due to NULL `sculpt` pointer in toolsettings in draw code.
