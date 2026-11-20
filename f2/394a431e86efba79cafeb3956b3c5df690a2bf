@@ -1,2 +1,3 @@
 Referenced by commit f2b4c325957, Fix #156268: Cycles crash with vector math node after differentials
 Referenced by commit c3c4dbf6a06, Cycles: Add inlining hint back on shader_setup_from_ray
+Referenced by issue #166289, Cycles 5.2 uploads textures referenced by unconnected node branches (Object Info → object → material)
