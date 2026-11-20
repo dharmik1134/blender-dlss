@@ -1,1 +1,2 @@
 Referenced by issue #66320, Vertex bevel incorrectly flips normals when used on just an isolated spline of vertices
+Referenced by issue #65771, Volumetric emission no longer works if density of reflective volume is set to zero
