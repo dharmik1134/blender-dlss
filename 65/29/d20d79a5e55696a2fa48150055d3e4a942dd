@@ -10,3 +10,4 @@ Referenced by issue #65767, Application Template: custom useprefs are not read/w
 Referenced by issue #65770, Filebrowser is missing the view Sidebar option in the View Menu.
 Referenced by issue #65753, Blender Crashes on material Tab
 Referenced by issue #65759, Crashes with Principled BSDF in Prerrendering  View
+Referenced by issue #65762, Graph editor, curves messed around if more than one bone selected
