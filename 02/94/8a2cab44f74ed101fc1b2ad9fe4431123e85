@@ -14,3 +14,4 @@ Referenced by issue #94713, Crashes playing Alembic with empty frames and veloci
 Referenced by issue #92551, Extra, doubled specular term in Specular shader
 Referenced by issue #92331, Creating a detached window makes the main window irreversibly loose focus in 2.93.2 +
 Referenced by issue #92125, Selection Problem
+Referenced by issue #92051, Coloured pixelated artifacts when using refraction in eevee
