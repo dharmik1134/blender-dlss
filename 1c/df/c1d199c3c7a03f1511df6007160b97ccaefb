@@ -2,3 +2,4 @@ Referenced by issue #69901, Hit undo and it crashes. May be related to an empty 
 Referenced by issue #69858, Grease Pencil doesn't draw until stroke is finished
 Referenced by issue #69859, Crash when switching the 3D View to Rendered with EEVEE.
 Referenced by issue #69853, fully broken scenes., by drag an object only the pivot point moves
+Referenced by issue #69857, Loading image by API regression
