@@ -8,3 +8,4 @@ Referenced by issue #75618, Cycles adaptive sampling gives noisy denoising shado
 Referenced by issue #75614, Crash when Navigation Controls are off
 Referenced by issue #75592, curves displayed incorrectly
 Referenced by issue #75581, Object offset doesn't work properly with Fit-curve option | Array Modifier
+Referenced by issue #75566, Wacom tablet's side switches don't work
