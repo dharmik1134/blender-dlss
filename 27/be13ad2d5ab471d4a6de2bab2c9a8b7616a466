@@ -2,3 +2,4 @@ Referenced by issue #147935, VSE: Retiming keys can be moved while inactive
 Referenced by issue #136002, Query object matrix on load_post gets identity matrix
 Referenced by issue #135925, Append light with light linking also append its light linking collection and all objects!
 Referenced by issue #134778, Compositor - "File Output"  node doesn't work while GPU mode is enabled and the "File Output" node is inside of a Node Group
+Referenced by issue #134372, Menu Bar disappeared under Wayland environment
