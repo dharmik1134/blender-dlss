@@ -31,3 +31,4 @@ Referenced by issue #71105, Crash undoing cut hairs in particle edit with interp
 Referenced by issue #70938, Starting Blender and using File command menu always pauses
 Referenced by issue #70899, Looptools circle fails when new plane created aligned to view
 Referenced by issue #70130, Rendered view gets stuck on "Initializing" when using double monitors on Mac.
+Referenced by issue #69840, curve handle colors viewport display inconsistent with theme settings
