@@ -8,3 +8,4 @@ Referenced by issue #99976, Regression: curve with animated visibility not rende
 Referenced by issue #99984, GPencil: Small overlay UI bugs in Edit Mode
 Referenced by issue #99961, Geometry Nodes: Crash witch spreadsheet set to volume grid
 Referenced by issue #99962, Surface Deform Modifier / Mesh Deform Modifier - CONSISTENCY
+Referenced by issue #99964, Can not get eval obj's attribute in get/set function
