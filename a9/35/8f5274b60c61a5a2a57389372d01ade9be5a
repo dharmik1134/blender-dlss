@@ -1,3 +1,4 @@
 Referenced by issue #108097, The performance of Blender decreases as the number of buffered frame increases
 Referenced by issue #108068, Alembic Render Procedural is not working in "Viewport Render" and "Normal Render" and with "Collection Instances"
 Referenced by issue #108039, Weighted Normal modifier produces weird artefacts with Keep Sharp enabled
+Referenced by issue #108034, Multires - Crash with Simple subdivision
