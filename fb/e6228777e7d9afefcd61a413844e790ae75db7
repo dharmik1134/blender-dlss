@@ -14,3 +14,4 @@ Referenced by issue #165666, crash when moving keyframe of color management "dis
 Referenced by issue #165578, Light gizmos remain visible when Show Overlays is disabled
 Referenced by issue #165353, Blender fatal Crash/Infinite freeze with specific setup with Curve to Tube node
 Referenced by issue #165354, Cycles: Shader Float Curve Node outputs slightly wrong values
+Referenced by issue #165318, Adjust Last Operation is greyed out for a macro containing Mask Flood Fill
