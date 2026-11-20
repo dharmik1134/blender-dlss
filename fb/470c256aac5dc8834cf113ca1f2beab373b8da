@@ -5,3 +5,4 @@ Referenced by issue #93344, Hair dynamics stopped working after editing and comb
 Referenced by issue #93332, Unable to set the Start Frame to a negative value
 Referenced by issue #93296, Raycast Node uses wrong domain for Face Corner attributes
 Referenced by issue #93256, Geometry Nodes: Instances to points doesn't generate any points
+Referenced by issue #93155, Rendering window is displaying wrongly result during rendering.
