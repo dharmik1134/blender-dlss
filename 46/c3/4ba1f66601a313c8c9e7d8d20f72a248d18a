@@ -3,3 +3,4 @@ Referenced by issue #104826, Regression: Some Attributes corrupted for Shape Key
 Referenced by issue #104760, GPencil: Fill Gap Closure circles no longer disappear when blue line appear
 Referenced by issue #104730, UV operations skipped in alpha when using texture coordinate node.
 Referenced by issue #104732, Workbench: Reference image with 'always back' setting does not display
+Referenced by issue #104738, Frame Selected does not respect Geometry Nodes viewer geometry
