@@ -1,2 +1,3 @@
 Referenced by issue #123742, EEVEE strong DoF with Jitter Camera makes fast GI a lot more noise-y
 Referenced by issue #123725, Version check of clang-format seems broken
+Referenced by issue #95196, Crash when modifing materials after using BMesh in Depsgraph-Pre event
