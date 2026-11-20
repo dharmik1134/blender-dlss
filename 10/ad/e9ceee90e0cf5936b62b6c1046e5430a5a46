@@ -2,3 +2,4 @@ Referenced by issue #116831, blender shut down when join an object
 Referenced by issue #116589, SELECT MODE IN EDIT MODE DIDNT APPEAR
 Referenced by issue #116366, Blender shutdown when in shading mode in render eeve engine
 Referenced by issue #115061, Regression: Python API: Function 'convex_hull_2d' with two points crashes Blender
+Referenced by issue #114240, Geometry Nodes: RGB Curve uninitialized alpha
