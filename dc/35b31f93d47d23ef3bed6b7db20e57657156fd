@@ -2,3 +2,4 @@ Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #153645, VSE: sequencer editor adds strips even if all channels are locked
 Referenced by issue #152242, Vulkan: Exposure increases when unhiding a specific mesh with Vulkan backend (EEVEE)
 Referenced by issue #152249, "Collapse Edges & Faces" may interpolate UV coordinates incorrectly
+Referenced by issue #152150, Vulkan affecting the shader result when mixing color and BSDFs
