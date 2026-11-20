@@ -76,3 +76,4 @@ Referenced by issue #128718, Crashes from the newest Blender
 Referenced by issue #128704, Library Override retains linked version of the ID
 Referenced by issue #128711, Crash when opening a .blend with Geometry Nodes bake
 Referenced by issue #128691, blender opens on  a gray screen and closes instantly
+Referenced by issue #128678, Keyboard shortcuts that change behavior on multiple presses can't be properly changed
