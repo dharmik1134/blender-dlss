@@ -2,3 +2,4 @@ Referenced by commit ee1fa8e1ca6, BLI: support set operations on index masks
 Referenced by commit c38a52885bf, Fix #110037: uninitialized result array and typos
 Referenced by commit cd6a4282592, Cleanup: Use newer IndexMask implementation in split edges node
 Referenced by commit 05190a5a237, Fix: Add missing header used by recent backport fix
+Referenced by commit 986ff5a3a44, Cleanup: Remove IndexRange::as_span() static array and cache
