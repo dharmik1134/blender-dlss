@@ -4,3 +4,4 @@ Referenced by issue #90924, Bone constraint missing after relocating/remapping m
 Referenced by issue #90915, Outliner behaves as if CTRL was pressed all the time
 Referenced by issue #90916, Blender stalls with VDB sequences
 Referenced by issue #90917, Grease Pencil: File-specific crash when trying to add Line Art object.
+Referenced by issue #90920, VSE: In Speed strip's multiply mode is the last frame getting "stuck".
