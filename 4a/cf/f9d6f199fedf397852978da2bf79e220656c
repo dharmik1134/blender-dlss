@@ -1,1 +1,2 @@
 Referenced by issue #38964, Processing becomes extremely slow when I set Shading in Textured Solid.
+Referenced by issue #38973, GPUShader Compile error messages when using Light Path node as Fac for Mix Shader node
