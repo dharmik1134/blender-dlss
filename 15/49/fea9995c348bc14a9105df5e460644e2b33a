@@ -1,2 +1,3 @@
 Referenced by commit c5927cd9775, Revert "Fix T42888: Separate and Combine HSV distorts the hue value"
 Referenced by issue #52772, Combine HSV node
+Referenced by issue #42888, Separate and Combine HSV distorts the hue value
