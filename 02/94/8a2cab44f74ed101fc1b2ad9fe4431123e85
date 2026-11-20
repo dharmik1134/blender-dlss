@@ -31,3 +31,4 @@ Referenced by issue #89967, Eevee Cryptomatte Render Pass with Hair Particle Gli
 Referenced by issue #89884, Separating meshes by material makes render passes in cycles stuck in 1/64
 Referenced by issue #89766, Strange graphical issue in solid shading mode for .dae file (collada)
 Referenced by issue #89664, my work like this has disappeared, and I want it brought back.
+Referenced by issue #89606, adaptive sampling with progressive refine makes white artifacts
