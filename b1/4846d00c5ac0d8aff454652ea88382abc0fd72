@@ -1,1 +1,2 @@
 Referenced by issue #157889, Fix #157703: Translucent BSDF with 0 thickness renders incorrectly
+Referenced by issue #157703, EEVEE: Translucent BSDF with 0 thickness renders differently between blended and dithered mode
