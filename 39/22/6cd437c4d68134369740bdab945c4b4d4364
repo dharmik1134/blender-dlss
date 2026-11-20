@@ -1,0 +1,1 @@
+Referenced by issue #88739, changing frame by clicking timeline with mouse results in incorrect number of frame change handler calls
