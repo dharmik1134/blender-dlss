@@ -3,3 +3,4 @@ Referenced by issue #98735, GPU Subdivision displays the normal overlay of the g
 Referenced by issue #97657, Crash when unwrapping with subdivision modifier and "Display Stretch" enabled.
 Referenced by issue #97659, The value of a custom properties with type "String" is not displayed in the UI
 Referenced by issue #97660, GPU subdiv: visual bug in UV editor when unwrapping in multiple-object-editing
+Referenced by issue #97649, Crashes in Eevee Rendered Mode
