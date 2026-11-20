@@ -9,3 +9,4 @@ Referenced by issue #75415, Changing text strip "start" time by typing leads to 
 Referenced by issue #75421, VSE Wipe clock and Iris transition not working
 Referenced by issue #75405, Crash when increasing text object bevel depth
 Referenced by issue #75409, Grease Pencil 2.83 Thin Lines are hard to see
+Referenced by issue #75414, Color Balance Adjustment Layer "escapes" its mask when parameters are extreme
