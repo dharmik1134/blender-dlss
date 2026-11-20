@@ -67,3 +67,4 @@ Referenced by issue #153696, Light passes through very thick solid objects in EE
 Referenced by issue #153617, Displacement stepping only visible in Eevee
 Referenced by issue #153605, Blender Crashes after opening Sub Tab (like prefences)
 Referenced by issue #153575, bpy.data.libraries.write with path_remap='RELATIVE_ALL' does not recalculate existing relative paths
+Referenced by issue #153520, Crashing on Macbook when I do anything, I cannot use blender on my mac at all
