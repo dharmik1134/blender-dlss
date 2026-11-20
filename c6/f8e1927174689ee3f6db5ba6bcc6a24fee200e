@@ -1,2 +1,3 @@
 Referenced by issue #154881, Manifold boolean kills edge sharpness on intersected edges.
 Referenced by issue #154850, UnicodeDecodeError on UVMap Name
+Referenced by issue #154776, USD importer does not scale positions anymore
