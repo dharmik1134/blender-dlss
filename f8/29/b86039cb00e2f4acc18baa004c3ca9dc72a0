@@ -6,3 +6,4 @@ Referenced by issue #93170, Continuous Grab does not work if Blender is launched
 Referenced by issue #93155, Rendering window is displaying wrongly result during rendering.
 Referenced by issue #93159, Particle don't emit curves/text in 3.0 beta
 Referenced by issue #93160, Boolean Operation on Mesh Grid Cause "Random Per Island" to Give Unpredictable Results in Cycles
+Referenced by issue #93152, baking AO from multiple objects to active produces incorrect results
