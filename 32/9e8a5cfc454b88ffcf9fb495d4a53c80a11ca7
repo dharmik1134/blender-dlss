@@ -1,2 +1,3 @@
 Referenced by commit f72ac9b9861, Fix #156734: Cycles texture cache issue with missing derivatives
 Referenced by issue #156998, Fix #156734: Cycles texture cache issue with missing derivatives
+Referenced by issue #156734, Cycles texture cache ignores certain UV map modifications
