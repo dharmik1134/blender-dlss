@@ -1,1 +1,2 @@
 Referenced by issue #166250, Scene Strip Thumbnails cause infinite camera loop switch
+Referenced by issue #165951, VSE compositor: 0-value alpha in Mix Color node produces wrong output when using Strip's Alpha channel as factor
