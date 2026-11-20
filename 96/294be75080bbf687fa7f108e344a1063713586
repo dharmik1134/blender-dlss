@@ -1,2 +1,3 @@
 Referenced by issue #166205, Compositor does not use Half float type for direct image outputs
 Referenced by issue #161688, View Layer renders blank if its Render Layer node is in a group
+Referenced by issue #161692, Shader Editor: Recursive Closures are not supported.
