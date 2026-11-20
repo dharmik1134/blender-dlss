@@ -4,3 +4,4 @@ Referenced by issue #118068, Blender 4.1 Beta crashes when using Optix GPU with 
 Referenced by issue #118024, Regression: UI Shift when adjusting Them Space Header Alpha
 Referenced by issue #118014, Sculpt: Some brushes dont work when dyntopo is enabled
 Referenced by issue #118020, Cycles: Instant crash when switching to OptiX with OSL
+Referenced by issue #118022, N-Panel UI aesthetic Remarks
