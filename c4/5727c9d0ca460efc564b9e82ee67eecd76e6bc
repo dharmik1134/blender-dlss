@@ -5,3 +5,4 @@ Referenced by issue #141323, Some Bone properties ("Display as", "Hide", ...) do
 Referenced by issue #141313, ASAN `heap-use-after-free` crash when swapping areas between windows
 Referenced by issue #141322, Scene crashes Blender when using Vulkan
 Referenced by issue #141305, Vulkan: Animation Player uses up all available VRAM
+Referenced by issue #141293, UV Editor: Lock Pinned Islands in UV packing not working with UDIMs
