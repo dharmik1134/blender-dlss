@@ -20,3 +20,4 @@ Referenced by issue #162110, Fix #161905: External Multires data cleared when ex
 Referenced by issue #161905, [Multiresolution] .btx file get silently packed when switching to Edit mode and back
 Referenced by issue #161753, Fix #161697: Crash when texture painting mesh with single-value UV Map
 Referenced by issue #161697, Crash when trying to paint a texture
+Referenced by issue #160059, Assert from array size mismatch in paint.vert_reveal
