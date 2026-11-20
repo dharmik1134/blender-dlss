@@ -1,2 +1,3 @@
 Referenced by commit fc8a33ad090, Fix & Improve threaded zstd blendfile compression code.
 Referenced by issue #161569, Fix & Improve threaded zstd blendfile compression code.
+Referenced by issue #161570, WIP: Fix: Saving with Zstd compression could hang
