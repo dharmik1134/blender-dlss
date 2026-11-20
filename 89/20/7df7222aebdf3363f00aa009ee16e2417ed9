@@ -5,3 +5,4 @@ Referenced by issue #65440, Blender 2.8: where is the toggle render button in th
 Referenced by issue #65270, Normal Overlay Length goes to Infinity: Length Slider no Longer Working
 Referenced by issue #65252, blender 2.8 cntl +z not working
 Referenced by issue #65262, Lamps in linked collections don't have the correct intensity
+Referenced by issue #65242, Convert curve with bevel object to mesh only working if depth is nonzero
