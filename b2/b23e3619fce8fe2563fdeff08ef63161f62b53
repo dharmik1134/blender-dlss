@@ -3,3 +3,4 @@ Referenced by issue #146096, Fix #145633: Revert "Fix #144526: Crash on exit wit
 Referenced by issue #145633, Blender freezes when closing Blender after using the GPU compositor
 Referenced by issue #144944, Blender freezes when closing it while a Cycles render is active
 Referenced by issue #144932, Assertion: BLI_assert failed: DRW_lock_start(), at 'locked'
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
