@@ -2,3 +2,4 @@ Referenced by commit fb82cfb539f, Animation: Show Channel Group Colors is now of
 Referenced by commit 6ed6741ee35, Point users to new location of "Show Group Colors" option
 Referenced by commit 570a16da180, Fix: remove `show_group_colors` from graph editor menu
 Referenced by issue #87884, Colored bone group doesn't make Keyframe names colored too in the Timeline or Dopesheet
+Referenced by issue #82134, Allow disabling Group Colors in animation editors via preference
