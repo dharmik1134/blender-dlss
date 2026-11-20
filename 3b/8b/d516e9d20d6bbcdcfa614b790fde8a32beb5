@@ -1,1 +1,2 @@
 Referenced by issue #130895, Popup tool option menu can obscure background drawings leading to a need adjusting the interface areas, which can be annoying
+Referenced by issue #129302, Blender can deadlock if `Operator.poll_message_set` was called with a string
