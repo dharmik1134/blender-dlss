@@ -15,3 +15,4 @@ Referenced by issue #85825, Random unwanted large painting stroke with wacom tab
 Referenced by issue #85811, Display Error in Material Properties Tab
 Referenced by issue #85813, Graphic tablet lasso selection incorrect
 Referenced by issue #85817, Undo queue in Multires Sculpt jumbled
+Referenced by issue #85289, Crash when opening a blend file that links a collection which also links a collection
