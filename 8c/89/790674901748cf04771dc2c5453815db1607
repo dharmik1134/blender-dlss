@@ -5,3 +5,4 @@ Referenced by issue #61394, Undo Crashes
 Referenced by issue #61152, Instanced Collections Don't Honor Viewport Display Setting
 Referenced by issue #61077, Using ctrl+z is crashing Blender
 Referenced by issue #61080, Undo not working at all when you disable "Global Undo"
+Referenced by issue #61081, Some transform modes don't apply absolute grid snapping
