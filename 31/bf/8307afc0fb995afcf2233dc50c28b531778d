@@ -1,3 +1,4 @@
 Referenced by issue #83290, Walk navigation issues with tablet users 2.92
 Referenced by issue #83045, Blender crashes and throwed error: EXCEPTION_ACCESS_VIOLATION when starting up 2.91.0
 Referenced by issue #83003, Blender Crashes when workign in pose mode
+Referenced by issue #82904, [Cycles] Smoke Domain : Fire rendering depends on flow source visibility, whereas smoke visibility doesn't
