@@ -4,3 +4,4 @@ Referenced by issue #107169, Alpha mistakenly affected other channels when using
 Referenced by issue #106991, screen flikering
 Referenced by issue #106955, My blender model is too slow and gitchy as soon as i add armature makes me feel frustrated and want to quit
 Referenced by issue #106934, curve + geonodes + mirror modifier crash
+Referenced by issue #106381, Grayscale TGA image renders incorrectly in the linear colorspace
