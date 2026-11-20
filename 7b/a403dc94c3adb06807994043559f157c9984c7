@@ -1,2 +1,3 @@
 Referenced by issue #74867, multires deformations not propagated correctly
 Referenced by issue #74873, Crush when extrude a face
+Referenced by issue #74865, Crash shading mixing two noise texture node
