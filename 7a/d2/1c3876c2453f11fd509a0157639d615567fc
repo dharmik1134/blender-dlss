@@ -12,3 +12,4 @@ Referenced by issue #66743, Particle Systems keep reacting to a Force Field even
 Referenced by issue #66745, Eevee rendered viewport asserts if a sunlights shadow 'clip end' is set lower than 'clip start'
 Referenced by issue #66731, Translated texts remain original english
 Referenced by issue #66733, OUTLINER / No sorting by the selected object in complex projects with multiple collections within the collections
+Referenced by issue #66736, Sculpting while face orientation is turned on removes the red/blue color of the sculpted area
