@@ -13,3 +13,4 @@ Referenced by issue #121944, Text artifacts if theme text shadow size is 0
 Referenced by issue #121932, Rename object name crash when use F2
 Referenced by issue #121936, Sculpt transform issue
 Referenced by issue #121937, Compositor math operations have a lower precision with Eevee Next than Eevee Legacy
+Referenced by issue #121924, Long OSL Cycles compiling time
