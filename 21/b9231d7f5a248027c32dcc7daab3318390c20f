@@ -1,2 +1,3 @@
 Referenced by commit d8cdc80263e, Fix T87808: Connected proportional editing includes hidden geometry
 Referenced by issue #139828, Proportional editing with "connected only" ignores some parts of a mesh
+Referenced by issue #102031, Wrong connected proportional editing behaviour
