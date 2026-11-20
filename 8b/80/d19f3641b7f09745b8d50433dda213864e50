@@ -50,3 +50,4 @@ Referenced by issue #90968, Excessive RAM usage with instances that have emissio
 Referenced by issue #90933, Viewport Solid with artifacts
 Referenced by issue #90934, Error with "Viewport Shading: Solid" mode with Color: Material or texture.
 Referenced by issue #90954, Mantaflow does not maintain color on Noise enabled (Upres Factor > 1)
+Referenced by issue #90957, Right Click move in Sculpting Mode cannot be reversed
