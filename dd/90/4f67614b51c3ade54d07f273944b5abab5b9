@@ -5,3 +5,4 @@ Referenced by issue #71233, Sound continues to play if you switch between scenes
 Referenced by issue #71228, "Affect Only Origins" not affecting grease pencil objects
 Referenced by issue #71165, Sculpt mode - Box Mask - Direction Subtract will still mask
 Referenced by issue #71159, missing python3.dll on windows
+Referenced by issue #71152, Imported background images and interface icons are randomly lost
