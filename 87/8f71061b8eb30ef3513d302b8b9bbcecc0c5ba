@@ -83,3 +83,4 @@ Referenced by issue #115327, Deleting a ShapeKey set "Key, Key.001, key.002" fro
 Referenced by issue #115261, Shader Nodes: 'frame_current' ViewLayer Attribute Doesn't Update in Rendered Mode
 Referenced by issue #115214, vertex paint with image texture
 Referenced by issue #115188, Right click tweak don't select vert/ege/face when all selected
+Referenced by issue #115182, Operators that save images do not remember 'File Format' properties
