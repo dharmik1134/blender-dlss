@@ -1,2 +1,3 @@
 Referenced by issue #65879, Scale in global transform space is applied in wrong order
 Referenced by issue #65800, Viewport Axis line alpha is hardcoded
+Referenced by issue #65788, Edge Slide slows to crawl with Subsurf Display Modifier in Edit view option on
