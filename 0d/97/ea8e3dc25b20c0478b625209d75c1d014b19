@@ -2,3 +2,4 @@ Referenced by issue #130722, 3.6 LTS: EEVEE Non-Color different bit depth JPEGs 
 Referenced by issue #123744, Grease Pencil: Lineart Modifier: Lines have inconsistent thickness on corners
 Referenced by issue #123745, Grease pencil: Object with LineArt inherits property from the second collection
 Referenced by issue #123747, Grease Pencil, Cycles: when Z-pass is disabled,  3D GP rendered overlapped.
+Referenced by issue #122046, Driver expressions only seem to work with integers
