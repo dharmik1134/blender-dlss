@@ -5,3 +5,4 @@ Referenced by issue #105124, Cycles: Pointiness has artefacts on extremely small
 Referenced by issue #105108, Blender crash when rotating a hair curve with porpotional editing and "connected only" enabled
 Referenced by issue #105112, First J characters missing from User Interface Menus, F3 Search
 Referenced by issue #105063, Registering more than 3070 operators caused overriden built-in operators to fail
+Referenced by issue #104704, Using Sculpt Collision clips some of the hair curves in Rendered viewport shading
