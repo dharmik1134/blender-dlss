@@ -7,3 +7,4 @@ Referenced by issue #64708, Preferences missing from edit menu
 Referenced by issue #64709, Cannot select a vertex and face loop
 Referenced by issue #64710, Rigid body stops simulating when an object is selected
 Referenced by issue #64695, Crash when selecting the material tab
+Referenced by issue #64696, resizing frame in node editor broken
