@@ -2,3 +2,4 @@ Referenced by issue #149537, Regression: compositor's denoise node got albedo an
 Referenced by issue #149481, Repeated crashing in 5.0 while saving
 Referenced by issue #149483, Geometry Nodes, can't change rotation or scale attribute via attribute
 Referenced by issue #149428, Changing Working Space will break texture transparency
+Referenced by issue #149431, No active color attribute after object join on 5.0
