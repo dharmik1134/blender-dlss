@@ -90,3 +90,4 @@ Referenced by issue #149391, Blender slow to open when Android phone is plugged 
 Referenced by issue #149384, Hair rendering explodes when instanced on a object with zero scale
 Referenced by issue #149373, The system crashes and displays a Blue Screen when rendering a viewport on Cycles GPU Blender 5.0 and 5.1, 4.5
 Referenced by issue #149366, Catalogs created from duplicating a brush asset to the 'Current File' library aren't saved
+Referenced by issue #149342, Crash while using Texture Paint mode
