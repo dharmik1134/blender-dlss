@@ -1,3 +1,4 @@
 Referenced by issue #73597, LoopTools Relax disables merge in mirror modifier
 Referenced by issue #73574, Box mapping does not stick to the mesh when the object its deformed.
 Referenced by issue #73575, UI: Zooming out in any editor/area its a lot faster than zooming in (exept the 3D view)
+Referenced by issue #73576, Assigning a hotkey to the shading color type works in Solid mode but not Wirefame.
