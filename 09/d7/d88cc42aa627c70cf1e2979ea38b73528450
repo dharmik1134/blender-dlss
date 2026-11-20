@@ -8,3 +8,4 @@ Referenced by issue #87439, Mesh to Volume modifier is recalculated even if the 
 Referenced by issue #87417, Crash when adding an object to asset with geometry nodes modifier
 Referenced by issue #87374, Open Image Denoise Crash
 Referenced by issue #87157, can't subdivide square in grease pencil one side
+Referenced by issue #86610, Blender Crashing when rendering with Opencl GPU on Ubuntu.
