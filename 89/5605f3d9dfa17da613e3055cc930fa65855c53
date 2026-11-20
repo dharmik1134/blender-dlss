@@ -1,3 +1,4 @@
 Referenced by commit 9bdd0015226, Fix: Collection importer poll messages not translated
 Referenced by commit 7450b80d9ec, Refactor: Make bContext a non-trivial C++ struct.
 Referenced by issue #164900, Fix: Collection importer poll messages not translated
+Referenced by issue #164834, Refactor: Make bContext a non-trivial C++ struct.
