@@ -7,3 +7,4 @@ Referenced by issue #97918, Crash when changing shader editor "Frame All" shortc
 Referenced by issue #97849, Blender 3.2 gpu shader overlay crash
 Referenced by issue #97169, Cycles Cryptomatte wrong on objects with SSS
 Referenced by issue #95308, Mist pass not working with sss shaders
+Referenced by issue #93913, Mist pass bug with subsurface scattering material
