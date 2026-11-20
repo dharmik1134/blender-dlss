@@ -6,3 +6,4 @@ Referenced by issue #147076, Crash when changing object dimensions
 Referenced by issue #147079, Compositor's color mix node does not tile the image B anymore
 Referenced by issue #147083, Playing then pausing causes instant crash in file imported from 4.5
 Referenced by issue #147065, Crash when resizing using "Dimensions"
+Referenced by issue #147073, New Menu Labeling Changes Presentation of Old File Node Groups
