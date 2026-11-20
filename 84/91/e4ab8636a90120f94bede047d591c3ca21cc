@@ -1,3 +1,4 @@
 Referenced by issue #84233, Node editor: Creating new/copy of datablock disabled in nodes
 Referenced by issue #84164, Regression: Dragging  header with MMB and continous drag ends with header jumps
 Referenced by issue #84165, Sculpting: Smooth produces seams on triangular topology
+Referenced by issue #84166, Regression: Walk navigation mode stucks at start when I use pen.
