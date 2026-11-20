@@ -8,3 +8,4 @@ Referenced by issue #87683, Context menus for Grease Pencil layer visibility/loc
 Referenced by issue #87684, Crash when connecting Noise Texture (4D) color output to Principled BSDF shader in EEVEE
 Referenced by issue #87650, Eevee AO glowing in material preview, short range at default trace precision.
 Referenced by issue #87466, Cycles "Persistent Data" animation test problem [ 2.93 Apha ]
+Referenced by issue #87440, EEVEE -  Specular Light Viewport Render Pass Behavior (AO and Screenspace Reflection - Over-Darkening Effect on Metallic Object)
