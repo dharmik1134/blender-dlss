@@ -7,3 +7,4 @@ Referenced by issue #98145, Regression: Cannot select and move multiple nodes in
 Referenced by issue #98027, Colour management/painting in Sculpt Mode does not work the same nor sync with the Image Editor
 Referenced by issue #97996, Regression: Rotate tool trackball rotation mode doesn't work.
 Referenced by issue #97997, Crash while rendering image textures on Cycles using the AMD Radeon RX 6600m graphics card
+Referenced by issue #97981, Blender 3.2.0 and 3.3.0 could not be startet
