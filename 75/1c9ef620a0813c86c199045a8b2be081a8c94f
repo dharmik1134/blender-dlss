@@ -6,3 +6,4 @@ Referenced by issue #113307, Can't export object to glTF 2.0
 Referenced by issue #113091, Ambient Occlusion node causing crashing on OPTIX
 Referenced by issue #113034, Regression: Cycles: Sheen breaks when roughness goes to 0.129 or below
 Referenced by issue #113022, Regression: Blender 4.0 frozen menu items use Inner Menu item color
+Referenced by issue #113004, Blender Cloud Addon not working on 4.0.0 Beta
