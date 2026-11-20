@@ -2,3 +2,4 @@ Referenced by issue #69628, Improve UI for rigid body collections
 Referenced by issue #69514, Rotate around mouse position doesnt work in edit mode anymore.
 Referenced by issue #69515, dynamic weight paint doesnt seem to be working on both animated objects and simulated objects.  Also initial colour is assigning wrong values to vertices when using dynamic vertex paint instead of weight paint.
 Referenced by issue #69504, FBX export is broken in 2.81
+Referenced by issue #69505, First selected object in Outliner is active one, while it is the last selected one that becomes active in 3DView
