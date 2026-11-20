@@ -85,3 +85,4 @@ Referenced by issue #138039, Cycles artifacts with HIP/HIPRT
 Referenced by issue #138012, Grease Pencil Crushes Blender when saving SVG when not in Camera View
 Referenced by issue #137995, Selection menu, order of items incorrect in clipped view
 Referenced by issue #137971, 4.4.0 crashes when user hovers over addon IMPORT button
+Referenced by issue #137964, Converting Color Attribute from Vertex to Face Corner domain breaks Set Attribute mesh operator
