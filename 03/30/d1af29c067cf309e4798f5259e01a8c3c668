@@ -86,3 +86,4 @@ Referenced by issue #81337, Blender 2.9 crashes while editing object with many m
 Referenced by issue #81319, Cannot hide/unhide objects properly
 Referenced by issue #81275, [Bug] Add library overrides and edit mode issue
 Referenced by issue #81261, Viewport render better than final render
+Referenced by issue #81255, Face Set Based on Masking in Multires Modifier Unexpected Results.
