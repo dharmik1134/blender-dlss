@@ -6,3 +6,4 @@ Referenced by issue #80437, Auto IK Double Generates IK constraints
 Referenced by issue #80446, Cloth Filter doesn't respect use face sets option
 Referenced by issue #80426, Crash when deleting custom orientation. And gizmo points wrong way.
 Referenced by issue #80427, Shader editor graphics glitch
+Referenced by issue #80361, c78c4252669a Gives us a very distracting laser light show in node and image editors.
