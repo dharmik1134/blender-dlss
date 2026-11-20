@@ -92,3 +92,4 @@ Referenced by issue #102895, Typo in an error message when applying transforms o
 Referenced by issue #102898, GPU rendering not working.
 Referenced by issue #102880, Select hierarchy on outliner with multiple objects
 Referenced by issue #102885, IDproperty subtype can cause Blender UI to throw exception
+Referenced by issue #102886, Asset Browser catalogs missing & Custom Thumbnails load very slow
