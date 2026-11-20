@@ -7,3 +7,4 @@ Referenced by issue #62429, Baking from thin object makes margin inside UV islan
 Referenced by issue #62430, Crash after rendering complete
 Referenced by issue #62434, EEVEE not using correct World Output node
 Referenced by issue #62419, Auto DPI not working on Linux / MATE
+Referenced by issue #62423, Can only sculpt vertices in Second shapekey clickling from their position in Basis shapekey
