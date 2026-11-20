@@ -62,3 +62,4 @@ Referenced by issue #128721, Unable to excecute preset operator when using custo
 Referenced by issue #128504, USD: ALab demo scene crashes when attempting to load just the "Proxy" display purpose
 Referenced by issue #128498, FBX materials always use linear colour, despite sRGB being more conventional
 Referenced by issue #128350, bug in inverse kinematics panel, does not respect the locking of the selected axes
+Referenced by issue #128323, Snapping to vertex doesn't always works when in x-ray mode set to 1.0 alpha
