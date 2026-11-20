@@ -1,2 +1,3 @@
 Referenced by issue #71909, GPencil: Any keyframed GPLayer property is not updated when render animation.
 Referenced by issue #71883, Eevee; Alpha Blend inside volumetrics doesn't work properly
+Referenced by issue #71771, Noisey White Noise
