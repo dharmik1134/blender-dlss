@@ -21,3 +21,4 @@ Referenced by issue #112801, Vector Transform Material Node has Unexpected Behav
 Referenced by issue #112784, Object moved on camera set to view
 Referenced by issue #112755, Vertex Group Issues
 Referenced by issue #112750, Attribute lost after join in some case
+Referenced by issue #112697, Material Preview (EEVEE) crash switching to edit mode (Fixed in 4.x, not 3.6LTS)
