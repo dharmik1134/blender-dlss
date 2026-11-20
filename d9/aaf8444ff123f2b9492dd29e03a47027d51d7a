@@ -6,3 +6,4 @@ Referenced by issue #157477, the draw function of floating panels called from sh
 Referenced by issue #157100, Tests: add tests for BLF buffer & VFont text
 Referenced by issue #157084, Crash setting values in Python after starting a render job
 Referenced by issue #157067, Regression: VSE: Working Color Space ignores settings
+Referenced by issue #157055, Objects disappear because of wrongly/inconsistently detected dependency cycle with Geometry Nodes + Cloth + Collision
