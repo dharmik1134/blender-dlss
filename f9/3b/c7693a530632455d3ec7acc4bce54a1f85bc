@@ -13,3 +13,4 @@ Referenced by issue #41877, Texture Paint - Quick Edit - Apply/Apply Camera Imag
 Referenced by issue #41681, in pose mode a .pose.bones.tail vector may suffer from an error due to floating point precision
 Referenced by issue #41482, Transparent background and volume emission material
 Referenced by issue #41490, When storing time.time() in a game property, the game property doesn't return the same time
+Referenced by issue #41460, Animations in world space
