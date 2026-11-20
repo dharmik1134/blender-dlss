@@ -14,3 +14,4 @@ Referenced by issue #124571, Blender 4.2 (Release Candidate) closes down when en
 Referenced by issue #124558, Regression: Crash when unhiding node options while no output socket is exposed
 Referenced by issue #124565, Regression: Environment pass is not rendered (or rendered black) with 4.2 EEVEE
 Referenced by issue #124549, Can't change viewport text overlay color
+Referenced by issue #124552, Incorrect snap symbol
