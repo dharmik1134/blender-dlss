@@ -2,3 +2,4 @@ Referenced by issue #88738, Blender crashes with Glass BSDF + Sharp + Linux CPU
 Referenced by issue #88689, driver late update after Alt+G for leading object
 Referenced by issue #88670, Loading previous settings doesn't copy symlinks correctly
 Referenced by issue #88666, Cryptomatte: EXR sequence does not update when scrubbing the timeline
+Referenced by issue #88669, Incorrect blender version
