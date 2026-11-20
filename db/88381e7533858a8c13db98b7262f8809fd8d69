@@ -15,3 +15,4 @@ Referenced by issue #146895, Node assets: Adding Array modifier immediately gene
 Referenced by issue #146900, Gnome 49 - Ubuntu 25.10 window issues
 Referenced by issue #146886, Distance Key node produces NaN when falloff is 0
 Referenced by issue #146872, Rigify: Rig Layers UI is broken
+Referenced by issue #146874, A strange new modifier that immediately crashes when it's added to an object
