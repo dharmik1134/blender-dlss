@@ -1,1 +1,2 @@
 Referenced by issue #97983, Regression: Tangent Normal of Curves info behaves differently in Eevee
+Referenced by issue #97985, Eevee: Shader mixing not working correctly when reusing shader nodes
