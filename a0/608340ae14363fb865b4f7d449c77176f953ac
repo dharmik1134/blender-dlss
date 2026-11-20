@@ -4,3 +4,4 @@ Referenced by issue #65740, Scrollbars still scroll scene even if scrollbars are
 Referenced by issue #65721, Crash on start
 Referenced by issue #65727, Tooltips in 3d view broken (except view gizmos)
 Referenced by issue #65708, Hair collision problem
+Referenced by issue #65716, Render Region automatically Crops
