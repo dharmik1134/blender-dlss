@@ -1,2 +1,3 @@
 Referenced by commit a57709ca253, Fix #142828: broken socket usage inference for some nodes
 Referenced by issue #159581, Menus cannot be animated in the node editor
+Referenced by issue #156975, Menu Switch node value can be copied as a Driver but not assigned a driver
