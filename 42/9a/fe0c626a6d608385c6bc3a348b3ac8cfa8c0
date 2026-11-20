@@ -9,3 +9,4 @@ Referenced by issue #80275, Smoke Simulation: Enabling Noise causes Distortions;
 Referenced by issue #80283, Cycles GPU render crashes when using Subsurface Scattering shader
 Referenced by issue #80263, Material Preview Get Artifacts When Resizing Window
 Referenced by issue #80265, Cycles ray visibility broken in render/viewport
+Referenced by issue #80270, Nvidia is no long any more. Now AMD
