@@ -30,3 +30,4 @@ Referenced by issue #113132, Selection in edit mode selecting vertices through t
 Referenced by issue #113033, Pixalate node in realtime compositor breaks all affects after itself.
 Referenced by issue #113035, Error when opening PIP Character
 Referenced by issue #112994, Copy Modifiers - Adaptive Subdivision mode not copied
+Referenced by issue #112990, Some save/load handlers are not sending callbacks correctly
