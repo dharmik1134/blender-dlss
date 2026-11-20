@@ -33,3 +33,4 @@ Referenced by issue #67209, Angular shadows
 Referenced by issue #67210, Ambient occlusion pass not working for material with blend mode «alpha blend» in Eevee
 Referenced by issue #67216, Texture Paint with stroke method = curve, doesn't work
 Referenced by issue #67200, Nodes can't be stretched or squashed
+Referenced by issue #67192, Keyboard event handling fails to handle multiple Windows without manual focus switching
