@@ -6,3 +6,4 @@ Referenced by issue #155171, Custom normals broken in Cycles
 Referenced by issue #155125, Adding Image textures and saving can make leaks when opening the saved file
 Referenced by issue #155130, Render result disapears when changing compositing nodes values
 Referenced by issue #155123, View Layers are sorted by name in View Layers menu, but by creation time in Render Layers Node
+Referenced by issue #155124, Errors when viewing `Texture` `Animation` panel
