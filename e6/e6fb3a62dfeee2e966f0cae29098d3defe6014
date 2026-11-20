@@ -1,1 +1,2 @@
 Referenced by commit d394eeac0ea, Fix: Crash mixing baked geometry when an attribute is missing
+Referenced by issue #166879, Fix: Crash mixing baked geometry when an attribute is missing
