@@ -5,3 +5,4 @@ Referenced by issue #89275, File that makes blender 2.93 crash
 Referenced by issue #89029, Baking to Vertex colors causes Blender shutdown/crash
 Referenced by issue #88608, Bump shader node not working with tangents node texture coordinate.
 Referenced by issue #88330, Undoing using undo history in sulpt rendered mode won't work.
+Referenced by issue #88322, texture not updated when using geometry node editor
