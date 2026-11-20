@@ -14,3 +14,4 @@ Referenced by issue #65249, Blender 2.8 crashes at once when I open a blend file
 Referenced by issue #65230, Blender 2.8 viewport fly mode
 Referenced by issue #65233, Playback is slower, when Normal Map Node with Tangent Space is used
 Referenced by issue #65219, Objects don't become active object if they are selected by a box
+Referenced by issue #65223, EEVEE: Crash if computation is too heavy for the system (TDR issue)
