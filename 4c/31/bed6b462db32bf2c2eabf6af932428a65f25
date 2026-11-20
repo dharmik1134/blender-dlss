@@ -43,3 +43,4 @@ Referenced by issue #58308, When connecting nodes in material editor, mousepoint
 Referenced by issue #58313, Imagetexture lost when skinned mesh is deforming on timeline
 Referenced by issue #58302, Metaballs Objects Appear to be sharing internal data
 Referenced by issue #58304, Metaballs appended as orphan
+Referenced by issue #58305, 3D View shading style preview's duplicates
