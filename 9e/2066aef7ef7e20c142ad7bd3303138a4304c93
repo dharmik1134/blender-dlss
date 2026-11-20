@@ -57,3 +57,4 @@ Referenced by issue #163840, Rigify's limbs.spline_tentacle does not respect num
 Referenced by issue #163841, Drivers don't update when the referenced custom property name is changed
 Referenced by issue #163842, Windows: Save As dialog becomes stuck in the file browser address bar after entering a forward slash
 Referenced by issue #163845, VSE: Proxy generation for multiple movie strips opens all demuxer contexts simultaneously, causing resource exhaustion
+Referenced by issue #163833, Blender 5.2.1 Muting nodegroups in compositor crashes blender with Vulkan
