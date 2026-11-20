@@ -14,3 +14,4 @@ Referenced by issue #141496, Dropping images into image editor fails
 Referenced by issue #141483, Nodes: ASAN heap-use-after-free if you paste node group from previous project and same blender session
 Referenced by issue #141480, Stereoscopic view in Cycles rendered viewport does not take camera shift into account in off axis mode
 Referenced by issue #141469, GP stroke turned to mesh via Gnodes will crash blender if set as instancer in another object
+Referenced by issue #141332, VSE API: movie_strip_add crashes Blender
