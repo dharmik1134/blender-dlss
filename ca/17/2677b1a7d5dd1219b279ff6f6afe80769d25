@@ -1,3 +1,4 @@
 Referenced by issue #102336, Regression: Enabling Dynamic Topology Causes Crash on Plane Mesh
 Referenced by issue #100472, Copy Modifiers sets Data Transfer mapping incorrectly
 Referenced by issue #100168, Regression: Sculpt mode undo not working properly
+Referenced by issue #100119, Regression: Light object's parametric vector distorted in blender 3.4
