@@ -1,3 +1,4 @@
 Referenced by issue #116122, Frame Selected/All operators incorrectly frame view
 Referenced by issue #115704, Crash when using switch mode (transfer mode) on empty space
 Referenced by issue #115546, N hot key
+Referenced by issue #115548, Regression: Geometry Nodes: Edges of Vertex Node is not deterministic
