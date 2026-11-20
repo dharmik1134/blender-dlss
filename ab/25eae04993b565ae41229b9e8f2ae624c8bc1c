@@ -61,3 +61,4 @@ Referenced by issue #145942, Can't Pack .exr Textures and Blender Doesn't Rememb
 Referenced by issue #145932, Face Set Brush - Relax rips apart mesh at 1.0 Strength
 Referenced by issue #145936, Opening an old project makes Blender crash
 Referenced by issue #145922, Dpendency cycle in geonodes when just using object info to retrieve transformation
+Referenced by issue #145898, no object
