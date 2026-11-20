@@ -3,3 +3,4 @@ Referenced by issue #96894, Regression: Exported sculpt details are missing till
 Referenced by issue #95591, Crash on drawing with measure tool
 Referenced by issue #95105, Frame node: Increase font size range for label
 Referenced by issue #95002, Regression: link drag broken
+Referenced by issue #95003, Regression: Proper material shown as magenta
