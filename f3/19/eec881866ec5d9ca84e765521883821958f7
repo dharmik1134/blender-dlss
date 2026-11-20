@@ -9,3 +9,4 @@ Referenced by issue #79014, Subpanels flicker when expanding panel that has move
 Referenced by issue #78977, blf fonts are not gamma corrected
 Referenced by issue #78945, Animation editors - Scrollbar overlapping little triangle button to open sidebar
 Referenced by issue #78931, "Apply All" command button on Modifier Properties Tab not working
+Referenced by issue #78936, Fluid simulation not working after adding domain and flow object
