@@ -1,3 +1,4 @@
 Referenced by issue #68363, Custom keymap with shortcut for ic_keymap.mesh_select_mode doesn't work after restarting Blender
 Referenced by issue #68272, Blender close when I finish to use annotate and i have option Simplify Stroke active in preferences
 Referenced by issue #68221, Camera Background images mess up 3d marker selection in viewport
+Referenced by issue #68218, Camera Background images make camera object selectable
