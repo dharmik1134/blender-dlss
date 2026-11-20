@@ -9,3 +9,4 @@ Referenced by issue #134430, Regression: Geometry tools crashes when using a dup
 Referenced by issue #134375, object creation/deletion time creeps upward when there are outliners
 Referenced by issue #134362, Grease Pencil canvas settings don't do anything.
 Referenced by issue #134363, Particle simulation keeps resetting during Cycles render
+Referenced by issue #134366, obj.closest_point_on_mesh() always returns null vectors
