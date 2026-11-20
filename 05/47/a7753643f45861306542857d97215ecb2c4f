@@ -6,3 +6,4 @@ Referenced by issue #69893, Can't assign shortcuts to the Shader Editor Slots
 Referenced by issue #69868, failure to render eevee
 Referenced by issue #69875, Sculpt Scene Spacing Distance breaks brush strength with Adjust Strength for Spacing enabled
 Referenced by issue #69864, Crash - Shading Workspace
+Referenced by issue #69853, fully broken scenes., by drag an object only the pivot point moves
