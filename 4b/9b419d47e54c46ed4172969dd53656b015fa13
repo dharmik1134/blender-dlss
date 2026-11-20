@@ -12,3 +12,4 @@ Referenced by issue #159599, Using a Geometry node previously created on an empt
 Referenced by issue #159571, Strange easing of values in Bevel Node Offset
 Referenced by issue #159562, Crash when Viewing a Bundle String Path
 Referenced by issue #159563, Removal of a specific kind of Bundle Path will cause Crash
+Referenced by issue #159545, Changing displayed pass while rendering animation can crash
