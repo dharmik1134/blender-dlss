@@ -4,3 +4,4 @@ Referenced by issue #135768, GPU Module / Fragment Shader¿ extreme performance 
 Referenced by issue #135687, Knife tool causing unintended cuts
 Referenced by issue #135141, Blender 4.5 OBJ imported mesh shows up with vertices and edges separated in Edit mode
 Referenced by issue #135146, Lights in CYCLES render engine do not work as intended
+Referenced by issue #135116, Leaks while using generated metarig rigs
