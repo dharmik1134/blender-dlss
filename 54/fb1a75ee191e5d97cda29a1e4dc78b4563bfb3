@@ -2,3 +2,4 @@ Referenced by issue #95327, UI Crash on Shader editor (Blender 3.0.1Alpha on a M
 Referenced by issue #95297, Blender crashes on start up
 Referenced by issue #95031, python display_shape don't work in GeometryNodeTree
 Referenced by issue #95002, Regression: link drag broken
+Referenced by issue #95003, Regression: Proper material shown as magenta
