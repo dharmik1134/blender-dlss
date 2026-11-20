@@ -4,3 +4,4 @@ Referenced by issue #85140, the viewport doesn't refresh when a viewport shading
 Referenced by issue #85089, Crash when rendering with CUDA / OptiX
 Referenced by issue #85065, Sculpt Mode - Using Mask while Multiress active = Crash
 Referenced by issue #84783, crashes when Mac wakes up
+Referenced by issue #84188, Avoid clipping data-block name in data-block menu because of library name
