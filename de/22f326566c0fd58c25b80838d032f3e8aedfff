@@ -4,3 +4,4 @@ Referenced by issue #140831, rotate incremental crashes the blender
 Referenced by issue #140806, Snap tool crashes blender when on face/volume
 Referenced by issue #140799, Blender crash
 Referenced by issue #140764, 3Dconnexion device missing Yaw and Pitch rotation input on macOS (Blender 4.4.3 and 4.5 beta)
+Referenced by issue #140197, Crash adding a loop cut to a mesh
