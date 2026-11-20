@@ -6,3 +6,4 @@ Referenced by issue #147159, Crash selecting brush asset from current file after
 Referenced by issue #146812, Toggle Window Fullscreen, Timeline (4.5.0, 4.5.1, 4.5.2, 4.5.3, 4.5.4)
 Referenced by issue #146123, hair curves shading issue in "Control Point" selection mode
 Referenced by issue #145996, Rigid body ignores modifiers when using Collision modifier
+Referenced by issue #145830, Regression: Tabbing into Edit Mode of Curve with Geo Nodes Crashes Blender 5.0 in Specific Workspaces
