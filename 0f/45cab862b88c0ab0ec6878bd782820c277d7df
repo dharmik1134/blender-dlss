@@ -6,3 +6,4 @@ Referenced by issue #97548, Phantom select
 Referenced by issue #93741, Error importing OBJ or STL
 Referenced by issue #92289, Cursor Selection Issues
 Referenced by issue #91519, Video Not Properly Rendering (i fixed it ignore this) :)
+Referenced by issue #91099, Spline IK constraint (Y Scale Mode: Bone Original) behaves erratically when the spline gets moved away from it's origin
