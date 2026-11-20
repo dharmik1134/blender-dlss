@@ -1,1 +1,2 @@
 Referenced by commit 52cc73c0eee, Fix #151840: Cycles OSL trace() not returning attributes from other surface
+Referenced by issue #153654, Fix #151840: Cycles OSL trace() not returning attributes from other surface
