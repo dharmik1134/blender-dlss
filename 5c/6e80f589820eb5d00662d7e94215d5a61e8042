@@ -6,3 +6,4 @@ Referenced by issue #160787, Fill curve Delaunay triangulation crashes in certai
 Referenced by issue #159495, Compositor hangs at "Cancelling..."
 Referenced by issue #159476, UI: File/Asset Browser refreshes when tweaking header color
 Referenced by issue #159125, Render crash in 5.2
+Referenced by issue #158858, Multires modifier unsubdivide is broken.
