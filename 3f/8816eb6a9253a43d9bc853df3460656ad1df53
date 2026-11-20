@@ -1,3 +1,4 @@
 Referenced by issue #85129, Not undoing the proper steps
 Referenced by issue #85113, Clicking on a pie menu item doesn't work when holding the pie menu key.
 Referenced by issue #85106, Viewport settings update only after navigation
+Referenced by issue #84609, Automatic weights fails with small-scale mesh faces / armatures
