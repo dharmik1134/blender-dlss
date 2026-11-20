@@ -1,1 +1,2 @@
 Referenced by commit ae1a5aa2a19, Fix: USD: Incorrect call to Map::add_new during dupli-vert export
+Referenced by issue #135369, Fix: USD: Incorrect call to Map::add_new during dupli-vert export
