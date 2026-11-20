@@ -3,3 +3,4 @@ Referenced by issue #157329, Blender 5.2a GPU compositor crash when render pass 
 Referenced by issue #157333, Stroke mode set to both, with transpaerent fill, strokes draw on closed
 Referenced by issue #157318, Cycles sampling pattern default changed from Blue-Noise to Classic in 5.x
 Referenced by issue #157300, Curve object in use as curve bevel object is removed by Purge Unused Data operator if it's not in the scene (objects in general are not refcounted)
+Referenced by issue #157271, UI: Themes: Changes to Bevel theme color not updating EDGE_BEVEL icon
