@@ -14,3 +14,4 @@ Referenced by issue #107284, EXCEPTION_ACCESS_VIOLATION (0x00007FF)
 Referenced by issue #106717, Problems with the NLA
 Referenced by issue #106327, modifier display/render driver not responding.
 Referenced by issue #106270, While motion tracking i can't select a graph in the graph view.
+Referenced by issue #106202, Grease Pencil straight lines
