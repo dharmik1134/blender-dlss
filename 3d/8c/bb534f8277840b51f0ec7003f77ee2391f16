@@ -11,3 +11,4 @@ Referenced by issue #61075, Texture Node editor --->creating image , then use cr
 Referenced by issue #60959, texture paint bump , final result only  updated when (viewport)overlays are turned of
 Referenced by issue #60962, random crashes when modelling
 Referenced by issue #60950, Need to change viewport display in order for texture paint
+Referenced by issue #60938, Blender refuses to unwrap a model ( after crashing ) gi
