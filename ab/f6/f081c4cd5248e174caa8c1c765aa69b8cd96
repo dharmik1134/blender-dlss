@@ -43,3 +43,4 @@ Referenced by issue #49186, Volume Shaded object partially cancels out faces of 
 Referenced by issue #49190, Model scaling distorts hair that uses kink
 Referenced by issue #49177, FBX export parameters aren't saved with the .blend file
 Referenced by issue #49183, Bevel segments bug
+Referenced by issue #49173, Shape of vertex-only bevels is distorted: edges should be curved but are straight
