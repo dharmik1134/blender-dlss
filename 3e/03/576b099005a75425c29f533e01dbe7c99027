@@ -3,3 +3,4 @@ Referenced by commit 22818f4a6dd, Fix #136894: Crashes due to invalid code in ID
 Referenced by issue #150162, Library override wrongfully renames data block to resolve naming conflict
 Referenced by issue #130990, Naming of objects is not correct
 Referenced by issue #130535, Name of Object not updated in viewport when name clashes
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
