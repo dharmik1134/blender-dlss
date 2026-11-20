@@ -3,3 +3,4 @@ Referenced by issue #142630, Regression: Custom Node Socket Types in Node Tree I
 Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
 Referenced by issue #142580, Vulkan+NVIDIA: Low quality wireframe
 Referenced by issue #142583, UV editor overlay edges flickers when the uv mesh its partially display.
+Referenced by issue #103059, Wayland: Huge cursor when using a graphics tablet in KDE
