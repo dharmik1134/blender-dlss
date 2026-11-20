@@ -1,3 +1,4 @@
 Referenced by issue #95806, Blender 3.2 Cycles - Subdivision surface not working in render
 Referenced by issue #95790, Possible UV Unwrap Map Tool Breakdown
 Referenced by issue #95779, Missing Script Files; 3.2,  io_import_obj  and  render_auto_tile_size files
+Referenced by issue #95738, Cone node outputs wrong "Bottom" selection, when creating cone with no base fill
