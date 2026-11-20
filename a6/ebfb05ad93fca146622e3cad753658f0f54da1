@@ -1,2 +1,3 @@
 Referenced by commit 05e9d95e526, Fix 121488: Crash when splitting editor with asset shelf open
 Referenced by issue #121490, Assets: Unable to access asset from context via python in asset shelf
+Referenced by issue #121427, Statistics are incorrect for Subsurface modifier
