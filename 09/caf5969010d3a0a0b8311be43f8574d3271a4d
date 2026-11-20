@@ -1,3 +1,4 @@
 Referenced by issue #119797, Regression: Black block appears when using some parameters of the Multifractal Noise Texture
 Referenced by issue #115594, EEVEE Next: Crash with VDB
 Referenced by issue #115595, EEVEE Next: Mesh volume disappears when only part of it is out of the view
+Referenced by issue #115578, Geometry Nodes: Mesh to Volume and/or Volume to Mesh causing non-deterministic behaviour
