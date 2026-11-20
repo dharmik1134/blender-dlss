@@ -1,3 +1,4 @@
 Referenced by issue #131277, 3d view-port selection broken
 Referenced by issue #131258, Regression: Collapsed sockets adds padding to nodes
 Referenced by issue #131236, Python: can't build btach for POLYLINE_FLAT_COLOR builtin shader
+Referenced by issue #131227, Intel GPU: Blender 4.4.0 Alpha crashes when VSE Editor activated
