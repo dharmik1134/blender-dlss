@@ -1,2 +1,3 @@
 Referenced by issue #142264, crash report
 Referenced by issue #142009, Preferences - Extensions/Addon Tags - Not showing as property is not found
+Referenced by issue #141948, PyAPI: No error on arbitrary assingments to PropertyGroups
