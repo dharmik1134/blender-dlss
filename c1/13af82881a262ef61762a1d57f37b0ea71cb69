@@ -42,3 +42,4 @@ Referenced by issue #79818, Blender 2.81 - 2.90: Applying more than one material
 Referenced by issue #79820, Simplify not working with object in sub-collection when is linked.
 Referenced by issue #79822, Add Preset should preseve case
 Referenced by issue #79806, FakeUser  icon broken
+Referenced by issue #79812, Quadriflow Remesh: Undoing the next operator also resets the mesh
