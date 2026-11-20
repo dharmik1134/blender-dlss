@@ -1,1 +1,2 @@
 Referenced by commit 5925233e4d5, Fix #143847: Assert in attribute operator poll after refactor
+Referenced by commit 68759af5168, Attributes: Use AttributeStorage for curves and Grease Pencil
