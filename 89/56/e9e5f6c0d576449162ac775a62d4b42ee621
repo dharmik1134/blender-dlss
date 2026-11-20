@@ -6,3 +6,4 @@ Referenced by issue #76761, VSE crashes while adding a scene
 Referenced by issue #76703, GPencil: Parenting doesn't synchronize in a viewport in some cases
 Referenced by issue #76690, [Mantaflow] Incorrect particles count
 Referenced by issue #76691, [Mantaflow] the number of particles increases over time
+Referenced by issue #76694, [Mantaflow] cache is deleted at changing upres factor
