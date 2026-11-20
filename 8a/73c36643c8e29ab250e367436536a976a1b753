@@ -1,0 +1,1 @@
+Referenced by issue #109953, Timers without an associated window leak memory on exit
