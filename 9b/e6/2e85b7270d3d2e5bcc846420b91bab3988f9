@@ -41,3 +41,4 @@ Referenced by issue #123255, Simulation and Repeat Zone background alpha flicker
 Referenced by issue #123201, Regression: Cycles: OSL misses Bump (from Material > Settings > Surface > Displacement > Displacement and Bump)
 Referenced by issue #123040, python manual :: bad hyperline
 Referenced by issue #122573, Raycast reflected vector wierd behavior
+Referenced by issue #122568, EEVEE massively slower in command line rendering for larger files, problem related to syncing objects.
