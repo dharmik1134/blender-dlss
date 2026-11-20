@@ -22,3 +22,4 @@ Referenced by issue #38773, Blender Internal: Inverting alpha looks odd in mater
 Referenced by issue #38762, The render view title text characters are not of uniform sizes (win64-vc2013)
 Referenced by issue #38749, preview render bug (Cycles)
 Referenced by issue #38753, James Kinne
+Referenced by issue #38726, Blender Internal: Rendered viewport won't be updated and will crash if active render layer is changed/deleted.
