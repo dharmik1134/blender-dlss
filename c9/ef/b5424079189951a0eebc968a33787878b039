@@ -3,3 +3,4 @@ Referenced by issue #84108, Geometry nodes crush blender
 Referenced by issue #84113, Ctrl+Alt+MMB drag interrupts sometimes.
 Referenced by issue #84100, Property tab search does not highlight the "Active Tool and Workspace settings" tab
 Referenced by issue #84101, Shader editor: duplicating material do not work there
+Referenced by issue #84103, Smoke simulation dont show up after baking Noise
