@@ -41,3 +41,4 @@ Referenced by issue #112724, APPLINK OBSELETE VS 3D COAT TEXTURA
 Referenced by issue #112720, Software crash switching to Material Preview
 Referenced by issue #112683, context.annotation_data isn't set to nullptr when the last annotation layer is deleted
 Referenced by issue #112689, Copying a render to clipboard from image editor doesn't respect color management
+Referenced by issue #112678, Regression: Crashes when uses preview or final render modes
