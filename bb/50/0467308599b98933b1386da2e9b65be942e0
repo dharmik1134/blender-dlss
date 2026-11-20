@@ -4,3 +4,4 @@ Referenced by issue #90808, BoundBox/Dimensions of curve not showing correct val
 Referenced by issue #89912, The spin deselects vertices and displays a non-selection error
 Referenced by issue #88723, Render artifacts in geometry located far from the center
 Referenced by issue #88533, TEXT outer and inner edge problem with letters. Vertices overlap when offset with "fillMode" "Node"
+Referenced by issue #88036, graphical error when applying image as texture
