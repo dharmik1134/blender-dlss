@@ -6,3 +6,4 @@ Referenced by issue #87303, Wrong viewport HDRI shading when looking though a ca
 Referenced by issue #87308, Spreadsheet editor showing columns when no row data is available for instances
 Referenced by issue #87285, Node Editors - Tweak Tool Behavior  (same as Box Select Which Should not be)
 Referenced by issue #87291, Assert on exit (related to persistent data)
+Referenced by issue #87295, Persistent Data ignores animation
