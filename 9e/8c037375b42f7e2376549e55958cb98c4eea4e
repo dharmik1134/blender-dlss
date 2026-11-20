@@ -1,2 +1,3 @@
 Referenced by commit 4d50e00914d, Fix #135328: Grease Pencil: Unable to set default eraser
 Referenced by issue #135743, Fix #135328: Grease Pencil: Unable to set default eraser
+Referenced by issue #135328, Regression: Cannot change Default Eraser type in Grease Pencil
