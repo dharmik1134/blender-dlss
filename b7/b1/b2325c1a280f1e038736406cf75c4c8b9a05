@@ -1,3 +1,4 @@
 Referenced by issue #87622, Grease Pencil: Fill tool results are inconsistent and often unusable
 Referenced by issue #87461, Grease Pencil: Stroke subdivide doesn't work correctly on closed shapes
 Referenced by issue #87438, Geometry Nodes Material Index Failure Using Attribute Fill And Mesh Primitives
+Referenced by issue #87300, Render window is kept on top of main window
