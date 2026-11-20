@@ -1,2 +1,3 @@
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #149079, Remaining audio sync issues in the VSE
+Referenced by issue #137987, VSE: Audible noise clicks on start/end frame of Sound strips (even when muted)
