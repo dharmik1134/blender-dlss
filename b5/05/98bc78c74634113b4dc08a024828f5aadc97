@@ -11,3 +11,4 @@ Referenced by issue #83914, Duplicating materials that use drivers on its inputs
 Referenced by issue #83842, Blender applies color management to AOVs, effectively destroying them
 Referenced by issue #83602, Quick Explode operator messes with user materials
 Referenced by issue #83586, Cycles cannot read single part 5 channel RGBAZ EXR files that it produces.
+Referenced by issue #83587, Blender crashes when baking rigid and cloth physics
