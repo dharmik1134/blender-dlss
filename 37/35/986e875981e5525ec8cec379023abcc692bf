@@ -7,3 +7,4 @@ Referenced by issue #87682, Boolean Modifier on Exact mode crashes blender
 Referenced by issue #87683, Context menus for Grease Pencil layer visibility/lock icons are inconsistent between editors
 Referenced by issue #87684, Crash when connecting Noise Texture (4D) color output to Principled BSDF shader in EEVEE
 Referenced by issue #87650, Eevee AO glowing in material preview, short range at default trace precision.
+Referenced by issue #87466, Cycles "Persistent Data" animation test problem [ 2.93 Apha ]
