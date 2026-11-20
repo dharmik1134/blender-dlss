@@ -94,3 +94,4 @@ Referenced by issue #102880, Select hierarchy on outliner with multiple objects
 Referenced by issue #102885, IDproperty subtype can cause Blender UI to throw exception
 Referenced by issue #102886, Asset Browser catalogs missing & Custom Thumbnails load very slow
 Referenced by issue #102872, Average: Custom Normal's functions probably doesn't work
+Referenced by issue #102873, Can't create library override for a material on an object inside a collection with a library override
