@@ -1,1 +1,2 @@
 Referenced by issue #130129, when expanding panels that have another panel below them, there's a visible glitch where the lower panels are visible over the expanding upper panel during expansion.
+Referenced by issue #129897, geo node attribute inputs don't work in Addons.
