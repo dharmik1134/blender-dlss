@@ -9,3 +9,4 @@ Referenced by issue #85777, Viewport jittering in Eevee
 Referenced by issue #85778, Eevee Volume with Zero Density results in End distance distribution inconsistencies
 Referenced by issue #85780, Boolean (Exact) Issue w/ overlapping geometry
 Referenced by issue #85766, Lookdev wireframe glitches
+Referenced by issue #85775, Workbench. Viewport anti-aliasing (AA) on solid surface became blurry
