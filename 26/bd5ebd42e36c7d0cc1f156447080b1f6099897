@@ -77,3 +77,4 @@ Referenced by issue #72398, Blender 2.81
 Referenced by issue #72392, Resizing Outliner and Properties editor windows makes the outliner view go up if its long enough.
 Referenced by issue #72376, Nothing is visible in the view port
 Referenced by issue #72381, Grease Pencil (Sculpt Mode). Grab brush doesn't work when active "show in editmode" in mirror modifier
+Referenced by issue #72365, Shake at extreme distances.
