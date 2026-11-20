@@ -2,3 +2,4 @@ Referenced by issue #128703, Mac: Corrupted header region and crash
 Referenced by issue #128335, Brush Assets: Selecting brush in asset shelf with non-brush tool selected changes active tool, but not active brush
 Referenced by issue #128336, Asset shelf pop-up gets too big with large number of brush assets
 Referenced by issue #128321, Geometry Nodes - Output node reads single value as field
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
