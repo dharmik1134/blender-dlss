@@ -3,3 +3,4 @@ Referenced by issue #72006, Sculpt size pressure corrupts mesh when using a tabl
 Referenced by issue #71897, Optix not working when RTX card is installed on same motherboard with additional GTX graphics cards
 Referenced by issue #71894, Removing Libraries is very slow
 Referenced by issue #71743, NLA editor doesn't update properly when hiding/viewing objects
+Referenced by issue #71718, Memory Leak in Collada Importer
