@@ -1,2 +1,3 @@
 Referenced by commit bb00621965c, Fix recent regression preventing animation on any linked data.
 Referenced by commit 1906ee76bac, Fix (studio-reported) IDproperties of liboverrides not being animatable.
+Referenced by issue #149404, Fail to insert/replace keyframes after setting the focal length property on the camera data override
