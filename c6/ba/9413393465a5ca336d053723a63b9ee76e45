@@ -4,3 +4,4 @@ Referenced by issue #72500, Grease pencil: effect mask color and alpha mode caus
 Referenced by issue #72451, GPU rendering stops with "Cancel" in Preview / Crash in Render
 Referenced by issue #72439, Eevee render and principled shader causes bright pixelation effects
 Referenced by issue #72441, lookdev preview lighting spheres rendering pitch black
+Referenced by issue #72447, Eevee and pixelated render
