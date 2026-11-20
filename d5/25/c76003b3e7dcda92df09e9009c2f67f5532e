@@ -15,3 +15,4 @@ Referenced by issue #65221, armature selection bug
 Referenced by issue #65222, proportional editing causing program to freeze while in edit mode
 Referenced by issue #65211, Keyframes that won't deselect or delete.
 Referenced by issue #65213, Shader Editor has a significant delay after opening Translation.
+Referenced by issue #65218, Crash during Weight Paint mode when switching view modes after zoom
