@@ -57,9 +57,9 @@ class NODE_OT_align_selected(Operator, NWBase):
 
         # Check if nodes should be laid out horizontally or vertically
         # use dimension to get center of node, not corner
-
         x_locs = list(map(get_center, selection))
         y_locs = list(map(get_middle, selection))
+
         x_range = max(x_locs) - min(x_locs)
         y_range = max(y_locs) - min(y_locs)
         mid_x = (max(x_locs) + min(x_locs)) / 2
