@@ -9,3 +9,4 @@ Referenced by issue #121463, Graph Editor Keyframe jump operator causes keyframe
 Referenced by issue #121301, 3611 Unlinked Duplicate of Armature Creates Linked Duplicate
 Referenced by issue #121162, particleSystem  create particle at the same point, this happen with both 3.6 and 4.1 version but not 2.83.20
 Referenced by issue #121163, particleSystem  create particle at the same point, this happen with both 3.6 and 4.1 version but not 2.83.20
+Referenced by issue #121164, Particle System have create multiple particle at the same face
