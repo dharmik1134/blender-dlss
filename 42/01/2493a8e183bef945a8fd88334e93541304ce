@@ -2,3 +2,4 @@ Referenced by issue #75007, Live unwrap interaction changes unwrapping and ignor
 Referenced by issue #74979, Cycles: Bump node doesn't distort normals
 Referenced by issue #74981, Bump produces sharp seams on edges even with procedural textures.
 Referenced by issue #74983, Material preview icons don't refresh
+Referenced by issue #74948, Sculpt box hide late refresh
