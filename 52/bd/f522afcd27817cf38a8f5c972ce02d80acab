@@ -1,2 +1,3 @@
 Referenced by issue #70432, Workbench animation renders are extremely slow (2.79: <25m, 2.80: 6-8 hours)
 Referenced by issue #70408, Alembic import - Incorrect object pivots
+Referenced by issue #70288, Wokrbench doesn't render black world to true black
