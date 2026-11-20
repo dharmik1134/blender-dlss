@@ -5,3 +5,4 @@ Referenced by issue #103816, Crash after inset on cylinder
 Referenced by issue #103818, VSE: frozen frames after simple edit/cut in final render
 Referenced by issue #103819, Render make crash guide January 11, 2023
 Referenced by issue #103774, Crash scaling object with boolean modifier
+Referenced by issue #103423, Crash with boolean modifier exact mode depending on face orientation (regression from 3.3.1 to 3.3.2)
