@@ -50,3 +50,4 @@ Referenced by issue #90558, Changing output resolution produces gaps in VSE
 Referenced by issue #90497, I cannot open download button and import from blender file view
 Referenced by issue #90477, Cursor vertex snapping not working in UV editor
 Referenced by issue #90412, VSE: Inconsistency in Mask strip color
+Referenced by issue #90376, VSE: Unselected handle & f-curve disappears on dark background
