@@ -15,3 +15,4 @@ Referenced by issue #76851, Grease Pencil Behavior changes Brush when going in a
 Referenced by issue #76853, UI Lists Filtering can have non-visible items active (e.g. after deletion) which lets you act on non-visible items
 Referenced by issue #76832, 2.83 Becomes Super Slow When Cycles Render View is Toggled
 Referenced by issue #76833, Eyedropper in object selection box doesn't work
+Referenced by issue #76834, Artifacts in edit mode
