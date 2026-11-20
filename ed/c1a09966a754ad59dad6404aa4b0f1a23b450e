@@ -8,3 +8,4 @@ Referenced by issue #110749, Blender is extremely crash happy with linked overri
 Referenced by issue #110750, Clearing library overrides from the object menu differs from the outliner
 Referenced by issue #110717, Library overriden linked collection cannot be made local
 Referenced by issue #110662, Blender 3.6.1 laggy in the render preview
+Referenced by issue #110530, Accessed thru Parsec software, with left hand mouse, some operations need a right click instead of a left click to confirm
