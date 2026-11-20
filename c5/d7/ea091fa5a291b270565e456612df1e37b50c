@@ -1,0 +1,1 @@
+Referenced by issue #47641, Cycle is slowing down a lot with high def renders since Blender 2.68a in GPU _and_ CPU.
