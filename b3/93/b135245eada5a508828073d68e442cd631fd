@@ -1,0 +1,1 @@
+Referenced by issue #70401, Calling invoke_props_dialog with None argument crashes Blender
