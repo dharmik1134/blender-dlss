@@ -1,1 +1,2 @@
 Referenced by issue #157597, GPU: `--debug-gpu-shader-no-preprocessor` flag doesn't work
+Referenced by issue #157596, Blender doesn't open with GPU assert enabled
