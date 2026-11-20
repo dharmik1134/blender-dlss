@@ -60,3 +60,4 @@ Referenced by issue #131880, Front Faces only creates artifacts with multress mo
 Referenced by issue #131858, Lost transparency when using transparent BSDF and save the rendered image
 Referenced by issue #131859, Extensions: "Access is denied" on Windows when uninstalling specific extension
 Referenced by issue #131847, 'Operator' object has no attribute 'scaling_factor' when choosing Export preset
+Referenced by issue #131850, Group Socket list cannot be scrolled with the mouse wheel
