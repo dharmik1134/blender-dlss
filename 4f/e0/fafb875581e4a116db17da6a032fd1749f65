@@ -2,3 +2,4 @@ Referenced by issue #67691, Blender Crash entering look dev mode
 Referenced by issue #67692, Blender Crash entering look dev mode
 Referenced by issue #67627, Exporting procedural mesh animation with Alembic results in a crash
 Referenced by issue #67548, Camera Background-Image sliding
+Referenced by issue #67251, Cryptomatte does not work in version 2.8 when create scene and nodes from scratch
