@@ -10,3 +10,4 @@ Referenced by issue #47785, Rendering Crash, Node Connector Crash, Changing Edit
 Referenced by issue #47763, 2.77 RC2 (Fluid) Particle Baking slower compared to 2.67b.
 Referenced by issue #47748, bug render 2.77 RC2
 Referenced by issue #47750, Hair particles lose position data when "Disconnect All" is used the first time from program load
+Referenced by issue #47754, Meshes glitch on cycling Viewport Shading mode with Linked Groups and
