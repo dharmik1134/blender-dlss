@@ -1,2 +1,3 @@
 Referenced by issue #131785, Freestyle rendering is blurred by motion blur even if motion blur is turned off
 Referenced by issue #121068, [EEVEE NEXT] Weird EEVEE NEXT Artifacts.
+Referenced by issue #120109, Snap to grid crash when locking axis before selecting snap base
