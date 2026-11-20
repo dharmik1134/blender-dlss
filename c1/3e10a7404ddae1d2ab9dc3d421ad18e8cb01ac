@@ -13,3 +13,4 @@ Referenced by issue #65503, Parented object's transform has inconsistent coordin
 Referenced by issue #65483, Relocating linked armatures removes bone modifiers!
 Referenced by issue #65484, Circle Select Gizmo Bug
 Referenced by issue #65488, Child object rotation inconsistence
+Referenced by issue #65479, Puting 3D cursor in new place when using gizmo
