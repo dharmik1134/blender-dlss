@@ -1,1 +1,2 @@
 Referenced by commit cc3a4f91108, Fix: crash showing online assets
+Referenced by issue #166418, Asset without preview is invisible when drawn in asset shelf
