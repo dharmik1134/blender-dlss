@@ -46,3 +46,4 @@ Referenced by issue #159714, Alembic with packed geometry from Houdini and face 
 Referenced by issue #159618, GP Opacity modifier and layer opacity effects are not consistent
 Referenced by issue #159620, GP Masks cannot influence each other
 Referenced by issue #159544, Viewport Shading X-ray Resets After Deactivation.
+Referenced by issue #159546, Creating a group from nodes that are linked to Join Geometry creates forbidden connections
