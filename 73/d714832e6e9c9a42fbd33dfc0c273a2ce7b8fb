@@ -1,0 +1,1 @@
+Referenced by issue #148284, Crash: RE_engine_gpu_context_create(), at 'BLI_thread_is_main()'
