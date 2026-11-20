@@ -58,3 +58,4 @@ Referenced by issue #91790, Multires Modifier: Unsubdivide doesn't preserve vert
 Referenced by issue #91793, PArticles Textures Inteface Pin
 Referenced by issue #91777, Mesh is not being deformated correctly via Mesh Deform Modifier (quads, tris behave better)
 Referenced by issue #91779, Application handler not executed when video sequencer contains a strip
+Referenced by issue #91743, "Auto-set Preview Range" don't work
