@@ -1,1 +1,2 @@
 Referenced by issue #163590, Geometry Nodes: ASAN heap-use-after-free due to closure signature mismatch
+Referenced by issue #163586, PyGPU: Creating GPUTexture above hardware texture limit fails with useless "unknown error"
