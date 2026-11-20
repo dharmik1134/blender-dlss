@@ -2,3 +2,4 @@ Referenced by issue #79120, Changing dimension on multiple objects no-longer wor
 Referenced by issue #64699, Pose Mode Semi-freeze or Lag with selective character rigs
 Referenced by issue #64553, (EEVEE) Emission material not lighting other objects when blend mode set to alpha blend
 Referenced by issue #64513, Blender 2.80 Hair particles
+Referenced by issue #64443, No Cycles GPU rendering available using current Debian Buster nvidia driver (GeForce GTX 1050 Ti)
