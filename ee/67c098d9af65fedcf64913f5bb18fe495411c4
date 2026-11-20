@@ -4,3 +4,4 @@ Referenced by issue #141634, Fix #141623: Subdivision Set operator occasionally 
 Referenced by issue #141623, 'Subdivision Set' operator fails if previously used with 'Relative' setting
 Referenced by issue #140771, keeps crashing during rendering
 Referenced by issue #140670, Vulkan issue, Blender fails to start using Vulkan and uses OpenGL instead
+Referenced by issue #140562, crashes when switching render-modes in viewport while using custom camera in 4.5
