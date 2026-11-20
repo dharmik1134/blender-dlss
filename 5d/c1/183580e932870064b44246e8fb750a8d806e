@@ -1,3 +1,4 @@
 Referenced by issue #55519, Blender (silently) fails when importing Sketchup Collada File
 Referenced by issue #55118, SIGSEGV on running a frame_change_pre handler
 Referenced by issue #55092, Extrude "adjustment" widget not re-setting when selecting a new face
+Referenced by issue #54996, The bridge tool fails in a situation with multiple rows of faces facing each other
