@@ -1,1 +1,2 @@
 Referenced by commit e920e4f5459, Fix: GPU: Shader Tool: Ambiguous overload error lost with template
+Referenced by commit d16909a50b0, Fix: EEVEE: NaN rotation from non-finite transform matrices
