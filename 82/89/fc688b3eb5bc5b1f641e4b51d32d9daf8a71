@@ -32,3 +32,4 @@ Referenced by issue #78748, Blender Keeps Hanging and Crashing Without Reason
 Referenced by issue #78736, Material keyframes [on nodes] not showing up on Dope Sheet  (or any other Animation Screen) if the nodes are unselected [Selected Only option]
 Referenced by issue #78737, snap tool doesn't work properly.
 Referenced by issue #78721, Crash and hang when opening the 2d animation template
+Referenced by issue #78728, [Cycles] Render Layer only shadow and alpha problem
