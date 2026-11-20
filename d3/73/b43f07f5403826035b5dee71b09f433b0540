@@ -1,1 +1,2 @@
 Referenced by issue #90407, VSE: Strip attached to transition effect, when cut outside transition, creates a mess of strips
+Referenced by issue #88411, Text in Frame's node won't render if Label is empty
