@@ -89,3 +89,4 @@ Referenced by issue #50184, Grease Pencil Layer synchronization between Dope She
 Referenced by issue #50161, Crash when loading huge OpenEXR files
 Referenced by issue #50170, Texture Node may be broken
 Referenced by issue #50171, Blender 2.78a crashes using in Node Editor [Input] - [Texture]
+Referenced by issue #50157, IK Disallow movement failure when add pole target
