@@ -4,3 +4,4 @@ Referenced by issue #62707, Blender crashes when opening file - Older beta opens
 Referenced by issue #62708, Glitch effect on geometry intersection when you put Cliping Start to 0.001m
 Referenced by issue #62685, Blender 2.8. Interface misleading. After adding 'Only origins' to Quick favorite manu it chanhed it's name to 'Align'.
 Referenced by issue #62677, Blender 2.8. REPEAT LAST action doesn't work properly for editing mode [FOR EXTRUSION]
+Referenced by issue #62664, Exporting Metaballs as Alembic crashes Blender
