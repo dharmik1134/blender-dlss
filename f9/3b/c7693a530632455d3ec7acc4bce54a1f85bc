@@ -9,3 +9,4 @@ Referenced by issue #42199, Proportional edit mode didnt work when scaling or ro
 Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
 Referenced by issue #42041, Cycles: Camera’s focus point can be set to itself proving out of focus image.
 Referenced by issue #41964, 2.72 Freestyle renders two times longer on Linux
+Referenced by issue #41877, Texture Paint - Quick Edit - Apply/Apply Camera Image - Version 2.71 and Test Build 2.72
