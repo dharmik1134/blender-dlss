@@ -1,3 +1,4 @@
 Referenced by issue #123921, Locks in object transform tab not working
 Referenced by issue #123918, IO: C++ STL exporter writing inverted normals if mesh is mirrored
 Referenced by issue #123833, Add-ons: move Rigify into core add-ons
+Referenced by issue #116928, MTLCommandBufferErrorDomain - Window update stalling in workbench and wireframe
