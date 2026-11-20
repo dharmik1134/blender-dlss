@@ -23,3 +23,4 @@ Referenced by issue #134290, 4.5 Crash to desktop when applying shadowcatcher to
 Referenced by issue #134277, 4.4 Disabled collections from view layer remain active, resulting in new objects being added to a disabled collection
 Referenced by issue #134280, Assets and Catalogs stay in "All Libraries" after removing asset library from preferences
 Referenced by issue #134263, Renaming a catalog in a file from an asset library causes an error
+Referenced by issue #134265, Saving catalogs to an asset library after undoing brings back just undone catalog changes
