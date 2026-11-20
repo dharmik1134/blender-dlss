@@ -2,3 +2,4 @@ Referenced by commit f9126f5f67e, Fix #149890: Memfile undo can get corrupted an
 Referenced by commit 7ed85bfe178, Fix #148032: vertex/weight paint undo broken
 Referenced by issue #155835, Blender 5.1 LTS selecting object is noticeable slower(Delay) than blender 4.5.X in large scale/Lots of collections files
 Referenced by issue #151195, Segfault on undo/redo of Make Local with geometry nodes
+Referenced by issue #150393, Slowdown/Lagging Armature Object/Data caused by huge Custom Property
