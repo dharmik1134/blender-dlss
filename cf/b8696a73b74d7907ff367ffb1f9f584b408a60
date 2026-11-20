@@ -1,1 +1,2 @@
 Referenced by commit f4421dfc8e8, Curves: Cache whether any curve is cyclic
+Referenced by issue #144761, Curves: Cache whether any curve is cyclic
