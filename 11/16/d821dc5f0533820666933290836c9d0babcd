@@ -2,3 +2,4 @@ Referenced by commit 05b177b0b3e, Revert changes to align asset library labels i
 Referenced by issue #106125, Cycles rendering result suddenly changes in the last second
 Referenced by issue #105106, The new user interface brings me an inconvenience to switch between the HDRi scenes
 Referenced by issue #104906, blender-3.5.0 beta 1116d821dc5f windows amd64 fails to start
+Referenced by issue #104806, asset browser glitches the VSE if area small enough
