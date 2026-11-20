@@ -2,3 +2,4 @@ Referenced by commit f8a67ec427f, Fix #163662: Blender cli: asset_listing downlo
 Referenced by commit a8cd5946fa8, Asset Library: Support Auth Tokens upon creation
 Referenced by commit 004d97713cc, UI: Extensions: Move secret token to inside the Advanced panel
 Referenced by issue #163742, Fix #163662: Blender cli: asset_listing download fails
+Referenced by issue #162533, Asset Library: Support Auth Tokens upon creation
