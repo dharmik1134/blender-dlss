@@ -9,3 +9,4 @@ Referenced by issue #64888, Fullscreen Area Button conflicts with Sidebar.
 Referenced by issue #64740, OBJ Import failure (works on 2.79)
 Referenced by issue #64652, Half of tool settings is gone from header
 Referenced by issue #64630, Rigid body doesn't work well
+Referenced by issue #64562, CTRL + G creates new (unlisted) collection
