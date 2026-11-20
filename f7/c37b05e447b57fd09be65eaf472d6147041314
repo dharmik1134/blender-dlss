@@ -4,3 +4,4 @@ Referenced by issue #147372, VSE Transparency not working with Compositor Modifi
 Referenced by issue #147359, incorrect text alignment on Separate Bundle node
 Referenced by issue #147361, Cycles:  OSL kernel fails to load on GPU Cycles
 Referenced by issue #147355, Compositor: Vector Math missing in the add menu:
+Referenced by issue #147336, Bug with Geometry node simple component translation on nodal GUI
