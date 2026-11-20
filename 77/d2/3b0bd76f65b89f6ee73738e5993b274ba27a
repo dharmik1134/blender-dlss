@@ -49,3 +49,4 @@ Referenced by issue #76113, Crash closing file browsers with AMD GPUs
 Referenced by issue #76114, Unhideible UVs in Multi Object Edit
 Referenced by issue #76097, Simulations don't take animated gravity into account
 Referenced by issue #76067, Discontinuity (Euler) Filter Does NOT Work
+Referenced by issue #76017, Image Pin=false , but Image Editor not refresh to the selected image node in Shader Editor
