@@ -91,3 +91,4 @@ Referenced by issue #103323, Corrupted custom split normals data leads to crush 
 Referenced by issue #103330, The gradient tool does not work in weight paint mode when paint mask is open
 Referenced by issue #103310, Blender 3.4.0 crashes / closes when accessing 2D template from main screen.
 Referenced by issue #103312, Mix RGB node
+Referenced by issue #103316, System crash when using overlay/outline selected on a 64 subdiv default cube on viewport shading
