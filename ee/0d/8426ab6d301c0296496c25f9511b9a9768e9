@@ -24,3 +24,4 @@ Referenced by issue #64245, Joining objects deletes UV map
 Referenced by issue #64237, 2.8 | dragging an mp4 in the video editor immediately crashes Blender
 Referenced by issue #64206, Clicking 'Current Frame' every time crashes blender
 Referenced by issue #64207, Chinese translation error in Settings
+Referenced by issue #64209, Blender 2.8. "Full copy" Scene is ignoring your visibility settings in Outliner and skip them.
