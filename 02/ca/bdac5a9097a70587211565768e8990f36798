@@ -7,3 +7,4 @@ Referenced by issue #47772, Grease Pencil - Randomize strokes has preferred dire
 Referenced by issue #47760, Toggling GPencil's "Selection Mask" via Python does not update UI
 Referenced by issue #47753, [BI] 2.77 World texture has no reaction to parented camera rotation
 Referenced by issue #47741, OpenGL render always renders against transparent background
+Referenced by issue #47742, Blender cannot remember last used name and path while saving rendered image
