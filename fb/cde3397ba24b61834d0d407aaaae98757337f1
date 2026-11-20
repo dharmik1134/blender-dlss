@@ -3,3 +3,4 @@ Referenced by commit b229014a1f4, Fix: Assert in XPBD solver with lambda attribu
 Referenced by commit 6ac8187404e, Fix: Memory corruption interpolating curves with attribute name clash
 Referenced by commit 73e826fd333, Fix: Memory corruption realizing instances with attribute name clash
 Referenced by issue #166869, WIP: Fix: Normal conversion from float3 to short2
+Referenced by issue #166557, Fix: Remove unnecessary conversion to the point domain
