@@ -3,3 +3,4 @@ Referenced by issue #71507, crash when zoom with trackpad in any shader editor
 Referenced by issue #71467, Inconsistent term used in the documentation
 Referenced by issue #71435, View movement (when view is locked to camera) misses an undo push
 Referenced by issue #71439, OpenCL on Linux / Radeon VII extremely poor even with correct driver
+Referenced by issue #71426, Blender 2.81 - Material output goes black on full transparency
