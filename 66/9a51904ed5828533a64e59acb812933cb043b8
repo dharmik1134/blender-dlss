@@ -1,2 +1,3 @@
 Referenced by commit 80b2302ec56, Fix #141980: Overlay: Curves in EDIT mode appear thinner and have no AA
 Referenced by issue #142055, Fix #141980: Overlay: Curves in EDIT mode appear thinner and have no AA
+Referenced by issue #141980, Curves in EDIT mode appear thinner than in OBJECT mode on HiDPi displays
