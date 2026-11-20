@@ -4,3 +4,4 @@ Referenced by issue #98020, Extremely Long time delay using geometry nodes with 
 Referenced by issue #98021, Regression: Blender crashes when using the VSE which contains a scene on the timeline that contains audio
 Referenced by issue #98003, Regression: Crash in EEVEE when switched to material preview or viewport/final render
 Referenced by issue #97849, Blender 3.2 gpu shader overlay crash
+Referenced by issue #97545, EEVEE Viewport Shading crash (3.2.0 Alpha)
