@@ -1,3 +1,4 @@
 Referenced by commit d71bf75f3ef, Fix #151959: Revert "Fix: Vulkan: Incorrect Memory Allocation"
 Referenced by issue #151999, Regression: VSE timeline grid is drawn from channel 5
 Referenced by issue #151985, Fix #151959: Revert "Fix: Vulkan: Incorrect Memory Allocation"
+Referenced by issue #151986, Vulkan: VMA validation error using lavapipe
