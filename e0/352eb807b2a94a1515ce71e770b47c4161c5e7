@@ -9,3 +9,4 @@ Referenced by issue #128131, Pointer stays locked in "Move" mode even when showi
 Referenced by issue #128132, Grease Pencil: Selecing some objects crashes Blender
 Referenced by issue #128104, "Tweak" selection permanently enabled
 Referenced by issue #128108, Geometry Node: For-each component zone: blender crash
+Referenced by issue #128112, Floating text that appears when dragging outliner elements is blurrier than other interface text
