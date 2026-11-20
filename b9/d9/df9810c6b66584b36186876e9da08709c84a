@@ -1,2 +1,3 @@
 Referenced by issue #42725, Hair Particle Edition Messed When Mesh Changed
 Referenced by issue #42697, Hiding/unhiding NLA strip doesn't update the 3D viewport [PATCH INCLUDED]
+Referenced by issue #42690, with addition of vieport specular for cycles the alfa slider was removed
