@@ -47,3 +47,4 @@ Referenced by issue #128520, Blender crashing importing a large OBJ file
 Referenced by issue #128496, MixColor node in value mode in complex material setups, unexpectidly desaturates all colors - NVIDIA only?
 Referenced by issue #128500, software crash
 Referenced by issue #128470, UV - Follow activ quad
+Referenced by issue #128418, EEVEE fails because of insufficient SSBO binding locations running with a A100 in docker
