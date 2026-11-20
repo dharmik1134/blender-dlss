@@ -2,3 +2,4 @@ Referenced by issue #136835, Crazyspace Sculpting (with deform modifiers such as
 Referenced by issue #131461, Blender crashing when moving to frame 1 with animated rigid body and collision
 Referenced by issue #115192, Inconsistancy renaming datablock behaviour
 Referenced by issue #115065, Regression: Clicking Brush Blending Mode in Vertex Paint crashes
+Referenced by issue #115046, Crash when updating Custom Property via PyAPI
