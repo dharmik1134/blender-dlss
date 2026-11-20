@@ -8,3 +8,4 @@ Referenced by issue #92243, Geonodes. Crush when using Instance on Points with S
 Referenced by issue #92247, Set Spline Cyclic leaves a segment Gap - Geometry Nodes
 Referenced by issue #92248, Curves disappear( remove) when using join geometry.
 Referenced by issue #92232, Geometry Node: Geometry Proximity NOP
+Referenced by issue #92069, Draw curve over surface does not work
