@@ -2,3 +2,4 @@ Referenced by issue #90323, Some UI elements are missing
 Referenced by issue #90275, Loop Select clearing keymap options breaks operator behaviour
 Referenced by issue #90264, Blender crashes with custom normals
 Referenced by issue #90272, Voxel Remesh Modifier - No Minimum Cap on Voxel Size?  Crash on 0 value.
+Referenced by issue #90258, Geometry Nodes node tree disappears from the GN Editor when other modifiers are added
