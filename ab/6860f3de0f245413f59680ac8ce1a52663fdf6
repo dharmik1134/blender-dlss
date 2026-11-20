@@ -13,3 +13,4 @@ Referenced by issue #108621, Regression: Driven values are no longer marked in p
 Referenced by issue #108613, Mute Audio for Playback also mutes for rendering
 Referenced by issue #108578, Regression: Crash on detaching noddle with click-drag
 Referenced by issue #108574, Regression: Error when trying to move a keyframe
+Referenced by issue #106105, Wrong object naming when using context.copy
