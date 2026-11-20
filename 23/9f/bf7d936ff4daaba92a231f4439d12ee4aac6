@@ -65,3 +65,4 @@ Referenced by issue #78908, Sampling and Integrator Presets show updates only wh
 Referenced by issue #78912, Text object is invisible in viewport with "Fast Editing" option (fixed in 2.9x -- backport to LTS?)
 Referenced by issue #78913, Regular error in <string> and invalid token
 Referenced by issue #78914, Viewport Render image color completely different.
+Referenced by issue #78889, Blender crashes immediately when you enter Render Preview mode
