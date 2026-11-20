@@ -1,3 +1,4 @@
 Referenced by issue #63842, Normals in cycles do not render properly?
 Referenced by issue #61386, Mirror Paste for pose bones also copies custom properties
 Referenced by issue #61360, Smooth Vertex Weights operator affects ALL objects that are in weight paint mode(even deselected ones)
+Referenced by issue #61339, Freezes/lags drop FPS when select a Camera object
