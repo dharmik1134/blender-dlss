@@ -1,2 +1,3 @@
 Referenced by commit aada31c0411, Anim: Fix issue where F-Curves were half-initialized when importing USD
 Referenced by issue #135448, Anim: Fix issue where F-Curves were half-initialized when importing USD
+Referenced by issue #134980, Crash when enter in Draw Mode in Grease Pencil
