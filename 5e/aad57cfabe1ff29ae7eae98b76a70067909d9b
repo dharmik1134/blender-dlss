@@ -1,3 +1,4 @@
 Referenced by commit 133d54b5cb4, Fix: UI: Trusted Source missing tooltip
 Referenced by issue #163770, Variation in the amount of geometry when using voxel remesh ver 5.2 to 5.3
 Referenced by issue #163762, "Multires modifier returned error, skipping apply"
+Referenced by issue #163750, Linked grease pencil materials become editable when using brushes that have the same material pinned
