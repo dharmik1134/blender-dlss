@@ -2,3 +2,4 @@ Referenced by issue #76940, Empty HUD (Redo Panel)
 Referenced by issue #76849, Startup file duplicated option
 Referenced by issue #76734, Changing Envelope FModifier controlpoints missing update
 Referenced by issue #76718, Eevee renders completely white (overbright) viewport on file open.
+Referenced by issue #76705, Ctrl-G creates Collection, but not linked to scene. Includes auto created rigid body collections and added through + in object prop. panel
