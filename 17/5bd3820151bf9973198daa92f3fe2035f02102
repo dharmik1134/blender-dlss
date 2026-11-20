@@ -6,3 +6,4 @@ Referenced by issue #103738, GeoNodes: Math node socket gets invisible connectio
 Referenced by issue #103273, Color Picker 'Square (SV + H)' changes Hue while editing SV
 Referenced by issue #103202, Missing UVW Islands in UV Editor in Blender 3.4
 Referenced by issue #103190, Geometry options in Curve preferences don't take applied scale into account!
+Referenced by issue #103151, Group nodes starting with "." is no longer hidden from search
