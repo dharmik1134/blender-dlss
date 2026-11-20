@@ -29,3 +29,4 @@ Referenced by issue #113339, API gpu.texture brokeen after use the scissor
 Referenced by issue #113196, The vertex group cannot be selected from the geometry which is from object info node
 Referenced by issue #113100, System Halt on Cycles CPU with Ryzen 1990X
 Referenced by issue #113087, Inactive geometry dependencies preventing snapping between objects
+Referenced by issue #113065, hey i need to fix something about the external animation player i couldn't  find other solutions
