@@ -1,2 +1,3 @@
 Referenced by commit 9e8c3895de3, Fix #166428: Font rendering incorrect on legacy Intel/OpenGL
 Referenced by commit 95273babbc5, Fix: GPU: Remaining usage of instance_id.
+Referenced by issue #166578, Fix #166428: Font rendering incorrect on legacy Intel/OpenGL
