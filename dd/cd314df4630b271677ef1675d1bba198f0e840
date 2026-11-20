@@ -23,3 +23,4 @@ Referenced by issue #140125, Cannot put SI Unit (Watts) into Light's Power
 Referenced by issue #140129, Vulkan: Crash when rendering animation with EEVEE
 Referenced by issue #140113, White flickering when changing a texture on EEVEE
 Referenced by issue #140115, Vulkan crash during sculpting
+Referenced by issue #140104, Linked materials can be overridden from the outliner when they shouldn't
