@@ -96,3 +96,4 @@ Referenced by issue #45475, Blender closes without notice when using hair with s
 Referenced by issue #45452, Pressing AltGr forcing Blender generate double event on keyboard press
 Referenced by issue #45453, Driver menu buttons are the wrong size on Retina Display
 Referenced by issue #45436, Wrong smoothing surface.
+Referenced by issue #45406, Crash on Append
