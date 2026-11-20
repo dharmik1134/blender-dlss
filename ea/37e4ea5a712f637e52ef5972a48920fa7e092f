@@ -1,3 +1,4 @@
 Referenced by issue #83452, Corrupt file crashes Blender, sometimes making blender not start again until the system is restarted
 Referenced by issue #83454, Crash when Unmaximizing Area
 Referenced by issue #83434, Shape key Value isn't colored
+Referenced by issue #83420, Closing Preferences Panel crashes Blender
