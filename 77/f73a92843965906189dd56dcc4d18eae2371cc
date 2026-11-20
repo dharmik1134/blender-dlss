@@ -3,3 +3,4 @@ Referenced by issue #85154, Text Object Edit Cursor nearly invisible in 2D Anima
 Referenced by issue #85140, the viewport doesn't refresh when a viewport shading parameter changes.
 Referenced by issue #85089, Crash when rendering with CUDA / OptiX
 Referenced by issue #85065, Sculpt Mode - Using Mask while Multiress active = Crash
+Referenced by issue #84783, crashes when Mac wakes up
