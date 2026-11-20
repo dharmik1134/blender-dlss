@@ -77,3 +77,4 @@ Referenced by issue #164851, Crash in deg_graph_flush_updates (write to 0x10A) d
 Referenced by issue #164860, In Light Node Add Menu, Separator happens at the bottom of the list
 Referenced by issue #164845, Light probe Plane reflection cut off at a distance
 Referenced by issue #164821, Action strip extrapolation no longer works across actions that lack the relevant channels
+Referenced by issue #164812, Vertex (Triangle) parenting doesn't use the selected vertices
