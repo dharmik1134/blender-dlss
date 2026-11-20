@@ -5,3 +5,4 @@ Referenced by issue #70958, Library Override: Linking a second object clears ove
 Referenced by issue #70925, Voxel Remesher eventually creates lots of holes in a base mesh at small voxel size (~0.02m)
 Referenced by issue #70800, Issue with toggling fullscreen in camera view in cycles
 Referenced by issue #70772, Bump node ignoring smooth shading
+Referenced by issue #70773, New file browser alphabetical sort not functioning properly
