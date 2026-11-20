@@ -3,3 +3,4 @@ Referenced by issue #47034, Explode Modifier with "Cut Edges" does not work with
 Referenced by issue #46313, Cycles bake normal map
 Referenced by issue #46215, Explode modifier on texured object
 Referenced by issue #45733, Vertex Colour Layers + Node-Based-Material + Subsurf Modifier + BI Renderer = Trouble
+Referenced by issue #45705, Selected to Active Cycles Baking no longer working
