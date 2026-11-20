@@ -1,0 +1,1 @@
+Referenced by issue #150861, Compositor: Cryptomatte node causes extreme slowdown if `scene.frame_current != scene.frame_start`
