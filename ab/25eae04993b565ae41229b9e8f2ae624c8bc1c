@@ -25,3 +25,4 @@ Referenced by issue #148397, Rigid Body Physics Glitch - collision with non-exis
 Referenced by issue #148382, EEVEE: Specular color input causes roughness to stop working
 Referenced by issue #148318, Test
 Referenced by issue #148159, Blender crashed in render mode with the message "illegal address in cuda" (cycles live view)
+Referenced by issue #148089, Reference image bug
