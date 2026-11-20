@@ -94,3 +94,4 @@ Referenced by issue #119996, i can't enalbe the addon launch control it shows me
 Referenced by issue #119997, Regression: Baked Normal Map From Multiresolution Produces Strange Result on edges with crease
 Referenced by issue #119932, weight paint loop selection fails when bones are rotated
 Referenced by issue #119935, Regression: 4.1 & 4.2 Alpha - bpy.ops.mesh.attribute_set() does not support 2D Integer Vector and Quaternion data types
+Referenced by issue #119907, Active curve vertex/spline not visualizing properly
