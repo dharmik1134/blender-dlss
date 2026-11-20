@@ -5,3 +5,4 @@ Referenced by issue #66628, "Auto Save Modified Image" when closing blender is n
 Referenced by issue #66629, Library override - fails when armature and mesh are in separate collections
 Referenced by issue #66630, X-Ray + Subdivision surface Face select problem
 Referenced by issue #66633, Repeating translation command with normal orientation gives local/global oriented translation
+Referenced by issue #66636, When X-Ray active selection not work
