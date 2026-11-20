@@ -1,3 +1,4 @@
 Referenced by issue #115515, Auto-Masking by Topology or Face Sets doesn't work when Dyntopo is enabled
 Referenced by issue #115404, Eevee next: motion blur being applied outside of camera view
 Referenced by issue #115410, Softbody with Skin modifier crashes Blender when Pull is 0.999
+Referenced by issue #115411, Left click to select an object doesn't work when Blender starts, works after the first Box Select
