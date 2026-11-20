@@ -4,3 +4,4 @@ Referenced by issue #89824, Blender 3.0 alpha crashes
 Referenced by issue #89826, VSE's snap doesn't work when locking X axis
 Referenced by issue #89827, Geometry Nodes - Attribute Transfer node crash when using "Nearest" mapping.
 Referenced by issue #89823, Skin modifier does not work on meshes created from scratch during evaluation (primitives, etc.)
+Referenced by issue #89804, Snapping: with cursor as pivot and orientation blender still use object's local orientation for rotation.
