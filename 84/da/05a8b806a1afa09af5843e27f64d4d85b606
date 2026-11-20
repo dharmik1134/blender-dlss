@@ -77,3 +77,4 @@ Referenced by issue #90031, Baking Fluid simulations via API broken
 Referenced by issue #90036, Applied matrix to an object is not reflected in the `matrix_local` attribute until Python session release.
 Referenced by issue #90038, Weird group/collection collapsing behaviour
 Referenced by issue #90007, Affect only Parents and parented objects
+Referenced by issue #89997, Find missing files doesn't update alembic caches properly
