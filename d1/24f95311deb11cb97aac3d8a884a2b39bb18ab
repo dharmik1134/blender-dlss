@@ -1,3 +1,4 @@
 Referenced by issue #145918, input gltf files bug
 Referenced by issue #145460, UI: Compositor file output properties shifts menu and buttons when save as render is activated
 Referenced by issue #145461, UI: Preset icon doesn't follow the panel layout spacing when resizing
+Referenced by issue #145462, UI: File View window left panel has flickering icons when resizing almost closing it
