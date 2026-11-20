@@ -10,3 +10,4 @@ Referenced by issue #39103, Curve modifier added to mesh: Incorrect render and v
 Referenced by issue #39104, 2 clothes on a collision object cause crash
 Referenced by issue #39108, Bevel vertex tool deletes edges.
 Referenced by issue #39081, Full crash when hitting crtl+D to duplicate all the objects from a layer.
+Referenced by issue #39084, Can not set Screen layout
