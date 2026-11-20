@@ -46,3 +46,4 @@ Referenced by issue #102417, Video Editor - Glitchy Video Preview
 Referenced by issue #102390, Proportional Editing enabled transforms with Connected Only option in UV Editor ignore selection location when Sinc Selection is enabled.
 Referenced by issue #102393, With enabled Modifier On Cage option crashes on entering Edit Mode if in Render Viewport Shading
 Referenced by issue #102360, Custom "color" property cannot be "Copy as New Driver"
+Referenced by issue #102277, Crash when baking anything
