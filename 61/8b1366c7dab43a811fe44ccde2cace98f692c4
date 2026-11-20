@@ -1,1 +1,2 @@
 Referenced by commit 4768a6eac54, Fix: EEVEE: Avoid allocating unused direct radiance texture layers
+Referenced by issue #165542, Fix: EEVEE: Avoid allocating unused direct radiance texture layers
