@@ -4,3 +4,4 @@ Referenced by issue #77810, Python - operator called by gizmo always called the 
 Referenced by issue #77807, Glitching in my rendered (Z+8)
 Referenced by issue #77564, Video Sequence Editor lost stereoscopic preview
 Referenced by issue #77537, Repeatable segfault in ~latest version
+Referenced by issue #77492, bpy.ops.nla.bake() floods terminal with output like "quat_prev <Quaternion (w=1.0, x=0.0, y=0.0, z=0.0)>"
