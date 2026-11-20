@@ -2,3 +2,4 @@ Referenced by issue #131640, modulo math in shader editor puts out wrong values 
 Referenced by issue #131633, Add Object Tool gizmo does not show correct bounds
 Referenced by issue #131611, Viewport Rendering: Materials randomly missing color and roughness information
 Referenced by issue #131587, Crash switching workspaces (overlay engine)
+Referenced by issue #131588, When "Viewport Anti-Aliasing" is set to "No Anti-Aliasing", the viewport cannot display content.
