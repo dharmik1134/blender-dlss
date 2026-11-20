@@ -71,3 +71,4 @@ Referenced by issue #85690, Blender closes when I go to the shading tab
 Referenced by issue #85674, Crash seems to be connected with wireframe mode
 Referenced by issue #85678, Translating in the opposite direction
 Referenced by issue #85679, Blender crashes when rendering when using Cycles, and Eevee.
+Referenced by issue #85659, Blender crash while editing materials
