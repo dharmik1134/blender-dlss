@@ -5,3 +5,4 @@ Referenced by issue #65044, Crash when Rendering (F12)
 Referenced by issue #65045, No Color/ Non-Color Data Option.
 Referenced by issue #64983, EEVEE viewport smudging / crash with volumes
 Referenced by issue #64933, "Dots" in node editor can no longer be selected by just clicking on them
+Referenced by issue #64693, Can't resize selected node
