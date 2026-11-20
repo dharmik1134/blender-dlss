@@ -15,3 +15,4 @@ Referenced by issue #147541, node groups created in 5.0 is Broken when imported 
 Referenced by issue #147542, Curve Sculpt Mode: Cage overlay is Z-fighting with the curve
 Referenced by issue #147544, Crash drawing while playing back sequencer with 'Sync Scene Time' set
 Referenced by issue #147534, Spam clicking some values on NodeGroup inputs, gets you inside the Node Group
+Referenced by issue #147535, Regression: Add Rest Position toggle only shows when shapekeys list is not empty
