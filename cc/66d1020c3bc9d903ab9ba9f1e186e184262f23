@@ -38,3 +38,4 @@ Referenced by issue #99691, Blender weight paints continuously appear after bein
 Referenced by issue #99663, Python : Using the same type of template_list multiple times makes the interaction almost unusuable
 Referenced by issue #99612, Audio Problems
 Referenced by issue #99479, Brush paints texture incorrectly on uv map while painting in 3D viewport in Texture Paint Mode
+Referenced by issue #99364, Regression: Unable to select bones with custom shape and custom shape transform override, while shape display is turned off
