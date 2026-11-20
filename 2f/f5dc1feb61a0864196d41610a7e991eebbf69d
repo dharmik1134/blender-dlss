@@ -1,1 +1,2 @@
 Referenced by commit 28e78f8a5cb, Fix: GPU: Shader Tool: scope range left stale on parse error
+Referenced by issue #161141, Fix: GPU: Shader Tool: scope range left stale on parse error
