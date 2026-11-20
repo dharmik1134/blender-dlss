@@ -82,3 +82,4 @@ Referenced by issue #92610, File selector dialog: long file extension filtering 
 Referenced by issue #92602, missing file
 Referenced by issue #92586, Flickering UI on MacBook M1 or external monitor MBP 13 M1
 Referenced by issue #92565, Blender 2.93.5 cashes only on linux during bake
+Referenced by issue #92551, Extra, doubled specular term in Specular shader
