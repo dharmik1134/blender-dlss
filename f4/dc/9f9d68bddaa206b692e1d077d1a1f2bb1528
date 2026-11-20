@@ -10,3 +10,4 @@ Referenced by issue #80903, Texturing with anchored type stroke
 Referenced by issue #80060, Sequencer Render does not render overlays and always uses original media
 Referenced by issue #79783, VSE strip can't be seen with frame all
 Referenced by issue #79711, Mantaflow: OpenVDB glitches due to Adaptive Domain
+Referenced by issue #79619, Sequencer window not updating whilst playing animation
