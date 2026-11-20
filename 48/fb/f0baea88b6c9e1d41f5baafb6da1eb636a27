@@ -4,3 +4,4 @@ Referenced by issue #95912, Crash
 Referenced by issue #95693, No updates when changing the texture mapping of texture nodes
 Referenced by issue #95694, Curve primitives build mesh can't export uv_map attribute
 Referenced by issue #95634, Export Broken on Addon MSFS glTF Exports
+Referenced by issue #95620, Crash When Entering Edit Mode on a Curve
