@@ -52,3 +52,4 @@ Referenced by issue #51805, Point Density with overlapping volumes doesn't work 
 Referenced by issue #51784, Wrong window scaling
 Referenced by issue #51732, Array Modifier: Fit Curve calculation method ignores parent relation
 Referenced by issue #51725, Changing physics type on dynamic object to character physics crashes game engine
+Referenced by issue #51728, Feature Suggestion: "allow remote" switch for RDP connections
