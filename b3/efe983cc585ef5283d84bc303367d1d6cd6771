@@ -80,3 +80,4 @@ Referenced by issue #149618, Se me crashea cuando intento de intento usar la opc
 Referenced by issue #149619, bug
 Referenced by issue #149560, Crash when using eevee
 Referenced by issue #149561, Error during the attempt to create the 2D-animation
+Referenced by issue #149541, User count corruption by bpy.ops.object.make_single_user
