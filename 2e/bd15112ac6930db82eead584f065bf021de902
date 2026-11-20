@@ -1,0 +1,1 @@
+Referenced by issue #166295, Compositor: bypassed branches (Mix factor 0 / Switch off) are still fully evaluated; only muting removes the cost
