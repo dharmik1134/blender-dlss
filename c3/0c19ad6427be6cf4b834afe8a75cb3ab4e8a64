@@ -7,3 +7,4 @@ Referenced by issue #135462, Blender seems to freeze when importing a large conf
 Referenced by issue #135439, NLA: Grease Pencil Layers Groups don't get visibility enabled by NLA strips
 Referenced by issue #135441, Crash with large displacement texture
 Referenced by issue #135425, Misleading Python exception excerpt when script running from Text Editor is also installed as addon
+Referenced by issue #135331, TDR Error and Object Loading/Disappearing Issue in Blender 4.1.1
