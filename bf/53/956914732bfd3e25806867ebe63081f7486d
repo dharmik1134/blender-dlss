@@ -4,3 +4,4 @@ Referenced by issue #98558, Regression: Crash when using island selection in UV 
 Referenced by issue #98504, material preview crop in template_ID_preview (crash in popwindow)
 Referenced by issue #98491, Certain operators (relying on context region) crash when called with `INVOKE_AREA` / `EXEC_AREA`
 Referenced by issue #98448, asset_library_remove(index) doesn't remove given index
+Referenced by issue #98452, Inset Boundary ( I then B ) Not working.
