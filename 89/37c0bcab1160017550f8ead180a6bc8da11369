@@ -2,3 +2,4 @@ Referenced by commit b25e67189c8, Fix #125228: Image Editor Memory leaks showing
 Referenced by issue #125228, Image Editor: Memory leaks when showing image thumbnail on dropdown
 Referenced by issue #125231, Fix #125228: Image Editor Memory leaks showing image tooltip thumbnail
 Referenced by issue #123080, extensions system looking for incorrect extension folder.
+Referenced by issue #123028, EEVEE: Remove Bloom Renderpass
