@@ -2,3 +2,4 @@ Referenced by issue #127415, Regression: Can not disable nodes for material once
 Referenced by issue #120829, Eevee Next: Slow Shadow Settings Update
 Referenced by issue #120833, Preferences: Factory Defaults out of sync with RNA defaults
 Referenced by issue #120834, VSE: Retime doesn't work until Retime Keyframes are selected once
+Referenced by issue #120836, Armature Symmetrize: Damped Track constraint using X axis doesn't mirror correctly
