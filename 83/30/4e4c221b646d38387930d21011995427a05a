@@ -5,3 +5,4 @@ Referenced by issue #76702, bpy.ops.object.posemode_toggle()  is hard coded to t
 Referenced by issue #76456, crash during Ambient Occlusion bake
 Referenced by issue #76457, Subdivide algorithm differs from the industry standard
 Referenced by issue #76392, Crash with Load UI off and calling the same template twice
+Referenced by issue #76395, Viewport camera is not resetting in a new scene with Load UI off
