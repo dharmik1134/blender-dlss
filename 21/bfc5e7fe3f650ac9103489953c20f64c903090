@@ -71,3 +71,4 @@ Referenced by issue #113300, grease pencil sculpt tool doesn't work properly whe
 Referenced by issue #113264, sculpt bug
 Referenced by issue #113250, Display stretch by angle on UV Editor showing messy results on iMac
 Referenced by issue #113226, Crash when baking texture (with GN modifier) - fixed in 4.0, request to backport to 3.6 LTS
+Referenced by issue #113207, Blender freezing when exporting model as FBX
