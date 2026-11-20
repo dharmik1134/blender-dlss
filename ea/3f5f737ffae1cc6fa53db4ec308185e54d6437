@@ -1,3 +1,4 @@
 Referenced by issue #156390, Ctrl + G (old group operator) creates collection but dosen't link it to scene?
 Referenced by issue #156378, Scene Project brush projects to base geometry of other objects instead of evaluated geometry
 Referenced by issue #156373, Redo on 3D Cursor movement broken
+Referenced by issue #156374, Redo 3D Cursor rotation will rotate the active object instead
