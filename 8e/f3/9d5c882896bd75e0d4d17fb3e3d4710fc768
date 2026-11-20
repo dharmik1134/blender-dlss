@@ -3,3 +3,4 @@ Referenced by issue #54075, Align Objects fails with IndexError: bpy_prop_collec
 Referenced by issue #53561, Rigid Body phycics is not made local when making the linked object local
 Referenced by issue #53193, Illegal address error while baking AO (LINUX)
 Referenced by issue #52962, Default Particle System colourization in Particle Edit Mode (Hair) doesn't follow theme wire/verts settings
+Referenced by issue #52958, JACK sync plays also meta-strips
