@@ -91,3 +91,4 @@ Referenced by issue #91470, Black dots in material view viewport and render wind
 Referenced by issue #91456, VSE: Time cursor jumping back to previous position after pageup/pagedown on MacOS
 Referenced by issue #91459, Keyframed Custom Props are not updated as expected when render
 Referenced by issue #91442, Vertex Color Problem with Render
+Referenced by issue #91443, Multiple image files imported as animation are strangely linked with another imported subsets of these images
