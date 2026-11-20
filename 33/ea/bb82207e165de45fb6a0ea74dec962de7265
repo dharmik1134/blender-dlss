@@ -6,3 +6,4 @@ Referenced by issue #72679, Vertex Color on the Viewport Shading causes crash
 Referenced by issue #72684, Segfault on random frame in render animation hangs Blender or system
 Referenced by issue #72688, Vertex Group Weights in Edit Mode Occludes In Front Armatures
 Referenced by issue #72666, EeVee/Workbench: image sequence offset doesn't have the expected behavior (as seen in Cycles)
+Referenced by issue #70805, Pose Bones rotate from wrong pivot when translated by Action Constraints.
