@@ -1,2 +1,3 @@
 Referenced by issue #160750, "Echo" audio strip modifier does not have seconds unit hint
 Referenced by issue #159740, Submenus are cramped when zoomed in
+Referenced by issue #159732, Absolute time input always resets to "seconds" unit
