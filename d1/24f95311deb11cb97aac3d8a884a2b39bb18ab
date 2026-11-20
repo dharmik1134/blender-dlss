@@ -8,3 +8,4 @@ Referenced by issue #145436, In the beta version of Blender 5.0, it seems that y
 Referenced by issue #145420, Volume not appearing in viewport solid shading geometry nodes (geometry nodes, viewport shading)
 Referenced by issue #145421, Volume sparkle pixels on sample 48 (Cycles, Volume)
 Referenced by issue #145422, Volume intersection artifacts (Cycles, Volume)
+Referenced by issue #145412, Geometry Nodes: Crash when using viewer node on empty object info node
