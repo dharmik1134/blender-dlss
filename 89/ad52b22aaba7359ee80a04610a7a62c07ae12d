@@ -8,3 +8,4 @@ Referenced by issue #138295, Vulkan test ....slowed Blender 4.4.3/4.5alpha
 Referenced by issue #138279, Geometry Nodes: Realize Instance on nested Collections / Instances with vertex groups causes freeze
 Referenced by issue #138273, Python API: GPU module always draws in front of overlays
 Referenced by issue #138250, Regression: Vulkan: Crash opening specific file
+Referenced by issue #138236, Vulkan: Using compositor results in artifacts
