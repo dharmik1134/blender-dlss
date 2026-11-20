@@ -6,3 +6,4 @@ Referenced by issue #79313, GPencil: Select Last unexpectedly selects the oldest
 Referenced by issue #79256, GPencil: When cancel a extrude point, the point is not removed and creates two points on same location
 Referenced by issue #79132, GPencil: Select Circle misses points when dragging fast over strokes in material preview or rendered viewing modes
 Referenced by issue #78786, Grease pencil cutter tool doesn't reliably terminate lines where they intersect
+Referenced by issue #78731, Blender crashes while searching for key-binding by name
