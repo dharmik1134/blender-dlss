@@ -1,1 +1,2 @@
 Referenced by commit 853d232928f, Fix missing operator-type registration
+Referenced by issue #46918, FileBrowser - get rid of useless operators like FILE_OT_hidedot.
