@@ -12,3 +12,4 @@ Referenced by issue #92622, Geometry Nodes : Output Attributes are broken with A
 Referenced by issue #92603, Blender 3.0 Beta uses Denoise to display color errors
 Referenced by issue #92609, Default Compositing tab shows red overlay when stereoscopy is turned on
 Referenced by issue #92610, File selector dialog: long file extension filtering does not work
+Referenced by issue #92592, Using Stereoscopy with panoramic camera generates a blank image for the right side (cycles)
