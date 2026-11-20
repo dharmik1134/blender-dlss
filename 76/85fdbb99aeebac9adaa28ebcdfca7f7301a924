@@ -8,3 +8,4 @@ Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when open
 Referenced by issue #136646, Crashed while using Interpolate tool in Grease Pencil
 Referenced by issue #136538, Blender 4.2.8 Grease Pencil draw mode "Sample Color" Shortcut key do not work.
 Referenced by issue #136335, Orbit & Pan Auto Depth affected by transparent geometry when Viewport Shading is set to Material Preview or Rendered
+Referenced by issue #136207, Any add-on that uses image previews/thumbnails displays only one type (first one or one that is pointed by cursor).
