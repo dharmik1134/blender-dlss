@@ -1,2 +1,3 @@
 Referenced by issue #99135, Greater difference between min and max samples introduces swirly artefacts to denoised renders.
 Referenced by issue #98828, Lots of Blender hard crashes when using or activating cycle.  All relating to GPU Memory seemingly.
+Referenced by issue #98733, Scene statistic late update with GPU subdiv
