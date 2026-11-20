@@ -1,2 +1,3 @@
 Referenced by issue #137528, GPv3: Join Command Reverses Bézier Handles
 Referenced by issue #137524, Changing Editor to Dopesheet goes to Timeline
+Referenced by issue #137451, GPv3: GreasePencilDrawing.set_types BEZIER causes crash
