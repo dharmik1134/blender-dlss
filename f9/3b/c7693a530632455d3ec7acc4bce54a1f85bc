@@ -58,3 +58,4 @@ Referenced by issue #40461, Rotation handles inverted/don't work with Intel HD G
 Referenced by issue #40441, Hair particles are not rendered when in particle edit mode
 Referenced by issue #40408, World Multiple importance sample + Equi-angular sampling gives noise and weirdness in volumes in 2.71 testbuild
 Referenced by issue #40382, 2D stabilization ceases to apply to rendered video after indeterminate number of steps
+Referenced by issue #40364, Texture images are not properly displayed in the material preview in BI when using SSS
