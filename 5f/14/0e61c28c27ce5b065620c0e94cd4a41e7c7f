@@ -11,3 +11,4 @@ Referenced by issue #67270, Unpacking files (overwrite existing) crashes to desk
 Referenced by issue #67219, Cycles commandline rendering quits with CUDA error - when using two graphics cards
 Referenced by issue #67223, Eevee viewport render looks more vivid then final eevee render
 Referenced by issue #67211, Bevel modifier overrides compleatly the generated texture space
+Referenced by issue #67214, Confirmation is not working during Edge/Vert Slide Clamp with Alt
