@@ -13,3 +13,4 @@ Referenced by issue #81865, Vertex Color layer corrupted after edge operations i
 Referenced by issue #81841, Setting the brush radius unit to "scene" does not automatically use correct stroke spacing distance
 Referenced by issue #81842, Tiling doesn't work with cloth brushes with simulation area set to local
 Referenced by issue #81844, Change Bone Layers fails in Pose Mode
+Referenced by issue #81826, EEVEE motion blur causes immediate crash when rendering.
