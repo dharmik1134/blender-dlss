@@ -30,3 +30,4 @@ Referenced by issue #85247, Blender Keeps Freezing And Crashing Without Useful O
 Referenced by issue #85214, Mantaflow liquid collisions not working properly
 Referenced by issue #85158, i cant select anything
 Referenced by issue #85080, V value bug in color picker
+Referenced by issue #85016, Performance regression when rendering at very high resolution CPU+GPU - Cycles
