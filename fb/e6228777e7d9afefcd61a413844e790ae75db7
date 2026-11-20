@@ -7,3 +7,4 @@ Referenced by issue #165894, Python API: Blender 5.3. Method - bpy.app.is_job_ru
 Referenced by issue #165886, Popup menus interfere inputs until they are closed
 Referenced by issue #165874, Realizing certain collection assets floods the RAM
 Referenced by issue #165834, Materials with animation datablocks slow down 3D rendered viewport animation playback
+Referenced by issue #165737, Particle emitters sharing an animated parent cause intermittent child transform errors during animation rendering
