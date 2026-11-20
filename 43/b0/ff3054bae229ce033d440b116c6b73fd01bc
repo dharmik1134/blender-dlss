@@ -7,3 +7,4 @@ Referenced by issue #95489, Write to Vertex Groups from Geometry Nodes is not wo
 Referenced by issue #95477, Blender 3.1 beta crashes when trying to render on the GPU with Metal
 Referenced by issue #95479, GN mesh to curve to mesh causes hard crash with cage display
 Referenced by issue #95467, Textures disappear when going to Edit Mesh on Solid Texture mode.
+Referenced by issue #94037, The walk mode is stuck when it is enabled while using a tablet pen
