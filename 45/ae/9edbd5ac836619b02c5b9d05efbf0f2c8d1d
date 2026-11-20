@@ -1,3 +1,4 @@
 Referenced by issue #67613, Most Import/Export formats do not appear in 'File > Import' or 'File > Export' menu when Filtering Add-ons in workspaces.
 Referenced by issue #67480, zoom in zoom out
 Referenced by issue #67440, 3ds file import-export addon is not working
+Referenced by issue #67040, Undo crashes after renaming
