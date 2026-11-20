@@ -1,2 +1,3 @@
 Referenced by issue #166205, Compositor does not use Half float type for direct image outputs
 Referenced by issue #161335, Crash running `blender --gpu-device help`
+Referenced by issue #160955, Blender 5.0+ Hollow dot indicators (○) in Bone Collections do not behave properly
