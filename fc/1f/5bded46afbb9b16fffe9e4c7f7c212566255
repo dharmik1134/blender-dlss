@@ -6,3 +6,4 @@ Referenced by issue #73422, Mantaflow - liquid inflow initial velocity settings 
 Referenced by issue #73406, Navigating 3D Viewport while Armature is selected, causes AMDGPU crash
 Referenced by issue #73408, Import Error FBX OBJ X3D
 Referenced by issue #73377, Veikk A50 tablet pen pressure sensitivity not working in Sculpt, Vertex Paint and Weight Paint mode, but working in the Image Editor
+Referenced by issue #73234, Undo/redo with local collection crashes
