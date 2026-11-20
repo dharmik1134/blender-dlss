@@ -1,1 +1,2 @@
 Referenced by commit 08588d06e86, Fix T71554: 'Hide Unselected' not working for certain selections
+Referenced by issue #64141, Eevee Glare node at High Quality causes seemingly random noise
