@@ -1,2 +1,3 @@
 Referenced by issue #144391, Cycles (experimental mode) issue: Adaptive Subdivision with simple mode
 Referenced by issue #142022, Blender 4.5 shader nodes is no longer able to read undisplaced normals
+Referenced by issue #139126, Undo in Texture Paint mode does not redraw object
