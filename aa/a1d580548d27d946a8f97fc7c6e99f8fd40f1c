@@ -6,3 +6,4 @@ Referenced by issue #84990, Proportional Editing falloff drawing for masks in MC
 Referenced by issue #84991, Circle not 3D
 Referenced by issue #84994, Proportional Editing in Mask mode only works with "G", not with slide_marker
 Referenced by issue #84976, Viewport Shading Menu changes do not take immediate effect
+Referenced by issue #84980, Geometry nodes - various users report different results of rendering vertex colors in Eevee
