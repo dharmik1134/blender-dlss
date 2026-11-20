@@ -3,3 +3,4 @@ Referenced by issue #88652, CPU error message OIDN MacOS M1
 Referenced by issue #88642, Hidden objects reappear
 Referenced by issue #88643, Eevee - white pixels on edges of surfaces
 Referenced by issue #88368, Regression: broken normal shading, sharp edges appear on smooth surfaces.
+Referenced by issue #86578, white artifacts in EEVEE
