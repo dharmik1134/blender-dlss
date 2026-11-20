@@ -1,3 +1,4 @@
 Referenced by issue #153899, Edge Vertices node returning wrong values after Fill Curve node (Geometry Nodes)
 Referenced by issue #151628, blender-softwaregl does not work
 Referenced by issue #149008, Node wrangler doesn't recognize texture files in 5 Beta
+Referenced by issue #148571, `layout.emboss='NONE'` doesn't work with `layout.popover` icons elements in 5.0
