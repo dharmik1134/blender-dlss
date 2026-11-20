@@ -4,3 +4,4 @@ Referenced by issue #166147, Backport several fixes in Curves & Grease Pencil co
 Referenced by issue #166132, Fix: Curves: Renaming attribute bypasses builtin attribute validation
 Referenced by issue #166130, Fix: Curves: Out of bounds read writing NURBS attributes with custom knots
 Referenced by issue #166114, Fix: Curves Knots Mode attribute validator discards `NURBS_KNOT_MODE_CUSTOM`.
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
