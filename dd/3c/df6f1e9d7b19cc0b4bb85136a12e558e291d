@@ -2,3 +2,4 @@ Referenced by issue #68363, Custom keymap with shortcut for ic_keymap.mesh_selec
 Referenced by issue #68272, Blender close when I finish to use annotate and i have option Simplify Stroke active in preferences
 Referenced by issue #68221, Camera Background images mess up 3d marker selection in viewport
 Referenced by issue #68218, Camera Background images make camera object selectable
+Referenced by issue #68202, Grease Pencil: Set Origin do not refresh until GP object is moved
