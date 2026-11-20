@@ -16,3 +16,4 @@ Referenced by issue #63629, Lookdev/Eevee - Cycles color mismatch when using Col
 Referenced by issue #63630, OpenVDB- Smoke disappeares
 Referenced by issue #63616, applying armature modifier with another modifier under it doesnt apply right
 Referenced by issue #63618, New Material Preview is computing Refraction/SSS when disabled in material(Eevee)
+Referenced by issue #63619, Fill Tool is misaligned when 'Gradient' is enabled
