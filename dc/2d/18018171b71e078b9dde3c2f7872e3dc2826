@@ -38,3 +38,4 @@ Referenced by issue #97260, Attribute capture do not work with second group inpu
 Referenced by issue #97154, Bit depth for TIFF output stops working if there's content in the VSE
 Referenced by issue #97124, Regression: Area lights. Size manipulators lost (WIN+NVidia)
 Referenced by issue #97094, Cycles: overlapping VDBs cause rendering artifacts
+Referenced by issue #97024, FPS dropped significantly when resizing window that also resizing viewport in material preview mode
