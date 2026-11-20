@@ -6,3 +6,4 @@ Referenced by issue #166329, Render results of non-active view layer is cached i
 Referenced by issue #166320, Crash when invoking menu search in window title bar
 Referenced by issue #166297, Crash when deleting root view layer while 'Render Layers' node in Scene Effect references a different view layer (in composited viewport)
 Referenced by issue #166288, [Python API] cannot store ID properties on PropertyGroups anymore
+Referenced by issue #166244, Driver on custom property evaluates to stale value when the same object also has a transform driver
