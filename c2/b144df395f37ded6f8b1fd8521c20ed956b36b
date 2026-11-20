@@ -34,3 +34,4 @@ Referenced by issue #80241, went from 2.79 to 2.83 and its really slow for model
 Referenced by issue #80242, weight paint is broken
 Referenced by issue #80246, VEIKK A15 lag in win_tab mode and pen button doesn't work in win_ink mode
 Referenced by issue #80249, Bug in rotation of mesh multiple times in multiple axis
+Referenced by issue #80240, went from 2.79 to 2.83 and its really slow for modelling
