@@ -1,0 +1,1 @@
+Referenced by issue #132122, Assert `operator /=(),  at 'b != T(0)'` when resetting camera's field of view to its default value
