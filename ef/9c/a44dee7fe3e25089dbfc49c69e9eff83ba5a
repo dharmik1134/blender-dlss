@@ -27,3 +27,4 @@ Referenced by issue #104455, Error when importing ASE palette file
 Referenced by issue #104429, NLA loose custom strip end when editing
 Referenced by issue #104343, Blender crashes on Wayland (SwayWM) if the window has non-default scaling enabled
 Referenced by issue #104247, GPencil: W shortcut in Draw mode not working and displays error
+Referenced by issue #104222, glTF 2.0 Export leads to python recursion error
