@@ -7,3 +7,4 @@ Referenced by issue #137805, The wintab control is not working correctly.
 Referenced by issue #137789, Blender crashes when if i use Bevel shader with GPU rendering in Cycles (with optix rendering)
 Referenced by issue #137791, not working
 Referenced by issue #137756, EEVEE: Crash when using textured volume on world and rendered viewport is active
+Referenced by issue #137760, Grease pencil: Crash after canceling basic shape draw
