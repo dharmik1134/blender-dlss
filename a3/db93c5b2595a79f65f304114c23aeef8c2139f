@@ -24,3 +24,4 @@ Referenced by issue #159445, Grease Pencil Y-Z Drawing plane issue
 Referenced by issue #159424, Visual Geometry to objects ignores instanced Geometry
 Referenced by issue #159226, Fill Bucket Tool not Working
 Referenced by issue #159183, Selection is selecting vertexes that are occluded, even when X-Ray is OFF.
+Referenced by issue #159117, Lack of precision when dragging a material on an mesh
