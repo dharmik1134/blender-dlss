@@ -4,3 +4,4 @@ Referenced by issue #84544, Artifcats with adaptive sampling while using optix/c
 Referenced by issue #84549, Custom keymap cloned from IC - holding down key does not fill a line in text editor anymore
 Referenced by issue #84550, Smoke Domain is updated incorrectly after transformations
 Referenced by issue #84531, pressing f down continuously only runs fill operator once.
+Referenced by issue #81169, Grease Pencil Z-depth drawing issue on OSX + AMD Graphic Cards
