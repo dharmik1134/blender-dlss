@@ -53,3 +53,4 @@ Referenced by issue #163893, X-Ray can't be toggled in Pose Mode.
 Referenced by issue #163860, Corrupted .mp4 file after compositing
 Referenced by issue #163863, In camera movement (shift + ¬) UI glitch.
 Referenced by issue #163838, Unwarranted "broken reference to Skin Primary collection" warning by rigify
+Referenced by issue #163840, Rigify's limbs.spline_tentacle does not respect numbered suffix
