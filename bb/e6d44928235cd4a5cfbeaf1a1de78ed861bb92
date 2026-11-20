@@ -2,3 +2,4 @@ Referenced by commit 2bd71e2fd81, Cleanup: Cycles: Cleanup point cloud attribute
 Referenced by commit 88d94d89fad, Fix T87007: Cycles Background not updated if strength is initially null
 Referenced by commit ea12df51b8d, Fix T86939: Cycles objects bounds not updated when transforming objects
 Referenced by commit 42198e9eb03, Fix T86601: Cycles accumulates displacement when transforming an Object
+Referenced by commit 96e60cc22ca, Fix T86567: Cycles crashes when playing back animated volumes
