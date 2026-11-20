@@ -6,3 +6,4 @@ Referenced by issue #75122, Annotations: Only visible scene annotations in dopes
 Referenced by issue #75096, Crash Baking Dynamic Paint using Liquid Simulation as Brush
 Referenced by issue #75104, Sculpt Mode: Combined mesh doesn't show in sculpt mode
 Referenced by issue #75090, Blender Crashes Upon Startup in Windows 7 x64, Older NVIDIA GPU
+Referenced by issue #75093, GPencil: The box-erase tool deletes vertices outside the selected area
