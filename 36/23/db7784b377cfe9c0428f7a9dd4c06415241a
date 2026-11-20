@@ -3,3 +3,4 @@ Referenced by issue #78812, Eevee - multiple noise texture/bump nodes look wrong
 Referenced by issue #78797, Blender Crashes When Switching to UV Editing (Mac)
 Referenced by issue #78787, TRANSFORM_OT_translate.proportional not found at Blender startup
 Referenced by issue #78793, Mac crash with cycles and any mesh (T 78581 revisited with new video card)
+Referenced by issue #78780, Incorrect-looking selection outlines on some GPUs (Blender 2.83+)
