@@ -40,3 +40,4 @@ Referenced by issue #140501, crashes when importing image mac
 Referenced by issue #140383, Texture Paint Editor not updating painting
 Referenced by issue #140332, Blender crashes running certain python code in background
 Referenced by issue #139982, Bézier Curve Tilt values not interpolated when using "Segments > Subdivide"
+Referenced by issue #139829, cryptomatte not working and crashing with image sequence
