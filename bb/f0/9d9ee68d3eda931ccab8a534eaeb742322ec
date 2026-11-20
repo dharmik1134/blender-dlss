@@ -85,3 +85,4 @@ Referenced by issue #43415, Game Engine crashes until it runs and stops ten time
 Referenced by issue #43418, A Shape key driven by another shape keys does not update automatically.
 Referenced by issue #43395, Vertex colors
 Referenced by issue #43342, bad viewport rendering normal map
+Referenced by issue #42097, Blender 2.72. Mouse look slight threshold even set at zero.
