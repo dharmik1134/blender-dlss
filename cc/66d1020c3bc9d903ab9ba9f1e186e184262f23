@@ -3,3 +3,4 @@ Referenced by issue #123829, Move and scale transform won't respond on any camer
 Referenced by issue #120231, Crash on `bpy.ops.uv.pack_islands` for certain geometry with `shape_method='CONVEX'`
 Referenced by issue #119250, Regression: Python: World matrix for newly created objects is not identity
 Referenced by issue #115698, Rightclicking the viewport bug
+Referenced by issue #114872, Regression: Cycles point density node with a vertex color source renders without vertex colors (if these come from a Store Named Attribute node))
