@@ -1,2 +1,3 @@
 Referenced by issue #79305, OSL material takes a long time "Updating Lights" when the world material uses an unpacked HDRI texture
 Referenced by issue #79159, Optix denoising fails after loading render kernels (OPTIX_ERROR_INVALID_PTX)
+Referenced by issue #79144, Snapping doesn't work when looking through another object with backface culling
