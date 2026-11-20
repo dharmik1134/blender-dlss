@@ -3,3 +3,4 @@ Referenced by issue #123965, EEVEE Next: wrong world shadow
 Referenced by issue #123939, Extensions: Uninstalling extensions doesn't work
 Referenced by issue #123929, Mesh Object referenced by Geometry Nodes loses link between Object and Data
 Referenced by issue #123935, Grease Pencil Layer available in Domain Size and Viewer nodes
+Referenced by issue #123937, cycles | recalculate images texture
