@@ -5,3 +5,4 @@ Referenced by issue #120354, Image not tiling in viewport compositor using trans
 Referenced by issue #117706, Cycles SVM Stack full with relatively few nodes
 Referenced by issue #116498, Vector Pass and Motion Blur don't register objects with certain combination of modifiers and auto-smooth shading
 Referenced by issue #113686, Overlay Next: Sculpt masks do not appear even with 'Sculpt Show Mask' enabled
+Referenced by issue #113615, Walk Navigation cannot turn left infinitly
