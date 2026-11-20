@@ -1,1 +1,2 @@
 Referenced by issue #107207, clang-format: set BraceWrapping::AfterControlStatement to "MultiLine"
+Referenced by issue #75956, Policy to change clang-format brace placement
