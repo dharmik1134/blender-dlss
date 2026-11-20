@@ -68,3 +68,4 @@ Referenced by issue #142553, Boolean solver not available (compiled without it)
 Referenced by issue #142516, UI Lag When Adjusting Colors via Color Wheel or RGB/HSL Sliders
 Referenced by issue #142485, Regression: Shading Issue transforming a object with custom normals
 Referenced by issue #142483, Regression: Incorrect subdivision surface interpolation with custom normals
+Referenced by issue #142450, GN socket names get stripped of the panel's name they fall under from the front
