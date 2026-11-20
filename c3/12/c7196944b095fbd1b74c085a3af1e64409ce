@@ -2,3 +2,4 @@ Referenced by issue #93201, Random Value node works wrong with Value to String n
 Referenced by issue #93092, Incomplete Animation Rendering of MultiLayer EXR composition
 Referenced by issue #92971, Glitch only in Cycles using GeoNodes
 Referenced by issue #92796, Modifier sub-panel drawn over selection outline
+Referenced by issue #92760, Crash erasing GPencil when occlusion test is enabled
