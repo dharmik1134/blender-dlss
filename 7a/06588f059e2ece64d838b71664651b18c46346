@@ -1,2 +1,3 @@
 Referenced by commit 4a7fb972f69, Fix #133999: NLA strip start and end cannot be changed for overridden data
 Referenced by issue #154137, Fix #133999: NLA strip start and end cannot be changed for overridden data
+Referenced by issue #133999, Unable to edit NLA start/end frame on library overridden armature
