@@ -7,3 +7,4 @@ Referenced by issue #74315, Sculpt Cloth breaks Orbit Around Selection when clot
 Referenced by issue #74318, Resetting the Theme to default causes most of the texts to disappear
 Referenced by issue #74306, Viewer node us blocking user interface
 Referenced by issue #74307, 2.83 beta, Some sculpt brush default preferences don't match the "Reset Brush" preferences.
+Referenced by issue #74311, Area light has weird glitch [UI 2.83]
