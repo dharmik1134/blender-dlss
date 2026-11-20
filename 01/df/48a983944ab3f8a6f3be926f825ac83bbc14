@@ -2,3 +2,4 @@ Referenced by commit 1a721c5dbec, Fix T94380: Scrolling zooms in spreadsheet dat
 Referenced by commit 2df912466ca, Cleanup: Remove outdated comment
 Referenced by issue #94380, UI behavior Inconsistency: Mouse scroll changes scale of spreadsheet panel
 Referenced by issue #93250, Crash when creating a new object
+Referenced by issue #92965, Refactor the spreadsheet data set region to use the abstract tree view API
