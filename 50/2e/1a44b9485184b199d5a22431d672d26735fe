@@ -2,3 +2,4 @@ Referenced by issue #98526, Regression: GPU Subdivision Surface Produces Artifac
 Referenced by issue #98168, VSE meta strips do not copy animation over to another scene
 Referenced by issue #98146, Sculpt: bad strokes and strength change with steeper angle
 Referenced by issue #98111, Sculpt mode: Draw Sharp brush artefacts when using Scene Spacing in stroke settings
+Referenced by issue #97872, Regression: Annotation lines lost AA
