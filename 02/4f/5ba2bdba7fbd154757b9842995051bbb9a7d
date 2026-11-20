@@ -3,3 +3,4 @@ Referenced by issue #61469, Verts Instancing seems to create more objects than i
 Referenced by issue #61346, Rigid body with modifiers incorrect work
 Referenced by issue #61262, Armature and rigid body crash
 Referenced by issue #61256, Compositing scenes causes crash, but rendering separately does not
+Referenced by issue #57589, 2.79 Rigid Body Sim. Does Not Behave The Same In 2.8
