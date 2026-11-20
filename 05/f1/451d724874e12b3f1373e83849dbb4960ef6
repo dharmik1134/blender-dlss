@@ -4,3 +4,4 @@ Referenced by issue #65172, Layer - material overide - using glass
 Referenced by issue #64999, FBX export fails with empty material slot
 Referenced by issue #64906, Force Fields not working with cloth, soft and rigid bodies
 Referenced by issue #64762, linear interpolation issues of alpha masked normal map
+Referenced by issue #64599, Export options - sticky left click
