@@ -3,3 +3,4 @@ Referenced by issue #62134, duplicating a material won't update node group's nod
 Referenced by issue #61836, saving while in multires makes blender crash
 Referenced by issue #61817, 2.8 shader editor Bug
 Referenced by issue #61767, duplicate-move doesn't work on parented objects
+Referenced by issue #61738, Modal operator causes a crash when using the REDO operation
