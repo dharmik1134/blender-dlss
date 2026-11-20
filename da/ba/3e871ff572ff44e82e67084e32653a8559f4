@@ -3,3 +3,4 @@ Referenced by issue #69669, 2.81 Crash when trying to File-Open, File-Save, etc.
 Referenced by issue #69442, Linking external scene with audio with input Sequencer only works if the scene is NOT also linked with input Camera
 Referenced by issue #69444, VSE Scene with audio with input Sequencer only works if the scene is NOT also present with input Camera
 Referenced by issue #69332, Crash : attempting to reset a a custom property that has a string value crashes Blender
+Referenced by issue #69320, threaded sculpt only using 1 thread on 12 core system.
