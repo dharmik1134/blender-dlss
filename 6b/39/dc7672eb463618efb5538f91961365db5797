@@ -3,3 +3,4 @@ Referenced by commit 282e8499b10, Fix T73871: improve assignement of material to
 Referenced by issue #125370, Fix #125353: Select by active material fails to select the selected slot
 Referenced by issue #123718, Fix #123560: Select by active material fails in multi-object-edit mode
 Referenced by issue #62698, crash during hair particel , edit broom,cut
+Referenced by issue #62700, disconnect  hair bug
