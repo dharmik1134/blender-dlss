@@ -5,3 +5,4 @@ Referenced by issue #79549, Blender is crashing opening files made in previous f
 Referenced by issue #79544, No sound in video sequencer preview
 Referenced by issue #78520, EEVEE viewport isn't updating when adding or connecting new nodes to a material.
 Referenced by issue #74763, Mantaflow: Animating smoke color affects existing smoke
+Referenced by issue #74078,  Mantaflow: Flame not working correctly when animating a Fuel value.
