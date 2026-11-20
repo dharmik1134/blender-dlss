@@ -36,3 +36,4 @@ Referenced by issue #147108, Performance issues when sliding local network image
 Referenced by issue #146897, Material only shows magenta on Linux. In Windows it's fine.
 Referenced by issue #146798, Shadow artifacts at high altitudes in Cycles
 Referenced by issue #146663, "Render Animation" does not work in the video sequencer
+Referenced by issue #146622, Crash when dragging an item to the bottom in the Outline view
