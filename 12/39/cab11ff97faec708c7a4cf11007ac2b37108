@@ -5,3 +5,4 @@ Referenced by issue #76542, Crash with OpenGl Depth Picking turned off
 Referenced by issue #75810, Child bone frozen when both Auto IK and X-Axis mirror are used
 Referenced by issue #75641, Drag select and value enter only changes the active slider | Lattice Resolution
 Referenced by issue #75618, Cycles adaptive sampling gives noisy denoising shadow pass
+Referenced by issue #75614, Crash when Navigation Controls are off
