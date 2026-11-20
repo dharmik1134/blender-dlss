@@ -69,3 +69,4 @@ Referenced by issue #78889, Blender crashes immediately when you enter Render Pr
 Referenced by issue #78901, Tiles missing in render in Cycles
 Referenced by issue #78874, Linked Collection missing after Blender file was saved
 Referenced by issue #78882, Can't disable Multi-Object Editing
+Referenced by issue #78884, Grease Pencil: Crash weight painting on stroke with generative modifier [subdivide] - also generative modifiers create actual editable points?
