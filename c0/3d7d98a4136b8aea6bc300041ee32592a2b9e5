@@ -87,3 +87,4 @@ Referenced by issue #128551, render view  with Cropped render region result in l
 Referenced by issue #128552, X-Ray Option (for Skeletons) has no effect, if Toggled while on Pose, and if the Armature (Properties Editor > Object Tab > Viewport Display Panel >) is Display As: Solid/Textured
 Referenced by issue #128537, Error when entering Cycles rendered mode - OptiX OSL
 Referenced by issue #128541, Obj with rational bsplines not imported correctly
+Referenced by issue #128526, Some Blender shortcuts are not showing up in the menus on Ubuntu
