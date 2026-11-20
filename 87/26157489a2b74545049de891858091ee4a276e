@@ -5,3 +5,4 @@ Referenced by issue #124256, Geometry Nodes: No value of String socket
 Referenced by issue #123181, Sculpt: Transform Move, Rotate result wrong for vertices directly at the center with symmetry enabled
 Referenced by issue #123171, Curve modifier on a mesh with "display in editmode" ON crashes when going into editmode
 Referenced by issue #123146, EEVEE-Next: Mesh see-through in edit mode with orthographic material preview and render preview
+Referenced by issue #123136, VSE: Tiny width strips flicker when zooming
