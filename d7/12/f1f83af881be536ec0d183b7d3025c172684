@@ -10,3 +10,4 @@ Referenced by issue #76080, Glitches Workbench and Screen Cavity
 Referenced by issue #76082, VR Scene Inspection: It shows me only a pink screen. (It doesn't support AMD GPU)
 Referenced by issue #76087, Undo: dropping back brush settings
 Referenced by issue #76088, [2.83 beta/UI] Thin lines/edges
+Referenced by issue #76075, Mantaflow replay length change doesn't take into account effectors.
