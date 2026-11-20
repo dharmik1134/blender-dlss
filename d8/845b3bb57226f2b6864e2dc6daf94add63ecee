@@ -76,3 +76,4 @@ Referenced by issue #138026, Blender Crashes when parenting objects with Vulkan 
 Referenced by issue #138031, Vertex paint deletion does not update in geometry nodes when used as selection input
 Referenced by issue #138017, Cycles: Scaling Collection Instance does not scale the Point Light
 Referenced by issue #137996, Error: Error reading tiles from file when baking to vertex color on high poly mesh
+Referenced by issue #138001, file output node crash in eevee when in preview mode and without connections.
