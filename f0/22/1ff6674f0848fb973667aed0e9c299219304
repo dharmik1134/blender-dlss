@@ -16,3 +16,4 @@ Referenced by issue #75793, UDIM Mirror Flip U only works on first Tile
 Referenced by issue #75773, Crashing on entering sculpt mode when model has multiresolution modifier
 Referenced by issue #75778, Sculpt mode: Surface Smooth brush doesn't seem to have any effect on sculpt object until changing modes
 Referenced by issue #75780, Grease Pencil sculpt mode is not active
+Referenced by issue #75767, Cycles renders image too bright compare to old builds
