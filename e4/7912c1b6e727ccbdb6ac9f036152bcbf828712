@@ -1,2 +1,3 @@
 Referenced by issue #155892, 3D viewport: Orbit with Alt key does not work until second mouse click (with Blender Keymap and with Emulate 3 Button Mouse)
 Referenced by issue #155854, Node Wrangler: 'Truncate' math operation breaks various operators
+Referenced by issue #155822, Out of bounds buffer read when writing AVIF image format
