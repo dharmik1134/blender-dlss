@@ -8,3 +8,4 @@ Referenced by issue #109737, When making a full copy of a Scene Lightlinking kee
 Referenced by issue #109676, Experimental Realtime GPU Compositor immediate crash on updating image datablocks in frame change handler
 Referenced by issue #109600, Blender no longer adding file extension to rendered images.
 Referenced by issue #109601, Blender no longer adding extensions to render results or file output nodes
+Referenced by issue #109572, Changing UI resolution scale messes up nodes snapping
