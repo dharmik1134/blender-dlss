@@ -1,2 +1,3 @@
 Referenced by issue #51714, German keyboard not recognized for shortcuts
 Referenced by issue #51611, Cuda Error
+Referenced by issue #51583, Denoising produces a lot of artifacts when a low neighbor weighting value is used
