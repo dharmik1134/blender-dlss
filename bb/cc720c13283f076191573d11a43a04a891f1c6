@@ -2,3 +2,4 @@ Referenced by issue #127325, "Smear Multires Displacement"-brush: areas suddenly
 Referenced by issue #126108, Crash when EXR image is loaded in image list
 Referenced by issue #125787, Textures don't load for brushes when using "Use Relative Paths" option
 Referenced by issue #125692, Cycles: Crash after undo
+Referenced by issue #125375, Blender crashes when undoing during sculpting on duplicate object
