@@ -1,3 +1,4 @@
 Referenced by issue #139372, Flip Quad Triangulation ignore certain faces
 Referenced by issue #137740, Illegal address in CUDA queue synchronize (shader_eval_background)
 Referenced by issue #136996, Inability to separately select UV island despite "sticky selection" mode and seams
+Referenced by issue #134833, Boolean modifier did not transfer vertex colors
