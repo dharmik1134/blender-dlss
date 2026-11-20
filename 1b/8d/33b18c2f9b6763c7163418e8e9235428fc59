@@ -63,3 +63,4 @@ Referenced by issue #90267, Having problem with curve modifier
 Referenced by issue #90252, Creating Lattice object with script with {"REGISTER", "UNDO"} if parameters was changed in Undo window and mesh was in Edit mode - undo last changes to the mesh or last action
 Referenced by issue #90261, Blender VSE (sequencer, video editor) - Importing video clips doesn't import video, only first frame
 Referenced by issue #90239, Blender hangs on startup for several minutes.
+Referenced by issue #90245, Strange behaviour with 2 windows/monitor set up in 2.93
