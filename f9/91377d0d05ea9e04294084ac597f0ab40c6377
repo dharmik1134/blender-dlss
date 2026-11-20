@@ -3,3 +3,4 @@ Referenced by issue #140396, bmesh.ops.dissolve_edges() - keeps verts even with 
 Referenced by issue #140082, Regression: Collection Instances are ignored by Grease Pencil Line Art modifier
 Referenced by issue #140052, 4.5 Beta seemingly random crash on heavier files
 Referenced by issue #140058, Lag in Second Blender Instance (Vulkan, Windows)
+Referenced by issue #139967, AMD Vega: Enabling the "Emission" pass or AOV index in Eevee causes visible wireframe/triangulation artifacts in the final render.
