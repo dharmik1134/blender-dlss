@@ -1,2 +1,3 @@
 Referenced by commit fb470c256aa, Fix T93256: Instances to points node broken after recent commit
 Referenced by commit 1222c455446, Fix: Use the instances domain in instance transform nodes
+Referenced by commit ba8dd0f24ff, Spreadsheet: Support instances component viewer node columns
