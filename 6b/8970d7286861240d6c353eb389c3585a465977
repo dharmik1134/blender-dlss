@@ -9,3 +9,4 @@ Referenced by issue #140926, Crash edit mode, while moving vertices with a boole
 Referenced by issue #140915, fix workbench glass mesh, because cycles render engine, and fix matcap image rendering
 Referenced by issue #140880, Does not clear memory use
 Referenced by issue #140831, rotate incremental crashes the blender
+Referenced by issue #140731, Snap while Changing the Origins causes to crash
