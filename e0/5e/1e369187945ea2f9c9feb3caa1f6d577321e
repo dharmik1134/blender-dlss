@@ -37,3 +37,4 @@ Referenced by issue #100446, bpy.context attribute not available after reloading
 Referenced by issue #100379, Regression: Sculpting using alpha brushes is slower in 3.2 than 3.1
 Referenced by issue #100374, Hidden sockets produce loop in parent error
 Referenced by issue #100349, Camera to View and zoom does not function with orthographic cameras
+Referenced by issue #100310, Unexpected behaviour with Curve to Mesh geometry node's profile curve orientation
