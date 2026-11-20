@@ -1,2 +1,3 @@
 Referenced by issue #129917, blender 4.3 and 4.4 does not start with vulkan backend on x86_64 with nvidia
 Referenced by issue #129900, GPv3: Crash when removing layer group with masked layer within it (and a few conditions)
+Referenced by issue #129902, System Volumes from "Blender File View" are gone on Linux in 4.3 (Running through latest steam)
