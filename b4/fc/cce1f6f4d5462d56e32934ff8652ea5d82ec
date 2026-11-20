@@ -1,1 +1,2 @@
 Referenced by issue #43939, [bmesh.BMEdge.calc_face_angle]A return value of calc_face_angle is not right.
+Referenced by issue #43926, Volume scatter: intersecting objects GPU rendering artifacts
