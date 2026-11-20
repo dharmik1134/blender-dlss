@@ -87,3 +87,4 @@ Referenced by issue #48799, Particles set as objects cast wrong ray shadows in B
 Referenced by issue #48784, Blender crash on shift + RMB
 Referenced by issue #48748, BI Material Diffuse color isn't showing in Texture Shading mode
 Referenced by issue #48750, Blender crashes when I unplug my genius tablet
+Referenced by issue #48753, The Text in the VSE must be restart for the international fonts
