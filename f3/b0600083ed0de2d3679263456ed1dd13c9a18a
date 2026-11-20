@@ -8,3 +8,4 @@ Referenced by issue #140760, When executing a asset library geometry node tool i
 Referenced by issue #140741, Jittery viewport performance when using Vulkan backend on wayland
 Referenced by issue #140742, Linux: Adjusting fonts does not mark user preferences as dirty
 Referenced by issue #140748, In Front display interferes with Face Orientation overlay
+Referenced by issue #140749, Transforming Extruded Vertices with Mesh Symmetry moves incorrect vertices
