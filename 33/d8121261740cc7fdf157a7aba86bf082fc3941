@@ -27,3 +27,4 @@ Referenced by issue #132151, Knife Tool not cutting through
 Referenced by issue #132130, Blender GUI unresponsive after render even minutes after
 Referenced by issue #132117, Grease Pencil Material panel disappears when press "Add Material" button
 Referenced by issue #132109, Grease Pencil to Curves node selection input does not work with Grease Pencil materials
+Referenced by issue #132085, API: `bpy.data.meshes.new_from_object` does not work for hair curves
