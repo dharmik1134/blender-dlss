@@ -38,3 +38,4 @@ Referenced by issue #104593, Importing attached OBJ file without Validate option
 Referenced by issue #104524, A combination of shader nodes causes lack of material emission at any brightness (Cycles)
 Referenced by issue #104466, Viewport AA is broken, setting has no effect, both 3.4.1 and 3.5, Mac OS
 Referenced by issue #104397, Item artifacts after being too small and too far away from the origin.
+Referenced by issue #104351, Cancelling transform of IK target bone does not revert to the original armature position.
