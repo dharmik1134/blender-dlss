@@ -2,3 +2,4 @@ Referenced by issue #70082, undoing a group input removal crashes blender immedi
 Referenced by issue #70034, increasing viewport samples no longer resumes rendering from current result as it did in 2.79 and previous 2.8 builds
 Referenced by issue #69922, add to quick favourites missing on most menus
 Referenced by issue #69919, add to quick favourites missing on most menus
+Referenced by issue #69869, adding an image to the camera background doesnt seem to work anymore.
