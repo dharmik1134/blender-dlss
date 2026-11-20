@@ -24,3 +24,4 @@ Referenced by issue #58647, Micro freezing when GPU usage 0-3% on a Hi_dpi scree
 Referenced by issue #58630, New Preferences drop down in Input tab  disappears when creating custom keymap
 Referenced by issue #58633, Combing hair makes hair go inside model
 Referenced by issue #58634, Particle Edit mode does not preserve hair length
+Referenced by issue #58617, particle render wrong (without baking)
