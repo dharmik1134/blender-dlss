@@ -10,3 +10,4 @@ Referenced by issue #127448, Geometry Nodes: Gizmos in all previous geonode modi
 Referenced by issue #127437, Crashes switching to Shading workspace with non-default max shader subprocesses
 Referenced by issue #127420, Confusing Geometry Nodes Timeline Naming
 Referenced by issue #127396, Sculpt Mode: Invert Mask only done on part of the mesh
+Referenced by issue #127398, Sculpt Mode: Transform tools are broken with non-uniform object scaling
