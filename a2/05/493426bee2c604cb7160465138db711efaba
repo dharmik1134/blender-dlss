@@ -11,3 +11,4 @@ Referenced by issue #58739, Camera Location, keyframe Bug
 Referenced by issue #58725, controlling camera movement with keyframes
 Referenced by issue #58735, Incorrect workbench shadow from n-gons
 Referenced by issue #58683, Toolbar buttons change color and icons become off-centered after using the Reload Scripts operator
+Referenced by issue #58685, Weight paint not painting on mesh in new pose
