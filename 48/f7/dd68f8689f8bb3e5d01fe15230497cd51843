@@ -56,3 +56,4 @@ Referenced by issue #46571, Driver updated mapping node fields do not propagate 
 Referenced by issue #46572, Appending objects via Python API does not work under Linux
 Referenced by issue #46550, Cycles bake black
 Referenced by issue #46556, [BUG] BGE Segmentation fault (core dumped)
+Referenced by issue #46557, [BUG] BGE steering
