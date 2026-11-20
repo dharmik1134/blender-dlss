@@ -73,3 +73,4 @@ Referenced by issue #100103, Importing a keymap with a default name makes a non 
 Referenced by issue #100106, Two identical texture file nodes, but drastically different playback performance on Cycles
 Referenced by issue #100108, Rendered and Shaded View crash with Fluids
 Referenced by issue #100110, USD Importer access violation
+Referenced by issue #100111, Library Override: Renaming data blocks
