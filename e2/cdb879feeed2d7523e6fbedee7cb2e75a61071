@@ -1,3 +1,4 @@
 Referenced by issue #161332, Windows: Registering Blender does not work if another version of Blender has been set to always open .blend files
 Referenced by issue #161243, Ctrl+Z after adding packed data Corrupts & Crash node group references when linked assets of it is present
 Referenced by issue #161059, Grease penicil Fill Tool Delaunay mode does not work in some situations
+Referenced by issue #161028, Shrinkwrap modifier on a curve returns a mesh
