@@ -29,3 +29,4 @@ Referenced by issue #67892, particle crash
 Referenced by issue #67879, "Outline selected" not working properly
 Referenced by issue #67866, Slow Subdivision performance in edit mode
 Referenced by issue #67873, View Selected in Graph Editor (Only Selected Curve Keyframes) takes hidden keys into account when calculating zoom
+Referenced by issue #67856, [Bug/Suggestion] Ctrl+Tab in Edit mode does not give us 'Mesh Select Mode' for default 'Blender Keymap Preset'
