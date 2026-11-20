@@ -17,3 +17,4 @@ Referenced by issue #79795, Linked library override object "swallows," other obj
 Referenced by issue #79802, Box Selection with Backface Culling ON does not select Objects backfaced to view
 Referenced by issue #79750, Ctrl + Shift + Z (Will force close the software)
 Referenced by issue #79744, Video lower resolution speed problem
+Referenced by issue #79734, Blurry interface when open in low resolution option is used (macOS)
