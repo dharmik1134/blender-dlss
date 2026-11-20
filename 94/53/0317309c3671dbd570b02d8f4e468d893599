@@ -3,3 +3,4 @@ Referenced by issue #114109, Blender scene crashing when importing USD asset exp
 Referenced by issue #114053, Sculpt Mode visibility broken after undo
 Referenced by issue #114026, Display of non-western language font are broken
 Referenced by issue #114029, EEVEE Next: Displacement splits flat-shaded faces
+Referenced by issue #113602, GPv3: Geometry Node support via the curve nodes
