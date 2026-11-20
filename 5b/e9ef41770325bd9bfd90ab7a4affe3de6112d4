@@ -26,3 +26,4 @@ Referenced by issue #87963, Scale cage by axes x,y,z without locking (Proportion
 Referenced by issue #87964, Focus Selected Objects in Outliner in Blender not working in right way if exist many collections with depth tree or depth linked parents/childs as colapsed
 Referenced by issue #87874, Blender Safes corrupted files that won't open again
 Referenced by issue #86803, enum_items not working with dynamic EnumProperty
+Referenced by issue #86775, Bone name cannot begin with "cs"
