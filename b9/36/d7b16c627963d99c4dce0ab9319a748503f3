@@ -2,3 +2,4 @@ Referenced by issue #64335, Weighted Normal modifer treat Bevel Weighted edge al
 Referenced by issue #63791, Subsurface modifier new "OpenSubdiv" method Issue
 Referenced by issue #63425, EEVEE: Dot Product of two objects' "object" texture  coordinate results in crash
 Referenced by issue #63413, compositor -- image node -- wrong colours (images are too dull)
+Referenced by issue #63414, compositor -- image node -- wrong colours (images are too dull)
