@@ -39,3 +39,4 @@ Referenced by issue #130529, Blender crashes as soon as I click viewport shading
 Referenced by issue #130486, Crash when UV Unwrapping
 Referenced by issue #130489, Normals calculated incorrectly for multiple face selection
 Referenced by issue #130478, Toolbar tooltips have uncentered vertical padding
+Referenced by issue #130473, Compositor Viewer Node Save Error
