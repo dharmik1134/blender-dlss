@@ -30,3 +30,4 @@ Referenced by issue #100581, project from view Issue
 Referenced by issue #100537, artefacts in transparent area in depth pass
 Referenced by issue #100522, python error (keyError)
 Referenced by issue #100509,  When I modify my solid to cover, it does not cover
+Referenced by issue #100507, Mesh Geometry created by GN on a "Curve Object" ignore the BO's Materials and Material Indices
