@@ -7,3 +7,4 @@ Referenced by issue #143775, Cryptomatte: Precision issues with matte output
 Referenced by issue #142780, Can't Keyframe or add driver to UV Map active render property
 Referenced by issue #142025, Unexpected Behavior on Closed Grease Pencil Curves with Connected Proportional Editing
 Referenced by issue #138666, Fix #138637: EXR Sequencer preview is broken
+Referenced by issue #138656, Cycles HIP RT: Rendering stalls on certain scenes with bevel shaders on RDNA4
