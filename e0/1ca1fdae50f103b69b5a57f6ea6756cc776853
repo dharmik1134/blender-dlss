@@ -1,2 +1,3 @@
 Referenced by issue #141336, Crash when using poly build while animation is playing
 Referenced by issue #141313, ASAN `heap-use-after-free` crash when swapping areas between windows
+Referenced by issue #141305, Vulkan: Animation Player uses up all available VRAM
