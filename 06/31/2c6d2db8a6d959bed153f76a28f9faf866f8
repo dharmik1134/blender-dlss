@@ -94,3 +94,4 @@ Referenced by issue #67017, Incorrect Title Bar size when moving Window between 
 Referenced by issue #67020, Bold/Italics Bug
 Referenced by issue #67002, In Edit mode of almost any object, performing operation -> rename object -> change value from redo panel -> crash the Blender 2.8
 Referenced by issue #67003, Crash rendering RGB color to MP4 with PNG codec
+Referenced by issue #67005, Unable to add previously closed workspace from the menu bar
