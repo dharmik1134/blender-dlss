@@ -1,0 +1,1 @@
+Referenced by issue #85612, FBX import. Textures with alpha become transparent by default
