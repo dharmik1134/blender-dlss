@@ -1,1 +1,2 @@
 Referenced by commit 45997489622, UI: hide object instancing panel for object types that dont support instancing
+Referenced by commit 9624df5d1ed, Fix T63004: Make Links operator would still allow collection instancing
