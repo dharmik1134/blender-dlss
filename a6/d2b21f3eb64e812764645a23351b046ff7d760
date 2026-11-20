@@ -1,2 +1,3 @@
 Referenced by commit b64934495f9, Fix #150378: Baking with cage object fails
 Referenced by issue #150499, Fix #150378: Baking with cage object fails
+Referenced by issue #150378, Baking textures from selected to active with a cage doesnt work in 5.0
