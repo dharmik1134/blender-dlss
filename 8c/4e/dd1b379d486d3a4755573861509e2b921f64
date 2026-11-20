@@ -1,3 +1,4 @@
 Referenced by issue #94912, Metal Cycles X Environmental Texture Strength Crash
 Referenced by issue #94625, Blending modes in VSE transition issues
 Referenced by issue #94441, Segfault in parent_set_exec with type=BONE
+Referenced by issue #94427, Stops working after  bpy.ops.initial.settings() at startup. (apple beachball of death)
