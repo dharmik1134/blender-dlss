@@ -1,1 +1,2 @@
 Referenced by commit 39a138aa928, Fix #139887: Outliner crash after excluding collection
+Referenced by issue #154651, Blender suddenly crashed when trying to join a rig into another a rig that is parented into another a rig
