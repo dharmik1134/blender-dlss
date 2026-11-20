@@ -70,3 +70,4 @@ Referenced by issue #91656, Using a File Picker element in a popup window causes
 Referenced by issue #91621, GPU rendering Cycles not working with OpenCL - Intel Iris Xe Graphics and Intel Iris Xe MAX graphics
 Referenced by issue #91630, Snap target(snap with) is sync between 3d view editor and UV editor
 Referenced by issue #91617, eevee with motion blur and time remapping fail render animation
+Referenced by issue #91607, GPencil:  Tint modifier "apply" removes the effect
