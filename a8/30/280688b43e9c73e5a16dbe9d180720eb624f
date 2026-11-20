@@ -1,1 +1,2 @@
 Referenced by commit 625b504b23b, Fix T49534: 2.78 Wrong texture scaling in material viewport
+Referenced by issue #53733, Vertex color incorrectly displays in material view for meshes that share a material and do not have a vertex color layer after entering and leaving edit mode
