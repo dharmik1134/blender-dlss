@@ -64,3 +64,4 @@ Referenced by issue #98708, Blender 3.2.0 crashes on start on Ubuntu 22.04
 Referenced by issue #98687, Blender 3.1.2 Viewport Shading Mode EXTREMELY slow in animation playback compared to previous version of Blender.
 Referenced by issue #98667, Can the font function support Chinese input?
 Referenced by issue #98672, Noise texture shows incorrect behaviour for large scale values
+Referenced by issue #98654, GPUOffScreen example give strange
