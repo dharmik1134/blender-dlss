@@ -9,3 +9,4 @@ Referenced by issue #154270, Cycles: Some hair curves are unable to read UV map 
 Referenced by issue #154272, Asset shelf popover broken
 Referenced by issue #154245, Unbiased volume is full of Square Holes
 Referenced by issue #154246, Python: Bmesh: select_history errors with list comprehension
+Referenced by issue #154247, Slower Viewport in Newer Blender Versions Compared to Blender 3.6 LTS
