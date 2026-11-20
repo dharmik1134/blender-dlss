@@ -76,3 +76,4 @@ Referenced by issue #98617, Setting material.cycles.displacement_method with Pyt
 Referenced by issue #98618, Drivers don't automatically update when changing active camera
 Referenced by issue #98599, Dynamic Hair doesn't properly render from cached sim.
 Referenced by issue #98586, Bottom keyframes don't show but it shows in the graph editor.
+Referenced by issue #98594, Changing UV smoothing mode in Subdivision Surface in geometry node does not refresh UV Editor View
