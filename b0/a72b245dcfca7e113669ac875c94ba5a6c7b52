@@ -31,3 +31,4 @@ Referenced by issue #146522, When I use Blender’s annotation tool for some tim
 Referenced by issue #146495, Anaglyph rendering only with red cyan
 Referenced by issue #146484, VSE layer order crash
 Referenced by issue #146465, Nodes modifier does not update/recalculate after python-API change of input socket value
+Referenced by issue #146391, Child losses parent when the parenting in a chain.
