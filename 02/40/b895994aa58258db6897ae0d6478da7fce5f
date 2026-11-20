@@ -1,3 +1,4 @@
 Referenced by commit 79a34758f52, Fix T103253: Infinite drag of number buttons is broken on WIN32
 Referenced by issue #108517, Regression: Cycles render crash
 Referenced by issue #103671, Regression: Memory leak: Something with materials slots
+Referenced by issue #103551, Regression: Stored Attributes appear black in the viewport
