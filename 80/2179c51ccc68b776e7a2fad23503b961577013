@@ -65,3 +65,4 @@ Referenced by issue #142827, Preset selection do not reflect selected preset
 Referenced by issue #142823, Viewport in 4.5LTS does not show the defauls cube nor the grid after the startup.
 Referenced by issue #142693, Using EXR for displacement map renders with "stair stepping" artifact. PNG displacement has smooth interpolation.
 Referenced by issue #142553, Boolean solver not available (compiled without it)
+Referenced by issue #142516, UI Lag When Adjusting Colors via Color Wheel or RGB/HSL Sliders
