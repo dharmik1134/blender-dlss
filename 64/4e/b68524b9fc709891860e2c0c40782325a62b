@@ -5,3 +5,4 @@ Referenced by issue #94209, Viewport artifacts, slowdown, and crashing on Arch L
 Referenced by issue #94166, Geometry Nodes: set handle position node crashed in lastest 3.1 alpha version
 Referenced by issue #94149, Audio length inconsistency after frame rate change
 Referenced by issue #94150, Geometry Nodes: Curve line direction is wrong.
+Referenced by issue #94136, Cycles: No Hair Shadows with Transparent BSDF
