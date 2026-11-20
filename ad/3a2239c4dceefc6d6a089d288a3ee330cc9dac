@@ -8,3 +8,4 @@ Referenced by issue #160983, EEVEE Scene with hundreds of lights crashes
 Referenced by issue #160360, Sidebar panels do not expand when clicking tab buttons
 Referenced by issue #160249, Blender crashes when removing a file node with active file selector
 Referenced by issue #159495, Compositor hangs at "Cancelling..."
+Referenced by issue #159496, Crash when selecting a specific language with Scene Duration on
