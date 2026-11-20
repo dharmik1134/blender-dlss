@@ -1,3 +1,4 @@
 Referenced by issue #141684, Crash when clicking render mode in viewport when textures are missing
 Referenced by issue #141576, Area light with spread has low weight in light tree
 Referenced by issue #141269, Blender 4.5 v45.e37d544e8667 Crash when try to add adaptive subdivision
+Referenced by issue #141238, Vulkan: Crash with 9 lvl of multiresolution on default sphere
