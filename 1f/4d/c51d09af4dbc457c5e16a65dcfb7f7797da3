@@ -1,1 +1,2 @@
 Referenced by issue #105571, Regression: Crash: Geometry nodes trying to evaluate cyclic graph
+Referenced by issue #101176, Wayland build looks out of place due to Libdecor
