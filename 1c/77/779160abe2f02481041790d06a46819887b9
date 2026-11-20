@@ -3,3 +3,4 @@ Referenced by commit f5f05c99c97, Fix: Snap with 'Backface Culling' skipping edg
 Referenced by commit 3fc29d80802, Fix #120239: Snap in edit mode is ignoring some self elements
 Referenced by issue #128074, Snaping in solid mode (Xray 1.0) doesnt snap other geometry
 Referenced by issue #120270, Fix #120239: Snap in edit mode is ignoring some self elements
+Referenced by issue #120239, Can't snap with self vertex
