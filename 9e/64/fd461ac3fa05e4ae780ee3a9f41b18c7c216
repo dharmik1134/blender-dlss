@@ -1,2 +1,3 @@
 Referenced by issue #90284, Boolean modifier does not work with geometry nodes in particular case
 Referenced by issue #90216, Eevee Depth of field creates white outline
+Referenced by issue #90165, Outliner: Linking object hierachies to a collection is buggy
