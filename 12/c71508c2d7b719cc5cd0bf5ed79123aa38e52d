@@ -1,1 +1,2 @@
 Referenced by commit eaf63a35ae0, Fix #120892: GHOXT/Wayland keyboard input for non English layouts
+Referenced by commit b80c07321ba, Fix T47300: SHIFT TAB, CTRL SHIFT TAB shortcuts does not toggle snap, snap mode on off anymore.
