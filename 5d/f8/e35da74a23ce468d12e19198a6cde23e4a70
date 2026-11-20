@@ -1,2 +1,3 @@
 Referenced by issue #109717, Regression: Selecting a face selects the one behind it when zoomed in
 Referenced by issue #109301, Crash and Visual glitches in Edit mode if add_rest_position_attribute enabled with modifiers
+Referenced by issue #106891, Regression: Crash if Mirror modifier and trying to go in Weight paint mode
