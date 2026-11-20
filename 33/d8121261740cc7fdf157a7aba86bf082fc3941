@@ -14,3 +14,4 @@ Referenced by issue #132942, Grease Pencil vertex groups don't show up in Geomet
 Referenced by issue #132878, Changing color while holding ALT is inconsistent.
 Referenced by issue #132446, Keyframes not displaying
 Referenced by issue #132417, Grease Pencil draws choppy lines on duplicated main window within tablet window
+Referenced by issue #132384, Grease Pencil: Reset vertex color in Vertex Paint Mode ignores selections
