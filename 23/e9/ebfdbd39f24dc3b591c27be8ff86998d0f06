@@ -1,2 +1,3 @@
 Referenced by commit 568c99d191a, Fix #117989: GPv3: Cannot move Node(s) in Geo Node Editor in 'Edit Mode'
 Referenced by issue #118042, Fix #117989: GPv3: Cannot move Node(s) in Geo Node Editor in 'Edit Mode'
+Referenced by issue #114144, EEVEE Next broken normals with "High Quality Normals" / MB & "Smooth by Angle" node
