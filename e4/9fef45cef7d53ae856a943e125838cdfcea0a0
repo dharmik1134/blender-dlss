@@ -1,1 +1,2 @@
 Referenced by commit 9dd2d7bd75f, Fix: VSE snapping with edge panning
+Referenced by commit d5f5788b107, Keymap: remove reference to missing view2d_edge_pan property
