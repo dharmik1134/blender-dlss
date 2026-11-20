@@ -9,3 +9,4 @@ Referenced by issue #109676, Experimental Realtime GPU Compositor immediate cras
 Referenced by issue #109600, Blender no longer adding file extension to rendered images.
 Referenced by issue #109601, Blender no longer adding extensions to render results or file output nodes
 Referenced by issue #109572, Changing UI resolution scale messes up nodes snapping
+Referenced by issue #109575, Error when clicking "New" in a geometry nodes modifier on a Curve object
