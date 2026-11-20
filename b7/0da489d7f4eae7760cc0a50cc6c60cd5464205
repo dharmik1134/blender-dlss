@@ -30,3 +30,4 @@ Referenced by issue #160355, Vector Math node input value unexpectedly jumps to 
 Referenced by issue #160361, Background textures display incorrectly if ray portal BSDF input is not normalized
 Referenced by issue #160205, In Procedural Texturing Valkan Freeze the Whole Software While OpenGL Not
 Referenced by issue #160136, Large-value sliders are too sensitive to use properly
+Referenced by issue #160056, GP output image edge color abnormality
