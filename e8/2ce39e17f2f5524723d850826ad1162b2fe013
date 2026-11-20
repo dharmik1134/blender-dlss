@@ -6,3 +6,4 @@ Referenced by issue #130864, Snap stays enabled,
 Referenced by issue #130049, blender 4.3beta bsurfaces plugins do not work again
 Referenced by issue #129965, Snapping stays activated afterwards when using snap base (B)
 Referenced by issue #129840, Sculpt: Various Mesh Filter modes do not work with hidden elements
+Referenced by issue #129228, GPv3: Stroke color is not correct when using SOLID shading
