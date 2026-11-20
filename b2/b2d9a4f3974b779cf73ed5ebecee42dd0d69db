@@ -1,0 +1,1 @@
+Referenced by issue #151249, Clip start caused a rendering error: "llegal address in CUDA queue copy_from_device".
