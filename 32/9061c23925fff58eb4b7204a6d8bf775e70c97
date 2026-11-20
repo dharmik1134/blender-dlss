@@ -1,1 +1,2 @@
 Referenced by commit e9994da7362, Fix: LibOverride geonodes packed bakes comparison mistake.
+Referenced by commit c28b16224f1, Fix: LibOverride packed bakes assert silently mutates operation field.
