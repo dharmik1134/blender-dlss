@@ -45,3 +45,4 @@ Referenced by issue #139580, Proxy Generator doesn't create last frame
 Referenced by issue #139544, Greasepencil holdout failure
 Referenced by issue #139504, Armature problem, model twists, automatic weight option issue
 Referenced by issue #139483, Grease pencil creates buggy weights for some strokes
+Referenced by issue #139400, Number of objects shown in statistics does not match correct number of objects when using Geometry Nodes.
