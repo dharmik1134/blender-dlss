@@ -1,2 +1,3 @@
 Referenced by commit d6e8c4c124b, Fix #63434: Edit mesh undo does not handle vertex group removal
 Referenced by commit 80b2fc59d11, Fix T99873: Use evaluated vertex groups in armature modifier
+Referenced by commit 923b28aab85, Fix T96494: Array modifier with caps crash on curve objects
