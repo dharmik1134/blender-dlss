@@ -22,3 +22,4 @@ Referenced by issue #101451, Geometry Nodes: Curve attribute overlay disappears 
 Referenced by issue #101452, GeoNodes "Utilities"-items not sorted alphabetically
 Referenced by issue #101453, Regression: Immediate crash when switching to sculpt mode
 Referenced by issue #101454, Wavelength node doesn't work //blender-3.4.0-alpha+master.e2df1958449a
+Referenced by issue #101456, Crash when using "draw face sets" tool while cavity auto-mask is checked under "brush" and "options"
