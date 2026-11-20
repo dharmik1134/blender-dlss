@@ -36,3 +36,4 @@ Referenced by issue #58457, Subdivision Surface Modifier in "Simple" mode create
 Referenced by issue #58459, Bug: In "view" orientation mode, tool widgets don't track view when viewer is rotated
 Referenced by issue #58460, Proportional edit icon disappears
 Referenced by issue #58441, Crash on Open
+Referenced by issue #58444, In Blender 2.8, some materials involving bump nodes look substantially different now
