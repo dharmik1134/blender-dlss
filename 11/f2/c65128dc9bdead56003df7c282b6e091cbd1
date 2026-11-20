@@ -5,3 +5,4 @@ Referenced by issue #60159, Toggling visibility of parent object in outliner usi
 Referenced by issue #60148, 2.8 crashes when changing aperture ratio to 0
 Referenced by issue #60149, Glossy color pass for Principled Hair BSDF doesn't match melanin concentration
 Referenced by issue #60136, Rigid body simulation does not bake when using Python API to create and remove mesh data in frame_change_pre_handler
+Referenced by issue #60121, Cycles GPU Bake artifacts and crash
