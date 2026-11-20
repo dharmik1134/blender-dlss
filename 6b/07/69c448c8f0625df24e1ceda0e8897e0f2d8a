@@ -2,3 +2,4 @@ Referenced by issue #125506, GP Objects Flicker in Video Sequencer when Material
 Referenced by issue #114193, Blender adds Auto smooth to various objects and makes undo very slow
 Referenced by issue #113860, Crash if you assign an empty name to the node group interface.
 Referenced by issue #113848, Grease Pencil 3.0: Crash in specific file (GP/GN)
+Referenced by issue #113833, Font changes between 3.6 and 4.1
