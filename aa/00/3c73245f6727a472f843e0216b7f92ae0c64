@@ -6,3 +6,4 @@ Referenced by issue #65633, Vertex Weight Assignment on Lattices cannot be undon
 Referenced by issue #65617, Crash using Quixel Bridge to Export Material Assets
 Referenced by issue #65604, Baking from one UV to another seems broken.
 Referenced by issue #65605, Dynamic Paint: two or more Canvases of different typ will not be baked correctly
+Referenced by issue #65609, Blender crashes when saving large scene files
