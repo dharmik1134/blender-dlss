@@ -5,3 +5,4 @@ Referenced by issue #72647, Sculpt mode crash - Sampling detail size (DYNTOPO) w
 Referenced by issue #72639, Vertex Paint mask selection turns off when using vertex paint levels tool
 Referenced by issue #72620, "Wireframe" of Solidify's cage is inconsistent
 Referenced by issue #72613, Control (Ctrl) left clicking in edit mode crashes blender with a segfault
+Referenced by issue #72617, Viewport Pies Update 2.81 -- T67995
