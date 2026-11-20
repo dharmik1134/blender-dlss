@@ -53,3 +53,4 @@ Referenced by issue #76017, Image Pin=false , but Image Editor not refresh to th
 Referenced by issue #76000, Bevel shader unwanted bevels on non-intersecting surfaces
 Referenced by issue #75965, Scale to Fit Text Box Option fails when using single word
 Referenced by issue #75936, Objects not exported to Alembic if disabled in render
+Referenced by issue #75920, Add object - Align to 3D cursor not working
