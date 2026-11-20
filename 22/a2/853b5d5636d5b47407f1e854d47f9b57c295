@@ -71,3 +71,4 @@ Referenced by issue #47880, Move to layer still crash
 Referenced by issue #47863, Grease Pencil - draw in 2nd 3d view
 Referenced by issue #47864, VSE crash with  Error: EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #47870, Viewport rendering isn't updating with changing of values of a material node group. but working if you change inside node group!
+Referenced by issue #47852, Remesh modifier causes too many intersections
