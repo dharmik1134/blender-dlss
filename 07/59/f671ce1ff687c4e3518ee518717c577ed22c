@@ -74,3 +74,4 @@ Referenced by issue #101862, Cycles: Bump node does not support Texture Coordina
 Referenced by issue #101825, Persistent Data not working - same amount of VRam is being held by Blender, but rendering takes same amount of time to build and finish
 Referenced by issue #101806, Blender Sculpting Lagging if using Pen on Tablet Screen (Huion Kamvas 22+)
 Referenced by issue #101782, Cycles: Compositor File Output BW Color Option Issue (again)
+Referenced by issue #101756, Curve edit mode normal overlay glitch
