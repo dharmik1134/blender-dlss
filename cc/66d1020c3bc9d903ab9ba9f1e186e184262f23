@@ -51,3 +51,4 @@ Referenced by issue #98991, Geometry Nodes: Crash when setting voxel amount to 0
 Referenced by issue #98972, Regression: 3.2 EEVEE Bloom Pass Outputs Final Image Instead of Bloom Only
 Referenced by issue #98862, Performance drop when changing the pose of an armatured mesh duplicated using geometry nodes
 Referenced by issue #98865, 3.2 eevee bad performance
+Referenced by issue #98825, Regression: Eevee shader compilation error
