@@ -1,3 +1,4 @@
 Referenced by commit 6332eecda0b, Fix #110970: knife project is broken
 Referenced by issue #116917, Diffuse colour pass displaying some shading.
 Referenced by issue #115214, vertex paint with image texture
+Referenced by issue #114737, Curves: crash when random selection in curve select mode
