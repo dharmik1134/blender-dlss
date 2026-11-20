@@ -56,3 +56,4 @@ Referenced by issue #58232, When rendering it seems that the focal length of the
 Referenced by issue #58214, Annotations in any editor are hard to erase
 Referenced by issue #58216, The backdrop in the VSE is broken.
 Referenced by issue #58217, Import bpy makes mesh duplicate when changing location
+Referenced by issue #58218, Use scene lights in LookDev produces different results to when it's off when there are no lights.
