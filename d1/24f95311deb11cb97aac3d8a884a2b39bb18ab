@@ -5,3 +5,4 @@ Referenced by issue #145462, UI: File View window left panel has flickering icon
 Referenced by issue #145447, Crash when double clicking on a Grease Pencil Layer in the top panel menu
 Referenced by issue #145434, Nodes: Warning tool tip doesn't take priority when on top of other node
 Referenced by issue #145436, In the beta version of Blender 5.0, it seems that you cannot select a model normally by clicking on it. It appears that you can only select a model from a specific angle.
+Referenced by issue #145420, Volume not appearing in viewport solid shading geometry nodes (geometry nodes, viewport shading)
