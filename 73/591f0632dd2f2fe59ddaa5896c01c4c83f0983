@@ -4,3 +4,4 @@ Referenced by issue #159732, Absolute time input always resets to "seconds" unit
 Referenced by issue #159733, "Get Extensions" is the wrong name for the extensions tab
 Referenced by issue #159581, Menus cannot be animated in the node editor
 Referenced by issue #159471, Interleaved stereoscopy does not consistently keep each eye on the right row
+Referenced by issue #159447, Unnecessary Section Divider in geometry nodes simulation add menu
