@@ -40,3 +40,4 @@ Referenced by issue #145965, USD Import/Export replaces Object Names with Mesh N
 Referenced by issue #145906, Vertex Paint Blend Modes Hard Transition Using Soft Paint Brush
 Referenced by issue #145865, Blender 4.5.1 LTS Crashes on Quit on macOS Sequoia
 Referenced by issue #145843, Crash selecting edge behind another mesh set to wireframe mode if the retopology overlay is turned on
+Referenced by issue #145845, Crashing when Saving the File
