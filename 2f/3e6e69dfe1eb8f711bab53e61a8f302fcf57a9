@@ -7,3 +7,4 @@ Referenced by issue #146813, AO With Shader To RGB in Eevee Breaks Scene (Everyt
 Referenced by issue #146795, Grease Pencil: Reproject Strokes is not working
 Referenced by issue #146796, Renaming a brush doesn't save that name change
 Referenced by issue #146802, Property min/max constraints broken in 5.0 Alpha
+Referenced by issue #146786, Asset Browser: Tooltip does not display entire message
