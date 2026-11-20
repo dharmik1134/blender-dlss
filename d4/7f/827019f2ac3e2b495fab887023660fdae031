@@ -7,3 +7,4 @@ Referenced by issue #62769, no option in bone object data to show motion paths f
 Referenced by issue #62779, Can't driver from node, Can't get value from nodegroup
 Referenced by issue #62749, Crash on selecting edges with multi-edit mode
 Referenced by issue #62750, Deleted Keyframe Still Affects Scene
+Referenced by issue #62756, image texture mapped as stencil in texture paint mode unable to be adjusted after using a texture mask
