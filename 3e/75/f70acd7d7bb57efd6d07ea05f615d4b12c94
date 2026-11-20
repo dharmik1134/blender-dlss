@@ -4,3 +4,4 @@ Referenced by issue #92767, Node Editor - Grid Lines Removed
 Referenced by issue #92750, Regression: Sculpt Vertex Colors shown as black
 Referenced by issue #92585, Crash with mantaflow
 Referenced by issue #92493, Keymap "Confirm" option of delete operation in object mode doesn't work.
+Referenced by issue #92499, Duplicating geometry nodes modifier causes Blender to crash
