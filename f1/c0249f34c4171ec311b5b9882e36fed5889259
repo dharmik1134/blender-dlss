@@ -1,1 +1,2 @@
 Referenced by commit 3b37538975f, Fix T103663: Set material node can fail for single material
+Referenced by commit bdd34f4fa25, Fix T103051: Changed behavior when removing a material slot
