@@ -1,2 +1,3 @@
 Referenced by issue #85340, Gizmo rotation inverted (in some perspective angles)
 Referenced by issue #85291, Crash editing properties
+Referenced by issue #85272, Random crashes after just a few seconds when selecting or just spinning Viewport
