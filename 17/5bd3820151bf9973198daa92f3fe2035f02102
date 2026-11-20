@@ -12,3 +12,4 @@ Referenced by issue #103107, Filmic sRGB in material textures broken/wrong calcu
 Referenced by issue #103091, Crash Guide during render complete 2 December 9, 2022
 Referenced by issue #103067, Regression: Workbench render crash in 3.4
 Referenced by issue #103044, viewport shading shadow bug
+Referenced by issue #102667, Rendering an animation freezes at random frame
