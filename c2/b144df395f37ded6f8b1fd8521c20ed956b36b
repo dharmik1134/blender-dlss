@@ -10,3 +10,4 @@ Referenced by issue #81213, Blender freezes whole OS when trying to change size 
 Referenced by issue #81009, Proxies for Linked Collections do not carry over "Disabled" toggle resulting in performance loss
 Referenced by issue #80819, Zoom To Border operator - zoom factor is too high in the perspective view.
 Referenced by issue #80616, Model disappears in Rigify
+Referenced by issue #80617, Model disappears in Rigify
