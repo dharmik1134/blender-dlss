@@ -3,3 +3,4 @@ Referenced by issue #138264, Node wrangler: Mix nodes doesn't work with the Obje
 Referenced by issue #138265, Ctrl+shift+left click to Preview behavior inconsistency between shader editor and geonodes editor
 Referenced by issue #138008, New main window operation instantly crashes on macOS
 Referenced by issue #137778, crash
+Referenced by issue #137768, New FBX importer doesn't import certain animations properly
