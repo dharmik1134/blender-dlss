@@ -1,1 +1,2 @@
 Referenced by commit 600380cd982, Fix #137794: Ignore curve radius for legacy curve object bounds
+Referenced by commit 99fa22a01f2, Fix #135175: Bounds overlay doesn't include all evaluated geometry
