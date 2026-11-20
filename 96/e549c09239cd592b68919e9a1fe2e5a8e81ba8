@@ -24,3 +24,4 @@ Referenced by issue #139692, Crash when rendering using Grease Pencil Line Modif
 Referenced by issue #139696, Compositor: Crop node doesn't show gizmos when 'Alpha Crop' is disabled
 Referenced by issue #139681, Mouse cursor appears in walk navigation after hovering over gizmo
 Referenced by issue #139670, Regression: Cycles CPU+GPU Crash rendering hair
+Referenced by issue #139189, Vulkan: UV Display Issues When Selecting Specific Mesh Regions
