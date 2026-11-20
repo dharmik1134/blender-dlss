@@ -1,2 +1,3 @@
 Referenced by issue #133690, Vulkan: Draw stroke on surface has a long hang before drawing
 Referenced by issue #133681, OpenEXR file sizes are significantly larger than expected
+Referenced by issue #133666, Sockets of linked node tree group can be added or deleted
