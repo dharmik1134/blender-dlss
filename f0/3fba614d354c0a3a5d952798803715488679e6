@@ -1,1 +1,2 @@
 Referenced by commit 00255b9421a, Correct error printing error in f03fba614d354c0a3a5d952798803715488679e6
+Referenced by issue #165012, Windows: extension installation fails on a short-lived child file handle
