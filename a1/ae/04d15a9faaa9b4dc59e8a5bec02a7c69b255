@@ -21,3 +21,4 @@ Referenced by issue #60660, TEXTURE PAINT tab BUG- Undo a simple PAINT operation
 Referenced by issue #60536, Crashes after 2nd time rendering scene with GPU Compute
 Referenced by issue #59713, Armature layer dots not updated on changes
 Referenced by issue #59066, Undo ignores changes made in object mode.
+Referenced by issue #58710, Eevee material preview white
