@@ -1,1 +1,2 @@
 Referenced by issue #148908, Importing assets in V5.0 doesn't copy their position (after hitting undo once) from source file anymore
+Referenced by issue #148770, VSE Sync Scene does not work with Multicam
