@@ -5,3 +5,4 @@ Referenced by issue #76854, Freezzing blender when you want to join many small o
 Referenced by issue #76799, Crash from undoing the copy-pasting of multiple data blocks
 Referenced by issue #76751, Decimate is not working properly at low angles
 Referenced by issue #76746, Alembic: Wrong result when exporting and importing curves
+Referenced by issue #76725, Elastic Deform brush becomes extremely slow when Dyntopo is active
