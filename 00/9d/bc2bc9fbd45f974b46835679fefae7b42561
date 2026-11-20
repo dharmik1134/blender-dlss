@@ -19,3 +19,4 @@ Referenced by issue #63570, Proportional editing resets scaling along Y and Z ax
 Referenced by issue #63555, Collections - Cannot 'Unselect' and Too little buffer zone/space on bottom
 Referenced by issue #63557, 2.8 Crashes on the startup
 Referenced by issue #63558, Crash on changing material with Radeon HD 8730m
+Referenced by issue #63538, Vector transform node with constant input difference in Cycles and Eevee
