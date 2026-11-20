@@ -1,2 +1,3 @@
 Referenced by commit d68d7aa7440, Fix: Animation: Use-after-free in parallelized keyframe existence check
 Referenced by issue #155487, Memory leak with opensubdiv+rendered viewport manipulation
+Referenced by issue #155470, Fix: Animation: Use-after-free in parallelized keyframe existence check
