@@ -58,3 +58,4 @@ Referenced by issue #42622, Material vs Rendered - rendering inconsistency in th
 Referenced by issue #42624, Transparent shader leave some traces when objects are overlapping
 Referenced by issue #42600, sequencer is sourcing wrong frame
 Referenced by issue #42576, Texture floue EWA-Box
+Referenced by issue #42559, Mesh edges don't come back after sending them away
