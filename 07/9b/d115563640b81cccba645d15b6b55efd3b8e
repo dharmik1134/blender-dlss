@@ -2,3 +2,4 @@ Referenced by issue #91286, Blender 3.0 fails to load, hangs on reading from the
 Referenced by issue #91251, Appending an object does not keep the filter state for this object in the outliner
 Referenced by issue #91239, can't type Chinese in
 Referenced by issue #91195, the resolution of metaball has be limited
+Referenced by issue #91190, VSE: Out-of-bounds metastrip contents block operation of "Remove Gaps" function on main timeline
