@@ -19,3 +19,4 @@ Referenced by issue #132153, muaiad
 Referenced by issue #131837, Light Tree - Light Flickering
 Referenced by issue #130808, Crash on enter edit mode
 Referenced by issue #130700, rendering animation from Python script causes memory leak
+Referenced by issue #130348, Mesh boolean not performing consistantly
