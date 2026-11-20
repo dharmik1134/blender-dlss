@@ -8,3 +8,4 @@ Referenced by issue #72789, Mantaflow cache doesn't work with non-latin cache di
 Referenced by issue #72780, crash while instaling  Blender Preferences > install
 Referenced by issue #72786, Sculpt Mode RMB menu appears at shifted hotspot under pointer
 Referenced by issue #72768, Error when importing FBX file if Texture is embeded
+Referenced by issue #72770, Blender freezes and stops rendering with AMD GPU driver (Radeon Software)
