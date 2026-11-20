@@ -1,2 +1,3 @@
 Referenced by issue #120126, Cycles render doesn't work on Intel Mac
 Referenced by issue #118081, Vertex weight slider not showing what each vertex weight is
+Referenced by issue #118068, Blender 4.1 Beta crashes when using Optix GPU with OSL.
