@@ -5,3 +5,4 @@ Referenced by issue #95927, Blender Media Viewer doesn't work
 Referenced by issue #95800, Regression: Crash after discarding texture paint changes
 Referenced by issue #95618, Animation is rendered in Eevee instead of cycles (Critical bug)
 Referenced by issue #95373, Bevel not working in extruded polygons
+Referenced by issue #95338, Render Image for composited scene shows inconsistent results
