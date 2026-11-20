@@ -2,3 +2,4 @@ Referenced by issue #153531, Nodes: `node.height` in bpy always return 100
 Referenced by issue #153519, Crash: Using Node Tool and deleting mesh right after.
 Referenced by issue #153467, Mesh.from_pydata() does not validate indices, creating meshes that crash Blender
 Referenced by issue #153454, Nodes inside Node Group after make group are positioned higher than in previous versions
+Referenced by issue #153400, ERROR Illegal address in CUDA queue copy_from_device in a specific scene on NVIDIA RTX 50 series GPUs
