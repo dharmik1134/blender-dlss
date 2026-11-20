@@ -37,3 +37,4 @@ Referenced by issue #163990, Blender crashes when opening file
 Referenced by issue #163978, rectangle artifacts unbiased emissive volume
 Referenced by issue #163968, Keyframes in frame 42, modify the ones bellow 40, even after setting all the bones in frame 40
 Referenced by issue #163962, Quick Fur: Modifiers should not show their Node Groups
+Referenced by issue #163954, High GPU Temperature During Render of Certain Shaders
