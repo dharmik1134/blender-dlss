@@ -7,3 +7,4 @@ Referenced by issue #75679, Switching collections when an object is still in loc
 Referenced by issue #75680, Nodegroup user count increased when file saved in edit group mode
 Referenced by issue #75682, Switching Themes causes UI to disappear
 Referenced by issue #75666, 2.83 alpha not opening (11th april release)
+Referenced by issue #75674, Crash on object selection attempt in specific scene
