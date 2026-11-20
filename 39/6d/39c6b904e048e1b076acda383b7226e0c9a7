@@ -12,3 +12,4 @@ Referenced by issue #80251, NLA - Remove Empty track : Doesn't remove it.
 Referenced by issue #80229, Blender crashes sometimes after a few bevels and jump into object mode
 Referenced by issue #80236, UV islands sticking together even with Sticky Selection Mode disabled
 Referenced by issue #80225, Mesh Not Unwrapping Correctly Even Though Seams Are Present
+Referenced by issue #80227, Segmentation fault when adding material slot in cycles rendered view
