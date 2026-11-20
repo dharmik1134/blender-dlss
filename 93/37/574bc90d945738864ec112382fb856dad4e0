@@ -25,3 +25,4 @@ Referenced by issue #42039, Solidify Modifier: Vertex Groups, unexpected result
 Referenced by issue #42016, link render layer with visible bug
 Referenced by issue #42020, BGE crashes when LibLoading multiple files asynchronously
 Referenced by issue #42024, Material choices in PROPERTIES BAR > MATERIALS > SURFACE > Surface: are not in alphabetical order
+Referenced by issue #41962, command-line without specified filename doesn't renders
