@@ -2,3 +2,4 @@ Referenced by issue #73342, Cycles viewport gets overexposed every time a sample
 Referenced by issue #73217, Crash with corrupt mesh when loading .blend file
 Referenced by issue #73186, Grease Pencil convert to Curve will be hidden and got an origin in world origin
 Referenced by issue #73110, UDIM Texture Paint Crash
+Referenced by issue #73099, local collection don't listen to adding object into
