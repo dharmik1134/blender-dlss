@@ -63,3 +63,4 @@ Referenced by issue #115632, Unable to right click on header sometimes (to show 
 Referenced by issue #115609, Material Preview mode gets Solid mode background color if world opacity is set to 0
 Referenced by issue #115611, glTF: Exporting doesn't preserve Absolute Shape Keys
 Referenced by issue #115572, Regression: Removing shape keys via python iteration messes up normals
+Referenced by issue #115545, Blender doesn't take Numpad Lock state into account
