@@ -4,3 +4,4 @@ Referenced by issue #130059, Rigify UI bug on selected bone in pose mode (Rigify
 Referenced by issue #130060, Rigify generates rig with twisted bendy bones.
 Referenced by issue #130061, While in pose mode, pressing alt+e will disable wireframe overlay
 Referenced by issue #130048, Brush palette popup not aligned with cursor properly
+Referenced by issue #130007, Blender Crashes when renaming an Asset Browser catalog
