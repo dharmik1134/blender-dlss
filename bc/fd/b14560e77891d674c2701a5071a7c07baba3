@@ -5,3 +5,4 @@ Referenced by issue #109960, Use Preview Range
 Referenced by issue #106601, smd and qc file option missing
 Referenced by issue #105791, Alembic material is ignored and the default used instead
 Referenced by issue #104722, Outliner Renaming Double Click Error
+Referenced by issue #104323, Subdivision in edit mode only works for one Face of the cube but not other Faces
