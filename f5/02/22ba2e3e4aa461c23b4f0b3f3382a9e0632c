@@ -1,1 +1,2 @@
 Referenced by commit 460c1d8e204, Revert "UI: Bevel: Show Offset type before offset amount"
+Referenced by issue #77599, Clicking on image in image editor or UV editor causes it to switch to a kind of linear interpolation.
