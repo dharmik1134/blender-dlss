@@ -1,3 +1,4 @@
 Referenced by issue #123201, Regression: Cycles: OSL misses Bump (from Material > Settings > Surface > Displacement > Displacement and Bump)
 Referenced by issue #116770, Viewport compositor depth support does not work if overlay is disabled
 Referenced by issue #116697, Blender freeze when opening system settings
+Referenced by issue #116623, Use EEVEE rendering blender Software crashes and closes
