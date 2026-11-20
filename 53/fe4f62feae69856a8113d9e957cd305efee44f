@@ -1,0 +1,1 @@
+Referenced by issue #142176, Fix #128169: Memory leak in bpy.data.meshes.new_from_object
