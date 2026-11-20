@@ -13,3 +13,4 @@ Referenced by issue #145418, Rendering volume with GPU, blender freezes (Cycles,
 Referenced by issue #145403, Compositor Cyclic links warning doesn't disappear
 Referenced by issue #145391, File Output node: "Layers" uilist button is misaligned
 Referenced by issue #145396, Viewport: Viewport selection considers objects outside of local view for occlusion
+Referenced by issue #145388, Pose Library Add-on (Built-in): Cannot browse directories when opening a new file with Armature object selected
