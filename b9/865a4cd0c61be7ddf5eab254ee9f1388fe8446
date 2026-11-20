@@ -2,3 +2,4 @@ Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #152040, Triangles to Quads "Compare Color Attributes" ignores float colors
 Referenced by issue #152036, Poke Faces "Offset" is limited to [-1m, 1m] for no clear reason
 Referenced by issue #151974, Strange material slot synchronization behavior between linked objects (Object vs Data link)
+Referenced by issue #151961, Regression: Axes corrupt when Grid overlay is disabled in orthographic front/top/side views
