@@ -3,3 +3,4 @@ Referenced by issue #87274, Curve 2D resets to 3D on reload
 Referenced by issue #87221, Render glitches on cycles when 'Motion Blur' and 'Use Limit Surface' are turned on.
 Referenced by issue #86919, Darkening on reflective surfaces caused by ambient occlusion
 Referenced by issue #86852, Spreadsheet text enlarge with too much dots [ . . . ]
+Referenced by issue #86823, Regression: Eevee SSR refraction depth works only for 1st refractive material and inherited by others
