@@ -13,3 +13,4 @@ Referenced by issue #78569, Blender crashes when trying to bake "Noise" with Ada
 Referenced by issue #78570, Vert/Edge slide doesn't preserve UVs
 Referenced by issue #78575, Assert when using prop_tabs_enum
 Referenced by issue #78561, Eevee: No Motion Blur on linked objects
+Referenced by issue #78563, Holdout toggle not workink for Eevee 2.90
