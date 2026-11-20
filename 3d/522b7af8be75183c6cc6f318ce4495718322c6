@@ -1,1 +1,2 @@
 Referenced by commit 6249640bb27, Cleanup: return 0 instead of implictly-casted false
+Referenced by issue #161005, Cleanup: return 0 instead of implictly-casted false
