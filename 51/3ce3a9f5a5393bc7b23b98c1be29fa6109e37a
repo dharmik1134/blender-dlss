@@ -1,3 +1,4 @@
 Referenced by issue #162360, Eevee: Render crash with Vulkan backend on Intel HD Graphics 500 (Mesa 25.1.5)
 Referenced by issue #160625, Cannot refresh remote asset library after it was removed & readded
 Referenced by issue #160595, Compositor: Convert Colorspace Non-Color doesn't do anything
+Referenced by issue #160588, EEVEE: Volumes samples accumulation never stops in mr Elephant
