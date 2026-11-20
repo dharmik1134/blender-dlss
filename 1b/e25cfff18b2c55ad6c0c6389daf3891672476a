@@ -20,3 +20,4 @@ Referenced by issue #112125, The version over 3.5 (3.6 and 3.6.2) crashes for me
 Referenced by issue #111781, VSE Continuous Grab not working when transforming clips
 Referenced by issue #111705, more and more armatures after import
 Referenced by issue #111557, Marker "jumping" on player when moving timeline cursor
+Referenced by issue #111398, Cycles GPU rendering crash error
