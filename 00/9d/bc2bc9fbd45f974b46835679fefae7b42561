@@ -13,3 +13,4 @@ Referenced by issue #63578, cycles auto smooth rendering
 Referenced by issue #63561, Blender crashes and exits while rendering complex model
 Referenced by issue #63562, Changing group input stack doesn't update group node-tree
 Referenced by issue #63566, Sculpt Mode - Tools Tab - Falloff Panel - Clipping Options menu disappears with the try to move the mouse over it
+Referenced by issue #63567, L selection in edit mode not centered
