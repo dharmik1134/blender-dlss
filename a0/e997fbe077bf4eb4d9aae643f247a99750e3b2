@@ -4,3 +4,4 @@ Referenced by issue #158735, Crash saving a brush asset to a catalog that ends w
 Referenced by issue #158725, Fuzzy Search breaks/changes order in Asset Browser "Sort By: Name" with numbers (prefers short items)
 Referenced by issue #158726, Geometry Nodes: Assert due to attempt to mix strings
 Referenced by issue #158713, shortcut conflict with text prompt in VSE
+Referenced by issue #158714, Brush category residue
