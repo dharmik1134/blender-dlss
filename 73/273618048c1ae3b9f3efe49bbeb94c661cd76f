@@ -3,3 +3,4 @@ Referenced by issue #149268, Blender 5.0 Beta : Asset Browser Crash or Bug when 
 Referenced by issue #149229, Blender crashes when using the Boundary Brush (Deformation Smooth) + Multiress Modifier
 Referenced by issue #149219, reroute nodes affect node output + muting mix node regression
 Referenced by issue #149212, Stabilize 2D in VSE uses wrong frame data when prefetching
+Referenced by issue #149214, Regarding the Texture Mask for Hair Node: Interpolate Hair Curves
