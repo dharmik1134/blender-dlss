@@ -2,3 +2,4 @@ Referenced by issue #66109, Knife tool  creates unpredictable geometry.
 Referenced by issue #66015, Particle Frame Start can't be set bigger than 200
 Referenced by issue #65839, CL_INVALID_KERNEL_NAME Error on Radeon VII
 Referenced by issue #65692, Out file format 'Irradiance HDR' is not automatic updated `render.image_settings.color_mode` to valid option 'BW' or  'RGB'
+Referenced by issue #65673, Involuntary movement of meshes when clicking outside of it
