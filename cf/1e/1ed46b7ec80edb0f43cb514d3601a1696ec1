@@ -62,3 +62,4 @@ Referenced by issue #114790, Rigid Body in Camera Tracking
 Referenced by issue #114769, %appdata% in Windows Store Blender
 Referenced by issue #114746, Nodes within Nodes should appear in search.
 Referenced by issue #114735, Help with rendering by gpu.
+Referenced by issue #114736, Crash from bpy.context.temp_override and bpy.ops.console.clear
