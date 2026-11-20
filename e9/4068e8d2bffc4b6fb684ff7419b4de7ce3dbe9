@@ -8,3 +8,4 @@ Referenced by issue #137238, Asset Browser collection snapping doesn't work corr
 Referenced by issue #137227, Grease Pencil: Crash when using selection tools in edit mode.
 Referenced by issue #137232, Cursor jumping around while using "Continuous Grab" option on KDE+Wayland.
 Referenced by issue #137218, Newly created properties panel is empty
+Referenced by issue #137220, Sculpt: Rebuild BVH causes mesh to appear visually corrupted in Object mode
