@@ -24,3 +24,4 @@ Referenced by issue #79619, Sequencer window not updating whilst playing animati
 Referenced by issue #79621, Region Overlap does not work on VSE editors
 Referenced by issue #79606, Save error - Unable to save file when switching between multiple .blend files
 Referenced by issue #79598, Blender crashes when editing Properties of New Object
+Referenced by issue #79586, Viewport's "Rendering Paused" is missing sometimes, making it very confusing
