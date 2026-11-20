@@ -1,2 +1,3 @@
 Referenced by issue #75221, Dark stripes rendering .PSD image texture in cycles
 Referenced by issue #75222, Crash with new Menu Search functionality
+Referenced by issue #75204, Viewport redraws unnecessarily after each selection when using Eevee in look-dev or rendered modes
