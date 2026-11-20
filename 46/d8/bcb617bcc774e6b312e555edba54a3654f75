@@ -1,3 +1,4 @@
 Referenced by issue #44865, Even if distribution of Particles is set in Grid when 'Emit From' is Faces, it does not act definitely.
 Referenced by issue #44866, Indication of Particles is different when I change 'Emit From'.
 Referenced by issue #44867, particles does not change even if I change 'Emit From' of Particles system.
+Referenced by issue #44748, particle is not displayed definitely when I use a new dependence graph.
