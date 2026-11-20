@@ -8,3 +8,4 @@ Referenced by issue #117328, GPU Rendering Issue
 Referenced by issue #117329, Smoke Simulation from fluid domain Guide not showing in Solid view or Render view but does in Material Preview
 Referenced by issue #117300, EXCEPTION_ACCESS_VIOLATION | Crash in blender 4.1.0
 Referenced by issue #117277, EEVEE Next: Materials with the 'Blended' Render Method do not access instancer attributes (and display an error in the console)
+Referenced by issue #117280, Cycles: Lights from instancer not working randomly
