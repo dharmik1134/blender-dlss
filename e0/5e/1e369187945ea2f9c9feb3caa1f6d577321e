@@ -57,3 +57,4 @@ Referenced by issue #99918, Video Editor bug
 Referenced by issue #99903, Nodes scaling and rotating is wrong once nodes have been added inside frames
 Referenced by issue #99861, New reroutes nodes through cut are not set as active
 Referenced by issue #99843, Blender does not show Vertex Color Groups in viewport beyond group no. 8
+Referenced by issue #99828, Random crash with no error pop-up
