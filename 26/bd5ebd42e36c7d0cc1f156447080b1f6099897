@@ -6,3 +6,4 @@ Referenced by issue #80079, No file in the output folder after F12 rendering pro
 Referenced by issue #80039, Blender crashes when in the Multresolution modifier we increase the number of subdivisions
 Referenced by issue #79619, Sequencer window not updating whilst playing animation
 Referenced by issue #79621, Region Overlap does not work on VSE editors
+Referenced by issue #79415, error loading a gear from mesh
