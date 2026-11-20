@@ -1,1 +1,2 @@
 Referenced by commit c672aa9ef4b, Cleanup: Cycles: Check if background light is enabled in one place.
+Referenced by issue #144639, Cycles Rendered viewport will not visually reflect Sun intensity changes after setting it to 0
