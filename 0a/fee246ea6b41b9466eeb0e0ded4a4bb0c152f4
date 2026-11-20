@@ -4,3 +4,4 @@ Referenced by issue #124692, Eeevee Next: Inconsitent shadows with sun lamp
 Referenced by issue #124676, Shadows become buggy with 74 lights in the scene
 Referenced by issue #124677, Spin tool: inconsistent pivot used
 Referenced by issue #124681, Gostimages on the Viewport in Posemode without "RegionOverlap"
+Referenced by issue #124683, 4.2 Relase candidate crashes often when using eevee
