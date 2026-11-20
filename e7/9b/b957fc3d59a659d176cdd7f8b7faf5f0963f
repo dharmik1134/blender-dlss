@@ -20,3 +20,4 @@ Referenced by issue #59056, Clicking the icon on the windows taskbar suddenly cl
 Referenced by issue #59057, Crashing when viewing a 2d plane from side ortho views that would project the plane as a line
 Referenced by issue #59060, Transparent Shaders (Glass or Transparent BSDF) are not translucent in EVEE on macOS
 Referenced by issue #59063, Small UI bug
+Referenced by issue #59046, LookDev HDRI changes are applied only to one quad in 3D Viewport Quad view
