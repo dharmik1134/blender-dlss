@@ -16,3 +16,4 @@ Referenced by issue #63869, Crash in new outliner show parenting hierarchy
 Referenced by issue #63872, Object with Lattice Modifer crashes when using Dyntopo
 Referenced by issue #63874, Fail to return to normal after rendering and saving the render
 Referenced by issue #63878, Area Type Changes not properly called out in 'Info' panel
+Referenced by issue #62947, Box selection not working with Intel HD Graphics 620
