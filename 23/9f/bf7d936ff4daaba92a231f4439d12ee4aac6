@@ -30,3 +30,4 @@ Referenced by issue #79139, click prafrence and click any one
 Referenced by issue #79122, Discrepancy between bpy.ops.object.mode_set() and bpy.context.mode
 Referenced by issue #79112, Negative value on the Redo panel for Extrude Along Normal and Extrude individuals.
 Referenced by issue #79102, Bone Constraints disappear after Undo/CTRL+Z (especially after undo-ing Armature>Symmetrize)
+Referenced by issue #79110, [Ubuntu Linux] Mesh circle issue in Object mode
