@@ -7,3 +7,4 @@ Referenced by issue #96845, Regression: GPU Subdivision with mirror/Array modifi
 Referenced by issue #96124, Cloth Filter Doesn't respect collision outer surface thickness
 Referenced by issue #95852, Layout shows wrong colors
 Referenced by issue #95810, Eevee Attribute Rendering is Having Problem with Scene Referred/Open Domain Data
+Referenced by issue #95797, Texture paint in viewport is not using the color space of the image.
