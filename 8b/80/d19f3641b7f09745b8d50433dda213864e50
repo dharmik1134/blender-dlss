@@ -15,3 +15,4 @@ Referenced by issue #91810, Bevel doesn't work with some certain position of a l
 Referenced by issue #91811, Bevel doesn't work with some certain position of a loop.
 Referenced by issue #91758, Triangulated mesh lines appear on geomtry that is a certain distance away from the origin in Cycles Rendered View
 Referenced by issue #91424, Incorrect interaction glass with visibility of other objects
+Referenced by issue #91358, Evee crashes when rendering
