@@ -4,3 +4,4 @@ Referenced by issue #85175, Studiolight doesn't update in viewport
 Referenced by issue #85165, Crash using cryptomatte in eevee
 Referenced by issue #85169, Active scale tool in UV editor, show inverted X and Y axes.
 Referenced by issue #85174, Crash when adding image as plane, and interface slower than 2.91
+Referenced by issue #85152, Grease pencil brush sizes incorrect
