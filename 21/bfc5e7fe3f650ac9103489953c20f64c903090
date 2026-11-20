@@ -47,3 +47,4 @@ Referenced by issue #113657, Some vertices seemingly randomly stop reacting to s
 Referenced by issue #113606, Sequencer does not respect View layer animation of a scene strip
 Referenced by issue #113611, Convert Attribute Mode does not have "UVMap" in Blender ver.3.6.4. (also ver.3.5.1)
 Referenced by issue #113600, Can't make material single user
+Referenced by issue #113585, insta-crashes
