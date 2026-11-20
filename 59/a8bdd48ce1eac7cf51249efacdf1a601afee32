@@ -5,3 +5,4 @@ Referenced by issue #95557, Multiresolution sculpting broken after change in bas
 Referenced by issue #95539, Crash when use "distribute points on faces" node
 Referenced by issue #95526, "Instances to Points" crashes Blender
 Referenced by issue #95517, Crash When Adding Volume Object While in Workbench
+Referenced by issue #95499, Regression. Nurbs path: Active point do not show proper (active) color after adding path
