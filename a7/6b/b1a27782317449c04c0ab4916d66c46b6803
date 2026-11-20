@@ -1,2 +1,3 @@
 Referenced by issue #92319, Blender crashes when I add a subdivision node
 Referenced by issue #92317, Join geometry with groups crashes (geometrynodes)
+Referenced by issue #92262, immediate crash when tweaking the repeat value of a smooth modifier which is placed after a geometry node network.
