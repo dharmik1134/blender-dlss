@@ -5,3 +5,4 @@ Referenced by issue #159691, Assert inserting a keyframe after copying a mesh & 
 Referenced by issue #159642, Export mesh with 'Apply Modifiers' enabled not working on Geonodes modifier using grease pencil to curves
 Referenced by issue #159609, BMesh: face-fill can create duplicate faces
 Referenced by issue #159611, BMesh: crash decimating  a mesh twice
+Referenced by issue #159613, Crash adding scene line-art with empty camera
