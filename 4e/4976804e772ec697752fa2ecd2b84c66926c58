@@ -4,3 +4,4 @@ Referenced by issue #157474, Blender crash when using undo while editing pose
 Referenced by issue #155339, Fix #155185: asset "PACK" import method lost on file read
 Referenced by issue #150786, Bundled hair node groups are imported with missing node groups
 Referenced by issue #150147, Blender 5.0 Crash when I try to open this Scene made in 5.0
+Referenced by issue #149617, Collection will be added to scene twice if it is appended, deleted, then linked under certain conditions
