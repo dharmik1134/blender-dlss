@@ -1,1 +1,2 @@
 Referenced by commit a2c483505cd, Build: Fix shader_tool continually rebuilding with Ninja
+Referenced by issue #157272, Build: Fix shader_tool continually rebuilding with Ninja
