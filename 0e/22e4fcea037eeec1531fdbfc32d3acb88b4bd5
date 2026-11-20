@@ -57,3 +57,4 @@ Referenced by issue #130354, Greatly reduced playback performance with unconnect
 Referenced by issue #130339, setting "Max Shader Compilation Subprocesses" to anything above 0 leads to NDOF navigation to fail a few seconds after loading a file
 Referenced by issue #130327, EEVEE + Overlay: Strong aliasing with an object in front of a reference image
 Referenced by issue #130306, Actions cause audio cliky noises
+Referenced by issue #130289, bpy.data.libraries.load doesn't load matrix_world (worked in 3.6.5 and older)
