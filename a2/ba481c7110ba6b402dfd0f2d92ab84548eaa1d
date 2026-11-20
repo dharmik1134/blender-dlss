@@ -5,3 +5,4 @@ Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashe
 Referenced by issue #124702, Blender 4.2 RC - Pasting a material onto itself consistently crashes the program.
 Referenced by issue #124704, EEVEE and Material Viewport cause Blender 4.2 to CLOSE
 Referenced by issue #124705, OptiX OSL uses incorrect SSS render method
+Referenced by issue #124690, Keep Custom Normals Missing - Triangulate Modifier
