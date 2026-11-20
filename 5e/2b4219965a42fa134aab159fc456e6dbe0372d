@@ -1,2 +1,3 @@
 Referenced by commit f9c7c8fdcbd, Fix #146670: Disabled key-map items lost when loading old preferences
 Referenced by commit 75202b8e38d, Fix: error in keymap creation from recent addition of "Hyper"
+Referenced by issue #146670, Some keymap user preferences do not get imported into Blender 4.5 properly
