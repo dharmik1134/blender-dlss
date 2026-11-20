@@ -27,3 +27,4 @@ Referenced by issue #63537, Double clicking particle system name (to rename) del
 Referenced by issue #63523, Emission Particle Viewport Display Bugs
 Referenced by issue #63509, Crash when enter in Edit Mode and try to a vertice.
 Referenced by issue #63492, CTRL+click on an image in a UV or Image Editor crashes Blender
+Referenced by issue #63494, Linked Scene not appearing in Add->Scene Menu in Video Sequence Editor
