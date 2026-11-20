@@ -6,3 +6,4 @@ Referenced by issue #124311, Toggling overlays on/off triggers EEVEE viewport up
 Referenced by issue #124312, Jagged DOF blurred edges in EEVEE Next
 Referenced by issue #124298, Compositor: Cryptomatte node lagging UI in certain cases
 Referenced by issue #124302, Crash when clicking arrow button in outliner
+Referenced by issue #124292, Crash: Display wireframe in object mode on subdivided mesh with a lone edge
