@@ -12,3 +12,4 @@ Referenced by issue #89937, Attribute proximity broken after animating the "brus
 Referenced by issue #89941, Regression: no path`s bevel update, when I change bevel profile curve
 Referenced by issue #89942, Sculpt: Grid overlay for Grab active point do not work.
 Referenced by issue #89934, Eevee issue with viewport shading and rendering
+Referenced by issue #89868, Blender crash when showing thumbnail of a strongly skewed .exr image
