@@ -6,3 +6,4 @@ Referenced by commit be63ad7b6b3, Fix: Geometry Nodes: Color input soft limits a
 Referenced by commit a89c8a08c23, Cleanup: Geometry Nodes: Rename settings to settings_legacy
 Referenced by commit 9deac2f0e11, Cleanup: Geometry Nodes: Remove legacy settings access from RNA
 Referenced by commit 9b9f290a349, Fix #156748: Geometry Nodes modifiers lose pointer property on save/reload
+Referenced by issue #163878, 3 Dimension default values not respected when calling a Geometry nodes Tool.
