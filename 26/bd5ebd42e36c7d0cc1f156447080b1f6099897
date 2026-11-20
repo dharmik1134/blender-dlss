@@ -30,3 +30,4 @@ Referenced by issue #73378, Animation of rig with unapplied Subsurface Modifier 
 Referenced by issue #73371, Appending Collections to a new empty file and trying to save that file causes Blender to crash [cause identified!]
 Referenced by issue #73348, Surface Deform modifier - distortion on bind (depending on scale)
 Referenced by issue #73351, Loop Cut & Slide Tool not found in Mesh Menu (as suggested in Search)
+Referenced by issue #73352, Instances of a mesh with different modifiers behave irregularly while editing
