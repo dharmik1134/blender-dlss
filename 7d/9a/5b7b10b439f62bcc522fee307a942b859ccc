@@ -6,3 +6,4 @@ Referenced by issue #74499, Face Sets From Masks/Visible bleed over to the hidde
 Referenced by issue #74500, Sculpt: Crash when use "Mask Slice and Fill Holes"
 Referenced by issue #74501, Expand Face Set symmetry is broken
 Referenced by issue #74504, Cycles new adaptive sampling causes wrong progress bar for the render process
+Referenced by issue #74492, crash when using expand Face Sets
