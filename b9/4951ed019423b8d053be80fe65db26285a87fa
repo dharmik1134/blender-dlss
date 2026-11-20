@@ -1,2 +1,3 @@
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
 Referenced by issue #152947, Geometry Nodes BoneInfo & Geometry Attribute constraint dependancy cycle
+Referenced by issue #152914, Intel Arc & RADV: EEVEE Vulkan camera polygonal bokeh test failing
