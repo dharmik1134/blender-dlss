@@ -3,3 +3,4 @@ Referenced by issue #130117, Vulkan: material preview crashes Blender
 Referenced by issue #130089, GPv3 : Unchecking "Display Cursor" in draw mode show mouse cursor
 Referenced by issue #130074, Stored Views Broken
 Referenced by issue #130076, GPv3: Shortcut label is missing in UI menu
+Referenced by issue #130078, Add cube tool grid snapping will not work on top of other objects
