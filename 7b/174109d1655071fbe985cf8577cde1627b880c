@@ -1,0 +1,1 @@
+Referenced by issue #147899, 4.2 LTS: NoneType is not subscriptable in uvcalc_follow_active.py when running follow active quad on certain mesh types
