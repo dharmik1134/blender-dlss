@@ -1,3 +1,4 @@
 Referenced by commit 2de8d130a1e, Fix #164962: Cycles: CPU OSL Spring benchmark performance regression
 Referenced by commit 52db3ea5861, Fix #163380: EEVEE shader compilation error with vector mix node
 Referenced by issue #165038, Fix #164962: Cycles: CPU OSL Spring benchmark performance regression
+Referenced by issue #164962, Cycles regression: CPU OSL Spring benchmark is slower in 5.3 than 5.2
