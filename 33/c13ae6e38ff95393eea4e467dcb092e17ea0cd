@@ -1,1 +1,2 @@
 Referenced by issue #108669, Snap Polishing
+Referenced by issue #108115, Failed to create HIPRT context despite HIPRT not being enabled or even possible on the specific card
