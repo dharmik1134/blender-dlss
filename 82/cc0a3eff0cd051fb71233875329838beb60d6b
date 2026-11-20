@@ -2,3 +2,4 @@ Referenced by commit ddd83226b8f, Cycles tests: Remove outdated comment
 Referenced by issue #135191, Edit mode overlay shows z-fighting with some modifiers in solid, material, render view.
 Referenced by issue #134687, Ctrl-P "Armature with Envelope Weights" Does not use Envelope Weights
 Referenced by issue #133603, Geometry Nodes: Reroute node breaks graying out properties in the modifier panel
+Referenced by issue #133570, Regression:Version 4.4 Translation files are invalid
