@@ -4,3 +4,4 @@ Referenced by issue #77256, Full copy does not preserve collections checkboxes
 Referenced by issue #77255, Full copy of a scene does not duplicate particle settings
 Referenced by issue #77236, Incremental Transformation Does Not Match Grid.
 Referenced by issue #77213, Python script- snap cursor to selected
+Referenced by issue #77217, object.mode_set keymap does not work in toggle mode in 2.83 (regression from 2.82)
