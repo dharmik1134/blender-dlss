@@ -1,0 +1,1 @@
+Referenced by issue #94187, Creating meshes after removing previous meshes result in an BKE_object_data_is_in_editmode error
