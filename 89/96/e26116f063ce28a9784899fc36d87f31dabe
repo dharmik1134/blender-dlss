@@ -7,3 +7,4 @@ Referenced by issue #61253, Text editor highlighting syntax is odd with new matr
 Referenced by issue #61257, crashing while doing bridge edge loops , extrusion
 Referenced by issue #61237, Can't export Skinned Mesh
 Referenced by issue #61238, vieport display colour in eevee render mode
+Referenced by issue #61245, Subdivision and Multiresolution Modifiers bug. Shrank result mesh.
