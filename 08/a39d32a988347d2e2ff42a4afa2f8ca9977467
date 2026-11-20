@@ -2,3 +2,4 @@ Referenced by issue #98305, Regression: Calling save on image fails due to file 
 Referenced by issue #98284, EEVEE materials show as completly black
 Referenced by issue #98128, Regression: EEVEE: Default Cube is black on Intel
 Referenced by issue #98115, Node system - Alt-click won't unlink the nodes and reconnect the node tree
+Referenced by issue #98088, Not camera objects can be set as active cameras
