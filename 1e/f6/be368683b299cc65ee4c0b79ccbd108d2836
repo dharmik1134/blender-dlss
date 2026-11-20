@@ -4,3 +4,4 @@ Referenced by issue #72533, F3 Menu and press down arrow giving weird character
 Referenced by issue #72516, Mantaflow initial Velocity broken in Fluids
 Referenced by issue #72521, Crash while saving in 2.82 on linux
 Referenced by issue #72504, Crash when rendering Instance Collection with hair in Eevee
+Referenced by issue #72505, Mantaflow - Baking Cache=Final
