@@ -7,3 +7,4 @@ Referenced by issue #69861, saving as dae crashes blender immediately (intermitt
 Referenced by issue #69862, collections aren't maintained in exported fbx files like they are in other applications.
 Referenced by issue #69867, changing which render layer is shown in the viewport restarts the render needlessly
 Referenced by issue #69835, In 'Vertex Paint Mode' the tools 'Hue Saturation Value' and 'Bright Contrast' don't work with face/vertex mask (paint mask)
+Referenced by issue #69809, Sculpting changes are gone after rendering
