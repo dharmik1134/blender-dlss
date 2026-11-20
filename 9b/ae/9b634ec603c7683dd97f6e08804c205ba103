@@ -32,3 +32,4 @@ Referenced by issue #65253, Crash clicking checkbox and pressing Ctrl+Z simultan
 Referenced by issue #65254, Keyframes on node are not visible in the timeline if the node isn't selected
 Referenced by issue #65256, Pie Menus with More Than 8 Operators Result in Overlapping UI Elements
 Referenced by issue #65257, Very Glitchy Armature
+Referenced by issue #65260, Particle caching with gaps while playing the animation
