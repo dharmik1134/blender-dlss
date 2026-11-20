@@ -31,3 +31,4 @@ Referenced by issue #117882, Geonode does not propagate Freestyle Edge Data prop
 Referenced by issue #117828, Freestyle edge data isn't correctly transferred by Data Transfer modifier
 Referenced by issue #117792, The color attribute of Vertex Domain can't access data
 Referenced by issue #117708, Crash when scrolling through animation
+Referenced by issue #117699, Segfault after opening
