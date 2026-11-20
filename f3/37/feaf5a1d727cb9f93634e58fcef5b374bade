@@ -80,3 +80,4 @@ Referenced by issue #47463, GeForce GTX 960 CUDA error: out of memory in cuArray
 Referenced by issue #47471, Registry entries missing
 Referenced by issue #47449, Segmentation Fault during rendering
 Referenced by issue #47451, Origin-only object with ocean simulation modifier does not rendered.
+Referenced by issue #47444, Texture node in compositing nodes does not update "generated" textures in texture nodes
