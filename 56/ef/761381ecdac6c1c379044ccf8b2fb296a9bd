@@ -2,3 +2,4 @@ Referenced by issue #73211, mathnode socket doesn't restore when voronoi signal 
 Referenced by issue #72938, Fade Geometry overlay in pose mode blocks object selection
 Referenced by issue #72913, Poly Build: created vertices not snapping on high poly surface
 Referenced by issue #72873, GPU open CL Cycles rendering not working
+Referenced by issue #72860, Mantaflow Fluid Sim fails when simulation starts after frame 1
