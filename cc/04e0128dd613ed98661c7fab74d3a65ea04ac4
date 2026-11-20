@@ -5,3 +5,4 @@ Referenced by issue #147442, Manifold boolean crashes when duplicating cutter [4
 Referenced by issue #147376, Can't Apply New Array Modifier when Realize Instances is Turned Off
 Referenced by issue #147223, VSE - Inserting new image inside the new Compositor modifier doesnt produce any result
 Referenced by issue #147176, Qualcomm Vulkan: Diffuse materials in EEVEE do not recieve world lighting
+Referenced by issue #147177, Qualcomm Vulkan: EEVEE does not render shadows
