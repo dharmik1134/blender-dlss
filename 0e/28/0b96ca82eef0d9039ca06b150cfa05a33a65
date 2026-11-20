@@ -6,3 +6,4 @@ Referenced by issue #79212, SV + H color picker doesn't keep hue constant
 Referenced by issue #79194, Scene.Ray_Cast misses/fails against CURVE Objects in multiple cases.
 Referenced by issue #79184, Specular highlight turns object black on some studio lights.
 Referenced by issue #79190, Cycles PMJ adaptive sampling working poorly with many bounces
+Referenced by issue #79160, Bevel modifier is set to vertices in 2.90 by default
