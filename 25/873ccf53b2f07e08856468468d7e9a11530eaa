@@ -1,0 +1,1 @@
+Referenced by issue #137799, Cycles: Compare function for vertex sorting does not meet the semantic_requirements for std::sort when there are overlapping vertices
