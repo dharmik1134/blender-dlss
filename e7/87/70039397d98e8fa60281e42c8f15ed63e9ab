@@ -22,3 +22,4 @@ Referenced by issue #64968, Crash using Bake Indirect Lighting under certain con
 Referenced by issue #64953, Cryptomatte - File Output node is messing up the multilayer exr (metadata), so blender cryptomattes cannot be read properly in external compositors
 Referenced by issue #64959, 1px Outline Width same as 2px for selections in object mode
 Referenced by issue #64962, Eevee: Transparent material black parts
+Referenced by issue #64963, Scene fails to render if object is deleted
