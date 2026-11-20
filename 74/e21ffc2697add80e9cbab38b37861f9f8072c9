@@ -11,3 +11,4 @@ Referenced by issue #149017, UI: Too large padding in Asset Shelf quick tooltips
 Referenced by issue #149001, Strip and Modifiers tabs missing in 5.0 VSE
 Referenced by issue #148990, bmesh (from object mode) selection state (flushing?) issues
 Referenced by issue #148991, Timeline UI: Start/End labels break with 4-digit frames
+Referenced by issue #148993, Array caps disappear with certain modifier combinations
