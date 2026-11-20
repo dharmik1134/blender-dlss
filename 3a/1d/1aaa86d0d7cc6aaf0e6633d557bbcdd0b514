@@ -15,3 +15,4 @@ Referenced by issue #83875, Converting Proxy to override crashes blender
 Referenced by issue #83878, Crash when right-click in Asset Browser
 Referenced by issue #83832, Blender 2.92 crashes on startup
 Referenced by issue #83817, Tablet API not working
+Referenced by issue #83715, Wacom Pen on Windows lost click precision in 2.92
