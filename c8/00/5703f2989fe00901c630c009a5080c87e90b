@@ -1,1 +1,2 @@
 Referenced by commit 8fe448b44d1, Fix T75197: Eevee does not render instanced smoke
+Referenced by issue #46420, Force quit when instancing smoke domain
