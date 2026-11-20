@@ -12,3 +12,4 @@ Referenced by issue #38883, Origin button in tools menu disappears from object m
 Referenced by issue #38871, Wrong bevel on ngon with hole
 Referenced by issue #38856, MARK Seam/Sharp (edge) command in search menu not always MARKs (sometime it CLEARs)
 Referenced by issue #38830, Restictions on child objects affects parent duplications
+Referenced by issue #38833, Preview chunks in compositor are not shown if offset in scale node is not zero
