@@ -16,3 +16,4 @@ Referenced by issue #64896, Switching Grease Pencil material slot link to Object
 Referenced by issue #64898, The program being crashed after clicking on the "Material" tag
 Referenced by issue #64899, Creating a triangle in Mask with specific coordinates results in crash
 Referenced by issue #64858, Bake Indirect Lighting crashes when the Clearcoat or Transmission of Principled BSDF is not zero.
+Referenced by issue #64779, Vertex Selection broken
