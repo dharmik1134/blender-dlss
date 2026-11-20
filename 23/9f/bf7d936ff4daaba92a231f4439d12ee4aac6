@@ -36,3 +36,4 @@ Referenced by issue #79091, Alpha transparency Breaks in Cycles
 Referenced by issue #79077, If camera is present thumnails will be saved as Solid (White and Grayscale Shades).
 Referenced by issue #79065, Crash when loading file saved with 2 screens/main Windows
 Referenced by issue #79071, Crash in weight paint mode with Material Preview and Display As Wireframe
+Referenced by issue #79061, F-stop does not scale with Scene unit scale
