@@ -1,3 +1,4 @@
 Referenced by commit 0f4b405089f, Fix #159290: Outliner object "Unlink" does not work in Blender File view
 Referenced by commit a3c38667f0f, Fix T103881: Unlink operation crash in Blender File view
 Referenced by issue #159293, Fix #159290: Outliner object "Unlink" does not work in Blender File view
+Referenced by issue #102797, Regression: Unlinking an Orphan Action Crashes Blender
