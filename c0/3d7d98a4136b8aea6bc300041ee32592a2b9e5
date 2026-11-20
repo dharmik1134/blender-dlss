@@ -96,3 +96,4 @@ Referenced by issue #128484, Regression: Eevee, artifacts / imprecisions in rend
 Referenced by issue #128482, Motion Tracking: Bug with Aply Scale
 Referenced by issue #128463, Dyntopo stroke causes artifacts through mesh
 Referenced by issue #128464, VSE slow performance due to (somehow) half a million stale animation Drivers
+Referenced by issue #128467, Cannot batch modify the UVW resolution of the lattice
