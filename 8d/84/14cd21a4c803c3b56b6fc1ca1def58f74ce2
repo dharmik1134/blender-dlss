@@ -1,3 +1,4 @@
 Referenced by issue #76244, Theme: Inconsistent solid color for the background in the 3D viewport
 Referenced by issue #76138, Rigid Body Mixed With Animation Nodes Crash (2.9)
 Referenced by issue #76070, Anti-Aliasing possibly making viewport buggy
+Referenced by issue #70612, Video Sequencer Crash on enabling Prefetch frames with Scene strips
