@@ -2,3 +2,4 @@ Referenced by issue #96703, Transform properties move the object instead of the 
 Referenced by issue #95669, Texture Coordinates node glitches
 Referenced by issue #95404, Persistent Data causes the Image Editor to not update during rendering + pixel glitches in topper pixel lines
 Referenced by issue #95353, Instant Crash when adding a Movie Strip to VSE
+Referenced by issue #95328, New 3.1 wavefront .obj exporter does not export custom vertex normals
