@@ -1,2 +1,3 @@
 Referenced by commit c5d38a2be8e, Functions: Expose set_all method for generic virtual arrays
 Referenced by issue #88250, Crash Geometry Nodes Point Instance on Text object in disabled collection
+Referenced by issue #88251, "Operator Cheat Sheet" Crash 2.93.0
