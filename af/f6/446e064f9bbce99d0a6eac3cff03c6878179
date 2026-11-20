@@ -3,3 +3,4 @@ Referenced by issue #71434, Sculpt Performance Regression in 2.81
 Referenced by issue #71275, Unexpected bone-jumping using Child-of-Constraints
 Referenced by issue #71261, Local View fires the second time
 Referenced by issue #71223, Two file explorer oddities.
+Referenced by issue #71226, SVG import is really finicky in 2.81
