@@ -1,3 +1,4 @@
 Referenced by commit 0f65acef25d, Fix #143839: missing warning when connecting field to single value
 Referenced by commit f94ec130c3c, Fix: outdated structure type test
 Referenced by issue #143975, Fix #143839: missing warning when connecting field to single value
+Referenced by issue #143839, Regression: Warning on Switch node disappears
