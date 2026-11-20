@@ -1,2 +1,3 @@
 Referenced by issue #70318, Optimal display not working in sculpt mode whit the multiresolution modifier.
 Referenced by issue #70320, Cliping the view with Alt B don't hide the wireframe
+Referenced by issue #70321, blender with `--debug-gpu-force-workarounds` crashes
