@@ -1,2 +1,3 @@
 Referenced by commit 9072d249cd8, Fix: Cycles: Wrong image update counter type
 Referenced by issue #156309, Fix: Cycles: Wrong image update counter type
+Referenced by issue #156003, Benchmark: Bisecting performance regressions
