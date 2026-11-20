@@ -12,3 +12,4 @@ Referenced by issue #141171, oneAPI: Rendering artifacts in barbershop scene
 Referenced by issue #141158, White fullscreen boot on vulkan
 Referenced by issue #141160, Geometry Nodes: Dragging from a string output socket resulted in an option to add a string constant node
 Referenced by issue #141142, UI: All subsequent props in layout will use emboss=False
+Referenced by issue #141132, Blender crashes with background grease pencil rendering
