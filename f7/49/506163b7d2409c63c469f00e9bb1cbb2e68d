@@ -3,3 +3,4 @@ Referenced by issue #93579, 'full copy' references existing geometry nodes rathe
 Referenced by issue #93357, Crash at attempting to open Search menu
 Referenced by issue #93342, Some Geometry Nodes Have Wrong Simplified Chinese Translation
 Referenced by issue #93326, Grease pencil crashes on high precision fill
+Referenced by issue #93321, Blender 3.0 splash screen scene will rendered incorrectly
