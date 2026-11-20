@@ -3,3 +3,4 @@ Referenced by issue #72379, Bug in scuplt mod. Brushes do not work.
 Referenced by issue #71971, Inset with depth and offset relative has weird geometry and assert crash
 Referenced by issue #71969, linux mint 18.3: crash on clean install of 2.81 when repeatedly doing ctrl-pagedown
 Referenced by issue #71955, Erro GPUShader (Too many geometry shader invocations)
+Referenced by issue #71927, Boolean difference operation internal surface not created - same in 2.80, 2.81, 2.82
