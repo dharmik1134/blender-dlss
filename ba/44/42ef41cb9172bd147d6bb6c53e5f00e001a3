@@ -1,3 +1,4 @@
 Referenced by issue #106233, In Node Editor or Shader Editor, the frame keeps shaking when dragging it.
 Referenced by issue #106211, Regression: Nodes can't be moved when duplicated via menu
 Referenced by issue #106197, Extra face dots in UV Layout editor (GPU subdivision OFF, On Cage OFF in Subdivision modifier make a difference)
+Referenced by issue #106090, Blender freezes with Cycles viewport rendering and Metal Blender backend
