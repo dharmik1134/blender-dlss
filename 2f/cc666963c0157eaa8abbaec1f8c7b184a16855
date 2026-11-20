@@ -1,2 +1,3 @@
 Referenced by issue #129721, 4.4a Subdiv modifier CRASHES blender when changing view to wireframe
 Referenced by issue #129645, Sculpt color attribute popover never active
+Referenced by issue #129622, Blender 4.2 and newer crashes on open with malformed JSON in asset-library-indices
