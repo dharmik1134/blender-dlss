@@ -1,2 +1,3 @@
 Referenced by commit d36eea7fa7c, Fix #129596: Always use multithreaded BVH building in Cycles again
 Referenced by issue #146859, Fix #129596: Always use multithreaded BVH building in Cycles again
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
