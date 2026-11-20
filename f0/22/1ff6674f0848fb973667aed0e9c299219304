@@ -8,3 +8,4 @@ Referenced by issue #75921, Graph editor: cannot see key values using box select
 Referenced by issue #75905, Blender Crashes when importing or enabling Hair
 Referenced by issue #75886, Blender Crash when open file from 2.82a
 Referenced by issue #75856, Backface culling viewport setting doesn't update right away
+Referenced by issue #75796, The keymap of the quit dialog is misaligned
