@@ -1,1 +1,2 @@
 Referenced by issue #129334, Sculpt: Multires face material index is inconsistent across "sculpt" levels
+Referenced by issue #127093, Compositor: NaN in render highlights when adding kuwahara node in anisotropic mode CPU/GPU
