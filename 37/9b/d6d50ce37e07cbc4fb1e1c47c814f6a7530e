@@ -1,3 +1,4 @@
 Referenced by issue #96600, Difficulties in pulling out noodles from a socket of a node
 Referenced by issue #96540, Displacement textures rendering incorrectly when viewed through/near volumetric shaders
 Referenced by issue #96530, Refraction BSDF lacks Multiscatter GGX option
+Referenced by issue #96520, Regression: Node editor: Tweak is broken and requires click, then click again to drag
