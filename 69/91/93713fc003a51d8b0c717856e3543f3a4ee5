@@ -20,3 +20,4 @@ Referenced by issue #66503, point light won't emit light after duplicate of 128 
 Referenced by issue #66504, Slow Viewport / Windows 10 / 16 Cores AMD System
 Referenced by issue #66507, assign material button doesnt work for multiple selected faces when editing multiple objects
 Referenced by issue #66492, 3d cursor becomes 'nan' if invoking "Snap Cursor to selected" when nothing is selected (Edit mode)
+Referenced by issue #66493, Quick favorites Enable addon (not showing the name)
