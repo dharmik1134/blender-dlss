@@ -2,3 +2,4 @@ Referenced by commit 8a98c6992f0, Fix: Run node link pointer repair again
 Referenced by issue #155060, Crash when using Vulkan and adding a subdivision surface modifier that produces a lot of geometry
 Referenced by issue #147737, Fix: Run node link pointer repair again
 Referenced by issue #145661, Geometry Nodes output not visible in viewport，can render
+Referenced by issue #145633, Blender freezes when closing Blender after using the GPU compositor
