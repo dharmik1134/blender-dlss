@@ -15,3 +15,4 @@ Referenced by issue #79360, Baking diffuse map generates black image if the UV i
 Referenced by issue #79367, Blender mouse lags
 Referenced by issue #79349, Can't scale mesh vertices with Scale Gizmo
 Referenced by issue #79321, Large or better vissible cursor in all modes
+Referenced by issue #79262, 2 bugs. 1st is about hdris in eevee and 2nd is about assigning different shaders to a mesh. Using linux. KDE Neon.
