@@ -1,3 +1,4 @@
 Referenced by issue #146595, Grease pencil: Eyedropper does not select the sampled material
 Referenced by issue #146446, Grease pencil: Move to layer creates a new keyframe instead of moving the layer on the actual existing frame
 Referenced by issue #145879, 4.2.5 LTS - 5.0.0 alpha: Crashing after using UV Sculpt Tools in New Scene
+Referenced by issue #145807, Some part of bl_info are missing from the addon panel
