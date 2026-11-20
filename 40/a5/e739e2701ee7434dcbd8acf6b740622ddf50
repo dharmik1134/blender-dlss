@@ -57,3 +57,4 @@ Referenced by issue #122253, Unreadable OpenEXR output file
 Referenced by issue #122247, Custom Properties:  (embedded) NodeTree (such as material or compositing node_tree) Pointer Property not saving in Scene Property Group after re-opening file
 Referenced by issue #122145, Inverted X values in vector pass with panoramic fisheye lenses (cycles)
 Referenced by issue #122106, tis keep crasses
+Referenced by issue #121841, Image Separate/Combine XYZ to File Output with EXR leads to incorrect result
