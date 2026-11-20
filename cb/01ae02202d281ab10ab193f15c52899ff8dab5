@@ -1,1 +1,2 @@
 Referenced by commit e28f29bc323, Fix #165078: Overlay: Missing texture bind in overlay_edit_mesh_depth
+Referenced by commit 845e7b1f91c, Fix: Overlay: Edit Mode seam, sharp and crease edge colors missing
