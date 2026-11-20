@@ -1,1 +1,2 @@
 Referenced by issue #135243, Crash on 4.4.0 beta with message saying "Code marked as unreachable has been executed"
+Referenced by issue #135200, 4.4 Light Linking and Light Tree causing more noise and brightness when disabling a light
