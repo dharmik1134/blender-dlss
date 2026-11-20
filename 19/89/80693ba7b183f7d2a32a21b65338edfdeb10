@@ -7,3 +7,4 @@ Referenced by issue #85174, Crash when adding image as plane, and interface slow
 Referenced by issue #85152, Grease pencil brush sizes incorrect
 Referenced by issue #85155, Attr not transferred correctly within geonodes modifiers
 Referenced by issue #85156, Viewer node in the composites causing crashes
+Referenced by issue #85160, bake to vertex colors does not work with split normals
