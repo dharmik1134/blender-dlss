@@ -1,1 +1,2 @@
 Referenced by commit f9a9080f16d, Cleanup: correct documentation of BLI_uniquename_cb for dynamic strings
+Referenced by commit 7654898c187, Fix compile error on GCC
