@@ -1,1 +1,2 @@
 Referenced by issue #84786, Startup.blend not having a Collection crashes Blender when trying to add any new objects.
+Referenced by issue #84764, the material edition is broken
