@@ -7,3 +7,4 @@ Referenced by issue #140428, Vulkan Eevee Crash in a heavy scene
 Referenced by issue #140404, Issue Vram in vulkan not in OpenGL
 Referenced by issue #140381, Regression: Crash when deleting a node group after undoing and redoing it in the compositor
 Referenced by issue #140376, Transfer Mesh Data - Always giving warning even though the operator works as intended
+Referenced by issue #140312, 3d cursor doesn't respect its tool's orientation setting when placed with shift_click
