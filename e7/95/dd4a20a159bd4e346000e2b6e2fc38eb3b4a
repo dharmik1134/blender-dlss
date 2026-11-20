@@ -5,3 +5,4 @@ Referenced by issue #62102, Extrude of predefined grease pencil line stroke dela
 Referenced by issue #62087, Crash when rendering in Cycles
 Referenced by issue #62093, Blender crashes when attempting to render scene with hide_render keyframes
 Referenced by issue #62094, Unable to insert a hide_viewport keyframe via the UI
+Referenced by issue #62095, On Viewport Render, Camera BackGround Image is misaligned
