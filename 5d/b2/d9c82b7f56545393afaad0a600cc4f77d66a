@@ -1,3 +1,4 @@
 Referenced by issue #100191, Regression: Crash on toggling display mode of wave modifier in edit mode
 Referenced by issue #77575, collection instance rotates 90 degrees automatically when being instantiated by another object with mirror modifier
 Referenced by issue #77072, Instant crash in ubuntu 18 when adding material or rendering. Error GLXBadDrawable
+Referenced by issue #77035, Deps: ffmpeg 4.2.3
