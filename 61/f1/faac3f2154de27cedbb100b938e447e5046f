@@ -7,3 +7,4 @@ Referenced by issue #84645, Mouse pointer moves when clicking selector
 Referenced by issue #84588, uv_on_emitter crash
 Referenced by issue #84539, Safe Buffers checkbox disables cryptomatte metadata
 Referenced by issue #84512, Crash - Compositor. Depth pass in the "size" input socket of "Blur" node. Only Cycles.
+Referenced by issue #84513, Adding Skin to Single Vert in editmode object causes black vertices
