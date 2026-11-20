@@ -3,3 +3,4 @@ Referenced by issue #79344, Crash in material preview when subdividing mesh plan
 Referenced by issue #78869, 2.90 : Large Denoise Data rendering time regression (CPU)
 Referenced by issue #78616, Active workspace UV Editing (segmentation fault)
 Referenced by issue #78424, Individual Origins + Normal = Broken Again (works in 2.90, broken in 2.83 LTS)
+Referenced by issue #78382, Snap does not work on Curve Geometry (bevel, extrude etc)
