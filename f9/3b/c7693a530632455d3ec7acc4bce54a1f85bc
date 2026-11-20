@@ -66,3 +66,4 @@ Referenced by issue #40309, Select bigger does not invert the selection with equ
 Referenced by issue #40310, Transform composite node causing artifacts on edge of render
 Referenced by issue #40293, OSL console message missing
 Referenced by issue #40273, Swivel buckets get stuck after colliding against hard stops.
+Referenced by issue #40252, Angle constrain is ignored in favor of edge snapping
