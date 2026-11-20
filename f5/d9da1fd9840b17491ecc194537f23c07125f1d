@@ -1,1 +1,2 @@
 Referenced by commit cfdefbd9c96, Fix #161999: Gizmo update asserts changing camera lens type
+Referenced by issue #161999, Assertion: gizmo_cage2d_property_update(), at '0'
