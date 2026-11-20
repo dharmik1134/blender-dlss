@@ -2,3 +2,4 @@ Referenced by commit 6577606415b, Fix #151742: Docs: Fix Typo in `bpy.types.USDH
 Referenced by issue #151850, Docs: Fix Typo in `bpy.types.USDHook` code
 Referenced by issue #150293, Blender5.0.0 randomly crashes or restarts when using PieMenu.
 Referenced by issue #147496, Keyframes for Sequencer Compositor Nodes not Show In Timeline、Graph Editor
+Referenced by issue #147497, Color Node Can not Sample Linear Color for Example Position Pass Color
