@@ -72,3 +72,4 @@ Referenced by issue #115446, Adding an Asset crash Blender
 Referenced by issue #115448, Graph editor selects keyframe on click down instead of click up and makes curve selection unexpectedly clunky
 Referenced by issue #115435, Extremely high VRAM/RAM usage in viewport Cycles render preview [Blender 3.65, 4.0]
 Referenced by issue #115429, nonresponsive
+Referenced by issue #115408, Filter Compositor nodes don't have input sockets
