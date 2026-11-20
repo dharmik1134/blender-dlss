@@ -1,1 +1,2 @@
 Referenced by commit 21f4519c777, Fix: Cycles oneAPI fails on MNEE regression test
+Referenced by issue #163935, Revert "Cycles: oneAPI: Remove MNEE+dispersion workaround"
