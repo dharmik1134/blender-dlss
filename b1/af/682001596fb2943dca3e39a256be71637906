@@ -26,3 +26,4 @@ Referenced by issue #64484, Loop in Outliner, Data API (Images/Any image/Oiginal
 Referenced by issue #64486, Blender 2.8 FBX Import/Export Broken
 Referenced by issue #64489, Texture Paint Crash
 Referenced by issue #64473, Metarig does not generate the Rig
+Referenced by issue #64474, FBX broken with the latest visibility changes commit 'b1af682 - Outliner Visibility Update'
