@@ -1,1 +1,2 @@
 Referenced by commit dcba54a495c, Fix #144469: Regression: LiboVerride: Crash on startup in some cases.
+Referenced by issue #144469, Regression: Immediate crash on startup
