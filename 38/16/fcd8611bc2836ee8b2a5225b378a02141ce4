@@ -1,2 +1,3 @@
 Referenced by issue #117385, Blender freezes when setting HIP for GPU rendering.
 Referenced by issue #114794, Issue with discoverability of replacement for auto-smooth option
+Referenced by issue #114787, VSE: Aborting move operation with rightclick does not reset channel
