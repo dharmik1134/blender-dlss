@@ -1,2 +1,3 @@
 Referenced by commit 44090ccce76, Fix #151274: Lattice artifacts whith the "Outside" option enabled
 Referenced by commit 0c41f53cf73, Fix #143738: Broken lines overlay in curve overlay
+Referenced by issue #151295, Fix #151274: Lattice artifacts whith the "Outside" option enabled
