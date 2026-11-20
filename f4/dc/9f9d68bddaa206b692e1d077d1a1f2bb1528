@@ -29,3 +29,4 @@ Referenced by issue #74118, blender 2.82 Blender 2.82 (sub 7) - Ubuntu 14.04 LTS
 Referenced by issue #71657, Subdiv of certain model causes huge memory consumption and crash (regression bug)
 Referenced by issue #71105, Crash undoing cut hairs in particle edit with interpolated hairs enabled
 Referenced by issue #70938, Starting Blender and using File command menu always pauses
+Referenced by issue #70899, Looptools circle fails when new plane created aligned to view
