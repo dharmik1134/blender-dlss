@@ -9,3 +9,4 @@ Referenced by issue #71184, Animating values for particles doesn't work
 Referenced by issue #71166, (DP) Paint not following object, when object constraint to dp weight created vertex group
 Referenced by issue #71168, Loop cut is broken on default cone
 Referenced by issue #71154, New soft shadows don't support viewport render [no TAA]
+Referenced by issue #71159, missing python3.dll on windows
