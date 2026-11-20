@@ -60,3 +60,4 @@ Referenced by issue #79418, Blender Crash on opening specific .blend file (creat
 Referenced by issue #79422, Fluid (Liquid mode) domain doesnt update -using old replay cache even after adjusting sim conditions (flow object pos, scale etc)
 Referenced by issue #79423, Fluid Domain (Liquid mode) - changing "Frame Start" setting for sim causes strange Replay errors
 Referenced by issue #79404, Bug when using boolean intersect on simple primitives.
+Referenced by issue #79413, Metaballs as particles vanish on animation
