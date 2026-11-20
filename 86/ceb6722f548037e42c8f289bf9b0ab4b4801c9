@@ -1,1 +1,2 @@
 Referenced by issue #105512, Addons that use node_shader_utils.py import alpha blended materials incorrectly
+Referenced by issue #105289, The demensions of  the curve object error
