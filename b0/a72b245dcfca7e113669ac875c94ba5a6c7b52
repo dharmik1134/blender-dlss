@@ -75,3 +75,4 @@ Referenced by issue #144957, STMAP EXR channels are not recognized correctly
 Referenced by issue #144958, Python: Modifying Workspaces via Python and 'Reporting an Error' Crashes Blender
 Referenced by issue #144942, Liquid simulation doesn't work until "Is Planar" set on inflow.
 Referenced by issue #144949, Render Animation job stalls when render preview window not focused
+Referenced by issue #144921, Crash when dragging outliner object into status bar
