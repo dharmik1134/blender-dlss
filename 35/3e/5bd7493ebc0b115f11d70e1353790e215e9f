@@ -81,3 +81,4 @@ Referenced by issue #79320, Screen distortion
 Referenced by issue #79301, Layout View (only) shows rough shaded topology in any 2.83.x release with (only?) Mac versions
 Referenced by issue #79289, NVidia RTX 5000 not recognized as a compatible GPU for OptiX
 Referenced by issue #79293, Stucked in loop cut (Ctrl + R)
+Referenced by issue #79282, Importing some video files into Video Sequencer causes a crash
