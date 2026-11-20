@@ -35,3 +35,4 @@ Referenced by issue #123944, Blender adds frame number suffix to image files not
 Referenced by issue #123927, blender can't handle big numbers in geometry nodes
 Referenced by issue #123913, Blender fails to save AOV to EXR from Image Editor
 Referenced by issue #123820, USD Import Renames Prim above Mesh
+Referenced by issue #123653, Editing keymap collapses panel
