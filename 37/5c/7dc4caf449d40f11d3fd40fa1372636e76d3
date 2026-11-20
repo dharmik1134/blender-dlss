@@ -7,3 +7,4 @@ Referenced by issue #89136, GPUOffscreen missing update when deforming geometry 
 Referenced by issue #88632, Random Crash with no seen issue
 Referenced by issue #88003, Blender FBX Export Bug
 Referenced by issue #87927, AMD Radeon 6700XT, 6800 XT & 6900 XT: Viewport Tearing Artifact in weight paint mode
+Referenced by issue #85583, Bevel error
