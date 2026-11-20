@@ -1,3 +1,4 @@
 Referenced by issue #162713, Blender crash on add Modifer for Nurb Surface
 Referenced by issue #148990, bmesh (from object mode) selection state (flushing?) issues
 Referenced by issue #148641, Compositing source scene does not update when scene is duplicated with Python API
+Referenced by issue #147559, Grease Pencil Low FPS in Blender 5.0
