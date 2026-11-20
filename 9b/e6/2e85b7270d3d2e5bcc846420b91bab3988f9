@@ -43,3 +43,4 @@ Referenced by issue #123040, python manual :: bad hyperline
 Referenced by issue #122573, Raycast reflected vector wierd behavior
 Referenced by issue #122568, EEVEE massively slower in command line rendering for larger files, problem related to syncing objects.
 Referenced by issue #122451, Crash on animated viewport visibility + animated mesh positions
+Referenced by issue #122443, Renders and images are not displayed in compositing
