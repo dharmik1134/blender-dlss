@@ -31,3 +31,4 @@ Referenced by issue #126136, Lack of "Unsupported GPU" GUI message when Blender 
 Referenced by issue #125324, Inconsistent behavior for drag-and-drop control of collections in the outliner
 Referenced by issue #125095, can't change object mode to edit mode
 Referenced by issue #124981, I've given a shortcut to the keys to select vertices, edges and faces in edit mode and it doesn't assign it. I also can't select faces, vertices, and edges anymore
+Referenced by issue #124891, Removing bone collections through blender api crashes Blender
