@@ -1,2 +1,3 @@
 Referenced by issue #132791, Assert when viewing a PointCloud with no points
 Referenced by issue #132661, Grease Pencil: Simplfy operators grayed out in Stroke selection mode
+Referenced by issue #132662, Grease Pencil: Sculpt Mode is using wrong drawing plane if object is rotated
