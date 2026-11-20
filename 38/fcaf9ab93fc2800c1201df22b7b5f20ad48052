@@ -11,3 +11,4 @@ Referenced by issue #121409, "Online Manual" button doesn't work well with add-o
 Referenced by issue #121400, Invisible & Crashing bone widgets with GPU Subdivision
 Referenced by issue #121388, EEVEE Next - Automatic Slope/normal bias issues.
 Referenced by issue #121341, Regression: Crash undo-redo sculpt with topology auto mask
+Referenced by issue #121345, Regression: Viewlayer denoising versioning settings no longer apply correctly
