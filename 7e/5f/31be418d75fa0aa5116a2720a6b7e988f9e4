@@ -1,2 +1,3 @@
 Referenced by issue #58839, Adjust Last Operation UI might get in conflict with setting properties outside this UI as well
 Referenced by issue #58827, Freestyle not working
+Referenced by issue #58824, Subsurf modifier does not adjust edit cage to modifier result
