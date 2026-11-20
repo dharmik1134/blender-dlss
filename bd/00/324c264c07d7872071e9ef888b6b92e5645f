@@ -3,3 +3,4 @@ Referenced by issue #113552, Regression: NLA Markers do not reset when length re
 Referenced by issue #110121, Fix #113552: NLA Markers do not reset when length reaches 0.0
 Referenced by issue #110108, NLA Snap to Markers is broken
 Referenced by issue #101919, Adjusting Animation Track Total Amount No Longer Evenly Adjusts
+Referenced by issue #101130, Regression: Scaling of NLA Strip Via S Hotkey Not Working
