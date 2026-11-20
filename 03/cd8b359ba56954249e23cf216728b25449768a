@@ -5,3 +5,4 @@ Referenced by issue #121634, Blender runs extremely slowly in Mac Studio
 Referenced by issue #121620, Regression: Weighted Normal + Auto Smooth gives broken shading
 Referenced by issue #121612, Eevee Next: Unexpected shadows from curve hair with principled and translucent BSDF
 Referenced by issue #121606, Memory leak triggered with Object->Quick Effects->Quick Fur
+Referenced by issue #121607, Raytracing issue with roughness/metallic parameters
