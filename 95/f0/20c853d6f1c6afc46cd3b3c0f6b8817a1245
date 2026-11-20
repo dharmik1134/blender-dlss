@@ -5,3 +5,4 @@ Referenced by issue #70952, compositor can not open this specific exr
 Referenced by issue #70921, Collection Images and Lights disabled by default in Linking / Appending [commit is missing in release branch]
 Referenced by issue #70896, 3D View header, Select menu - Box select shows the shortcut from the tool shelf
 Referenced by issue #70826, Subdivision modifier slower than Blender2.79 non-OpenSubDiv in edit mode
+Referenced by issue #70817, Only Origins not available through Pivot Point menu in 3D Viewport
