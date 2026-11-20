@@ -5,3 +5,4 @@ Referenced by issue #135655, (Grease pencil) Crash when setting Interpolate Sequ
 Referenced by issue #134552, Fix #134505: Bevel redo panel closes when defining profile
 Referenced by issue #134505, Bevel - CTRL + B: Options box closes when defining a profil.
 Referenced by issue #78171, Adjust Last Operation: Other changes outside that panel are reverted back automatically
+Referenced by issue #62473, Blender 2.80 Canceling  of visibility actions during opened panel with object default parameters.
