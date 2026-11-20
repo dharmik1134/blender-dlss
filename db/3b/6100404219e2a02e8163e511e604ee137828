@@ -7,3 +7,4 @@ Referenced by issue #87854, Blender 2.93 - Follow Path: Camera overshoots path e
 Referenced by issue #87823, Select Similar: Area precission problem in small scale geometry (should take Units into account?)
 Referenced by issue #87830, Multiresolution displacement baking do not work properly
 Referenced by issue #87832, LineArt detects hidden edge when Sensor Fit is Vertical and long Focal Length
+Referenced by issue #87819, "Object Info" shader node doesn't works with Geometry Nodes
