@@ -3,3 +3,4 @@ Referenced by issue #84038, Warning almost unreadable due to color scheme
 Referenced by issue #84035, Num del do not frame selected or object in Sculpt and edit modes.
 Referenced by issue #84013, Blender crashes when a file or folder is opened from the Preferences dialog if the Maximized File Browser option is active
 Referenced by issue #84021, updating text object body from frame_change_post handler breaks transform animations in rendered output
+Referenced by issue #83880, Blender crashes when using F3 (Edit->Menu Search) while no active object in scene?
