@@ -25,3 +25,4 @@ Referenced by issue #63776, Undo in shader editor doesn't work if texture paint 
 Referenced by issue #63777, Particle hair - Simple children with UV textures produce black materials, unlike interpolated
 Referenced by issue #63779, Set origin (Origin to 3D cursor) for parent object moves child objects
 Referenced by issue #63763, Crash, Screen Space Reflections
+Referenced by issue #63766, Multiresolution behavior when using crease edge
