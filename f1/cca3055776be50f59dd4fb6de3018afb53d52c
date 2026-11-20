@@ -38,3 +38,4 @@ Referenced by issue #156047, Crash during startup of Blender 5.1.0 but 5.0 works
 Referenced by issue #156013, error when switching from render to material preview and the object from the material browser asset is not rendered
 Referenced by issue #155972, Blender 5.0.1 crashes a lot
 Referenced by issue #155856, SVG import
+Referenced by issue #155746, The sample bias unit for the sculpt mode is incorrect
