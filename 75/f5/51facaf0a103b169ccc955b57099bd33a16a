@@ -17,3 +17,4 @@ Referenced by issue #63393, Eevee Specular Shader's Clear Coat does not function
 Referenced by issue #63394, always crashing when I'm trying to add normal textures or modify materials
 Referenced by issue #63396, Can't see the work area
 Referenced by issue #63384, Vertices are moving in different directions
+Referenced by issue #63348, Use after free bug - file browser
