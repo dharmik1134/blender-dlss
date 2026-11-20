@@ -1,3 +1,4 @@
 Referenced by issue #108074, dragging a wire from one node input to an occupied node input, no longer swaps them over.
 Referenced by issue #107955, bake operator reports uninitialised image that isn't even in use in the shader..
 Referenced by issue #107917, motion tracking detect feature threshold can't set to 0, forcing it to still detect features when you just want them evenly spread.
+Referenced by issue #107751, cycles viewport rendering gets stuck on loading kernels if more than one instance of portable blender is open
