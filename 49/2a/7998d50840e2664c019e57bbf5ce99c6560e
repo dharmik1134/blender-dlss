@@ -4,3 +4,4 @@ Referenced by issue #69922, add to quick favourites missing on most menus
 Referenced by issue #69919, add to quick favourites missing on most menus
 Referenced by issue #69869, adding an image to the camera background doesnt seem to work anymore.
 Referenced by issue #69861, saving as dae crashes blender immediately (intermittently)
+Referenced by issue #69862, collections aren't maintained in exported fbx files like they are in other applications.
