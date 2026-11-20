@@ -1,2 +1,3 @@
 Referenced by commit 8ba63026964, Geometry Nodes: fix combining field inputs
 Referenced by issue #94036, RBD collisions ignore geometry nodes deformation
+Referenced by issue #94017, cycles X ambient occlusion artefacts that aren't visible with EEVEE
