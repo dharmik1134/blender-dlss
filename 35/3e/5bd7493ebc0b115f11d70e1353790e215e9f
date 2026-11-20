@@ -42,3 +42,4 @@ Referenced by issue #79496, Data Transfer Modifier is not copying UVs
 Referenced by issue #79501, Japanese garbled problem
 Referenced by issue #79502, Japanese garbled problem
 Referenced by issue #79503, Ctrl-LMB on Bone: Crash
+Referenced by issue #79489, No effect when using roughness in Principled BSDF
