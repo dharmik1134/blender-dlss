@@ -38,3 +38,4 @@ Referenced by issue #161411, Mesh to Points nodes generate empty point cloud dat
 Referenced by issue #161372, Context override not behaving as expected for bpy.ops.object.join() [manual and warning message missing information]
 Referenced by issue #161355, Clicking on Material Type socket exposed from Geometry Nodes makes Blender crash
 Referenced by issue #161362, Crash when accessing ImagePreview.bl_rna.properties["image_preview"].is_overridable
+Referenced by issue #161344, Full screen launch issue.
