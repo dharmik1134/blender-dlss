@@ -40,3 +40,4 @@ Referenced by issue #144966, Set Attribute mesh operator is missing essential UX
 Referenced by issue #144948, Addon > Location description,  not showing since extension platform
 Referenced by issue #144785, Vertex Paint with Blending Mode set to Subtract affects unwanted Color Channels
 Referenced by issue #144752, NDOF/3D mouse: Pan speed no longer changes with mouse-wheel zoom level
+Referenced by issue #144753, NDOF/3D mouse: Zoom direction "up/down" also swaps Y/Z rotational axes
