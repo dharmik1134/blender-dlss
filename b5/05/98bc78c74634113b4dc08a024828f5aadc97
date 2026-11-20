@@ -3,3 +3,4 @@ Referenced by issue #85401, UV Editor Box Select "subtract" and "extend" modes s
 Referenced by issue #85378, Extrude along normals operator displays wrong status bar values
 Referenced by issue #85379, Cube projection size parameter is wrong
 Referenced by issue #85194, Smart UV project produces wrong, stretched UVs regardless of "Correct Aspect" option state
+Referenced by issue #84715, Smart UV Project crashes
