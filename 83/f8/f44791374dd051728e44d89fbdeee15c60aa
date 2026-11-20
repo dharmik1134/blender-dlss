@@ -5,3 +5,4 @@ Referenced by issue #60598, Shape key keyframes won't change in value. They keep
 Referenced by issue #60559, Color for Viewport Display cannot be changed the value from keyframed value
 Referenced by issue #59992, Issues when trying to keyframe force field properties
 Referenced by issue #59904, Cannot change input field after changing value in Graph Editor
+Referenced by issue #59178, Insert and modify keyframes on evaluation time for path animation with linear interpolation impossible
