@@ -1,1 +1,2 @@
 Referenced by issue #62235, Constant crashes file save, save as, new workspace, etc. perhaps related to grease pencil
+Referenced by issue #61917, Metaball family inherits wrong resolution by deleted metaobject, but new object don`t inherit settings by family
