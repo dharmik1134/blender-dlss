@@ -1,2 +1,3 @@
 Referenced by commit 68d6bf56e51, Sculpt: Refactor position and mask smoothing for BMesh and multires
 Referenced by issue #125000, Sculpt clay strip brush back face inflence and plane trim issue
+Referenced by issue #124371, Sculpt: Refactor position and mask smoothing for BMesh and multires
