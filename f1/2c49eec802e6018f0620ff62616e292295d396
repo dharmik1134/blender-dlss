@@ -8,3 +8,4 @@ Referenced by issue #135407, GP Line Art modifier doesn't render if object is in
 Referenced by issue #135391, Blender LTS 4.2.7 error when trying to load addon with bl_info.blender set to a version higher then current blender version
 Referenced by issue #135370, Crash when baking textures with a modified UV map
 Referenced by issue #135284, No Export UV Layout
+Referenced by issue #134770, Regression: Set Persistent Base is not working.
