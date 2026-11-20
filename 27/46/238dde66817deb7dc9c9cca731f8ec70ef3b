@@ -3,3 +3,4 @@ Referenced by issue #95992, Crash: painting 2D textures with anchored strokes in
 Referenced by issue #95997, [3.1] Crash when entering edit mode
 Referenced by issue #95987, Data Transfer modifier for Custom Normals always crashes
 Referenced by issue #95991, Bevel modifier produces erroreous output with "Loop Slide: On" setting
+Referenced by issue #95977, Point Info Node radius output wrongly affected by object rotation in the Cycles viewport
