@@ -1,3 +1,4 @@
 Referenced by issue #72613, Control (Ctrl) left clicking in edit mode crashes blender with a segfault
 Referenced by issue #71479, Blender 2.81/2.82 - OpenCL - Significan slow render times
 Referenced by issue #71457, Changing brush size causes lag.
+Referenced by issue #71460, Hair dynamics don't work with smooth shading
