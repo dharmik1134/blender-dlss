@@ -4,3 +4,4 @@ Referenced by issue #75194, Matcap selection crash
 Referenced by issue #75196, Viewport Display problems; geometry in the viewport does not properly update after basic object movement
 Referenced by issue #75181, Bridge Edge Loops operation has inconsistent results
 Referenced by issue #75185, Operator: Play Rendered Animation no frame_preview_start for images
+Referenced by issue #75190, GPencil: Overlay Blend Mode is broken
