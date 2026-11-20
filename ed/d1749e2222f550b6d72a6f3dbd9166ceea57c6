@@ -8,3 +8,4 @@ Referenced by issue #124226, Geometry Nodes: Baking during render allows frame c
 Referenced by issue #124177, Node Tools: Default Attribute for node-group input is not considered in node tool interface
 Referenced by issue #124144, Regression: EEVEE shadow artifacts on some meshes
 Referenced by issue #124147, Eevee Volume in Orthographic View is invisible/Dark
+Referenced by issue #124080, EEVEE shadow artifacts on some meshes
