@@ -1,2 +1,3 @@
 Referenced by issue #154046, Select linked all in edit mode crash.
 Referenced by issue #153162, Regression: Asset thumbnails lost on save + reload
+Referenced by issue #153136, Addons can add duplicate keymap entries
