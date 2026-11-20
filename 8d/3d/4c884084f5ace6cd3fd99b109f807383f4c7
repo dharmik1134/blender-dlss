@@ -1,2 +1,3 @@
 Referenced by issue #84221, Edit Dyntopo Detail Size grid randomly broken
 Referenced by issue #84222, Edit Dyntopo Detail Size unreliable for small scales
+Referenced by issue #84091, Crash when going to Properties Editor object properties with Custom Property containing nested dictionary [named "asset_data"]
