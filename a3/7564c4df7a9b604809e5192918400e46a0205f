@@ -9,3 +9,4 @@ Referenced by issue #159781, switching between programs
 Referenced by issue #159638, Geometry nodes (or general?) issue /crash
 Referenced by issue #159579, Blender crashes when adding an empty hair
 Referenced by issue #159472, Solid/Workbench texture view no longer reads geometry node outputs correctly until the geonode modifier is applied.
+Referenced by issue #159369, Weight paint face mask not work as expected
