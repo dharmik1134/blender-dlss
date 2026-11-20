@@ -3,3 +3,4 @@ Referenced by issue #89975, View Navigation Pie on D drag is gone
 Referenced by issue #89751, Grease pencil and texture paint: strokes don't reflect pressure changes when drawn in 2nd viewport
 Referenced by issue #89764, Optix not working (CPU and GPU) in Viewport
 Referenced by issue #89736, Persistent data, motion blur, and geometry displacement results in glitchy meshes during rendering
+Referenced by issue #89745, Geometry Nodes crash when instancing another GN object with Bezier Segment connected to Geometry Output
