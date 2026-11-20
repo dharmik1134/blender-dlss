@@ -12,3 +12,4 @@ Referenced by issue #118724, correct fbx animation export
 Referenced by issue #118721, correct fbx animation export
 Referenced by issue #118025, Blender crashes when opening a file
 Referenced by issue #116768, Toggle System Console Opens A Separate Window Each Time Blender Is Activated
+Referenced by issue #116062, Library Override in object data properties doesn't work
