@@ -3,3 +3,4 @@ Referenced by issue #155844, Orbit direction in the 3d-viewport using touchpad i
 Referenced by issue #154798, Crash cancelling .blend registration on Linux
 Referenced by issue #154037, MacOS: Title Bar is no longer centered, but left aligned
 Referenced by issue #152622, Crash when opening a blend file
+Referenced by issue #151972, Vulkan: Uninitialized variable in texture loader causes intermittent driver timeout on Polaris/Vega
