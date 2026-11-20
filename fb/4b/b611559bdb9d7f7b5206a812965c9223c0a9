@@ -3,3 +3,4 @@ Referenced by issue #63299, Preset system broken in some files
 Referenced by issue #62676, set cursor 3D shortcut automatically snaping
 Referenced by issue #62646,  The whole system was frozen
 Referenced by issue #62630, Crash on Material Linking in Grease Pencil Objects
+Referenced by issue #62632, Render Crash on Python Handler Manipulating Vertex Color
