@@ -3,3 +3,4 @@ Referenced by issue #75144, Grease Pencil: python generated strokes flicker and 
 Referenced by issue #75146, Selection becomes unresponsive while holding any of modifier keys (alt, shift, ctrl)
 Referenced by issue #75136, Mesh elements selection broken
 Referenced by issue #75121, High RAM usage by Surface smooth brush.
+Referenced by issue #75126, Broken Selection while holding Shift or Ctrl
