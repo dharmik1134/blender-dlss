@@ -1,3 +1,4 @@
 Referenced by issue #69053, Emulate 3 Buttons doesn't work with ALT Modifier key on UI buttons
 Referenced by issue #69054, Crash on file open
 Referenced by issue #69034, No option to scale all axis from gizmo with rotate, move, scale options active
+Referenced by issue #69035, Bug in UVs display and crashes.
