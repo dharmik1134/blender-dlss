@@ -9,3 +9,4 @@ Referenced by issue #146401, Grease pencil: New parts of the currently drawn str
 Referenced by issue #146403, Segfault when using triangulate geometry node on 4.5.3 LTS
 Referenced by issue #146394, Compositor: ACES as Built-in colorspace is slower than other view transforms in CPU and GPU mode
 Referenced by issue #146399, Continually sculpting in the same place on a high poly mesh with Dyntopo causes cracks to appear
+Referenced by issue #146383, Vulkan: Crash rendering Grease Pencil objects
