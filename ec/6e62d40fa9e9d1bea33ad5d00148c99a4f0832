@@ -18,3 +18,4 @@ Referenced by issue #163402, ACCESS VIOLATION (regression) when updating image d
 Referenced by issue #163256, Regression: Fill Curve N-gon is broken for 5.2
 Referenced by issue #163127, Blender 5.1 Grease Pencil Shading Artifact Bug
 Referenced by issue #163101, Blender snap updated from 5.2 but now it says 5.1.2
+Referenced by issue #163095, Snap Store Version Rollback
