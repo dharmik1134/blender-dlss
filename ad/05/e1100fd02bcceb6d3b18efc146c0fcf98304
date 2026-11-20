@@ -1,2 +1,3 @@
 Referenced by commit c5898cb87ad, Fix #155986: Crash when entering editmode on an object with face duplis
 Referenced by issue #156005, Fix #155986: Crash when entering editmode on an object with face duplis
+Referenced by issue #77409, Instance face duplicated geometry doesn't render in edit mode
