@@ -2,3 +2,4 @@ Referenced by issue #71271, volumetric lighting origin showing through objects i
 Referenced by issue #70962, Render image / render animation crash with OptiX enabled (works with CUDA)
 Referenced by issue #70729, Multi-object edit UV not transform all meshes
 Referenced by issue #70696, Hair particle systems' caches vanishing
+Referenced by issue #70659, Warning, Regression, slow vertex selection
