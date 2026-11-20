@@ -2,3 +2,4 @@ Referenced by commit 94cd52a1626, VSE: Fix duplicate menu entries
 Referenced by commit 445ebcaa308, VSE: store raw images in cache
 Referenced by commit 63cea2b793d, Fix versioning code outside of version check
 Referenced by issue #84529, Crash when having a scene strip in VSE that references a scene that has been deleted
+Referenced by issue #84515, Status bar is reporting the average solve error of the wrong tracking object
