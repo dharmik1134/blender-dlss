@@ -5,3 +5,4 @@ Referenced by issue #66978, Black and white dots
 Referenced by issue #66915, Changing Point Density Radius crashes Blender
 Referenced by issue #66827, evvee crashing
 Referenced by issue #66754, macOS missing shortcuts and menu entries with 2.80 RC1
+Referenced by issue #66757, CUDA error: Misaligned address in cuCtxSynchronize(), line 1800
