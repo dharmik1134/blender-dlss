@@ -44,3 +44,4 @@ Referenced by issue #82409, Sculpted models in Solid or Wireframe viewports do n
 Referenced by issue #82375, Save File Window
 Referenced by issue #82364, Keyframe indicator in location menu stays yellow when deleting channel in Graph Editor until changing a frame
 Referenced by issue #82307, Blender 2.9 render crash using rx480 (OpenCL)
+Referenced by issue #82265, Crash on grease pencil interpolate all layers
