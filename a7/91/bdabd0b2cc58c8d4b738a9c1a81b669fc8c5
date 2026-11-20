@@ -49,3 +49,4 @@ Referenced by issue #92951, "Child of" bone constraint behaving incorrect when A
 Referenced by issue #92938, Color Space in Material Slot resets to sRGB when updating the texture
 Referenced by issue #92947, 2D curve bevel ignores direction if the curve is cyclic
 Referenced by issue #92927, Math node presence affects emission node material preview when not part of output node chain
+Referenced by issue #92930, Outliner "Show Active" frames object instead of bone for Bones on hidden layers in Pose Mode.
