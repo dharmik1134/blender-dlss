@@ -49,3 +49,4 @@ Referenced by issue #131939, Crash: clicking the 'Video Editing' preset on the s
 Referenced by issue #131924, Paint mode `Select` tool supports the `Sample` action even though it doesn't have a slot to store the sampled data
 Referenced by issue #131927, Cycles: Subtle precision differences between CPU and GPU lead to noticable differences in light sampling noise
 Referenced by issue #131929, Crash on opening Video Editing startup file
+Referenced by issue #131930, VSE: Issues with Retiming Keys on the right side of strips
