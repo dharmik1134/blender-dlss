@@ -2,3 +2,4 @@ Referenced by issue #59791, 3D Print Tool plugin crashes when checking all probl
 Referenced by issue #59767, Cycles Compute Device: No compatible GPUs found
 Referenced by issue #59774, Lightmap Pack Error: Element-wise multiplication: not supported between 'Quaternion' and 'Vector' types
 Referenced by issue #59776, Environment, and objects turn white, and yellow when something is selected...
+Referenced by issue #59759, EEVEE Has Glitch on Startup
