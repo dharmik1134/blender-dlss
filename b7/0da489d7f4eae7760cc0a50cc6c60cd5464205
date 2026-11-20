@@ -96,3 +96,4 @@ Referenced by issue #158687, Grease Pencil 'Delete Duplacate frame' deletes non-
 Referenced by issue #158688, blender crash when entering x-ray mode
 Referenced by issue #158665, Crash when editing armature by script
 Referenced by issue #158667, Immediate crash when changing Fill Opacity
+Referenced by issue #158630, Benchmark: Update submodules when building
