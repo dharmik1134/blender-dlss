@@ -1,2 +1,3 @@
 Referenced by issue #151321, Confusing Link Icon in VSE & File Outliner for .mp4 files with Sound
 Referenced by issue #151322, Weird Color Ramp and Attribute result in Material
+Referenced by issue #150745, Collection.hide_viewport API toggles off LayerCollection.hide_viewport when off, but doesn't re-enable
