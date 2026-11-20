@@ -3,3 +3,4 @@ Referenced by issue #44074, Parenting camera to object makes the object move whe
 Referenced by issue #44076, SSAO in solid mode in viewport disables Antialiasing for wireframe mode too.
 Referenced by issue #44027, Normal Edit Mod : Radial from object normals affected by target object scale.
 Referenced by issue #44029, glsl textured solid and matcap error.
+Referenced by issue #44034, Copy to Selected crashes
