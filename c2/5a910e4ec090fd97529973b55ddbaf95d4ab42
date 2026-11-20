@@ -6,3 +6,4 @@ Referenced by issue #71605, bpy.ops.sculpt.dynamic_topology_toggle causes a SegF
 Referenced by issue #71590, Cancelling the File browser after having cancelled the render view shows the render view
 Referenced by issue #71592, Sidebar panel allows access to the move tool
 Referenced by issue #71580, Calling bpy.ops.object.select_all  from driver throws Runtime error
+Referenced by issue #71564, Undo of the first stroke after entering sculpt mode for 2.8 models is lagging
