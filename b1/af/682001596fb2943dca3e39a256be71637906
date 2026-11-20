@@ -10,3 +10,4 @@ Referenced by issue #64572, Blender cant find my gpu for cycles cuda
 Referenced by issue #64521, Fbx File Export Error
 Referenced by issue #64522, Fbx File Export Error
 Referenced by issue #64529, UV edit crashing blender
+Referenced by issue #64530, Blender 2.8 crashes on de-selecting verts in mesh edit mode
