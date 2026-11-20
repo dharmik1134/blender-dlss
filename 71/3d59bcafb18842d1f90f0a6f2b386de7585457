@@ -1,3 +1,4 @@
 Referenced by issue #96002, Menu/Outliner text funkyness
 Referenced by issue #95221, Eevee: Float Curve node causes issues with compiled shader
 Referenced by issue #94674, Playback of Alembic file results in an EXCEPTION_ACCESS_VIOLATION crash within the tbbmalloc.dll module
+Referenced by issue #94662, Geometry Nodes: Capture Attribute with Instances not working as expected
