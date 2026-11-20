@@ -1,1 +1,2 @@
 Referenced by issue #105160, Regression: Crash when user opens directory instead of file on USD import
+Referenced by issue #104979, GPencil: Dot-hash modifier only affects first frame when using Time modifier in the chain
