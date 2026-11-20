@@ -89,3 +89,4 @@ Referenced by issue #92515, Bones in transformed armatures (rotation and scale) 
 Referenced by issue #92518, IDProps mismatch (pyRNA-defined vs. custom props) can confuse liboverride system in Collection property case
 Referenced by issue #92519, Blender Crash
 Referenced by issue #92520, Multiscatter GGX is bugged
+Referenced by issue #92524, Sculpt: Stylus has inverted strength.
