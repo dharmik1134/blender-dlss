@@ -14,3 +14,4 @@ Referenced by issue #148101, Bad UX for node-groups: Changing a value twice open
 Referenced by issue #148068, Texture painting brush at size 1 barely registers in 3D viewport
 Referenced by issue #148053, Sensor Noise 5.0 inclued compositing asset contains an unused node
 Referenced by issue #148045, Array Modifier Display Issue: Curve Array Disappears at Certain Viewing Angles and Zoom Levels in Blender
+Referenced by issue #148027, Geometry Nodes: Rapidly adjusting a Node Group input unexpectedly “enters” the group in Blender 5.0
