@@ -1,2 +1,3 @@
 Referenced by commit 0220664bd89, Cleanup: Deps: Remove unused NUMPY_SHORT_VERSION versions.cmake variable
 Referenced by issue #74775, Blender stopped rendering animations
+Referenced by issue #73472, Saving After Relocating a Linked Blend File Crashes
