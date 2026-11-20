@@ -4,3 +4,4 @@ Referenced by issue #164280, Cycles: DLSS denoiser flickers when camera Passepar
 Referenced by issue #164225, Rendering artifacts with certain textures with texture cache and cubic interpolation on RTX 5000 (Blackwell) series
 Referenced by issue #164159, Material that uses Texture Coordinate Generated works incorrectly under certain conditions.
 Referenced by issue #164167, Cycles: Switching to the DLSS viewport denoiser temporarily pauses viewport playback
+Referenced by issue #164155, Annotations do not show up in viewport renders/playblasts
