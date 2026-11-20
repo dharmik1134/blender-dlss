@@ -5,3 +5,4 @@ Referenced by issue #158131, Shader to RGB output results in black when connecte
 Referenced by issue #158101, Inverted Face Normals in `Teaspoon` from `Extra Mesh Objects` Extension
 Referenced by issue #156653, Edit Mode crazyspace transform issue with modifiers preceeding Armature modifier
 Referenced by issue #155665, [Cycles][oneAPI] Intel Arc Pro B50 Graphics not detected on Linux with Blender 4.5.5 LTS
+Referenced by issue #155673, Blender Crash 4.5.5
