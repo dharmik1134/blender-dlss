@@ -2,3 +2,4 @@ Referenced by issue #56154, Regression crash when editing user prefs - File - Fi
 Referenced by issue #56061, Blender 2.8 crash on startup
 Referenced by issue #56062, Deleting Node with driver attach causes crash
 Referenced by issue #56064, Blender crashes on selecting text-object
+Referenced by issue #56058, Eyedropper in the Dyntopo tab
