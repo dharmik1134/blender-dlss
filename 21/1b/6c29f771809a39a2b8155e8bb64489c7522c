@@ -71,3 +71,4 @@ Referenced by issue #78258, Custom Navigation is not working in Sculpt Mode
 Referenced by issue #78261, GPencil: Keyframes Merging create wrong result
 Referenced by issue #78243, Mantaflow: changing 'upres' value for noise destroys sim bake (using 'modular' cache)
 Referenced by issue #78247, VSE Preview window performance degrading
+Referenced by issue #78235, The socket outputs of the group node do not match those of the bpy.data.node_groups ['My group']
