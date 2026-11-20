@@ -1,2 +1,3 @@
 Referenced by issue #99256, Regression: Meta balls segfaulting copy-to-selected
 Referenced by issue #91924, Regular Vertex and Sculpt Vertex paint brightness difference
+Referenced by issue #91797, Weird volumetric artifacts in Cycles (X) rendering
