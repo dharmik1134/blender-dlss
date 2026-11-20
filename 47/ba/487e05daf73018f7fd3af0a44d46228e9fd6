@@ -8,3 +8,4 @@ Referenced by issue #62798, TEXTURE PAINT | MASK- display color
 Referenced by issue #62782, loop cut crash
 Referenced by issue #62778, Crash On weight Paint mode
 Referenced by issue #62768, Softbody cashe still not updated correctly in Blender 2.8
+Referenced by issue #56185, Changing color of material of grease pencil crashes blender 2.8
