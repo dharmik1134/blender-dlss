@@ -14,3 +14,4 @@ Referenced by issue #78259, Proportional Edit does not work in particle editing
 Referenced by issue #78241, Cycles crashes when using adaptive sampling and after rendering
 Referenced by issue #78242, Sculpt - smear brush crash
 Referenced by issue #78246, Blender will not save enabled Normal, Color, and Emission passes
+Referenced by issue #78248, Vertex color rendering freezes Blender and doesn't look right in Cycles
