@@ -1,1 +1,2 @@
 Referenced by commit 1479c9cde6c, Cleanup: Use compositor read() for read_elem_bilinear()
+Referenced by issue #125267, Fix #124842: Made CPU transforms match the GPU ones
