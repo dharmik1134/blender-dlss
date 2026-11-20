@@ -4,3 +4,4 @@ Referenced by issue #91576, Attribute node set for Normals (N) not working
 Referenced by issue #90960, VSE: Images with metadata glitch in preview with metadata overlay (but only in certain blend modes/opacity)
 Referenced by issue #90964, VSE: Mouse cursor over invisible (i.e. marker-less) marker region inhibits delete hotkey meant for selected strip deletion
 Referenced by issue #90887, PulseAudio breaks animation playback in new scene (no imported sound involved) LTS backport, 3.0 is fine
+Referenced by issue #90872, Dopesheet mangles keyframes
