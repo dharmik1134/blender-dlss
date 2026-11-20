@@ -1,2 +1,3 @@
 Referenced by issue #125747, Regression: Previewing Instance on Points node causes crash.
 Referenced by issue #125720, Regression: Geometry nodes simulation crash when pausing playback when Spreadsheet is open
+Referenced by issue #125706, can't undo quadriflow remesh.
