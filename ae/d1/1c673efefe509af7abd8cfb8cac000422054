@@ -23,3 +23,4 @@ Referenced by issue #77548, Crash when using Interactive Mesh Tool with Normal O
 Referenced by issue #77549, Blender 2.90 dailies crash on startup since Thursday 4 June
 Referenced by issue #77552, Optix Viewport Denoiser Makes Objects Glow When Using High Exposure Even When There is no Light in the Scene
 Referenced by issue #77538, optix, viewport denoise doesn't work with some nodes
+Referenced by issue #77541, Unregistering DATA_PT_modifiers doesn't remove modifier panels
