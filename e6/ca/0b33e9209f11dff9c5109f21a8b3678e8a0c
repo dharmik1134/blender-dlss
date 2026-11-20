@@ -9,3 +9,4 @@ Referenced by issue #94729, GPU subdivision does not support wireframe subdivisi
 Referenced by issue #94712, Switching image color space doesn't work on grayscale images in Cycles
 Referenced by issue #94713, Crashes playing Alembic with empty frames and velocities
 Referenced by issue #94671, Performance regression with subdivision modifier and enabled scene statistics
+Referenced by issue #93979, Knife tool issue : create duplicate vertex  unexpectedly.
