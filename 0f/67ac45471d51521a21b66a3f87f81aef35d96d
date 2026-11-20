@@ -3,3 +3,4 @@ Referenced by issue #108327, Mismatch between nodetrees when creating a link doe
 Referenced by issue #108170, Regression: Imported FBX has wrong vertex normals/sharp edges in 3.6 Beta
 Referenced by issue #108099, Render Error using the HIP backend
 Referenced by issue #108101, "Save System Info" crashes Blender
+Referenced by issue #108066, Asset Browser: Crash when choose a custom icon
