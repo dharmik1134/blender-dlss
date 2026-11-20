@@ -1,3 +1,4 @@
 Referenced by issue #94167, Capture Attribute doesn't output correct data
 Referenced by issue #94111, Align Rotation to Euler bug when toggling Edit Mode -> Object Mode
 Referenced by issue #93882, graph editor's only selected toggle doesn't work with geometry nodes
+Referenced by issue #93811, Unable to create manual curve to mesh UV with spline parameter
