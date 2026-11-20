@@ -1,3 +1,4 @@
 Referenced by issue #120380, Regression: The same glass shader works in different ways
 Referenced by issue #118926, Regression: Geometry Nodes: No object updates for transformation of itself
 Referenced by issue #111592, Regression: Merge modifier crashes Blender in this scene
+Referenced by issue #111332, Regression: Files from last 4.0 can not be saved in 3.6.2 due to undefined region type
