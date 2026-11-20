@@ -9,3 +9,4 @@ Referenced by issue #62749, Crash on selecting edges with multi-edit mode
 Referenced by issue #62750, Deleted Keyframe Still Affects Scene
 Referenced by issue #62756, image texture mapped as stencil in texture paint mode unable to be adjusted after using a texture mask
 Referenced by issue #62739, Bevel Weight not affecting Bevel modifier correctly
+Referenced by issue #62741, Large point cache saved in blend file causes Blender to exit when opened
