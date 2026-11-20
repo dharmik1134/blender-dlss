@@ -1,2 +1,3 @@
 Referenced by issue #71615, Select key in dopesheet deselect bone in the viewport (only show selected disabled)
 Referenced by issue #71539, With Playback 'All 3D viewport' disabled, playback still happens due to Eevee temporal AA [Material, Rendered view]
+Referenced by issue #71533, Object material turns to Grease Pencil materials - Bug
