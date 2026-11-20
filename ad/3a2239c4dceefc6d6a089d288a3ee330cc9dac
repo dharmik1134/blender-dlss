@@ -2,3 +2,4 @@ Referenced by issue #166205, Compositor does not use Half float type for direct 
 Referenced by issue #164569, Unused For Each Element is generating warnings as a Regression
 Referenced by issue #163493, Ambient Occlusion Pass seems to cause crash or freeze only when rendering shadow caustics
 Referenced by issue #162046, rig crashes blender
+Referenced by issue #161788, Importing videos that contains additional data streams can cause additional strips to be added alongside the video
