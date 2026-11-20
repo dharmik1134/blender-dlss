@@ -1,1 +1,2 @@
 Referenced by issue #108254, Infinite loop in `rna_info.BuildRNAInfo` when a registered class has a non-registered superclass.
+Referenced by issue #108245, Most `aud` Python module instance methods are documented as classmethods
