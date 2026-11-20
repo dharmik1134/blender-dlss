@@ -2,3 +2,4 @@ Referenced by issue #116819, Geometry Nodes: muted node erases attribute (Blende
 Referenced by issue #111706, Crash when auto script execution is enabled
 Referenced by issue #111582, Regression: Delete Geometry node can't show vertices
 Referenced by issue #111297, Crash on setting preview image for asset when File Browser is set to 'Maximized Area'
+Referenced by issue #108578, Regression: Crash on detaching noddle with click-drag
