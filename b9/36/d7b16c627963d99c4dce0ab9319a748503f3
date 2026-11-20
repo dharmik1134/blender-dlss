@@ -26,3 +26,4 @@ Referenced by issue #63173, Dragging hidden collection inside a visible one unhi
 Referenced by issue #63174, Copying scene unhides hidden collections
 Referenced by issue #63167, Clicking into Video Editing Preview Pane - Blender Crashes
 Referenced by issue #63171, Adaptive subdivision not working in new builds 2.8
+Referenced by issue #63172, Wireframe rendering of edges in edit mode is broken (shading of lines is dependent on viewing angle)
