@@ -1,1 +1,2 @@
 Referenced by issue #163737, ID template "new" always uses "duplicate" icon even though some corresponding operators do not duplicate at all
+Referenced by issue #161520, Writing `NodesModifier.properties.inputs.name` corrupts IDProperty storage -> crash on save
