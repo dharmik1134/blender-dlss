@@ -1,2 +1,3 @@
 Referenced by commit 01714bd0803, Fix #160952: Grease Pencil: Hiding material causes visual error
 Referenced by commit bdcae29683f, Grease Pencil: Export fills with holes
+Referenced by issue #161356, Fix #160952: Grease Pencil: Hiding material causes visual error
