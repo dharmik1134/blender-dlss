@@ -1,2 +1,3 @@
 Referenced by issue #70498, Crash on connecting texture node to shader.
 Referenced by issue #70492, Some polygins becom invisible after file opened.
+Referenced by issue #70414, EEVEE 2.81 VIEWPORT CRASH - having 2 viewports and UV edit window crashes blender
