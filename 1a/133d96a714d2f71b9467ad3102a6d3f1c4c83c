@@ -1,0 +1,1 @@
+Referenced by issue #130854, EEVEE improperly mixes subsurface shader and DiffuseShader connected to Shader to RGB node
