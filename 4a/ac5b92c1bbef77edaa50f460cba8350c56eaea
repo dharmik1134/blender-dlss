@@ -4,3 +4,4 @@ Referenced by issue #102944, Cycles Viewport broken on 3.5.0 Alpha Master since 
 Referenced by issue #102918, The image node in GeoNodes can't use UDIM tiles
 Referenced by issue #102919, Dashed geometry nodes field link too hard to see on macOS
 Referenced by issue #102908, Joining geometry in geoNodes destroys UVs
+Referenced by issue #102824, Regression: Crash when switching to Sculpt or Vertex/Weight Painting mode
