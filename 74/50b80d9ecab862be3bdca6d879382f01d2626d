@@ -1,2 +1,3 @@
 Referenced by commit 7470eed596c, Fix: Crash and empty messages from operator poll message.
 Referenced by issue #165911, Clicking on the gear icon in the asset browser library crashes blender.
+Referenced by issue #164865, Fix: Crash constructing std::string with nullptr
