@@ -3,3 +3,4 @@ Referenced by issue #104244, Shading is broken with Custom Normals + Triangulate
 Referenced by issue #104076, Turning off visibility on a linked collection does not hide linked objects from view
 Referenced by issue #104053, Regression: Crash entering Vertex Paint Mode
 Referenced by issue #104035, transparent background
+Referenced by issue #103963, When you create "constraint" (ctrl+shift+c) there'is "Inverse KinemaRics". Gotta be "Inverse Kinematics"
