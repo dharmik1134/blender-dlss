@@ -1,2 +1,3 @@
 Referenced by issue #104842, Regression: Geometry Node: Incorrect cyclic curve factor parameter
 Referenced by issue #102732, Bricks texture in Texture Node Editor has incorrect color
+Referenced by issue #102482, GN: Crash with Shift+A when editing files containing node group assets
