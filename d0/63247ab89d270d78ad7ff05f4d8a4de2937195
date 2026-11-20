@@ -1,1 +1,2 @@
 Referenced by commit efb9082fa8e, Fix: Linked data deleted when packing fails with shared dependencies
+Referenced by issue #164762, Fix: Linked data deleted when packing fails with shared dependencies
