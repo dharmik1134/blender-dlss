@@ -11,3 +11,4 @@ Referenced by issue #103166, Sculpting - Cavity - Create Mask on View Normal onl
 Referenced by issue #103142, Sculpting - Auto-masking (Alt+A) Cavity - does not work
 Referenced by issue #103137, Sculpting - Fast Navigate option for multires do not appear to work
 Referenced by issue #103114, Sculpting - Remesh - Sharp Mark Preservation not working
+Referenced by issue #103116, Sculpting - Symmetry - Tiling doesn't seem to produce a consistent mesh topology
