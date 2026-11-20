@@ -22,3 +22,4 @@ Referenced by issue #63942, GPU render Crashes instantly
 Referenced by issue #63943, Modifiers not visibe during sculpt mode.
 Referenced by issue #63931, Eevee: Refractive materials appear with checkerboard pattern in Render Result (Intel graphics only)
 Referenced by issue #63915, Adjust Last Operation: changes in Outliner are reverted back automatically
+Referenced by issue #63916, Switching between UVs Bug
