@@ -12,3 +12,4 @@ Referenced by issue #62827, Prssing 'N'doesn't bring up the painting tools
 Referenced by issue #62810, Workbench Anti-Aliasing behavior inverted
 Referenced by issue #62811, Blender 2.80.51: Pen pointer snap-to sensitivity option
 Referenced by issue #62814, Impossible to select camera while in camera view if its clipping start is set to higher values
+Referenced by issue #62801, EEVEE shows no transparency of a glass shader (Principled BDSF - transmission) except enviroment texture.
