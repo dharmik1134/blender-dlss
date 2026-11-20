@@ -1,2 +1,3 @@
 Referenced by commit 9d7da698a17, Fix #155119: UI: Inconsistent multi-value slider vertical drag behavior
 Referenced by commit 5c81ad2f170, Fix: macOS: Continuous grabbing window bounds related issues
+Referenced by commit b19b481f574, Fix #148980: macOS: Continuous grab wrapping fails when no custom bounds are provided
