@@ -1,1 +1,2 @@
 Referenced by issue #112948, Principled BSDF: Sheen uses wrong normals
+Referenced by issue #112931, Regression: Cycles: Weird Mesh Light Sampling
