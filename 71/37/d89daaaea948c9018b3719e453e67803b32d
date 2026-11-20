@@ -1,3 +1,4 @@
 Referenced by issue #71450, Render Eevee crash
 Referenced by issue #71256, The Offset speed value in X and Y in the Background Images is non-uniform
 Referenced by issue #71161, VSE file browser fails to show thubnails
+Referenced by issue #71145, Blander crash without ray shadows Nvidia GTX 950M CUDA
