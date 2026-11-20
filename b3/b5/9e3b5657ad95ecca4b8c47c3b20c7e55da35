@@ -6,3 +6,4 @@ Referenced by issue #69505, First selected object in Outliner is active one, whi
 Referenced by issue #69465, 2.81 randomly crashing during rotate/scale object with array modifier
 Referenced by issue #69468, Collections Holdout Button in Outliner Is Ignored by Eevee
 Referenced by issue #69458, Selection bug from camera view
+Referenced by issue #69398, Pivot Point's Parents (Skip Children) skipping snap
