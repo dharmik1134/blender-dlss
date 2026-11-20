@@ -2,3 +2,4 @@ Referenced by commit 6023a6a4237, Fix #115526: missing normals on first chunk of
 Referenced by commit d9c2fb9ae27, Cleanup: Remove mesh validation of cached normals
 Referenced by commit d0eeb3d1555, Cleanup: Remove mesh normals function, deprecate in RNA
 Referenced by commit bf0180d2060, Sculpt: Remove some normal calculation with deformed sculpting
+Referenced by commit 5b8c07dc50e, Cleanup: Remove outdated code for mesh normals
