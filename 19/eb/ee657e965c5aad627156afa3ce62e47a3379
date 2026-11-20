@@ -1,0 +1,1 @@
+Referenced by issue #64062, Blender crash after use console for create 2 derived mesh from the same object using object.to_mesh
