@@ -4,3 +4,4 @@ Referenced by issue #141521, ASAN `heap-use-after-free` when duplicating an area
 Referenced by issue #141504, Grease Pencil: Merging layers using geometry nodes breaks masks
 Referenced by issue #141494, Sun Position - the sundoes not move
 Referenced by issue #141368, Joining grease pencil strokes disconnects them
+Referenced by issue #141252, Drawing anything using grease pencil causes crash
