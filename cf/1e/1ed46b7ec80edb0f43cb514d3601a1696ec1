@@ -68,3 +68,4 @@ Referenced by issue #114701, camera does not stay where i put it and camera view
 Referenced by issue #114677, BUG
 Referenced by issue #114655, Unparenting a mesh object from a curve removes Curve modifier.
 Referenced by issue #114645, Blender Raytracing Crash - RTX4090
+Referenced by issue #114626, EXCEPTION_ACCESS_VIOLATION, Seemingly random crash
