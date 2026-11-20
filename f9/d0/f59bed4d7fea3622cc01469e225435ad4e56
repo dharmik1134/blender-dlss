@@ -4,3 +4,4 @@ Referenced by issue #76933, "Align to transform Orientation" crashes blender for
 Referenced by issue #76854, Freezzing blender when you want to join many small objects
 Referenced by issue #76799, Crash from undoing the copy-pasting of multiple data blocks
 Referenced by issue #76751, Decimate is not working properly at low angles
+Referenced by issue #76746, Alembic: Wrong result when exporting and importing curves
