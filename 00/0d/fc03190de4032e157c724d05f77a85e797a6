@@ -20,3 +20,4 @@ Referenced by issue #45918, CustomDataLayer with type CD_MLOOPUV in Mesh::ldata:
 Referenced by issue #45611, Dupliframes last object Z-fighting
 Referenced by issue #45585, Blender "Repeat Last" key re-configuring bug
 Referenced by issue #45554, Impossible to remove Actions from Action Editor
+Referenced by issue #45547, Crash when go to File-User Preferences-System or choose Cycles renderer
