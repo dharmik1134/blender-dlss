@@ -1,1 +1,2 @@
 Referenced by commit 440274d42e8, WM: revert change to the hot-spot size (use the value from 4.4v)
+Referenced by commit 99d469e4d5f, Fix: glitch highlighting gizmos when using a tablet
