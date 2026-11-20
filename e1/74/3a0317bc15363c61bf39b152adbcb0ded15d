@@ -65,3 +65,4 @@ Referenced by issue #128350, bug in inverse kinematics panel, does not respect t
 Referenced by issue #128323, Snapping to vertex doesn't always works when in x-ray mode set to 1.0 alpha
 Referenced by issue #128320, GPU error CUDA misaligned address
 Referenced by issue #127955, Blender 3.6 / 4.1 crashes executing bpy commands via exec() in Python
+Referenced by issue #127741, Attempting to render with eevee using AMD Radeon crashes.  Cycles unaffected
