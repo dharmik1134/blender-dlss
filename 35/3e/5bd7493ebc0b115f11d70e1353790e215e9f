@@ -53,3 +53,4 @@ Referenced by issue #79471, quick favorites option missing
 Referenced by issue #79449, Import Scene Operators API Documentation update
 Referenced by issue #79451, Clicking Item Excluded from View Layer crashes Blender
 Referenced by issue #79455, Render Crash, with simple mesh and 8GB Memory cache
+Referenced by issue #79439, Elements are not rendered (Eevee and Cycles)
