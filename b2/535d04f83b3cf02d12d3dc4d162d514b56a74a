@@ -1,2 +1,3 @@
 Referenced by commit a751fdb0738, Fix #160299: crash when unlinking a sound file in the VSE
 Referenced by issue #160305, Fix #160299: crash when unlinking a sound file in the VSE
+Referenced by issue #160299, Crash after unlinking sound in VSE
