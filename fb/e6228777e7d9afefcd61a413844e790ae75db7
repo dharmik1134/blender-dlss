@@ -81,3 +81,4 @@ Referenced by issue #163150, Very garbled import of specific SVG curve to Grease
 Referenced by issue #163139, Eevee material with dithered render method omits raycast node result
 Referenced by issue #163098, Crash in driver evaluation after Scene "Full Copy" (use-after-free in BKE_object_material_get via Object_active_material_get)
 Referenced by issue #163089, Raycast used for Bump with high Filter Widths broken in 5.2
+Referenced by issue #163070, please fix this for me
