@@ -6,3 +6,4 @@ Referenced by issue #111781, VSE Continuous Grab not working when transforming c
 Referenced by issue #109604, The join objects feature closes blender
 Referenced by issue #108104, Regression: Surface Deform modifier bind to object with different viewport/render subdiv level will be buggy when rendering
 Referenced by issue #107629, Regression: Docstrings in the Python Console no longer list enum items
+Referenced by issue #107272, Sample color operator options no longer shown
