@@ -1,3 +1,4 @@
 Referenced by issue #156585, GLSL Kernel GPU to CPU instructions pass is much slower in Blender MacOS than in Blender on an NVIDIA GPU PC
 Referenced by issue #156419, "Current File" directories spam the "Recent" list
 Referenced by issue #156423, Color Fill in Sculpt Mode crashes when Topology Auto-Masking is enabled
+Referenced by issue #156076, Rendered Viewport Shading hangs with Snapdragon Driver 31.0.148.0
