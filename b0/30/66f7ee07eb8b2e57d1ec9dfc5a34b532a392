@@ -2,3 +2,4 @@ Referenced by issue #72841, Blender does not recognize and use my Nvidia GPU. It
 Referenced by issue #72419, 3D cursor Z orientation switches
 Referenced by issue #72410, Texture maps of objects with multires tessellation modifiers cannot be displayed in sculpt mode
 Referenced by issue #72414, Sculpting Grab brush pre-highlit not displayed
+Referenced by issue #72403, Denoising Data not accessible with python API
