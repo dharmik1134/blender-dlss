@@ -2,3 +2,4 @@ Referenced by issue #72897, Move Channels operator moves Grease Pencil Layers, c
 Referenced by issue #72898, Blender lock when selecting viewport render
 Referenced by issue #72872, Grease Pencil Layer Opacity not respected in some Viewport Shading Color Types
 Referenced by issue #72861, Viewport Render Keyframes operator doesn't recognize Grease Pencil or Shape Keys
+Referenced by issue #72862, Viewport Render doesn't render Grease Pencil Overlays, Shading
