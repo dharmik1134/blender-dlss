@@ -2,3 +2,4 @@ Referenced by issue #50125, Shortcut keys missing in menus for Clear Location, R
 Referenced by issue #49201, Mesh with OpenSubdiv subsurf and a texture disappears in Material viewport mode.
 Referenced by issue #49174, Y rotation of objects stuttering when X/Z axis are locked
 Referenced by issue #49175, PBR crashes testbuild 2.78 ver2
+Referenced by issue #49183, Bevel segments bug
