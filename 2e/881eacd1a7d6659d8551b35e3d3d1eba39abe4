@@ -1,3 +1,4 @@
 Referenced by issue #129106, Wrong Constraint transformation after reopening the file
 Referenced by issue #129076, Regression: Multiple missing UIs in weight paint mode
 Referenced by issue #128997, Index of nearest node evaultes GroupID input incorrectly
+Referenced by issue #128764, Moving keys in dopesheet/action editor enables 'snap' transform in viewport
