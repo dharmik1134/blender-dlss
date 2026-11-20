@@ -4,3 +4,4 @@ Referenced by issue #70918, Animation: Breakdown with shift+E is broken
 Referenced by issue #70512, Viewport clipping ALT+B in lookedv, rendered displays some data clipped, some not...
 Referenced by issue #70279, crash, Helicopter, blender 2.74 demo file
 Referenced by issue #70282, Visual artifacts only on this computer
+Referenced by issue #70283, Python: broken access of the parent of a proxy object
