@@ -7,3 +7,4 @@ Referenced by issue #141501, Transparency of Marker/Scrubbing regions - unexpect
 Referenced by issue #141455, Sidebar tabs wiggle when resizing and enabling/disabling them
 Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when opening Material or Shading tabs
 Referenced by issue #136709, I cant change the frame rate in format. nor can I use any presets in cloth stimulation and sth like that
+Referenced by issue #136409, blender keeps crashing when i want to add a new material to a shape
