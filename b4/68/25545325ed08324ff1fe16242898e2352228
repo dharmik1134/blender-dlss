@@ -3,3 +3,4 @@ Referenced by issue #98588, close blender when use subdivizion surface
 Referenced by issue #98004, Blender crash when switching to Material Preview in viewport
 Referenced by issue #98009, Nodes: Link breaking incorretly if operation on vecmath node is changed and the following node is a vecmath node returning a float
 Referenced by issue #98010, [Eevee / Viewport] Material Preview / Render Crashes Blender
+Referenced by issue #98000, eevee of 5/9 blender-3.3.0-alpha+master.b46825545325-windows.amd64-release cannot be rendered after using 5/9 version of blender-3.3.0-viewport-compositor-merge
