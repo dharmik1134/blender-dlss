@@ -1,2 +1,3 @@
 Referenced by issue #127574, Dynamic topology attribute undo is not implemented
 Referenced by issue #127527, GPv3: Crash when drawing with active non-GP material
+Referenced by issue #127508, Breakdowner not affecting some properties
