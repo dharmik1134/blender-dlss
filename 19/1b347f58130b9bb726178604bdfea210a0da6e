@@ -1,0 +1,1 @@
+Referenced by issue #130129, when expanding panels that have another panel below them, there's a visible glitch where the lower panels are visible over the expanding upper panel during expansion.
