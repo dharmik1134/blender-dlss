@@ -96,3 +96,4 @@ Referenced by issue #99968, Flipping in Limit Rotation Constraint
 Referenced by issue #99970, Difference in rendering alpha between CUDA/Optix and HIP
 Referenced by issue #99971, Blender 3.2.1 Recent Files List Not Updating
 Referenced by issue #99950, Crash
+Referenced by issue #99938, texture missing
