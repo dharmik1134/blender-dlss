@@ -5,3 +5,4 @@ Referenced by issue #119909, Keyframing custom properties with "I" keyframes pro
 Referenced by issue #119876, material slots change when adjusting node tool parameters
 Referenced by issue #119873, crash when baking instanced collections with non-mesh objects
 Referenced by issue #119847, add-ons/Development/ Edit Operator Source Recursion error with blender 4
+Referenced by issue #119841, Eevee: mipmaps only "kick in" at much larger distance since 4.1
