@@ -4,3 +4,4 @@ Referenced by issue #75490, Child of - difference between 2.82 and 2.83
 Referenced by issue #75476, Only Selected display option in animation editors keeps displaying unused fcurves
 Referenced by issue #75480, Instant crash when opening any node editor
 Referenced by issue #75464, Screen Space Reflections in EEVEE not working when using a Mix Node.
+Referenced by issue #75472, Crash on "Remove Empty Animation Data" in NLA editor because of some materials
