@@ -35,3 +35,4 @@ Referenced by issue #86108, Mesh Deform Modifier Missing / not visible
 Referenced by issue #86073, Ctrl clicking 3 times without selecting any of the verts in NurbsPath leads crash.
 Referenced by issue #85977, NVidia: Random crashes in 'DrvPresentBuffers'
 Referenced by issue #85981, Undo on linked rig with overrides loses custom shapes
+Referenced by issue #85960, Legacy invalid utf-8 characters not checked at file opening
