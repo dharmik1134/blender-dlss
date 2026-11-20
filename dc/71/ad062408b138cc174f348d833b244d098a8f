@@ -1,2 +1,3 @@
 Referenced by issue #81757, Shaking strings displayed at View3D when blf.size is called from Python
 Referenced by issue #81745, Assign Automatic Weights fails with Mirror Modifier + Vertex Groups X Symmetry on
+Referenced by issue #81681, Eevee bloom transparency still broken when saving image
