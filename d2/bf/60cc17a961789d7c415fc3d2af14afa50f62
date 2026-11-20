@@ -1,3 +1,4 @@
 Referenced by issue #94380, UI behavior Inconsistency: Mouse scroll changes scale of spreadsheet panel
 Referenced by issue #94332, Muting or Unmuting a node doesn't update the state correctly
 Referenced by issue #94322, Regression. Geometry nodes, viewer node shows nothing to spreadsheet when there is no value input
+Referenced by issue #94243, Spare falloff panel
