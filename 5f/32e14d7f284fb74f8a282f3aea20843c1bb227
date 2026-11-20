@@ -5,3 +5,4 @@ Referenced by issue #149695, Cant edit old node group asset when added to new pr
 Referenced by issue #149698, Dimensions for curve are not in sync in geometry nodes
 Referenced by issue #149657, Color Picker's Perceptual mode not coherent with Display Color Space
 Referenced by issue #149638, Dope Sheet - proportional editing indicator not drawn
+Referenced by issue #149426, Refactor: GPU: Remove batch compilation
