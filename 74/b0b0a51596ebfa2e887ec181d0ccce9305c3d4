@@ -1,1 +1,2 @@
 Referenced by commit 7d03f96c76f, Fix: Images: Multilayer EXR sequencer reading issue with 2 channels
+Referenced by issue #159955, Render Engine API: Combined pass with 3 channels no longer accepted by load_from_file
