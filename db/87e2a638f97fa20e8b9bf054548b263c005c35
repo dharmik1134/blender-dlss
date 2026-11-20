@@ -1,3 +1,4 @@
 Referenced by commit 007c9e4e475, Fix #106427: Vector Math node does not appear in node search
 Referenced by commit c7611d61e81, I18n: add disambiguation contexts
 Referenced by commit 16499217918, Fix: Sequencer "Pan" label using incorrect keyword 'heading_ctxt'
+Referenced by commit 31a64002798, Fix error referencing transition context which doesn't exist
