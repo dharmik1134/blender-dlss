@@ -13,3 +13,4 @@ Referenced by commit 176482edcc4, Tests: glTF: Add new test for attribtes / vert
 Referenced by commit 4ccc711695e, Fix: Mesh validation bugs from AttributeStorage switch
 Referenced by commit 516ce320700, Fix #153286: Koro benchmark scene fails with particle color from emitter
 Referenced by commit 99a09f47c20, Fix #153175: mesh.edges.add() creates attribute of type FLOAT_VECTOR
+Referenced by issue #166875, Fix: Data transfer can't select specific color attribute
