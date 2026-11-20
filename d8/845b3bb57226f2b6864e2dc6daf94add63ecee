@@ -36,3 +36,4 @@ Referenced by issue #138527, Industry-compatible keymap error in Grease Pencil o
 Referenced by issue #138471, Additive constraints and cumulative floating point rounding error
 Referenced by issue #138475, The decimal incremental/decremental grey out  after the first click to become non-clickable
 Referenced by issue #138451, Crash on rendering OSL scene with OptiX (Linux, GTX 1080 Ti)
+Referenced by issue #138420, Grease Pencil Add Operator Ignores 'Show In Front' and 'Use Lights' for Empty, Stroke, and Monkey Types
