@@ -2,3 +2,4 @@ Referenced by issue #115414, Cycles shading artifacts with metallic materials on
 Referenced by issue #115206, Sheen doesn't render on perpendicular faces in orthographic view.
 Referenced by issue #114498, Cycles F82 tint handling
 Referenced by issue #113898, Regression: New Principled BSDF does not load keyframes or drivers correctly from prior versions
+Referenced by issue #113763, Spline attribute not rendered in Cycles (regression from 3.6)
