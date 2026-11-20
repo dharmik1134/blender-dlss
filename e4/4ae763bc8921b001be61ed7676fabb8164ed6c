@@ -1,1 +1,2 @@
 Referenced by issue #131179, Regression: XRay Alpha 1.0 disables face centers and wireframe transparency, instead of disabling just shading transparency
+Referenced by issue #131186, Linked images in GP materials can be unpacked and renamed if the material is linked through a brush asset
