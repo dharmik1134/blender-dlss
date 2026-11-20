@@ -67,3 +67,4 @@ Referenced by issue #79676, Video Editor: sequence SOURCE PATH goes haywire when
 Referenced by issue #79661, Model doesn't appear in viewport
 Referenced by issue #79662, Subdivision Surface High usage of RAM
 Referenced by issue #79665, Blender crashes when enabling "Donut" Collection
+Referenced by issue #79668, Color Space Selection UI not scrollable
