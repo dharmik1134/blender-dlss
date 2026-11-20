@@ -1,2 +1,3 @@
 Referenced by issue #71511, Blender crashes when pressing undo (Ctrl+Z)
 Referenced by issue #70902, new vertices not visible when doing Ctrl+R
+Referenced by issue #70811, 2.81 eevee - Alpha clip/Alpha hashed causes visual glitches when exporting PNG with Alpha
