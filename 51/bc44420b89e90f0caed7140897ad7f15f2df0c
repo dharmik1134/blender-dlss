@@ -1,3 +1,4 @@
 Referenced by issue #106740, Sequencer, Python bug in scene.sequence_editor.sequences.new_image()
 Referenced by issue #106146, Cycles destroys an existing texture image while baking to a new image
 Referenced by issue #106138, Regression: Search in shader node editor exposes nodes that are not available in the current renderer
+Referenced by issue #106131, Select random operator in hair object sculpt mode makes hair deform strange with comb tool
