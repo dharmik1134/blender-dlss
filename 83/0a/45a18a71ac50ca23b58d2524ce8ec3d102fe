@@ -1,1 +1,2 @@
 Referenced by issue #74254, EEVEE: Switch To Combined Render Pass when a Render Pass isn't Available Anymore in the Viewport.
+Referenced by issue #74262, Cycles render hangs on Linux and AMD Radeon RX 5700 XT
