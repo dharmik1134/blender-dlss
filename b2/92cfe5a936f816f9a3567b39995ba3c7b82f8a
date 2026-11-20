@@ -77,3 +77,4 @@ Referenced by issue #102968, Normal Map - Tanget Space - Baking Issue
 Referenced by issue #102946, Undo History shortcut via Edit menù not assignable
 Referenced by issue #102950, Blender 3.3.1 crashes when opening preferences or autosave
 Referenced by issue #102935, GPU Usage spikes to 100% when moving blender viewport. 3090 TI used
+Referenced by issue #102936, Move, and Scale Manipulators do not work with the Camera Object
