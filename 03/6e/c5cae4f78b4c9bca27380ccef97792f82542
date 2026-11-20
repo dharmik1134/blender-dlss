@@ -3,3 +3,4 @@ Referenced by issue #61475, Particle edit does not render children (Cycles) even
 Referenced by issue #61484, shift-D to duplicate armature does only shallow copy
 Referenced by issue #61486, Weight Painting overlay is affected by the material color
 Referenced by issue #61474, Laggy interaction with gizmos, does not happen when running other 3D apps at the same time
+Referenced by issue #61452, Dyntopo frequently deactivating during sculpting
