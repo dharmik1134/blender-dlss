@@ -1,3 +1,4 @@
 Referenced by issue #133246, Python - Runtime error - could not create instance of CYCLES to call callback function 'view_draw'
 Referenced by issue #133112, UNABLE TO SELECT OBJECT IN XRAY MODE
 Referenced by issue #133116, Grease Pencil 3 - Toggle selection mode selects all strokes with next selection
+Referenced by issue #133084, Z-Axis Overlay Disappears In The Viewport
