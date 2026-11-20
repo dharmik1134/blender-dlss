@@ -35,3 +35,4 @@ Referenced by issue #73332, crashing constantly
 Referenced by issue #73279, "Rotation" tab checkbox for particles not grayed out when a bake exists
 Referenced by issue #73262, Child bones doesn’t follow parent when IK chain length are overlapping
 Referenced by issue #73267, File thumbnails don't always show rendered result
+Referenced by issue #73269, Alembic does not import children of cameras correctly
