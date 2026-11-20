@@ -43,3 +43,4 @@ Referenced by issue #84342, Material Preview and Rendered View isn't working
 Referenced by issue #84328, Documentation grammar confusing
 Referenced by issue #84286, Image Texture node shortcut not working
 Referenced by issue #84131, theme background color equal to the shadow color in EEVEE
+Referenced by issue #83971, Blender baking's margin overlap if multiple meshes are selected
