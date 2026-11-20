@@ -1,2 +1,3 @@
 Referenced by issue #95740, Line Art errors when rendering small details
 Referenced by issue #95728, Previous render slots get overwritten with the latest render
+Referenced by issue #95733, Cycles Cuda/Optix error message with multi GPU devices. (Invalid graphics context in cuGraphicsUnregisterResource)
