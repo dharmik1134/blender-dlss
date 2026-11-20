@@ -1,2 +1,3 @@
 Referenced by issue #101933, Regression: Box select may not show channel rows in Animation Editors
 Referenced by issue #97367, Unable to zoom/scale graph editor with [ALT] middle mouse button after frame selected of lowest point
+Referenced by issue #97069, Crash deleting a scene after moving object between collections (from a collection that is hidden in the Outliner, but visible in a viewport)
