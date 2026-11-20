@@ -1,2 +1,3 @@
 Referenced by issue #127912, A string with unusual characters "fractures" after a certain length.
 Referenced by issue #127328, Snake Hook brush breaks mirror symmetry
+Referenced by issue #127226, Grease Pencil 3: 'Fill Area' Brush doesn't respond when applying (freezing cursor)
