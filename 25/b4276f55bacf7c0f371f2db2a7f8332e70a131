@@ -1,1 +1,2 @@
 Referenced by commit a1340d0726a, Fix #165043: Ambiguous viewer node crashes node editor drawing
+Referenced by issue #165043, Geometry Nodes: Crash when connecting viewer node
