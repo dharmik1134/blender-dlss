@@ -1,0 +1,1 @@
+Referenced by issue #95462, Partly transparent objects appear to glow in the dark when HDRI environment lighting is present (BVH2/Some GPU rendering backends)
