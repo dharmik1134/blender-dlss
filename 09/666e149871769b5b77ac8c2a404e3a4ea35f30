@@ -2,3 +2,4 @@ Referenced by issue #127952, Crash on load after id_properties_ui type change
 Referenced by issue #125583, Image Plane - Drop Image in Orthographic view not visible in Perspective view
 Referenced by issue #125011, Scrubbing on Video Sequencer does not produce sound if scrbbing spans only a few frames
 Referenced by issue #119465, VSE: Incorrect preview of EXR images after changing VSE color space
+Referenced by issue #119452, selecting OPTIX or CUDA crashes blender
