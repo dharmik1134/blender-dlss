@@ -4,3 +4,4 @@ Referenced by issue #140382, EXCEPTION_ACCESS_VIOLATION during mass material thu
 Referenced by issue #140384, Blender crashes at startup after switching ot Vulkan
 Referenced by issue #140336, 4.5 VSE - scene strips with sequence input not playing
 Referenced by issue #140303, Blender 4.5 with Vulcan active crashes during opening of the file with large number of Hi-res (2k) texture
+Referenced by issue #140229, Vulkan: Zooming in and out with specific viewport settings results in a curve intermittently disappearing
