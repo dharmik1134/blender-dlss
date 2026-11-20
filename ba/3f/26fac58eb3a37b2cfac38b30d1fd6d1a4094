@@ -1,3 +1,4 @@
 Referenced by commit c3a80b5b19c, Fix driver "Update Dependencies" doing nothing
 Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
 Referenced by issue #108266, Automatically created color attribute not set as render color
+Referenced by issue #108250, Cycles: Light Linking disabled after modifying object
