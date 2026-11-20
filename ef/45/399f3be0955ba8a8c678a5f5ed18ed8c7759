@@ -1,2 +1,3 @@
 Referenced by commit 4e5537d841e, Geometry Nodes: Add tooltips to primitive node inputs
 Referenced by commit eb3a8fb4e8b, Fix T91872: incorrect socket inspection on group nodes
+Referenced by issue #91605, Socket tooltips in socket inspection
