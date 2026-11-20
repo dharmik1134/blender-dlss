@@ -5,3 +5,4 @@ Referenced by issue #75443, Color Management - Use Curves - crash
 Referenced by issue #75432, Progressive refine performance regression with denoising data (Cycles)
 Referenced by issue #75440, X-Axis mirror for armature not generate on extrude
 Referenced by issue #75401, Grease pencil object in some cases look like low poly.
+Referenced by issue #74062, Mantaflow Gas domain: 'use adaptive time steps' doesn't seem to adapt.
