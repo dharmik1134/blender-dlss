@@ -46,3 +46,4 @@ Referenced by issue #49183, Bevel segments bug
 Referenced by issue #49173, Shape of vertex-only bevels is distorted: edges should be curved but are straight
 Referenced by issue #49153, Can't save ("No such file or directory")
 Referenced by issue #49146, Right-clicking makes Blender 2.77 crash!
+Referenced by issue #49132, Blender 2.77a hangs when a lot of vertices are selected in "Separate By Loose Parts"
