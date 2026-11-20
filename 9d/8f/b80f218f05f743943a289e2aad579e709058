@@ -1,2 +1,3 @@
 Referenced by issue #125883, (8bit) Image texture memory usage doubles with some colorspaces
 Referenced by issue #94421, JPG Marked as Filmic Log in Image Editor has Worse Quality than Staight Output in Compositor
+Referenced by issue #68926, Color Management Improvements
