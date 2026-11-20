@@ -2,3 +2,4 @@ Referenced by issue #73081, Overlay Engine: Outline AA quality regression
 Referenced by issue #73028, bevel modifier not working really well with bevel weights
 Referenced by issue #73014, Marker sync does not work correctly if moving strip so it overlaps another strip
 Referenced by issue #73018, Infinite viewport render loop when using Stereoscopy from camera view
+Referenced by issue #71272, White materials in EEVEE when instances have big amount of screen space refraction materials
