@@ -1,3 +1,4 @@
 Referenced by issue #89035, Can't set space to 3D panning
 Referenced by issue #88950, VSE image sequence playback order is sensitive to file sort order in file picker
 Referenced by issue #88940, Cycles not rendering mesh deformations from Geometry Nodes
+Referenced by issue #88918, Blender 2.93 Crash with OpenGL 3.3 error.
