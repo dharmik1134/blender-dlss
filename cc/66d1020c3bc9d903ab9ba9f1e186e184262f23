@@ -53,3 +53,4 @@ Referenced by issue #98862, Performance drop when changing the pose of an armatu
 Referenced by issue #98865, 3.2 eevee bad performance
 Referenced by issue #98825, Regression: Eevee shader compilation error
 Referenced by issue #98815, Physics does not work when link same collection and configure same riggied body world to other scenes  ( sometime crash too)
+Referenced by issue #98800, Bug
