@@ -10,3 +10,4 @@ Referenced by issue #60759, EEVEE Camera transformation bug with : camera view +
 Referenced by issue #60763, Workbrench render enginer + F12 = rapidly closed Blender
 Referenced by issue #60746, Eevee Material Editing Lag/Jerkiness
 Referenced by issue #60748, Grease Pencil. "Move extremes" problem.
+Referenced by issue #60752, Linked duplicated mesh does not update in edit mode after making its data single user
