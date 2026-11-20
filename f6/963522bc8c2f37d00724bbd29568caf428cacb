@@ -1,1 +1,2 @@
 Referenced by commit 79e6381b067, Fix: GPU: Builtin shader conditions referring to non existing constants
+Referenced by commit 41c7de3a56d, Fix: GPU: Varying size point shader drawing square instead of round
