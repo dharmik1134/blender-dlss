@@ -59,3 +59,4 @@ Referenced by issue #108644, Proportional editing icon is not on when switching 
 Referenced by issue #108577, Asset Browser
 Referenced by issue #108560, Light groups do not work with collection instances of mesh lights
 Referenced by issue #108536, Stereoscopic render - Convergence Plane doesn't show in the cameraview while in viewport
+Referenced by issue #108502, render is completely black
