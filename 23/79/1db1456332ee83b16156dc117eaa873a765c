@@ -1,3 +1,4 @@
 Referenced by issue #92277, UV Texture image texture
 Referenced by issue #92041, Python API bindings for volume render pass broken
 Referenced by issue #92027, Cycles: Volumes in the world shader behave strangle with some textures
+Referenced by issue #92028, Cycles: not updating for homogeneous to heterogeneous volume change in viewport render
