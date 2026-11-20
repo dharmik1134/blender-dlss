@@ -1,3 +1,4 @@
 Referenced by issue #97204, Regression: Eevee & Cycles motion blur doesn't work correctly
 Referenced by issue #96699, Regression: Cutting a strip with keyframes in the VSE deletes the keyframes from the original (left) strip.
 Referenced by issue #95084, Geometry Nodes modifier with dependent outputs use modified value
+Referenced by issue #91944, Switching in and out of local view in rendered mode in Cycles can cause a crash in heavy scenes
