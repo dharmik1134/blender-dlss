@@ -5,3 +5,4 @@ Referenced by issue #141764, Rapidly hitting undo after pasting keyframes causes
 Referenced by issue #141772, Fix: Grease Pencil: Problem removing last layer with attributes
 Referenced by issue #141725, EEVEE View Layers Functionality Broken
 Referenced by issue #141625, Pose & Boundary brush doesn't behave properly with Radial Symmetry
+Referenced by issue #141616, Node Editor: Setting `is_panel_toggle` to `True` allows for arbitrary socket ordering
