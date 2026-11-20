@@ -5,3 +5,4 @@ Referenced by issue #107573, Purging orphan data deletes used mesh
 Referenced by issue #107191, Node Search Omits Standard Nodes
 Referenced by issue #107156, Regression: UV: Cylinder/Sphere Projection does not execute after executing some UV operators
 Referenced by issue #107155, Node Search not working. --MacOS--
+Referenced by issue #107137, Python: Importing zstandard fails
