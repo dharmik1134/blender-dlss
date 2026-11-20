@@ -1,2 +1,3 @@
 Referenced by issue #138909, Ctrl+Tab in graph editor does not send you back to the timeline anymore, but always in the dope sheet.
 Referenced by issue #138661, Invalid editor type after closing maximized area file browser
+Referenced by issue #135559, GP ( Selection mode : stroke ) not showing in  edit & sculpt mode
