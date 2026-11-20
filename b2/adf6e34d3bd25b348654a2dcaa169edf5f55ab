@@ -1,1 +1,2 @@
 Referenced by commit 3e9bfb97cc4, Fix: Vulkan: Image views of pooled textures leak during redraw
+Referenced by issue #165233, Fix: Vulkan: Image views of pooled textures leak during redraw
