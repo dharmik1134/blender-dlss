@@ -20,3 +20,4 @@ Referenced by commit bae9bd569d3, Mesh: Use new KDTree for spatial mirror lookup
 Referenced by commit c2ae08933de, Mesh: Use new KDTree for edit mode mirror table
 Referenced by commit efd3a752cf5, Object: Use new KDTree for vertex parenting
 Referenced by commit 30596f9c209, Particles: Use new KDTree to find child parents
+Referenced by commit 7cbf36fd987, Fluid: Use new KDTree for particle flow emission
