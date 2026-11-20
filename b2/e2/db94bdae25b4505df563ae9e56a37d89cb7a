@@ -10,3 +10,4 @@ Referenced by issue #63301, Surface deform doesn't works
 Referenced by issue #63302, Crash when baking normals from selected to active without cage
 Referenced by issue #63292, -texture paint- workspace makes blender crash.
 Referenced by issue #63099, F12 doesn't render View Layers correctly (with Grease Pencil Objects)
+Referenced by issue #60379, Cycles preview lockup / memory allocation loop while changing adaptive displacement parameters.
