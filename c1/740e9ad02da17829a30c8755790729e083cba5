@@ -4,3 +4,4 @@ Referenced by issue #84503, Overrides : Lattices don't work on multiple instance
 Referenced by issue #84373, Overrides : shapes keys driven by armature don't work on second instance
 Referenced by issue #84276, Asset Browser: Sidebar is hidden when clicking to add a custom thumbnail
 Referenced by issue #84278, Asset Browser: Sidebar doesn't hide when clicking the gear icon once
+Referenced by issue #84260, NURBS Surface Edit Mode: Spline Cage of Unselected Surface Is Not Fully Rendered
