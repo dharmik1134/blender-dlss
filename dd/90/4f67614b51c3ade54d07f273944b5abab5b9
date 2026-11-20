@@ -2,3 +2,4 @@ Referenced by issue #71626, Why did you remove this feature?
 Referenced by issue #71585, Blender crash in bmesh.to_mesh() while using it to modify weights (fixed in 3.6, only relevant for 3.3 LTS)
 Referenced by issue #71410, Grease Pencil Sculpt mode  - clone brush and select
 Referenced by issue #71233, Sound continues to play if you switch between scenes without pausing the playback.
+Referenced by issue #71228, "Affect Only Origins" not affecting grease pencil objects
