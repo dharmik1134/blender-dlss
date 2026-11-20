@@ -6,3 +6,4 @@ Referenced by issue #152669, A volume shader on a point cloud in EEVEE crashes B
 Referenced by issue #152609, UX Issue: Line art 'Depth Offset' is far too sensitive
 Referenced by issue #152395, Some pixels are saved black when using Rec2020, with colour management looks, with pixels of inf brightness
 Referenced by issue #152373, Artifacts in glossy render passes when using Metallic BSDF
+Referenced by issue #152374, OptiX OSL error with materials using many closures
