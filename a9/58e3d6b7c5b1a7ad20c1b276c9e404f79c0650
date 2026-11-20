@@ -5,3 +5,4 @@ Referenced by commit 0319a9d231d, Fix #154706: OBJ import UV maps are not active
 Referenced by commit 0a1431d93ed, Fix #154133: UV editor doesn't display procedurally created UV maps
 Referenced by commit c02e53ff487, Fix #154189: Transfer Mesh Data UVs are not set active
 Referenced by commit 475a1e21983, Fix #154020: Renaming a UV Map loses its active state
+Referenced by commit 29dcb843735, Fix: Make sure added UV map is set active
