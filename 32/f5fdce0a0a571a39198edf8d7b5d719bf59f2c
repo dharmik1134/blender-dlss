@@ -84,3 +84,4 @@ Referenced by issue #136835, Crazyspace Sculpting (with deform modifiers such as
 Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when opening Material or Shading tabs
 Referenced by issue #136788, 4.4.0 doesn't start at all
 Referenced by issue #136720, Automatic rigging fails with some armatures for no clear reason
+Referenced by issue #136721, Autosave is broken
