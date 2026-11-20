@@ -8,3 +8,4 @@ Referenced by issue #132650, Blender Icon in the Windows search bar don't seem t
 Referenced by issue #132651, Regression: Multires with color attribute in material view leads to a crash
 Referenced by issue #132641, Undoing Vertex Group deletion in Edit Mode results in ruin
 Referenced by issue #132642, Grease pencil anti-aliasing causes jagged voids
+Referenced by issue #132643, EEVEE & Shader Nodes: Deleting Color Ramp's penultimate stop doesn't update the Color Ramp
