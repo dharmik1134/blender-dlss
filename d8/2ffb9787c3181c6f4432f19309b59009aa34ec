@@ -2,3 +2,4 @@ Referenced by issue #104475, Regression: Data transfer modifier no longer respec
 Referenced by issue #104311, Since Blender 3.0 when I use the subdivision modifier the mesh disappears from the screen.
 Referenced by issue #104312, Curve radius does not capture properly
 Referenced by issue #104316, In hair particle edit mode, active tool options in sidebar have wrong width
+Referenced by issue #104297, Geometry Nodes: Viewer node ignores sockets
