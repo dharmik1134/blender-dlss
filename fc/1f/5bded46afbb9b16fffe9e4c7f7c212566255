@@ -3,3 +3,4 @@ Referenced by issue #73442, Material Preview and Render Preview Wireframe cullin
 Referenced by issue #73432, Subdivision creasing inconsistent
 Referenced by issue #73414, In the outliner, moving an object in a collection put the object as second last, not last in the list.
 Referenced by issue #73422, Mantaflow - liquid inflow initial velocity settings have no effect
+Referenced by issue #73406, Navigating 3D Viewport while Armature is selected, causes AMDGPU crash
