@@ -4,3 +4,4 @@ Referenced by issue #64862, Changing Scale on Object doesn't affect Rigid Body
 Referenced by issue #64850, Boolean fail part 1
 Referenced by issue #64836, Regression: Selecting keyframes grabs them when "Release Confirms" is disabled
 Referenced by issue #64825, Boolean error May 18, 2019
+Referenced by issue #64829, Active point of Curve objects is not displayed correctly
