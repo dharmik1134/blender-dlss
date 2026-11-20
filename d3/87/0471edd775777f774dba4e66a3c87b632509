@@ -2,3 +2,4 @@ Referenced by issue #62921, Merging vertices keeps vertex groups from one vertex
 Referenced by issue #61611, Blender 2.8 / rel. Feb. 15 - Viewport problems with colors and environment background
 Referenced by issue #61602, mesh disappears in multiresolution mode lower sibdivisions
 Referenced by issue #61522, Eevee: Point lights can cause rendering artifacts that resemble halftone screen
+Referenced by issue #61477, Freestyle not updating in animation
