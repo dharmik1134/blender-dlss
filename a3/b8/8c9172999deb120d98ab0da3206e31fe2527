@@ -1,2 +1,3 @@
 Referenced by issue #63617, "Bone groups" not reflect current selection untill change active group
 Referenced by issue #63513, Gpencil -  Circle guide activation with shortcut "C" is not working properly.
+Referenced by issue #63500, segmentation fault during undo
