@@ -66,3 +66,4 @@ Referenced by issue #79673, Jagged lines (grid) in 3D Viewport - Viewport Shadin
 Referenced by issue #79676, Video Editor: sequence SOURCE PATH goes haywire when: Save As... /3d/comp/comp.blend to /comp/comp.blend (Remap Relative is ON)
 Referenced by issue #79661, Model doesn't appear in viewport
 Referenced by issue #79662, Subdivision Surface High usage of RAM
+Referenced by issue #79665, Blender crashes when enabling "Donut" Collection
