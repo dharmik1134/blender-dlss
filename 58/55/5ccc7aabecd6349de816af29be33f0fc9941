@@ -1,1 +1,2 @@
 Referenced by issue #98333, Smooth Vertices operator called through Operator Search waits for input unnecessarily
+Referenced by issue #98166, Library Overrides: Adding custom properties to overridden IDs
