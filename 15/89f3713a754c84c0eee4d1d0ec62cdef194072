@@ -1,3 +1,4 @@
 Referenced by issue #122035, Disabling gizmo makes outliner text shadow flash on UI change.
 Referenced by issue #121791, Surfaces of deactivated rigid bodies closer than 0.15 m count as "activation"
 Referenced by issue #121781, Bones get deselected in Pose Mode when selecting keys in animation editors (only show selected disabled)
+Referenced by issue #121782, Eevee Next: Grease Pencil rendered incorrectly when using render border
