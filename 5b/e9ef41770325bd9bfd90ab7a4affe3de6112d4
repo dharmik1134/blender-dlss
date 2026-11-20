@@ -11,3 +11,4 @@ Referenced by issue #90245, Strange behaviour with 2 windows/monitor set up in 2
 Referenced by issue #90113, Blender not opening
 Referenced by issue #89629, Objects with "In Front" don't appear when overlays are reenabled until viewport update
 Referenced by issue #89288, Problems around copy and paste betwen blenders if diferent versions/revisions.
+Referenced by issue #88800, Cycles starts very slowly
