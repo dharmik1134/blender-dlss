@@ -9,3 +9,4 @@ Referenced by issue #69821, 'Paste' and 'Paste Flipped' in the 'Dope Sheet' cont
 Referenced by issue #69779, Pivot point menu broken
 Referenced by issue #69768, Laggy interface with highpoly sculpt and dyntopo
 Referenced by issue #69755, File Browser Shortcut "Enter" not working when mouse is in filename field
+Referenced by issue #69756, Particles get Color from Instancer in Cycles, but not in Material Preview / Eevee
