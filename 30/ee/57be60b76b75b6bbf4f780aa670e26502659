@@ -7,3 +7,4 @@ Referenced by issue #87478, Eevee renders seam in generated noise, Cycles does n
 Referenced by issue #87465, TypeError: '_PropertyDeferred' object is not subscriptable when running add-on since 2.93 . But worked fine from 2.83 to 2.92
 Referenced by issue #87466, Cycles "Persistent Data" animation test problem [ 2.93 Apha ]
 Referenced by issue #87471, Volume objects not rendered on Cycles with GPU and AMD OpenCL
+Referenced by issue #87475, Sculpt mode: mirror modifier enables autosmooth
