@@ -1,3 +1,4 @@
 Referenced by issue #82475, Reading from old 2.79 file. Mesh deform broken.
 Referenced by issue #82174, Blender 2.91 - Custom shortcut keys override the entire Set key interpolation
 Referenced by issue #82148, List of elements being scrolled automatically when resizing
+Referenced by issue #82149, Blender crash when using collection user_id remapping (python)
