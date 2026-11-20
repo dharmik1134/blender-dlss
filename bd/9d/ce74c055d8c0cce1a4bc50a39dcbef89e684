@@ -2,3 +2,4 @@ Referenced by issue #135858, Adjusting material colours results in stutters
 Referenced by issue #135817, Inconstancy Sidebar Visibility State.
 Referenced by issue #135755, Grease pencil material does not match material shown in modifier
 Referenced by issue #135689, Crash using Grease Pencil interpolation
+Referenced by issue #135674, Grease Pencil: Layer Group visibility animations don't unhide layer group content
