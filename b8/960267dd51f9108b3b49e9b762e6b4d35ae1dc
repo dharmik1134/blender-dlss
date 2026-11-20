@@ -1,3 +1,4 @@
 Referenced by commit 90b2ed6c4b6, Fix T100277: Grease pencil lines don't start at click-start
 Referenced by commit 9d0777e5144, Fix T99368: Annotation lines doesn't start where clicked
 Referenced by commit 0327a464ba4, Fix dragging items in the outliner
+Referenced by commit 1f9d85f56aa, Fix cursor drag failing to use click-start
