@@ -5,3 +5,4 @@ Referenced by issue #84848, Specific Rig Crashes blender when going into pose mo
 Referenced by issue #84510, Keymap manager - Missing entries for node tools
 Referenced by issue #84511, Keymap manager - double entry Image Paint (Global)
 Referenced by issue #84230, Grease Pencil: Radius property misses blue slider background to visualize the percentage between soft min and max
+Referenced by issue #84217, Segmentation fault upon entering local view from rendered view
