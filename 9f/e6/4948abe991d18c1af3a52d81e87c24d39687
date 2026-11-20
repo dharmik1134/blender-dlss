@@ -1,1 +1,2 @@
 Referenced by issue #78243, Mantaflow: changing 'upres' value for noise destroys sim bake (using 'modular' cache)
+Referenced by issue #77432, Mantaflow Liquid not work when "Data File Format" is changed to "OpenVDB"
