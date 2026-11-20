@@ -6,3 +6,4 @@ Referenced by issue #147771, Noisy volumetrics
 Referenced by issue #147729, Crash scrubbing with seconds snapping if FPS is smaller than 1/2
 Referenced by issue #147701, VSE: Can not select marker on Sequencer timeline when the main Scene is different
 Referenced by issue #147681, Nodetree Grid color should have an Alpha value
+Referenced by issue #147667, No modifer tab for strips in VSE
