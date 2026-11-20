@@ -61,3 +61,4 @@ Referenced by issue #139004, Problem setting snapping from Python.
 Referenced by issue #138928, GPU module, custom shader has a compilation error in 4.4 on macOS
 Referenced by issue #138883, USD Export doesn't convert Text to Mesh
 Referenced by issue #138885, USD export doesn't approximate unsupported shader types
+Referenced by issue #138838, Grease Pencil: Opacity modifier bug with vertex group influence
