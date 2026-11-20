@@ -88,3 +88,4 @@ Referenced by issue #157668, Grease Pencil: Transform center ignores layer trans
 Referenced by issue #157664, Grease Pencil: Stroke Select Mode has issues with Bezier Strokes (selecting only handles, depends on Handle Display type)
 Referenced by issue #157665, Grease Pencil: Proportional editing ignores layer transform
 Referenced by issue #157634, Stereo 3D images slowdown in the image editor + mem leak
+Referenced by issue #157591, Modifying Grease Pencil UV attributes (e.g. for gradients) with Geo Nodes fails to trigger update in viewport
