@@ -19,3 +19,4 @@ Referenced by issue #89774, Freestyle parameter_editor.process crashes Blender i
 Referenced by issue #89764, Optix not working (CPU and GPU) in Viewport
 Referenced by issue #89746, Animation locks quick smoke effect after first playthrough.
 Referenced by issue #89733, Py API: `bpy.data.orphans_purge` incorrect argument parsing
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
