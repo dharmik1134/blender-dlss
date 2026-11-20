@@ -1,3 +1,4 @@
 Referenced by issue #99078, Closing the file selector crashes with Wayland
 Referenced by issue #99054, Flickering in unrelated hair strands when deleting hair
 Referenced by issue #99044, Blender instantly closes when clicking on the "Key" menu in dopesheet while drawing masks
+Referenced by issue #77445, Movie mask clips unexpectedly
