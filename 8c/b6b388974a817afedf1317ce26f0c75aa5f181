@@ -37,3 +37,4 @@ Referenced by issue #153912, Why benchmark scenes run packed blend files, take a
 Referenced by issue #153828, Blender crash as I was making a "skullcap" for my character to give them hair.
 Referenced by issue #153829, Twice my game has crashed from making a "skullcap" for my character
 Referenced by issue #153637, Failed to load HIP kernel for Cycles rendering on Linux with RX 6750 XT (No binary for GPU)
+Referenced by issue #153507, Blender keeps crashing when I press Tab
