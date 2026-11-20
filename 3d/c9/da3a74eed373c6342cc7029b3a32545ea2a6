@@ -2,3 +2,4 @@ Referenced by issue #109086, Center Action Safe Margins parameter missing in VSE
 Referenced by issue #76122, cannot click on objects or anything in collection when it comes to saved files
 Referenced by issue #68678, Invisible button to exit Fullscreen Area
 Referenced by issue #65908, Loop cut and slide with tweak action on right mouse gets cancelled in same mouse click (using left mouse select)
+Referenced by issue #65325, Sub surface scattering yields incorrect results with bevel shader node.
