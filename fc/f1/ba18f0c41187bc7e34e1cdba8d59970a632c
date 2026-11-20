@@ -1,2 +1,3 @@
 Referenced by issue #93630, Regression: Attribute Node Object Attribute not updating in Cycles GPU Compute
 Referenced by issue #92895, Viewport Glitch after importing dae file
+Referenced by issue #92749, Metaballs geometry nodes instancing bug+workaround
