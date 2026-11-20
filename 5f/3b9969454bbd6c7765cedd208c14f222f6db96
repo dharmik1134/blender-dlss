@@ -1,3 +1,4 @@
 Referenced by issue #157029, Blender (5.1.0-5.2.0) crashes on launch / freezes system when using Vulkan backend
 Referenced by issue #155376, Overlay Grid visible around objects through other objects (more noticeable in low light conditions)
 Referenced by issue #155345, v5.1: environment texture is incorrectly reflected in the viewport
+Referenced by issue #155340, v5.1: multiple light probes issue
