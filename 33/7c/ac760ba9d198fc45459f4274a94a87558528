@@ -1,2 +1,3 @@
 Referenced by issue #64064, Weight paint doesn't display on meshes with subdivision modifier
 Referenced by issue #64017, Eevee not updating shader properly when going into lookdev, unless object is transformed or edited
+Referenced by issue #64004, GRLESS key dont work in spanish keyboards.
