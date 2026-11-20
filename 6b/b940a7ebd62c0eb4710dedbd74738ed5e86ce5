@@ -6,3 +6,4 @@ Referenced by issue #160887, 5.2 XPBD Hair Dynamics group input shows error on g
 Referenced by issue #160879, Grease Pencil: Crash when moving multiframe strokes to new layer
 Referenced by issue #160857, Regression: Nodes: Some connections from older node groups are no longer connected
 Referenced by issue #160858, Default behavior of asset_library_add() in 5.2+ breaking compatibility
+Referenced by issue #160847, Regression: error: use of undeclared identifier 'gl_ClipDistance'
