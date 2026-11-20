@@ -4,3 +4,4 @@ Referenced by issue #61769, Zooming to 'max' ends up disabling Zooming & Panning
 Referenced by issue #61741, motion tracking backwards slower
 Referenced by issue #61729, After adding and deleting driver Value node stucks (Material)
 Referenced by issue #61719, Vertex Weight assigning to bone Issues in 2.8
+Referenced by issue #61724, uv export absent
