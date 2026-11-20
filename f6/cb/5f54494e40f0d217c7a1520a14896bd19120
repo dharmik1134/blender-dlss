@@ -41,3 +41,4 @@ Referenced by issue #77235, Eevee: Ghosting artifacts in volume object
 Referenced by issue #77078, viewport rendering doesnt respect isolation mode any more.
 Referenced by issue #76978, Error When i try to import DAZ scene (DUF)
 Referenced by issue #76929, Sculpt mode & dyntopo causing crashes
+Referenced by issue #76803, Boolean Operations on two Objects
