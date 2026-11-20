@@ -5,3 +5,4 @@ Referenced by issue #131952, Light linking behaviour with instanced collections 
 Referenced by issue #131943, Python: GPUShader.format_calc not working for POLYLINE_FLAT_COLOR
 Referenced by issue #131947, Closing preferences window while installing extension emits error and prevents installing extensions until Blender is restarted
 Referenced by issue #131937, UI: header breaks when Status Bar is hidden
+Referenced by issue #131882, Unfreed memory after exiting sculpt with stencil mask
