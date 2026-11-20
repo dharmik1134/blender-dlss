@@ -65,3 +65,4 @@ Referenced by issue #152678, Blender 5.01 can not import sound file into the seq
 Referenced by issue #152616, Correct Face Attributes UV stretching tool improvement request
 Referenced by issue #152504, the size of my pointer size increase whenever i open blender
 Referenced by issue #152479, Calling bpy.ops.brush.asset_load_preview() from python produces "Code marked as unreachable has been executed."
+Referenced by issue #152372, Depth of field
