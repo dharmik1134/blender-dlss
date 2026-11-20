@@ -1,0 +1,1 @@
+Referenced by commit ae97e275cff, Fix #150125: bpy.ops.render.render() uses wrong frame range
