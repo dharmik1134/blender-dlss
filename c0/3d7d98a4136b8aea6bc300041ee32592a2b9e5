@@ -39,3 +39,4 @@ Referenced by issue #129383, macOS HiDPi: dragging to the right in the animation
 Referenced by issue #129322, rtx 3060 not working in blender  not visible in rendering cycles cuda says no compatible gpu found for cycles please help as im opening a clothing brand and i mainly use blender for my 3d animations
 Referenced by issue #129273, Selection in Texture Paint Mode not working in LMB select compared to RMB select
 Referenced by issue #129221, SpaceMouse Center of Rotation behaviour
+Referenced by issue #129183, Blender freezes permanently when pausing animation with multiframe on - macOS?
