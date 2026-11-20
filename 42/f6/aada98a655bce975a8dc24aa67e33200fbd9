@@ -1,1 +1,2 @@
 Referenced by commit 565acb639c6, WM: use the window associated with an area for initialization
+Referenced by issue #82672, Grease Pencil Fill Tool Breaks After Scroll-Wheel Zooming Window
