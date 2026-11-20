@@ -1,2 +1,3 @@
 Referenced by issue #64355, Blender 2.8 Smoke Domain Does Not Respect "Relative Paths" switch in preferences.
 Referenced by issue #64360, Frame range of smoke cache is being locked thus blender does not load newly created caches into the scene.
+Referenced by issue #64310, Changing ray visibility (Cycles Settings) via Python doesn't take effect
