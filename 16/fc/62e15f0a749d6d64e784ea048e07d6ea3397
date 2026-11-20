@@ -13,3 +13,4 @@ Referenced by issue #59255, Select Tool and Box Select Tool are not working as e
 Referenced by issue #59256, FCurve modifiers are not autonomous on Nodes
 Referenced by issue #59263, 2.8 The display of wireframes in front of background images seems to be working incorrectly
 Referenced by issue #59244, Quick Favorites: add support for property enums
+Referenced by issue #59246, Crash after few RMB clicks in UV editor
