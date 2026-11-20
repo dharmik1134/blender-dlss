@@ -2,3 +2,4 @@ Referenced by issue #72246, changing the file format of the file output node in 
 Referenced by issue #72059, the buffer groups option in the compositor isn't working.
 Referenced by issue #72060, create group in the compositor doesnt name the inputs correctly, then there's no way to rename them, because once you're inside the group you can't tell which input is which.
 Referenced by issue #71991, if in full screen, all of the buttons and render time info in the image editor becomes hidden during render and can't be accessed without minimising and maximising the window.
+Referenced by issue #71913, Armatures render black with negative scaling
