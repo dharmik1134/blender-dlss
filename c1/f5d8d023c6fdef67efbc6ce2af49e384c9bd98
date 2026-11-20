@@ -4,3 +4,4 @@ Referenced by issue #95457, Nasty artifacts in Gabor noise
 Referenced by issue #94230, Crash rendering with EEVEE in mesh edit-mode
 Referenced by issue #94050, Bug Ambient Occlusion +Texture not working. Apple M1 GPU Rendering
 Referenced by issue #94041, Loading a new file gives crash while rendering in viewport
+Referenced by issue #94045, Selecting vertices and centering the model crashes Blender
