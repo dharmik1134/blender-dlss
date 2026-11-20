@@ -5,3 +5,4 @@ Referenced by issue #63695, copy data path is incorrect (in node values but poss
 Referenced by issue #63686, 3d cursor rotation_mode doesn't works with python
 Referenced by issue #63667, Keymap: Weight Painting using the Pose Mode keymap
 Referenced by issue #63669, Particle edit effects not visible hair every time.
+Referenced by issue #63674, Errors thrown in console when running Operator Cheat Sheet
