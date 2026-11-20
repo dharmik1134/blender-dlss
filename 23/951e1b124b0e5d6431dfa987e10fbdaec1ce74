@@ -15,3 +15,4 @@ Referenced by issue #140084, Fix #140078: Sculpt Paint brushes can apply NaN
 Referenced by issue #140002, Compositor Scale Render Size doesn't match actual Render Size
 Referenced by issue #139980, Blender displays a 'Blender stopped working' error message
 Referenced by issue #139983, GN Camera Info node not loading lens type automatically
+Referenced by issue #139984, Python - Delay in UI if emboss is used
