@@ -76,3 +76,4 @@ Referenced by issue #91569, Hair Particle Viewport Display on Amount settings lo
 Referenced by issue #91570, CPU and GPU tiles do not have the same light rendering
 Referenced by issue #91574, Joining objects inconsistency
 Referenced by issue #91544, Memory leak
+Referenced by issue #91528, Geo nodes joining point scatters and mesh makes uvs and material index reset.
