@@ -59,3 +59,4 @@ Referenced by issue #83456, Blender doesn't render the scene either through Eeve
 Referenced by issue #83389, Error: Not freed memory blocks: 16 - Possible Memory Leak
 Referenced by issue #83339, Flickers in final animation render using GTX 1060 and RTX 2060 optix
 Referenced by issue #83303, hard crashing blender 2.91 and 2.92
+Referenced by issue #83258, Crush on start
