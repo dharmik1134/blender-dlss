@@ -81,3 +81,4 @@ Referenced by issue #101679, Duplicate objects are created when a library overri
 Referenced by issue #101673, Cycles render causes rigged object offset
 Referenced by issue #101637, Image not appearing
 Referenced by issue #101617, Linked rig position artifacts on render
+Referenced by issue #101623, Deleting the default cube breaks face set initialization with joining objects
