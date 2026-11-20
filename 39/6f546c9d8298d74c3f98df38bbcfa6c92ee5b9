@@ -95,3 +95,4 @@ Referenced by issue #127916, OneAPI: Crash when rendering with almost full GPU m
 Referenced by issue #127919, UI: Buttons extend outside the panel
 Referenced by issue #127903, Blender 4 working harder than 3 - performance issue
 Referenced by issue #127887, crashing
+Referenced by issue #127872, Undo Not Working with Changes to Image Pixels from Script
