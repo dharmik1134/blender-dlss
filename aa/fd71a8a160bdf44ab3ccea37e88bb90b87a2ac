@@ -1,1 +1,2 @@
 Referenced by commit 239eb95ef87, Fix T81865, T81860: CustomData Correction can fail on non standard names
+Referenced by issue #81860, UV edge loop issue if UV map is not called 'UVMap'
