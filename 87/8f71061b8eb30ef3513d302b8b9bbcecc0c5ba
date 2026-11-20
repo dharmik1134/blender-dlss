@@ -75,3 +75,4 @@ Referenced by issue #115429, nonresponsive
 Referenced by issue #115408, Filter Compositor nodes don't have input sockets
 Referenced by issue #115396, Blender 4.0 crashes on Intel Arc A770
 Referenced by issue #115385, Node Tools and python operators can not be added in the same menu
+Referenced by issue #115374, Multiresolutions created in 3.6 have errors in 4.0
