@@ -35,3 +35,4 @@ Referenced by issue #116979, multiple strokes GP modifer is missing vertex group
 Referenced by issue #116963, Windows: window jitter issue near taskbar with NVIDIA GPU
 Referenced by issue #116929, Geometry nodes simulation stops when modifying a Group Input value and doing CTRL-Z during the simulation
 Referenced by issue #116930, Knife tool: "Occlude Geometry" doesn't change when cut through option is enabled.
+Referenced by issue #116741, Viewport Render Image only work in workbench or EEVEE.
