@@ -1,2 +1,3 @@
 Referenced by commit efb48fcbbb2, Fix for crash happening on blender exit after the bake
 Referenced by commit ffa94cb7133, Fix for bug reported by Pablo Vasquez (venomgfx) on IRC: Single layer
+Referenced by issue #38726, Blender Internal: Rendered viewport won't be updated and will crash if active render layer is changed/deleted.
