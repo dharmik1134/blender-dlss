@@ -1,3 +1,4 @@
 Referenced by issue #51416, Blender Crashes while moving Sliders
 Referenced by issue #51341, cycles OpenCL corruption in todays buildbot (wasn't there 2 days ago)
 Referenced by issue #51343, gpu rendering needs that user goes to user pref after every start
+Referenced by issue #51338, Instant crash when trying to subdivide nut from BoltFactory
