@@ -4,3 +4,4 @@ Referenced by issue #146488, Diffuse BSDF has different default roughness based 
 Referenced by issue #146489, Default material in the start-up file has non-default IOR
 Referenced by issue #146383, Vulkan: Crash rendering Grease Pencil objects
 Referenced by issue #146387, Video Sequencer in video editing workspace not adjusting to format resolution.
+Referenced by issue #146349, 3D cursor does not snap to locations behind viewport
