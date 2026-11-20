@@ -26,3 +26,4 @@ Referenced by issue #100828, A shortcut key launches blender and becomes unusabl
 Referenced by issue #100727, Shortcut keys become unusable in the middle of using blender
 Referenced by issue #100578, Regression: Surface Deform Modifier does not display correctly in Edit Mode while a Vertex Group is assigned to the Modifier.
 Referenced by issue #100379, Regression: Sculpting using alpha brushes is slower in 3.2 than 3.1
+Referenced by issue #100193, Inconsistency between cycles and eevee when using face corner attribute with name "color" along side emitter usage.
