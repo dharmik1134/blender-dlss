@@ -11,3 +11,4 @@ Referenced by issue #61245, Subdivision and Multiresolution Modifiers bug. Shran
 Referenced by issue #61247, Subdivision Modifier outputs unexpected/wrong result.
 Referenced by issue #61226, Hair comb bug when combing a lot of hair
 Referenced by issue #61225, Edit mesh:  indistinguishable between face and edge select modes.
+Referenced by issue #61213, Edge Seam not displayed
