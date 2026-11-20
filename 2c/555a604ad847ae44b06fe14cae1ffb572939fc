@@ -3,3 +3,4 @@ Referenced by issue #148770, VSE Sync Scene does not work with Multicam
 Referenced by issue #148740, NLA doesnt show strips and options
 Referenced by issue #148724, Regression: NLA editor does not show NLA strips
 Referenced by issue #148665, String to Curves - Triangle Fill Crash
+Referenced by issue #148658, When starting a new 5.0 Beta first time, it uses Default Theme instead the Theme user have set
