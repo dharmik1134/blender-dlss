@@ -2,3 +2,4 @@ Referenced by issue #95654, Text object dupli renders incorrectly due to missing
 Referenced by issue #95655, Object Font does not respect Text Offset X/Y
 Referenced by issue #94827, Regression: Group Input/Output cannot connect to some custom sockets
 Referenced by issue #93877, Line Art Occlusion Error when Camera is Shifted in 2.93 LTS
+Referenced by issue #92043, Relax/Push Pose operator not working on quaternion rotation
