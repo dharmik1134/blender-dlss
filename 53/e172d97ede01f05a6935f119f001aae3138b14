@@ -2,3 +2,4 @@ Referenced by issue #140643, Cycle won't display Viewer Result from Geometry Nod
 Referenced by issue #140013, Blender Has stopped working
 Referenced by issue #140014, Nodes: The auto width of a node group is not limited
 Referenced by issue #140015, Nodes: Hidden sockets are inherited by new node group
+Referenced by issue #140018, Geometry Nodes: Bake button doesn't work in a zones but no UI for this
