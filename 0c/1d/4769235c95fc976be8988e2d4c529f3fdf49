@@ -1,1 +1,2 @@
 Referenced by commit c25e0310497, Asset System: "Mark Asset" & "Clear Asset" operators and UI integration
+Referenced by issue #84242, Freestyle lines lag one frame behind if Camera shift is animated (Cycles only, Eevee is fine)
