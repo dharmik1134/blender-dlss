@@ -1,3 +1,4 @@
 Referenced by issue #140740, Regression: Blender fails to output video
 Referenced by issue #139939, Driver Timeout when switching to Material Preview
 Referenced by issue #139869, Blender runs but is permanently stuck at its "loading phase"
+Referenced by issue #139659, Cycles + motion blur randomly breaks the Simulation Nodes cache
