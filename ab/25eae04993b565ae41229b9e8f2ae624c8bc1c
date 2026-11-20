@@ -62,3 +62,4 @@ Referenced by issue #145932, Face Set Brush - Relax rips apart mesh at 1.0 Stren
 Referenced by issue #145936, Opening an old project makes Blender crash
 Referenced by issue #145922, Dpendency cycle in geonodes when just using object info to retrieve transformation
 Referenced by issue #145898, no object
+Referenced by issue #145880, Python API: GPU module on MacOS/Metal fails to render gpu.types.GPUFrameBuffer when Rendering Engine is first initialized
