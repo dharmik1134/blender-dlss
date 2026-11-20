@@ -1,1 +1,2 @@
 Referenced by commit 5e1e4de9d95, Mesh: Avoid name copy at the end of modifier stack
+Referenced by commit 23a97dd965e, Fix #135520: Mesh edit mode "Frame Selected" crash in some cases
