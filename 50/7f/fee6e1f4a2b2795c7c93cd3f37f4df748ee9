@@ -25,3 +25,4 @@ Referenced by issue #67901, Blender v 2.80 RC-3 Preferences menu needs gridlines
 Referenced by issue #67902, Crash when undo a loop cut
 Referenced by issue #67903, GPU Cycles Render Devices Error
 Referenced by issue #67886, Filter icons missing in the outliner even when enabled in the filter dropdown.
+Referenced by issue #67892, particle crash
