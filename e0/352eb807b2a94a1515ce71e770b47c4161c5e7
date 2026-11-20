@@ -1,3 +1,4 @@
 Referenced by issue #128636, Vulkan crashes on startup
 Referenced by issue #128198, Brush Assets: Renaming brush causes brush to be re-linked when its selected again
 Referenced by issue #128200, Crash when duplicating essential brush asset
+Referenced by issue #128143, Sculpt: Face Set Paint brush does not relax the borders with Shift key anymore.
