@@ -86,3 +86,4 @@ Referenced by issue #110748, Edges are visible through mesh when viewed from cer
 Referenced by issue #110736, Curve Furs newly created hair splines do not pull UV Map colour
 Referenced by issue #110727, Linking Scenes in the Sequencer does not work if the linked file uses relative paths.
 Referenced by issue #110721, UV editor: show_gizmo does not switch off gizmos
+Referenced by issue #110646, Magic UV: Pack UV crashes Blender
