@@ -45,3 +45,4 @@ Referenced by issue #153700, Tests: glTF: Add new test for attribtes / vertex co
 Referenced by issue #153322, Fix: Mesh validation bugs from AttributeStorage switch
 Referenced by issue #153286, Koro benchmark renders incorrectly after attribute storage switch
 Referenced by issue #153287, Fix #153286: Koro benchmark scene fails with particle color from emitter
+Referenced by issue #153202, Regression: Modifier: mask - smooth parameter is not working correctly
