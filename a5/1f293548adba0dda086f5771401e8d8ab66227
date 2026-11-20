@@ -18,3 +18,4 @@ Referenced by issue #134433, Blender crashes for seemingly no reason after about
 Referenced by issue #134355, Blender 4.2 Crashes immediately upon render attempt
 Referenced by issue #133477, "Affect Transform" not working on "Limit Location" Constraint
 Referenced by issue #133405, Viewport shading RED
+Referenced by issue #132585, EEVEE raytraced transmission is not visible on scenes with only transmissive objects and objects with rgb output
