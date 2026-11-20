@@ -65,3 +65,4 @@ Referenced by issue #133180, Grease pencil layer
 Referenced by issue #133139, USD export - can't export geo nodes
 Referenced by issue #133128, Artifacts in sculpting with Auto Masking Cavities enabled
 Referenced by issue #133088, Applying pose as rest pose on armature with stretch to bone constraint deforms armature
+Referenced by issue #133077, Memory Leak on 4.3
