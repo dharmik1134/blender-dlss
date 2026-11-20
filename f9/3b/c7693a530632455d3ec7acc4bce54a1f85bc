@@ -11,3 +11,4 @@ Referenced by issue #42041, Cycles: Camera’s focus point can be set to itself 
 Referenced by issue #41964, 2.72 Freestyle renders two times longer on Linux
 Referenced by issue #41877, Texture Paint - Quick Edit - Apply/Apply Camera Image - Version 2.71 and Test Build 2.72
 Referenced by issue #41681, in pose mode a .pose.bones.tail vector may suffer from an error due to floating point precision
+Referenced by issue #41482, Transparent background and volume emission material
