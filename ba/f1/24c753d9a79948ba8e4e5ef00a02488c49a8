@@ -11,3 +11,4 @@ Referenced by issue #79299, shift+key with option click
 Referenced by issue #78733, Bevel edge with segment = 1 produces undesired UV result on UV boundry edge
 Referenced by issue #78719, Can't render with Cycles: OpenCL/AMD
 Referenced by issue #78716, Blender crashes imideatly when trying to open the file "attachement"
+Referenced by issue #78697, EEVEE motion blurred hair renders incorrectly with multiple particle systems on an object
