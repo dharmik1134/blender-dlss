@@ -2,3 +2,4 @@ Referenced by issue #73435, Follow path jumps to the end of the path without mov
 Referenced by issue #69127, Node sockets location bug after a keyframe is inserted
 Referenced by issue #68881, Can assign bpy.props to spline data type (bpy.Types.Spline)
 Referenced by issue #68843, Invalid (pink) shader when using wireframe node [ Eevee ]
+Referenced by issue #68833, Cant import numpy in  recent 2.81 daily builds
