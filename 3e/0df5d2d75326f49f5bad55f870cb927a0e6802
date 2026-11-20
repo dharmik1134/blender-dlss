@@ -1,3 +1,4 @@
 Referenced by issue #148503, Color values change incorrectly when adjusting shader parameters.
 Referenced by issue #148387, Viewer node with No input Should be automaticly Set to view the out put when disconnect link to viewer node
 Referenced by issue #147807, BBlender 5.0 -  Crash: 2d animation switch to object mode and render an object as image
+Referenced by issue #147640, Blender will crash immediately if Vulkan is selected as backed.
