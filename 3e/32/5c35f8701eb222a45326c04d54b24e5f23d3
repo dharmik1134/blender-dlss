@@ -2,3 +2,4 @@ Referenced by issue #85354, Color wheel disappears after adjusting the color des
 Referenced by issue #82828, Crash with Cycles and rendered viewport shading
 Referenced by issue #82816, Undo in Armature EditMode ignores changes to other IDs
 Referenced by issue #82821, Feature change: Shading workspace should use Solid mode initially to prevent random crashes
+Referenced by issue #82810, UV Editor, Crash with switching between single image and UDIM tile
