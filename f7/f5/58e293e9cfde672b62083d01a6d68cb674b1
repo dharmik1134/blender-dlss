@@ -1,1 +1,2 @@
 Referenced by issue #93578, Regression: Set curve radius. Operator/window do not react to Enter immediately
+Referenced by issue #93455, Set Material Node does not reuse existing empty slot
