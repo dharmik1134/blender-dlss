@@ -3,3 +3,4 @@ Referenced by issue #118555, Rendering an animation skip some frames for composi
 Referenced by issue #118447, ShaderMix is incorrect in Attribute value
 Referenced by issue #118261, wrong motion blur from usd in cycles and reverting to the first frame when disabeling motion blur
 Referenced by issue #118219, Viewport Compositor does not tile images after Translate/Scale
+Referenced by issue #118204, Cycles: Different denoise time between compute methods
