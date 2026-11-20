@@ -6,3 +6,4 @@ Referenced by issue #87464, EEVEE Animation crashes with Motion Blur and Displac
 Referenced by issue #87435, Loading object from asset management and unable to edit object
 Referenced by issue #87439, Mesh to Volume modifier is recalculated even if the volume object is disabled/hidden
 Referenced by issue #87417, Crash when adding an object to asset with geometry nodes modifier
+Referenced by issue #87374, Open Image Denoise Crash
