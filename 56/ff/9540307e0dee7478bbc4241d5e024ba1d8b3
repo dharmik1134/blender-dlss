@@ -6,3 +6,4 @@ Referenced by issue #93742, Certain Float Curve clipping values (e.g. `Min Y -1`
 Referenced by issue #93667, Blender crashes with Ctrl+Z and Ctrl+S
 Referenced by issue #93664, geometry excluded from viewport via viewport clipping settings are still calculated resulting in no performance gain (which is one of the main uses of viewport clipping)
 Referenced by issue #93635, Group input names are being generated incorrectly
+Referenced by issue #93582, Changes to the asset catalog UI
