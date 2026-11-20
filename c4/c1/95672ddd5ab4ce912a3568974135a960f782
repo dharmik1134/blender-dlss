@@ -3,3 +3,4 @@ Referenced by issue #86799, 2.92 crashes when Duplicating Object inside Collecti
 Referenced by issue #86788, Cycles Motion Blur disappears for Rotating object with speed 360˚/frame or its multiples
 Referenced by issue #86766, object raycast only returns the original face index for evaluated meshes of objects with mirror modifiers
 Referenced by issue #86767, blender crashes when editing in edit mode an object with same object data
+Referenced by issue #86762, Inconsistent show of result of modifier Screw in edit mode
