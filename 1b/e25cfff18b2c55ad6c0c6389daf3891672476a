@@ -32,3 +32,4 @@ Referenced by issue #109822, Regression: Average Brush in Vertex Paint Mode is b
 Referenced by issue #109811, AMD HIP with 7900XTX crashes using Cycles in Blender 3.6
 Referenced by issue #109769, Eevee: image sequence data bloc displays different offset attributes when set from different locations (texture editor, shader editor, image locator)
 Referenced by issue #109700, spherical map not working correctly
+Referenced by issue #109652, software is getting crash every single time i click anything on keyboard and its showing glitching effect when i open it.
