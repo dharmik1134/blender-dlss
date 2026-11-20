@@ -1,1 +1,2 @@
 Referenced by issue #146839, Geometry nodes: can't select node tree without creating new one
+Referenced by issue #132016, Possible Relax vertices in UV crash (wrong uv_sculpt size, missing defaults)
