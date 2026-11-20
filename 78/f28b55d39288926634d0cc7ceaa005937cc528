@@ -1,1 +1,2 @@
 Referenced by commit 862d08bb975, Fix: use-after-free when threadlocal is destructed after static variable
+Referenced by commit 58f1e62871c, Geometry Nodes: Parallelize deleting vertex group
