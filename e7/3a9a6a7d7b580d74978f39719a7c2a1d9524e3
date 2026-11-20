@@ -7,3 +7,4 @@ Referenced by issue #109858, API's new context.property causing immediate Blende
 Referenced by issue #109737, When making a full copy of a Scene Lightlinking keeps the old objects in the lightlinking Collection in the new scene
 Referenced by issue #109676, Experimental Realtime GPU Compositor immediate crash on updating image datablocks in frame change handler
 Referenced by issue #109600, Blender no longer adding file extension to rendered images.
+Referenced by issue #109601, Blender no longer adding extensions to render results or file output nodes
