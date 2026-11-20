@@ -5,3 +5,4 @@ Referenced by issue #76851, Grease Pencil Behavior changes Brush when going in a
 Referenced by issue #76833, Eyedropper in object selection box doesn't work
 Referenced by issue #76837, Blender closing when clicking TAB after I hide object
 Referenced by issue #76821, "Use Flow" tooltip still saying "Inflow" when Outflow is chosen
+Referenced by issue #76823, Scaled Spotlight Does Not Work In Cycles
