@@ -1,2 +1,3 @@
 Referenced by issue #100102, Loading render kernels time increase from 20s to 6m45s (Apple Metal)
 Referenced by issue #100098, mouse scroll button will not orbit in reg blender but DOES in anatomy version
+Referenced by issue #100073, Regression: Broken library overrides in 3.2+
