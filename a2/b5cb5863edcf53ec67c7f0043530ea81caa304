@@ -1,1 +1,2 @@
 Referenced by issue #133617, Regression: Preview broken image is extremly slow (Vulkan)
+Referenced by issue #129970, Fix: Conditionally invert orbit direction in turntable mode for NDOF
