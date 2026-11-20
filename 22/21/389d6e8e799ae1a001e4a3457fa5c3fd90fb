@@ -1,1 +1,2 @@
 Referenced by commit 211e161d763, Fix T84416: Vertex color baking checks for UVMap
+Referenced by issue #85160, bake to vertex colors does not work with split normals
