@@ -7,3 +7,4 @@ Referenced by issue #138840, All in Blender looks like in RGB colours. this. Ple
 Referenced by issue #138511, Cannot drag and drop external assets onto material sockets
 Referenced by issue #137837, I get an error with my blender 4.4 version when rendering with the Eevee renderer and the Vulkan beta
 Referenced by issue #137530, Adding single bone turns it black
+Referenced by issue #136792, Illegal address in CUDA queue copy_from_device (Integrator_init_from_bake integrator_shade_surface integrator_sorted_paths_array)
