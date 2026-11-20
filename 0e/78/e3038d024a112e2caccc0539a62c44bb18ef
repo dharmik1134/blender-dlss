@@ -7,3 +7,4 @@ Referenced by issue #63407, select linked option in UV editor is broken in some 
 Referenced by issue #63389, Clip Start: value lower bound inconsistency.
 Referenced by issue #63395, Fluid obstacles animated/modified through an armature seem unmodified to fluid domain
 Referenced by issue #63360, Artifacts converting to mesh from text
+Referenced by issue #63338, Blender 2.8. Boolean modifiers  - don't work properly.  When you have more than few intersected booleans operands OBJECTS/MESHES
