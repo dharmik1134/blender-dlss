@@ -1,0 +1,1 @@
+Referenced by commit c0fdf165610, Fix T94454: Python API curve to mesh use after free without depsgraph
