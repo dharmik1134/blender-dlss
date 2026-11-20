@@ -2,3 +2,4 @@ Referenced by issue #87432, Snapping: surface snapping with cursor as pivot work
 Referenced by issue #87440, EEVEE -  Specular Light Viewport Render Pass Behavior (AO and Screenspace Reflection - Over-Darkening Effect on Metallic Object)
 Referenced by issue #87395, Materials: Copy to selected does not do anything
 Referenced by issue #87401, Modifier menu always uses modifier under cursor
+Referenced by issue #87406, Grease pencil. Stroke color do not match to object`s color
