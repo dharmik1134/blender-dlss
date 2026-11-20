@@ -6,3 +6,4 @@ Referenced by issue #159411, Use float curve will make bump node get weird resul
 Referenced by issue #159337, Cycles doesn't render animations unless I move my mouse
 Referenced by issue #159338, `blender_factory_startup_vulkan.cmd` does not use Vulkan
 Referenced by issue #159340, Cycles: Hair particles artifact and mesh deformation during animation playback
+Referenced by issue #159341, Simulation Node Contained by Node Group inside Closure Will Cause Error
