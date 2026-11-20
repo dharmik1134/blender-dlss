@@ -1,3 +1,4 @@
 Referenced by issue #132500, Fix #132460: Win32 Add File Browser Locations Without Validation
 Referenced by issue #63748, Long startups after network drives are disconnected
 Referenced by issue #46245, File delete error in splash screen
+Referenced by issue #45600, recent files are still selectable although deleted
