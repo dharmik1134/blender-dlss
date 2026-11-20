@@ -9,3 +9,4 @@ Referenced by issue #64665, Blender crashing in Cycles
 Referenced by issue #64628, Grayed out UI layout makes custom icons brighter
 Referenced by issue #64631,  Render Viewport Image result has blocky edges
 Referenced by issue #64632, Objects not showing in EEVEE LookDev and Rendered modes with Intel HD Graphics 620
+Referenced by issue #64635, UIList filter_items doesn't reorder properly
