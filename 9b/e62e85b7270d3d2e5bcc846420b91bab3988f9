@@ -15,3 +15,4 @@ Referenced by issue #133999, Unable to edit NLA start/end frame on library overr
 Referenced by issue #132558, dont work sound in blender 4,0,2. but all work in blender 3,6,1.
 Referenced by issue #131639, Toggle X-ray (alt-z) doesnt work in Weight Paint Mode
 Referenced by issue #131138, Blender crash when I open certain latest file I work on (Window 11)
+Referenced by issue #130573, EXCEPTION_ACCESS_VIOLATION
