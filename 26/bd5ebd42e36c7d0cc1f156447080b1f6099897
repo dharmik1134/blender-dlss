@@ -26,3 +26,4 @@ Referenced by issue #73459, Eevee Depth of Field - artifacts at the edges of the
 Referenced by issue #73430, Snap to cursor on a bone with Armature constraint snaps to wrong position
 Referenced by issue #73416, Blender crashes if you undo immediately after loading this file
 Referenced by issue #73391, Lattices fails Soft Body Physics
+Referenced by issue #73378, Animation of rig with unapplied Subsurface Modifier is slow
