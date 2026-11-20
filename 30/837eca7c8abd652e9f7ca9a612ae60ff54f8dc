@@ -3,3 +3,4 @@ Referenced by issue #155060, Crash when using Vulkan and adding a subdivision su
 Referenced by issue #148554, Normals of linked objects get messed up when reloading
 Referenced by issue #147214, Asset import option "Append (reuse data)" is gone.
 Referenced by issue #145988, Relationship line of Copy Location constraint (if in local space) points to wrong point
+Referenced by issue #145976, No scroll bar (or search) on Remap Users / Remap Data ID List
