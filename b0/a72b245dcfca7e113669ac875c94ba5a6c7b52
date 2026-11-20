@@ -83,3 +83,4 @@ Referenced by issue #144876, Semi-transparent materials not fully transparent in
 Referenced by issue #144863, Double-clicking with Pro Pen not working in 4.5
 Referenced by issue #144868, Blender 4.5.1 get broken using AO Node (Cycles)
 Referenced by issue #144854, Rendering issues with curves when using the "In Front" option on the Vulkan backend in a particular scene
+Referenced by issue #144856, Random 100% CPU usage
