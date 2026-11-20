@@ -44,3 +44,4 @@ Referenced by issue #46660, Field sensitivity - Data object panel auto smooth
 Referenced by issue #46651, select linked (L) crashes Blender when used on isolated edges, marked as seams
 Referenced by issue #46632, Play animation not working when cursor over F-curves n panel
 Referenced by issue #46636, Saving image from texture paint destroys the resolution
+Referenced by issue #46642, Library filepath problem when appending data
