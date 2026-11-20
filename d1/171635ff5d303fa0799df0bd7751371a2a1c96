@@ -6,3 +6,4 @@ Referenced by issue #130357, Select by a non-boolean attribute.
 Referenced by issue #130339, setting "Max Shader Compilation Subprocesses" to anything above 0 leads to NDOF navigation to fail a few seconds after loading a file
 Referenced by issue #130320, GPv3: Interpolate Sequence doesn't work for non-poly curves
 Referenced by issue #130323, GPv3: Interpolate Sequence makes unwanted changes to stroke geometry for intermediate frames
+Referenced by issue #130275, GP: Trace a video sequence crash Blender
