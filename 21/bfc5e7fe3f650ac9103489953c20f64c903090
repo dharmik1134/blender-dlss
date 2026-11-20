@@ -73,3 +73,4 @@ Referenced by issue #113250, Display stretch by angle on UV Editor showing messy
 Referenced by issue #113226, Crash when baking texture (with GN modifier) - fixed in 4.0, request to backport to 3.6 LTS
 Referenced by issue #113207, Blender freezing when exporting model as FBX
 Referenced by issue #113209, Graph Editor: "Only selected keyframes Handles" option does not work
+Referenced by issue #113198, Regression: Python error while importing bvh file
