@@ -1,1 +1,2 @@
 Referenced by issue #152018, Crash at exit when setting long names to objects
+Referenced by issue #152019, Dirty values at `wmWindow::drawcalls` when opening files
