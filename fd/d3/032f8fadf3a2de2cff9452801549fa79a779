@@ -3,3 +3,4 @@ Referenced by issue #85225, A.N.T. Landscape broken mesh generation
 Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
 Referenced by issue #84734, Denoising Data with large tiles causes instant crash and exit.
 Referenced by issue #84231, OptiX denosier with CPU rendering crashes
+Referenced by issue #84063, Material nodes, Attribute node: crash if attempting to use an ID property
