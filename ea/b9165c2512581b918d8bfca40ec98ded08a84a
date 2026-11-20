@@ -8,3 +8,4 @@ Referenced by issue #85503, [Python] "bpy.ops.particle.copy_particle_systems" co
 Referenced by issue #85508, UV editor "Select Overlap" doesn't select identical faces
 Referenced by issue #85511, Geometry Nodegroup stopped updating the viewport
 Referenced by issue #85492, Particles System not rendering in Blender 2.93 / 2.92 beta
+Referenced by issue #85499, Edit Curve Crash
