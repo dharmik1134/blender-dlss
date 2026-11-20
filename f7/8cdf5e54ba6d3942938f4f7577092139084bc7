@@ -1,2 +1,3 @@
 Referenced by commit dbe4f14eaa3, GreasePencil: Add CLOG warning when converting end frames to empty drawings.
 Referenced by issue #166144, Backport several fixes in Curves & Grease Pencil code.
+Referenced by issue #166147, Backport several fixes in Curves & Grease Pencil code.
