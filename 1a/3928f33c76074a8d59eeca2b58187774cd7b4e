@@ -6,3 +6,4 @@ Referenced by issue #75600, Blender crash on scene load.
 Referenced by issue #75585, VSE Color Strip - Broken when Animated
 Referenced by issue #75587, [ Grease Pencil UX } Multi-selection Autolock Inactive Layers
 Referenced by issue #75589, Image Sequences have no data on file load
+Referenced by issue #75591, Cycles, point lamp can`t recieve variable colors from nodes
