@@ -1,3 +1,4 @@
 Referenced by issue #105166, Regression: Sample UV Surface "Is Valid" output wrong result and crash
 Referenced by issue #102751, Regression: Geometry Node: No update for tree with muted nodes
 Referenced by issue #102740, Blender allows you to put a node group into itself
+Referenced by issue #102623, Grease Pencil: Erasing/Cutting does not auto-key layers
