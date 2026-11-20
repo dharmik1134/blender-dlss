@@ -17,3 +17,4 @@ Referenced by issue #77181, Deleting rigid body deletes object that is not selec
 Referenced by issue #77183, Axis moves with object when othro-locking movement and using local transform.
 Referenced by issue #77166, Transforming bone with constraint does not follow mouse position
 Referenced by issue #76890, Performace regression in Blender 2.83 and Blender 2.90 compared with Blender 2.82a
+Referenced by issue #60695, Optimized per-datablock global undo
