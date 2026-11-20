@@ -7,3 +7,4 @@ Referenced by issue #76132, Can't import or export Alembic with changing UVs
 Referenced by issue #76095, Liquid cache of type "Replay" doesn't get invalidated when moving participating objects
 Referenced by issue #76078, GPencil:  frames interpolation erase strokes
 Referenced by issue #76080, Glitches Workbench and Screen Cavity
+Referenced by issue #76082, VR Scene Inspection: It shows me only a pink screen. (It doesn't support AMD GPU)
