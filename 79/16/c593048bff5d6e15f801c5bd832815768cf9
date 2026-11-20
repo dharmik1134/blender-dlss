@@ -4,3 +4,4 @@ Referenced by issue #84255, blender crashes often (in nvoglv64.dll) when switchi
 Referenced by issue #84216, Drawing a paintcurve [vertexpaint / weightpaint] fails
 Referenced by issue #84208, Drawing a paintcurve [all paintmodes] asserts
 Referenced by issue #84178, Saving a blender file is bugged
+Referenced by issue #84166, Regression: Walk navigation mode stucks at start when I use pen.
