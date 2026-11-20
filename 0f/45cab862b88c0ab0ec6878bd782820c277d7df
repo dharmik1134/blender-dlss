@@ -21,3 +21,4 @@ Referenced by issue #87376, Blender cannot render fire
 Referenced by issue #87191, One vertex of the "t" text goes the other way when applying solidify modifier in text.
 Referenced by issue #86927, exporting from blender to unity causes model to look half deleted
 Referenced by issue #86770, still seeing blocky volumes in cycles
+Referenced by issue #86541, Bug shading
