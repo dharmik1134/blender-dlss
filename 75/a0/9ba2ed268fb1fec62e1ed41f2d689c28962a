@@ -4,3 +4,4 @@ Referenced by issue #79009, Mantaflow instant crash if noise baked with adaptive
 Referenced by issue #78991, EEvee late responce for shader and texture paint changes
 Referenced by issue #78994, Armature, pose mode, Clear user transforms reset all despite «only selected» option
 Referenced by issue #78981, Broken mesh/file: AO fails on certain mesh if it is elevated above floor.
+Referenced by issue #78983, Holdout Restriction toggle not working
