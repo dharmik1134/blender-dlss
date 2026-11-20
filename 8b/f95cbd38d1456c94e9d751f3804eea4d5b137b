@@ -8,3 +8,4 @@ Referenced by issue #158625, X-Ray option "Amount of opacity" has no effect on e
 Referenced by issue #158422, Blender freezes and becomes unresponsive with Windows Hardware-Accelerated GPU Scheduling enabled
 Referenced by issue #158237, Parameters on texture nodes can not be adjusted after a procedural texture node is added to compositor
 Referenced by issue #158061, Blender 4.5.9 — Vulkan crash (EXCEPTION_ACCESS_VIOLATION during UI/texture update on AMD Vega 11, regression vs 5.1.1)
+Referenced by issue #157990, Overlapping selection when using more than two mirror modifiers
