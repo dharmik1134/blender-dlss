@@ -6,3 +6,4 @@ Referenced by issue #123141, Camera focus distance eyedropper 'E' keyboard short
 Referenced by issue #123135, bpy.ops.preferences.addon_show(module="") It doesn't work as you think anymore?
 Referenced by issue #123126, Principled and Glass BSDF - Transparency parameters
 Referenced by issue #123109, Eevee doesn't render light
+Referenced by issue #123111, Can't launch 4.2.0-beta MSVCP140.dll not found (but I can see it)
