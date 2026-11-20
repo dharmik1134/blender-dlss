@@ -3,3 +3,4 @@ Referenced by issue #113206, Regression: Function unregister() is not called dur
 Referenced by issue #112412, Dolly camera rig doesn't work
 Referenced by issue #112202, Memory leak when using blender::Vector class with GTest
 Referenced by issue #112186, Canvas picker doesn't get immediate update with change of active canvas
+Referenced by issue #112178, Regression: The color theme of menu broken of 4.0
