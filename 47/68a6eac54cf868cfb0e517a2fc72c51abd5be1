@@ -1,3 +1,4 @@
 Referenced by issue #165784, When multiple GN editor shows the same node tree, editing comment node has unpredictable behaviour
 Referenced by issue #165661, Fix #165603: Metal: Fix safe-free-list lifetime and buffer recycling
 Referenced by issue #165617, Render output in image viewer is occasionally missing parts
+Referenced by issue #165620, Closure Sync can't pass through Switch node
