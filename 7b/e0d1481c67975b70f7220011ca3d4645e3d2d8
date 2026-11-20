@@ -4,3 +4,4 @@ Referenced by issue #119393, Texture dialation - Adjacent faces margin type dial
 Referenced by issue #115080, Crash when auto smooth is enabled
 Referenced by issue #110160, Delta Time not used in Rigid Body Physics and strange behavior
 Referenced by issue #110157, Store named attribute always creates an attribute despite it's selection
+Referenced by issue #110118, Store named attribute selection always sets an attribute
