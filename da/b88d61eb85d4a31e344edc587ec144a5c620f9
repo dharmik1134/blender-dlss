@@ -1,2 +1,3 @@
 Referenced by commit 299dc536889, AUTHORS: Sort individuals and add 60 new authors
 Referenced by issue #160527, Author and credits scripts: Improve collation and deduplication
+Referenced by issue #157041, Fix: crash when pasting pose without objects in buffer
