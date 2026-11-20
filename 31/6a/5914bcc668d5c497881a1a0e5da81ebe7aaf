@@ -1,2 +1,3 @@
 Referenced by issue #82273, Annotations are not enabled by default in Compositor
 Referenced by issue #82254, Crash when parenting objects in cycles
+Referenced by issue #82240, Issues with the viewport when activating the option "Display in front".
