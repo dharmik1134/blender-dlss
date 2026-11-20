@@ -6,3 +6,4 @@ Referenced by issue #62563, Hair Dynamics: cannot generate a valid particle cach
 Referenced by issue #62564, Object with "Viewport display" - "Display as" "Box" and "Wireframe" are not displays in render (EEVEE)
 Referenced by issue #62566, Cubemap doesn't bake from current frame of animation.
 Referenced by issue #62569, Big 16-bit PNG files don't support Non-color data (EEVEE)
+Referenced by issue #62560, Blender 2.8 macOS Mojave - viewport lag in Eevee
