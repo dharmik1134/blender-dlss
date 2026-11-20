@@ -1,1 +1,2 @@
 Referenced by commit 9cd929dcbe4, Fix #161627: EEVEE: Shadow Terminator lost on HandleRange objects
+Referenced by commit 3a29d756911, Fix #157813: Segfault when Camera Ray Visibility is toggled
