@@ -1,3 +1,4 @@
 Referenced by issue #89636, Viewport: OptiX Denoising prevents Render Preview
 Referenced by issue #89518, Regression (3.0) Edit mode, edge subdivision produce tris
 Referenced by issue #89471, Any modifier on object that has GN network with point instance node destroys UVs
+Referenced by issue #89473, Creation of GN modifiers clutters scene with unused datablocks
