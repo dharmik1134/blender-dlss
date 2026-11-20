@@ -1,3 +1,4 @@
 Referenced by commit 508fc4c8a85, Fix #136891: changed legacy enum names for some compositor nodes
 Referenced by commit e3f9f36681b, Fix #136891: Diffuse BSDF node legacy enum name changed mistakenly
 Referenced by commit 2f04f2184ce, Nodes: remove unused NOD_static_types.h file
+Referenced by commit 2afd946ba68, Refactor: Nodes: Move UI name out of NOD_static_types.h header
