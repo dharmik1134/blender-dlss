@@ -1,1 +1,2 @@
 Referenced by commit 26832fa773c, Fix: Images: ICC profile incorrectly embedded in grayscale output
+Referenced by issue #166711, gltf texture broken
