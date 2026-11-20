@@ -2,3 +2,4 @@ Referenced by issue #96577, Set handle positions node does not respect side sett
 Referenced by issue #96478, Subdivision Surface Crash
 Referenced by issue #96468, Can't drag noodles in geometry nodes editor
 Referenced by issue #96434, GPU subdivision: Bad performance with viewport statistics
+Referenced by issue #96421, RGB Blackbody Node Does Not Respect the Working Colorspace
