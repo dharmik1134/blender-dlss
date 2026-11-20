@@ -1,1 +1,2 @@
 Referenced by commit 1667d69d3b3, Cleanup: Cycles: use `constexpr` in kernel
+Referenced by issue #143723, Cleanup: Cycles: use `constexpr` in kernel
