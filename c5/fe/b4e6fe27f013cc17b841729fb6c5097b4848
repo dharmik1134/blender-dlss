@@ -2,3 +2,4 @@ Referenced by issue #104242, Crash changing viewport shading mode while editing 
 Referenced by issue #103947, Crash on Mac when starting with `--debug-gpu` flag
 Referenced by issue #103787, Regression: UV Relax Brush tears apart UVs
 Referenced by issue #100483, Mirror vertex group weight paint
+Referenced by issue #100448, USD metersPerUnit setting not used on import / scene units not used on export
