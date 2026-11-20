@@ -88,3 +88,4 @@ Referenced by issue #44599, Transparent BSDF casts shadow with background lighti
 Referenced by issue #44589, Assigning mesh data to object with skin modifier doesn't update skin_vertices data layer
 Referenced by issue #44591, ShortCut for Bone Group Index doesnt work
 Referenced by issue #44594, Viewport Shading 'Depth Of Field' 'Wireframe' / 'Bounding Box' issue
+Referenced by issue #44575, Crash on rendering
