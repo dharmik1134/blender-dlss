@@ -3,3 +3,4 @@ Referenced by issue #119250, Regression: Python: World matrix for newly created 
 Referenced by issue #118694, Incorrect asset scaling values loaded from Asset Brower
 Referenced by issue #118666, Regression: VSE Scopes and Preview artifacts and bad behaviour
 Referenced by issue #118669, Sudden freesezing on start
+Referenced by issue #113733, Cycles: increasing max bounces along with insufficient indirect clamping breaks white hair in the Huang BSDF
