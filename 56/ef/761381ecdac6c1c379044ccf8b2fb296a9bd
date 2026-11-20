@@ -13,3 +13,4 @@ Referenced by issue #72826, Auto Merge > Split Edges & Faces: Doesn't split face
 Referenced by issue #72830, Blender Crashes With Every Mask-Slice Operators
 Referenced by issue #68638, Cycles fails to render Motion Tracking scene on OpenCL GPU Compute
 Referenced by issue #66704, Blender 2.8 crashing on 16bit 16K PNG textures
+Referenced by issue #63969, [Blender 2.8] Evee Baking Indirect Lighitng causes scene to crash
