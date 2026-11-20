@@ -1,1 +1,2 @@
 Referenced by commit f29536931a5, Fix: object.voxel_remesh operator can crash with 0 for input
+Referenced by commit c5cda9474e3, Fix #136637: Voxel remesh crashes with small input
