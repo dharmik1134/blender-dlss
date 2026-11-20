@@ -3,3 +3,4 @@ Referenced by issue #135674, Grease Pencil: Layer Group visibility animations do
 Referenced by issue #135163, Grease Pencil layer visibility animations don't work in NLA.
 Referenced by issue #135020, Fix #134984: Grease Pencil: Apply modifier removed hidden layer data
 Referenced by issue #135004, Grease Pencil: Crash with linked duplicates with animation
+Referenced by issue #134984, Grease Pencil - Applying modifier while layers hidden removes hidden layer content
