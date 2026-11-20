@@ -47,3 +47,4 @@ Referenced by issue #163936, 5.2 GLB exports some instanced objects differently 
 Referenced by issue #163911, Typing "^" character fails randomly
 Referenced by issue #163914, Unused linked node groups disappear from add menu when blend file link is reloaded
 Referenced by issue #163901, Cycles: Mist pass allows rays to pass through partially transparent material where depth and light passes do not
+Referenced by issue #163903, Unable to open files with double-click - Error "No asset in context"
