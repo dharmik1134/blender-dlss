@@ -48,3 +48,4 @@ Referenced by issue #96693, Wireframe Modifier Can't Be Correctly Applied
 Referenced by issue #96648, With Multiframe mode,  Interpolation doesn't work as expected.
 Referenced by issue #96625, Viewport Slowdown Switching between Stylus and Mouse
 Referenced by issue #96582, Regression: VSE Wipe transition does not work
+Referenced by issue #96552, Blender 3.01 crashes during baking - reproducible
