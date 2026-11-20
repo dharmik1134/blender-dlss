@@ -1,1 +1,2 @@
 Referenced by commit 6a49041be3d, Fix string lookups asserting or failing with unsupported collections
+Referenced by issue #107092, Regression: Multires: Enabling "Sculpt Base Mesh" after using transform tools crashes Blender
