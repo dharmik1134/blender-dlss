@@ -10,3 +10,4 @@ Referenced by issue #87171, Splicing a Join Geometry node will adopt the multi-i
 Referenced by issue #87159, Crash when changing input passes for viewport denoising
 Referenced by issue #87160, "Clean Keyframes" in Dope Sheet only works if channels are selected
 Referenced by issue #87162, Measure Tool Not Working
+Referenced by issue #87167, Object dragged from Outliner into Geo Nodes doesn't auto update
