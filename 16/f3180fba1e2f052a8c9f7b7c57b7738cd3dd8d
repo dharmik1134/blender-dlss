@@ -1,3 +1,4 @@
 Referenced by commit 205bd3d2d29, UI: Rename space to Project Settings
 Referenced by issue #164785, Core: Rename "Project Setup" editor to "Project Settings"
 Referenced by issue #164769, UI: Rename space to Project Settings
+Referenced by issue #162360, Eevee: Render crash with Vulkan backend on Intel HD Graphics 500 (Mesa 25.1.5)
