@@ -1,1 +1,2 @@
 Referenced by commit 8bba1e919a1, Fix #132042: Wrong IDname handling when moving a local ID into a library.
+Referenced by commit a090ae3318a, Fix #125787: Textures don't load for brushes when using "Use Relative Paths" option.
