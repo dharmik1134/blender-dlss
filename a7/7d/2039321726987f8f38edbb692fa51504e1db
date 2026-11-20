@@ -1,2 +1,3 @@
 Referenced by issue #90385, [3.0 Alpha] Crach when unhiding verts made by knife tool
 Referenced by issue #90324, Bug? Outliner: Can`t properly select single datablock
+Referenced by issue #90327, Outliner: context menu call forces object`s selection istead keeping current selection or select hovered item.
