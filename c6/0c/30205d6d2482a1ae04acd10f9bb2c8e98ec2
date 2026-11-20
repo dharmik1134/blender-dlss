@@ -1,2 +1,3 @@
 Referenced by issue #85395, External edited texture applied with incorrect projection (wrong lens settings?)
 Referenced by issue #84935, Crashes on entering edit mode with GeoNodes modifier.
+Referenced by issue #82966, Banding artifacts in particle hair at render time (Rounded Ribbons)
