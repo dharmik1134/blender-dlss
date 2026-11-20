@@ -9,3 +9,4 @@ Referenced by issue #92331, Creating a detached window makes the main window irr
 Referenced by issue #92319, Blender crashes when I add a subdivision node
 Referenced by issue #92328, Blender hangs when making unintentional loops in geometry nodes
 Referenced by issue #92313, Heading of redo panel is not aligned properly
+Referenced by issue #92314, Auto naming of the Vertex Group doesn't work for Grease Pencil
