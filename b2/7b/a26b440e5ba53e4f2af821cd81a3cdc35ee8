@@ -1,1 +1,2 @@
 Referenced by commit ab09a80d33e, Fix T49425: Freestyle in viewport keeps updating over and over.
+Referenced by issue #49299, Removing offset object in modifiers doesn't update mesh
