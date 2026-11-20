@@ -7,3 +7,4 @@ Referenced by issue #62290, strange sculpting bug with multires , only updates w
 Referenced by issue #62291, strange sculpting bug with multires , only updates when ovelay tab is turned on
 Referenced by issue #62160, Bone naming issue after using "Flip Names" command.
 Referenced by issue #62141, zero length or missing line segment with predefined grease pencil line stroke
+Referenced by issue #62142, 2 incorrect line segments with predefined grease pencil line stroke
