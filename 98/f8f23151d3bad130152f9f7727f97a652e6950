@@ -7,3 +7,4 @@ Referenced by issue #165070, Blender 5.3 Beta won't open my architectural projec
 Referenced by issue #165051, PSD files not loading on shader editor
 Referenced by issue #165053, Brush pressure response curves seem to do nothing in 5.3b
 Referenced by issue #165058, Incorrect tooltips on GP popup toolbar
+Referenced by issue #165035, Compositor: Crash when creating node tree interface item of type bool
