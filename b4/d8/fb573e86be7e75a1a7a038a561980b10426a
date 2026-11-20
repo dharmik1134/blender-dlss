@@ -14,3 +14,4 @@ Referenced by issue #43714, Regression: Join Area in causes crashes in some case
 Referenced by issue #43716, Regression: Mask Modifier Creates "Web" of Phantom Lines
 Referenced by issue #43520, MinGW - FNM_CASEFOLD is undeclared
 Referenced by issue #43472, Loading BMP files
+Referenced by issue #43435, Ctrl+Z Crash and file corruption while editing
