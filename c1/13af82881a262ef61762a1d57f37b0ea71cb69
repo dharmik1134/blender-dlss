@@ -51,3 +51,4 @@ Referenced by issue #79794, Shader to RGB node is ignoring shading and just usin
 Referenced by issue #79762, Overlapping objects of different sizes with volumetric materials render incorrectly
 Referenced by issue #79753, I can't remove invalid drivers in an armature.
 Referenced by issue #79755, In particles, changes in a vertex group do not change the density in real time.
+Referenced by issue #79757, Renaming Video Strip then scrubbing crashes (prefetching frames)
