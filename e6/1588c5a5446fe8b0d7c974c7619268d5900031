@@ -1,0 +1,1 @@
+Referenced by commit d7392d7d625, Fix #154313: Use-after-free of stale editor data with "Load UI" disabled
