@@ -1,3 +1,4 @@
 Referenced by issue #132590, `builtin_shader_create_info_name_clipped` missing shaders
 Referenced by issue #132568, Grease Pencil: runtime error: null pointer passed as argument N, which is declared to never be null
 Referenced by issue #132570, EEVEE: runtime error: division by zero when viewing empty Volume objects
+Referenced by issue #132562, Sculpt: The "Scrape Multiplane" brush asserts when starting stroke outside the mesh
