@@ -38,3 +38,4 @@ Referenced by issue #103902, Crash when rendering animation
 Referenced by issue #103847, Crash using latest Version 3.4.1
 Referenced by issue #103807, `group` tab in custom node tree types
 Referenced by issue #103769, Grease pencil, not drawing lines until mouse button is released.
+Referenced by issue #103774, Crash scaling object with boolean modifier
