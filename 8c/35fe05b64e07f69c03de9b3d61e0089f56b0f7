@@ -1,3 +1,4 @@
 Referenced by issue #137505, glTF export with "NLA Tracks" mode creates duplicate animations
 Referenced by issue #136871, Exported gltf with NLA tracks animation mode has mismatched animations.
 Referenced by issue #136346, Smoke simulation renders with artifacts in Blender 4.5
+Referenced by issue #135860, 4.4: Candidates for corrective releases
