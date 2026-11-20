@@ -9,3 +9,4 @@ Referenced by issue #155858, Blender 5.1 performance regression when accessing U
 Referenced by issue #155798, subdiv broken
 Referenced by issue #155763, Global Undo causes playback stuttering in large animation scenes.
 Referenced by issue #155727, Weight Paint mode switch brush turns Auto Normalize and Multi-Paint on
+Referenced by issue #155733, Text object triangulation can fail when extruded
