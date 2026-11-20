@@ -1,2 +1,3 @@
 Referenced by commit 18c68e69c3b, Fix: VSE: Images show multi-view even when "Use Multi-View" is unset
 Referenced by commit f26d7268bf8, Silence warning introduced in f7f3b2d31823
+Referenced by issue #162616, Fix: VSE: Various stereoscopy rendering fixes
