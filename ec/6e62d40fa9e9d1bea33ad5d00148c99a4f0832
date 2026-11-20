@@ -94,3 +94,4 @@ Referenced by issue #160587, Closing geometry nodes panels is registered as Unkn
 Referenced by issue #160580, Un-animateable properties have keyframe icons next to them
 Referenced by issue #160582, VSE Text gets cut off when anchoring to the left or the right.
 Referenced by issue #160571, Inputs disconnecting when changing the input type of compare node
+Referenced by issue #160551, Seam's on the edge of height map
