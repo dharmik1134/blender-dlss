@@ -1,3 +1,4 @@
 Referenced by issue #73703, MantaFlow Mesh generation offset from particles
 Referenced by issue #73600, mirror + bevel modifier (custom profile) error
 Referenced by issue #73588, Blender doesn't respond while selecting system console and saving or opening another file
+Referenced by issue #73567, Mantaflow adaptative domain takes objects with the flow turned off into account
