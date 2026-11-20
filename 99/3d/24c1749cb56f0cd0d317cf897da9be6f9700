@@ -2,3 +2,4 @@ Referenced by issue #114951, hard cut sound in VSE resets Waveform
 Referenced by issue #109432, Regression: Selection Fails to Highlight in Edit Mode (with restposition and modifier/shapekey displayed in editmode), also crash switching to wireframe or x-ray
 Referenced by issue #109301, Crash and Visual glitches in Edit mode if add_rest_position_attribute enabled with modifiers
 Referenced by issue #107570, Regression: Can`t select ruler or click it to make andgular ruler.
+Referenced by issue #107400, Huge Lag when Zooming in/out in Camera view
