@@ -1,1 +1,2 @@
 Referenced by commit 2736446d65b, Fix #119999: RNA copy failure due to improper handling of unset dynamic RNA properties.
+Referenced by commit 8b1154a8547, Fix #119999: Regression: Copy to selected on addons properties crash Blender.
