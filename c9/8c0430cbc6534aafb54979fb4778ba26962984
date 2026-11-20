@@ -9,3 +9,4 @@ Referenced by issue #150294, VSE: proxy render size (below 100) causes glitch fr
 Referenced by issue #150263, Crash when moving Array modifier's handle after copying object with new Array modifier
 Referenced by issue #150244, Compositor Normalize node: Different results with GPU
 Referenced by issue #150206, Object artifact prent in file opened in v5 and 5.01rc not present in 4.54
+Referenced by issue #149784, 5.0: Candidates for corrective releases
