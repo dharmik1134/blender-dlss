@@ -16,3 +16,4 @@ Referenced by issue #61039, Crash switching to wire shading with smoke simulatio
 Referenced by issue #60660, TEXTURE PAINT tab BUG- Undo a simple PAINT operation using CTRL-Z and it removes entire TEXTURE IMAGE-Workarounds and Thorough Steps to Repeatability BELOW.
 Referenced by issue #60469, Blender 2.80 - Unexpected behaviour of undo in Texture Paint
 Referenced by issue #58311, GPU render crash
+Referenced by issue #53788, Camera animation not working
