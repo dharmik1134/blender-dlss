@@ -5,3 +5,4 @@ Referenced by issue #75562, Changing the Dimension value after rotation apply in
 Referenced by issue #75478, Boolean Difference doesn't work if the object to be cut has unconnected geometry that are too close
 Referenced by issue #75465, Bendy Bones: Bone Size / Envelope Reversed
 Referenced by issue #75455, High World Space Cavity Samples Crash
+Referenced by issue #75415, Changing text strip "start" time by typing leads to flickering text at former time
