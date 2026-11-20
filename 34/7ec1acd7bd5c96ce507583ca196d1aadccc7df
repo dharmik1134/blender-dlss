@@ -12,3 +12,4 @@ Referenced by issue #127435, Fix #127396: Invert Mask doesn't apply to entire me
 Referenced by issue #127396, Sculpt Mode: Invert Mask only done on part of the mesh
 Referenced by issue #127281, Sculpt: Crash with cloth brush on multires level 7
 Referenced by issue #127279, Sculpt: Some parts of mesh can't be sculpted on 6 level of multires
+Referenced by issue #127130, Snake Hook brush applies twist continuously
