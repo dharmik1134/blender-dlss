@@ -1,3 +1,4 @@
 Referenced by issue #166205, Compositor does not use Half float type for direct image outputs
 Referenced by issue #166156, Texture Cache causes rendering to stall
 Referenced by issue #160373, Spreadsheet: Vector column auto fit width issue when component values differ greatly
+Referenced by issue #159731, Regression: Node: incorrect cursor insertion position when clicking number input fields
