@@ -1,1 +1,2 @@
 Referenced by commit 9048f816dfe, Fix #150804: Uninitialized variable use in progress bar UI template
+Referenced by issue #150804, Run-Time Check Failure: The variable 'handle_event' is being used without being initialized
