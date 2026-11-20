@@ -22,3 +22,4 @@ Referenced by issue #165346, Importing BVH animation sets end frame to 1 higher 
 Referenced by issue #165135, Normal breaks when used with a texture in Compositor node
 Referenced by issue #164934, Animated Motion Blur Shutter value not updating during animation rendering (Ctrl + F12)
 Referenced by issue #164901, Operator.report() - unable to see debug-type reports in Blender builds
+Referenced by issue #164638, UV Editing: Pixel grid incorrect
