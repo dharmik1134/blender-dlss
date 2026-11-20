@@ -1,3 +1,4 @@
 Referenced by issue #76581, GPencil: Merge by Distance doesn't work
 Referenced by issue #76436, The camera moves the parent into camera view
 Referenced by issue #76345, Armature slowing down FPS
+Referenced by issue #76346, Local collection visibility doesn't update when an item is moved between collections
