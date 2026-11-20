@@ -1,3 +1,4 @@
 Referenced by issue #69509, Quick Smoke is Broken
 Referenced by issue #69497, Color Correction node ignores mask when changing any gamma channel.
 Referenced by issue #69500, crash on file save, load, import, export ...
+Referenced by issue #69482, Fbx export crashes blender
