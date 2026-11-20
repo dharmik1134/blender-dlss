@@ -1,0 +1,1 @@
+Referenced by issue #164164, bpy.app.handlers.render_stats causes rendering process to stall
