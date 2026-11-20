@@ -10,3 +10,4 @@ Referenced by issue #65469, 2d Nurbs Curve Exturude Reset itself with each ctrl+
 Referenced by issue #65471, unable to select other objects if an armature is in pose mode, even if Lock Object Modes is unchecked
 Referenced by issue #65452, Depth of Field bug
 Referenced by issue #65455, Hair particle gone wild
+Referenced by issue #65456, Cycles Passes - The Combined pass is allways written to file, even though Combined is unchecked in the View Layer Passes Data tab.
