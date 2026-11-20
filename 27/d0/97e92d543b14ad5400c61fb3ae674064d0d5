@@ -5,3 +5,4 @@ Referenced by issue #64640, Blender 2.80 crashes when loading background image
 Referenced by issue #64647, Hide Selected crashes Blender while using the Undo command in Sculpt Mode
 Referenced by issue #64614, Set Origin to quick favorites
 Referenced by issue #64578, Correct 16bit byte image transform to scene-linear in Eevee, but not in Cycles
+Referenced by issue #64581, Change my mouse localtion to edge when Pop a window
