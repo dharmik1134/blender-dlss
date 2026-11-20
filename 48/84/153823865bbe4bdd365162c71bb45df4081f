@@ -1,1 +1,2 @@
 Referenced by issue #85340, Gizmo rotation inverted (in some perspective angles)
+Referenced by issue #85330, Crash when duplicating image-empty when image in shader
