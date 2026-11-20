@@ -1,3 +1,4 @@
 Referenced by issue #83079, GPU texture baking with large tile size fails
 Referenced by issue #76661, Image Textures not visible in Sculpt Mode when using Multiresolution modifier.
 Referenced by issue #76665, Box selection of thumbnails different according to the window size | File Browser
+Referenced by issue #76646, Crash when changing Size in Add Cube pop-up
