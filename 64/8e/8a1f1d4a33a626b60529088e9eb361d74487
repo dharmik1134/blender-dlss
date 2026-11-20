@@ -6,3 +6,4 @@ Referenced by issue #66266, Grease Pencil Simplify Adaptive is not behaving corr
 Referenced by issue #66267, Mesh Deform Issue with Collision-less Cloth Cage and Object with Collision
 Referenced by issue #66258, Mouse focus does not follow across multiple windows
 Referenced by issue #66239, same material on two face, but display different result
+Referenced by issue #66240, Clip Editor - View Menu - rna_uiItemR: property not found: SpaceClipEditor.show_region_tool_header
