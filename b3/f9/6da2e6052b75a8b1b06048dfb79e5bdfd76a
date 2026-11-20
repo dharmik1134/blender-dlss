@@ -7,3 +7,4 @@ Referenced by issue #65125, Cannot convert curve to mesh
 Referenced by issue #65109, 2.8 Rigid body objects disappear from the scene with Rigid Body > Bake to keyframes command
 Referenced by issue #65114, Armature object with negative scale wireframe and selection bones are wrong
 Referenced by issue #65107, 2.8 Object is removed from scene entirely when disabling its rigid body physics.
+Referenced by issue #65078, crash when hit render button
