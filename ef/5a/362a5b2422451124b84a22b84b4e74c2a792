@@ -5,3 +5,4 @@ Referenced by issue #90641, Wireframe overlay doesn't work as expected (does not
 Referenced by issue #90179, Lights in collection are not added corectly and other related issues around Spot and Evee with Cycles
 Referenced by issue #90154, Regression: can`t select  beveled curves and they disappear on zoom
 Referenced by issue #89288, Problems around copy and paste betwen blenders if diferent versions/revisions.
+Referenced by issue #89270, Selection of multiple objects in the outliner is not always in sync with the viewport
