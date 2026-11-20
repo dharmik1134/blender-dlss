@@ -3,3 +3,4 @@ Referenced by issue #109301, Crash and Visual glitches in Edit mode if add_rest_
 Referenced by issue #106891, Regression: Crash if Mirror modifier and trying to go in Weight paint mode
 Referenced by issue #106840, Addons not loading after Pull Request: #104876
 Referenced by issue #106842, Valid GLB file fails to import
+Referenced by issue #106845, Geometry Nodes: Extrude Mesh node with individual mode disabled to watertight mesh causes crash
