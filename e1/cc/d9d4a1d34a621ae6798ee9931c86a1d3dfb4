@@ -54,3 +54,4 @@ Referenced by issue #109778, [Python API] Not working `alert` property of 'bpy.t
 Referenced by issue #109736, SSS weird effect on edges
 Referenced by issue #109720, bpy.app.driver_namespace: no way to properly initialize for driver in material
 Referenced by issue #109714, Multires Modifier cause textures to go into infinity pattern
+Referenced by issue #109649, Rigid body cube doesn't follow animation of the plane.
