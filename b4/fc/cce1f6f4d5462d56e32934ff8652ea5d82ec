@@ -2,3 +2,4 @@ Referenced by issue #43939, [bmesh.BMEdge.calc_face_angle]A return value of calc
 Referenced by issue #43926, Volume scatter: intersecting objects GPU rendering artifacts
 Referenced by issue #43937, Texture paint brush shortcuts no longer working
 Referenced by issue #43876, Blender Crashed by Joystick.
+Referenced by issue #43456, Blender Game Engine 2.73a - App crashes when in the "Blender Game" Mode and you start/stop 5 times
