@@ -1,2 +1,3 @@
 Referenced by commit ac27a1a0f68, Scons: Some tweaks for f70d9660474c, we don't need SSE41 kernel for 32bit, nor vc2008 x64.
 Referenced by issue #38529, Blur size can't be set to 0
+Referenced by issue #38505, Moving mouse while scrolling a sub menu makes it to lose focus
