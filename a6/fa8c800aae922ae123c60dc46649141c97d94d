@@ -10,3 +10,4 @@ Referenced by issue #149957, Display transforms under Color Management does noth
 Referenced by issue #149904, Strange/Wrong SSS Christensen-Burley results
 Referenced by issue #149907, aces 2.0 view color incorrect on certain materials in viewport render
 Referenced by issue #149890, Blender 5.0 undo system related crash
+Referenced by issue #149894, VSE: some options do not work for "Move/Extend from Current Frame" operation
