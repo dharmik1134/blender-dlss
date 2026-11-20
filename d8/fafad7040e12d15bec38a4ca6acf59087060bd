@@ -3,3 +3,4 @@ Referenced by issue #123682, Extensions: Change repository URL or access token s
 Referenced by issue #123683, Extensions: Renaming a module should rename the directory
 Referenced by issue #123674, Extensions: Corrupt JSON files items invalidate the entire JSON
 Referenced by issue #123676, Extensions: Error when installing from disk
+Referenced by issue #123677, Extensions: Blender let me install an incompatible extension
