@@ -2,3 +2,4 @@ Referenced by issue #95125, Large file size change after applying scale and rota
 Referenced by issue #95066, Transpared image rendered in Eevee when its saved its all white
 Referenced by issue #95063, Crash on startup apple silicon
 Referenced by issue #95042, 2022.1.19 Rendering 30000x24000 crash after denoise  finish
+Referenced by issue #95044, New object exporter not save as right name
