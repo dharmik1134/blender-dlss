@@ -86,3 +86,4 @@ Referenced by issue #82896, artefacts (dark tiles on CPU and vertical lines) whe
 Referenced by issue #82904, [Cycles] Smoke Domain : Fire rendering depends on flow source visibility, whereas smoke visibility doesn't
 Referenced by issue #82889, Objects Shader/Texture/Faces remains in same Place when move object
 Referenced by issue #82891, Eevee no longer working
+Referenced by issue #82892, Bevel tool creates asymmetrical results on symmetrical objects
