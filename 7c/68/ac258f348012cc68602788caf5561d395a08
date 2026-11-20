@@ -4,3 +4,4 @@ Referenced by issue #131194, Crash when loading blend files with complicated geo
 Referenced by issue #127008, Geometry Nodes: Mixing instances rotation with Set Instance Transform node causing some instances to flicker
 Referenced by issue #126879, Crash on appending collection twice that contains a nested liboverride collection (request to backport, fixed in main)
 Referenced by issue #126821, Blender 4.2 - Compress Saving option gets removed when recovering from AutoSave
+Referenced by issue #126792, Extensions - fail to install extension from cli
