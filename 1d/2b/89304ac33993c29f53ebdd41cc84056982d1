@@ -1,3 +1,4 @@
 Referenced by issue #77529, cloth object connected to 2 rigid bodies does not animate correctly
 Referenced by issue #77190, cloth object connected to 2 rigid bodies does not animate correctly
 Referenced by issue #77167, World with HDR renders different in EEVEE from 2.82 and 2.83
+Referenced by issue #77172, EEVEE world doesn't update all viewports' object shaders
