@@ -5,3 +5,4 @@ Referenced by issue #89545, Weight / Vertex paint mode "Show Wireframe" is not w
 Referenced by issue #89549, Missing undo push for Paint Mask and Vertex Selection in weight paint
 Referenced by issue #89542, Blender Crashes to Desktop when viewing thumbnail of a certain HDRI
 Referenced by issue #89523, 3.0 Split kernel error: failed to load kernel_path_init with OpenCL on Linux
+Referenced by issue #89518, Regression (3.0) Edit mode, edge subdivision produce tris
