@@ -1,2 +1,3 @@
 Referenced by issue #90460, image.pixels always returns nothing even when an image is loaded
 Referenced by issue #90467, curve mapping evaluate function doesn't initialize curve holder
+Referenced by issue #90454, playback freezes when sync to audio is enabled and there is no audio source.
