@@ -8,3 +8,4 @@ Referenced by issue #142769, Window resizing broken with Vulkan+Wayland+Nvidia
 Referenced by issue #142746, Crashes at start
 Referenced by issue #142735, 5.0 VSE: Crash when retiming video strip
 Referenced by issue #142689, UVs: "Project From View" evaluates active shape key when it shouldn't
+Referenced by issue #142676, Crashing or hanging during animation rendering with the Sun Position add-on
