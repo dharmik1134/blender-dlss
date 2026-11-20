@@ -1,2 +1,3 @@
 Referenced by issue #155094, Multiple copies of groups nodes with animated values will all show up in the graph editor, even though they're the same datablock
 Referenced by issue #155001, Metallic=1 doesn't work in Light Probe
+Referenced by issue #153938, EEVEE: Passepartout (1.0) fails to clip viewport rendering, unlike Cycles
