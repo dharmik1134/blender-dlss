@@ -6,3 +6,4 @@ Referenced by issue #114582, Crash: Opening a 3.3 project crashes 3.6/4.0
 Referenced by issue #114564, Can not search GP modifiers
 Referenced by issue #114566, Tool Settings bar re-appears after restart despite the Header being off.
 Referenced by issue #114559, Blender 4.0 crashes when sculpting
+Referenced by issue #114552, Copy material to selected causes crash when receiving object doesn't have a material slot
