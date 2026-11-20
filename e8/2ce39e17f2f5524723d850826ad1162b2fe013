@@ -22,3 +22,4 @@ Referenced by issue #128760, Blender 4.3 Bake of objects constraints error
 Referenced by issue #128744, Brush Assets: Revert to asset performed on essential brush reverts all essentials, not if performed on custom brush.
 Referenced by issue #128727, GP: When using a Brush as Asset, the Pin Mode is not working
 Referenced by issue #128728, On color wheel, the cursor is very small if using a 4K monitor.
+Referenced by issue #128722, Eevee Light Link: Removing Collection from Link, Removed Collection from Entire Scene.
