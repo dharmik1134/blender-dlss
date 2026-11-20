@@ -1,1 +1,2 @@
 Referenced by commit d4b0f02f726, Fix: Incorrect attribute type check during USD shape import
+Referenced by commit f3399a41e23, Fix #141355: Set attribute operator broken for meshes
