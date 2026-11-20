@@ -6,3 +6,4 @@ Referenced by issue #84911, Add primitive and industry standard keyboard - 3d na
 Referenced by issue #84904, UI rendering problems and crashes - GPU issue(?)
 Referenced by issue #84885, ID User Decriment Error
 Referenced by issue #84049, Blender crashes when using Cycles Progressive Refine in OptiX CPU + GPU mode
+Referenced by issue #82945, Crash when dragging modifiers in Outliner
