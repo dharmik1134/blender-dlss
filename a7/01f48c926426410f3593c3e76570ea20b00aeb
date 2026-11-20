@@ -3,3 +3,4 @@ Referenced by commit f0c065dc13f, Fix: GPU: Shader Tool: Hang after duplicate fu
 Referenced by commit 1621e5c16c1, Fix: GPU: Shader Tool: Member call error points at the operator
 Referenced by commit f678af33778, Fix: GPU: Shader Tool: BSL accepts matrix compound division
 Referenced by commit 13ac935eea9, Fix: GPU: Shader Tool: BSL pipeline syntax error silently truncates file
+Referenced by commit 334e63d4cad, Fix: GPU: Shader Tool: BSL struct layout counts anonymous members twice
