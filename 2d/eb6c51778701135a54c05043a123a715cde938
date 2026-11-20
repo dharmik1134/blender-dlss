@@ -3,3 +3,4 @@ Referenced by issue #77264, Mantaflow: Liquid checkbox doesn't turn on while swi
 Referenced by issue #77204, Mantaflow Initial velocity bugged?
 Referenced by issue #77194, Force global orientation on select constraint (Shift MMB) not working
 Referenced by issue #77177, Cycles Shader to RGB not working
+Referenced by issue #77130, Visually broken/stepped wireframe in object mode (regression)
