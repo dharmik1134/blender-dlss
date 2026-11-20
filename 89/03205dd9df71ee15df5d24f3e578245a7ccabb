@@ -1,1 +1,2 @@
 Referenced by commit 23f2db9eedf, FFmpeg: Simplify code for determining video frame count
+Referenced by commit cab93f77eb4, Fix #126865: Added movie has incorrect length
