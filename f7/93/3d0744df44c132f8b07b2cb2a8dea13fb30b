@@ -1,3 +1,4 @@
 Referenced by issue #86056, Blender not opening
 Referenced by issue #86036, SSR being on causes viewport Specular AOVs to be blank.
 Referenced by issue #86037, SSR being on causes the Rendered GlossDir and GlossCol AOVs to be multiplied/divided by the number of Render Samples.
+Referenced by issue #85966, Geometry Nodes: disconnecting socket disconnects a remote connection
