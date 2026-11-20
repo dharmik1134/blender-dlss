@@ -3,3 +3,4 @@ Referenced by commit 6fbeded2854, Fix T76926: Crash with Full Screen file browse
 Referenced by issue #76972, Heap-use-after-free when closing Save File editor in full screen mode
 Referenced by issue #76926, Crash on saving or opening files with the Full Screen file browser window preference
 Referenced by issue #75292, Blender File View looses buttons and input field
+Referenced by issue #73579, Opening file over brush preview.
