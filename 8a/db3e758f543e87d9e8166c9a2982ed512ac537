@@ -14,3 +14,4 @@ Referenced by issue #145661, Geometry Nodes output not visible in viewport，can
 Referenced by issue #145446, Regression: Instance bounds not drawn
 Referenced by issue #145420, Volume not appearing in viewport solid shading geometry nodes (geometry nodes, viewport shading)
 Referenced by issue #145396, Viewport: Viewport selection considers objects outside of local view for occlusion
+Referenced by issue #145249, Fix: Draw: Attribute Viewer doesn't work
