@@ -8,3 +8,4 @@ Referenced by issue #75706, [ Grease Pencil ] Wave Distortion effect not working
 Referenced by issue #75710, NVidia GT 735M is not an available cycles render option
 Referenced by issue #75711, [ VSE ] Gaussian Blur Effect Strip doesn't work with Multiple Blending modes
 Referenced by issue #75712, [ VSE ] Text strip does not adapt to export resolution
+Referenced by issue #75676, [Grease Pencil] Inconsistent "Only selected" GP layers in Dope Sheet
