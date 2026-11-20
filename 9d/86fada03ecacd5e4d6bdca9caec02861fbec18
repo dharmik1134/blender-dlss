@@ -1,1 +1,2 @@
 Referenced by commit 1d0c11987f1, Fix: Scale/Rotate proportional editing for Grease Pencil / Curves
+Referenced by commit b9ec08b551d, Fix #132861: Proportional edit broken due to uninitialized transform data
