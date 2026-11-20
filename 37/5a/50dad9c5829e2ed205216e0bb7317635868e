@@ -1,2 +1,3 @@
 Referenced by issue #78424, Individual Origins + Normal = Broken Again (works in 2.90, broken in 2.83 LTS)
 Referenced by issue #76426, Mantaflow Liquid - Gravity not respecting Time Scale from domain.
+Referenced by issue #76413, Trackball's preselection highlighting is too bright in 2.90.
