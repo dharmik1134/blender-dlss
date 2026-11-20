@@ -2,3 +2,4 @@ Referenced by issue #109523, Regression: Vertex Weight Mix crash on apply/undo w
 Referenced by issue #103011, Regression: Boolean modifier create uncorrect weight attribute for bevel modifier
 Referenced by issue #101993, Rendering with F12 does not consider the different resolutions in each scene
 Referenced by issue #101326, Find Missing Files operator corrects the sound file path but the sound strip doesn't work until it is updated
+Referenced by issue #100969, Memory leak with GPU subdivision on rendering
