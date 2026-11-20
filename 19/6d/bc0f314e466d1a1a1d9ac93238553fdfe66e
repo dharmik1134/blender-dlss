@@ -10,3 +10,4 @@ Referenced by issue #64450, I don't see the influence of the deform bones in any
 Referenced by issue #64451, crash: move from one theme to another (new outlined icons)
 Referenced by issue #64453, Blender 2.8. Critical bug. Workbench shadows broken from today. [mainly with instances]
 Referenced by issue #64457, Smoke pixelated
+Referenced by issue #64440, viewport extremely laggy & stutter when in edit mode
