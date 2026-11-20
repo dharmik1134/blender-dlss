@@ -42,3 +42,4 @@ Referenced by issue #49792, 3d view locking and rotating to random direction whe
 Referenced by issue #49793, Bokeh Image Node does not work
 Referenced by issue #49794, Compositor image sequence node multiple bug with exr
 Referenced by issue #49798, No shadows cast/shown in viewport Material View for Blender Cycles
+Referenced by issue #49775, Appending armatures with Action constraints from .blend file
