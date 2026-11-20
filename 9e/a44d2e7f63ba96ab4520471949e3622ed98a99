@@ -13,3 +13,4 @@ Referenced by issue #155612, Incomplete path to colorspace settings in Info Edit
 Referenced by issue #155600, Orthographic scale is hard to control with gizmo in camera view
 Referenced by issue #155601, Perspective camera focal length can't be adjusted using gizmo while in camera view
 Referenced by issue #155603, Some gizmos don't show their current value in the 3D viewport header
+Referenced by issue #155604, Some gizmos have a snap option that doesn't appear to do anything
