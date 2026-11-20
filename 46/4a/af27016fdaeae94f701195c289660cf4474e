@@ -2,3 +2,4 @@ Referenced by issue #78837, Prefetching can corrupt .blend files
 Referenced by issue #78752, Proportional Editing: 'Connected Only' option can cause distortions depending on topology
 Referenced by issue #78755, Dyntopo: detail flood fill with smoothed mask expands too much
 Referenced by issue #78750, Cycles viewport render black on second monitor after tweaking shader
+Referenced by issue #78708, Symmetry in sculpt mode weird behavior with mask and face set
