@@ -4,3 +4,4 @@ Referenced by issue #72988, Symmetrize tool in Armature edit mode doesn't work
 Referenced by issue #72976, Grease Pencil - CRASH When Selecting Camera
 Referenced by issue #72980, Workbench engine doesnt render properly GP depth.
 Referenced by issue #66529, [Cycles] Motion Blur of fast rotating objects "randomly" glitches
+Referenced by issue #62655, Cycles Motion Blur 'explodes'
