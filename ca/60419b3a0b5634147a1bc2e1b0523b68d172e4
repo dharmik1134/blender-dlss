@@ -1,2 +1,3 @@
 Referenced by commit 89c5702d12c, Fix: Reference binding to null pointer in normals-calc_corner
 Referenced by commit 3a6a663a159, Fix: Zero division exception in ca60419b3a
+Referenced by issue #145234, Mesh normals calculation causes division by zero error
