@@ -1,2 +1,3 @@
 Referenced by issue #85958, Potential candidates for corrective releases
 Referenced by issue #85886, [2.92.0 RC] Rotate Tool and Adjust Last Operation - angles inverted
+Referenced by issue #85648, macOS: addons fail to import due to Python 3.9 libraries linking against libz.dylib
