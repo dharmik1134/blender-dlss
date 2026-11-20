@@ -32,3 +32,4 @@ Referenced by issue #58297, Unable to add new object to scene
 Referenced by issue #58299, Removed Auto Perspective in preferences but Blender re-enables subsequently
 Referenced by issue #58301, Subsurface scatter \ separate albedo
 Referenced by issue #58271, Blender 2.8 Beta Crash when pressing some toggles
+Referenced by issue #58255, "Set Spline Type" not present in CURVE menu options, only available in search
