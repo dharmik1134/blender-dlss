@@ -1,2 +1,3 @@
 Referenced by commit 6d02d4d9de6, Fix #160847: Metal: Usage of 'gl_ClipDistance' is broken in python shader
 Referenced by issue #160928, Fix #160847: Metal: Usage of 'gl_ClipDistance' is broken in python shader
+Referenced by issue #160847, Regression: error: use of undeclared identifier 'gl_ClipDistance'
