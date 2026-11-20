@@ -21,3 +21,4 @@ Referenced by issue #93052, USD Import: No texture coordinates imported
 Referenced by issue #93054, Crash When Deleting a Missing Linked File
 Referenced by issue #93040, Optix Denoising seems not work properly in Blender 3
 Referenced by issue #92442, enabling motion blur in EEVEE stops cryptomatte object from working.
+Referenced by issue #91797, Weird volumetric artifacts in Cycles (X) rendering
