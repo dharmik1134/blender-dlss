@@ -1,2 +1,3 @@
 Referenced by issue #157381, Fix #157358: Orthographic grid clipping when viewport is resized
 Referenced by issue #155334, Red line on grid doesn't draw in 5.1 beta
+Referenced by issue #154216, 3D Viewport grid fades near geometry, making it hard to gauge depth
