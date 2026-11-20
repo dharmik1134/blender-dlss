@@ -1,3 +1,4 @@
 Referenced by commit ceb612a79c7, Revert "Depsgraph: Implement 'ID_RECALC_GEOMETRY_DEFORM'"
 Referenced by issue #91902, Ambient Occlusion not working right
 Referenced by issue #89900, Geometry Nodes: Copied reroutes revert to default type, prompting "Node group cycles" error
+Referenced by issue #89907, Simple way to make Blender crash........
