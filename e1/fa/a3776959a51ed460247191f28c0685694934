@@ -1,2 +1,3 @@
 Referenced by commit d8dfd3c0c41, Fix #152228: Unable to additively select curves with selection brush
 Referenced by issue #152330, Fix #152228: Unable to additively select curves with selection brush
+Referenced by issue #152331, Revert "Fix #149437: Curves Sculpt 'Smooth' mode in keymap has no effect"
