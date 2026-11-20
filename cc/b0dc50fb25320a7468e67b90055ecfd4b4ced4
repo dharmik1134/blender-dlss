@@ -7,3 +7,4 @@ Referenced by issue #143738, Curve Overlay Drawing: rogue lines going to object 
 Referenced by issue #142738, WORKBENCH with MATCAPS Rendering Issues in Blender 4.5 and 5.0 Alpha
 Referenced by issue #142399, When Subdiv is enabled, the size in dimension remain the same (GPU Subdiv off)
 Referenced by issue #142285, 3D cursor placement ignores objects, which have their selection restricted
+Referenced by issue #141477, Crash/AssertFail when adding objects to Cryptomatte using picker, when an object has high number of material slots
