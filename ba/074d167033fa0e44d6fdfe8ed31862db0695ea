@@ -1,3 +1,4 @@
 Referenced by commit 4be177a12d0, Fix #133084: Overlay-Next: Viewport Z-Axis
 Referenced by issue #136873, Crash while using knife + GN setup
 Referenced by issue #134707, Dynamic paint broken in last 4.5 alpha
+Referenced by issue #134366, obj.closest_point_on_mesh() always returns null vectors
