@@ -1,2 +1,3 @@
 Referenced by issue #111071, crash when x-ray and wireframe are enabled
 Referenced by issue #110904, Fluid Simulation: Crash on a high resolution
+Referenced by issue #110755, Overriden material on profile curve does not stick
