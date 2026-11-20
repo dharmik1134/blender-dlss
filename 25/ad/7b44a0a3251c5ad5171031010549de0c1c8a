@@ -8,3 +8,4 @@ Referenced by issue #39118, Particle system: Group instances contained by emitte
 Referenced by issue #39101, Can not select object on backface by clicking when Matcap is on
 Referenced by issue #39103, Curve modifier added to mesh: Incorrect render and viewport result
 Referenced by issue #39104, 2 clothes on a collision object cause crash
+Referenced by issue #39108, Bevel vertex tool deletes edges.
