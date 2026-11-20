@@ -6,3 +6,4 @@ Referenced by issue #57737, select or move over the transform tool
 Referenced by issue #57729, The button icon for lateral pannel not work
 Referenced by issue #57732, Crash after rendering large scene
 Referenced by issue #57708, Crash on Eevee Rendering OpenGL issue ?
+Referenced by issue #57713, Grease pencil gizmo of a separated stroke not selectable by cursor
