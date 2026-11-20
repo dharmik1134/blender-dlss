@@ -1,1 +1,2 @@
 Referenced by issue #135750, Anim: Inserting keyframes (or undoing them) doesn't update animation for IDs that share action slot
+Referenced by issue #135666, Anim: Renaming action slot breaks custom property animations for non-active objects that share slot
