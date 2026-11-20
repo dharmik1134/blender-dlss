@@ -94,3 +94,4 @@ Referenced by issue #115106, Regression: Lighting Bug when light radius intersec
 Referenced by issue #115111, Wavelength Node and wavelength_color() function cause OPTIX to Crash in OSL + GPU Compute mode
 Referenced by issue #115100, Power function of Math node inputs values, inconsistently.
 Referenced by issue #115086, Hold split and retimeing issue
+Referenced by issue #115092, Cycles materials will occasionally turn black in the viewport when deforming meshes
