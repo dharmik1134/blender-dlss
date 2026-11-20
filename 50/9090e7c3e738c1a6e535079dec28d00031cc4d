@@ -1,3 +1,4 @@
 Referenced by issue #130917, OpenSubdiv Usage Simplification
 Referenced by issue #129727, GPv3: renaming bones of armatures does not rename grease pencil vertex groups
 Referenced by issue #129690, Anim: pasting keyframes in Action editor sends them to the wrong slot
+Referenced by issue #129674, macOS: heap-use-after-free quitting Blender with active Cycles viewport render
