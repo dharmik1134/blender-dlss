@@ -1,0 +1,2 @@
+Referenced by issue #47497, commit 0b03785eb5d46dfc053d7f8ef4924219fe7759c5
+Incorrect test LIBAVUTIL_VERSION_INT < AV_VERSION_INT(52, 13, 100)
