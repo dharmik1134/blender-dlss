@@ -74,3 +74,4 @@ Referenced by issue #78439, Blender 2.83.1 on MacOSX 10.12.6 quits when switchin
 Referenced by issue #78422, 'Child of' constraint for bones.
 Referenced by issue #78429, Ctrl + G creates a new collection but does not link it to the active scene. The collection does not show up in the outliner
 Referenced by issue #78412, Ctrl + Spacebar does not maximize Python Console
+Referenced by issue #78418, Particle System + Emit from Verts + Random Order does not randomize order; it chooses some things multiple times and some not at all
