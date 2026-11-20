@@ -1,1 +1,2 @@
 Referenced by issue #83581, "Only local" ambient occlusion option causes error on OptiX 2.92
+Referenced by issue #83392, Continuous Grab occasionally fails
