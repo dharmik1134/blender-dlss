@@ -4,3 +4,4 @@ Referenced by issue #65832, Cycles completely broken
 Referenced by issue #65834, Circle Select in edit mode seems to be locked to the local view axes of the first selection click/stroke (can't properly select while rotating the camera with a 3D mouse)
 Referenced by issue #65835, Problem with creation parameters menu
 Referenced by issue #65839, CL_INVALID_KERNEL_NAME Error on Radeon VII
+Referenced by issue #65842, Hair particles disappear forever from viewport when its name is clicked at the list of particle systems.
