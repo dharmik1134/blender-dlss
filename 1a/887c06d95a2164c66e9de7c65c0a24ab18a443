@@ -1,1 +1,2 @@
 Referenced by commit 8ddd49409c5, Fix #124090: Delete strip operator missing redo panel property
+Referenced by issue #124090, Video sequence editor, empty adjust last operation panel when deleting a video strip
