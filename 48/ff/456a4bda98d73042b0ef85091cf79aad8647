@@ -2,3 +2,4 @@ Referenced by issue #98919, Regression: AOV passes doesn´t work on eevee
 Referenced by issue #98647, Blender 3.2.0 Camera Data Node's View Vector Broken in Eevee
 Referenced by issue #98538, Geometry input node breaks after adding Displacement Texture in Shader Editor
 Referenced by issue #98026, Regression: Crash when rendering with Eevee and Cryptomatte passes enabled
+Referenced by issue #97881, Regression: Specular highlights are missing in Glossy BSDF(Eevee).
