@@ -1,3 +1,4 @@
 Referenced by commit f4d31fbf6ca, DRW: Fix signed/unsigned mismatches in shader code
 Referenced by issue #98194, Blender 3.2.0 Beta crashes on startup
 Referenced by issue #97950, Crash on startup on older CPUs, due to unsupported instruction in USD libraries
+Referenced by issue #97784, Shadow caustics aren't 'smooth' despite smooth shading
