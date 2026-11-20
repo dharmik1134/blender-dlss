@@ -75,3 +75,4 @@ Referenced by issue #90203, Cannot select all vertices in edit mode on huge obje
 Referenced by issue #90207, Problem seeing vertices/edges in edit mode with orthographic view
 Referenced by issue #90209, Eevee Alpha Blend artifacts in lookdev and VR with Viewport Denoising enabled
 Referenced by issue #90159, Inconsistent display of active filters for file import/export file dialogs.
+Referenced by issue #90166, Library override crashing
