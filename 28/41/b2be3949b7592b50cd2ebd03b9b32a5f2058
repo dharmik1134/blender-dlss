@@ -1,1 +1,2 @@
 Referenced by commit 85cdf9a1b9e, Fix T74612: file browser thumbnails not showing and using CPU continuously
+Referenced by issue #74612, Filebrowser does not show thumbnails
