@@ -11,3 +11,4 @@ Referenced by issue #79198, Cycles AMD OpenCL compiler crash with RX 5700
 Referenced by issue #77235, Eevee: Ghosting artifacts in volume object
 Referenced by issue #76097, Simulations don't take animated gravity into account
 Referenced by issue #75686, Animating scene audio volume doesn't work
+Referenced by issue #75573, When I click a mesh in Shading, all objects disappear.
