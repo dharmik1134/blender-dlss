@@ -1,1 +1,2 @@
 Referenced by issue #87558, Create only one input socket for each opposite socket during node group creation.
+Referenced by issue #87522, Frame selected does not take into account instanced objects
