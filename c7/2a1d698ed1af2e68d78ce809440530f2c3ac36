@@ -1,1 +1,2 @@
 Referenced by issue #141156, 3D Stereoscopic mode does not take covergence plane distance into account in EEVEE viewport
+Referenced by issue #133576, 'offscreen.draw_view3d' works in Blender 4.2, render incorrectly  in Blender 4.3
