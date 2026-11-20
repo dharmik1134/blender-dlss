@@ -1,1 +1,2 @@
 Referenced by issue #160559, VSE: crash when prefetching frames for a scene strip with sequencer input which scene only contains a sound strip
+Referenced by issue #160533, VSE: Scene strips set to "Camera" input only include audio if corresponding "Sequencer" strip present
