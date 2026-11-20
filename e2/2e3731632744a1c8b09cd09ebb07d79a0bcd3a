@@ -4,3 +4,4 @@ Referenced by issue #159337, Cycles doesn't render animations unless I move my m
 Referenced by issue #159019, Crash unloading blend file with missing linked sound
 Referenced by issue #158992, Crash when opening another blend file with "Current File" outliner
 Referenced by issue #158915, GPU Compositor errors in background renders
+Referenced by issue #158783, VSE crash using Split, Delete and Shift+S
