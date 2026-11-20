@@ -1,2 +1,3 @@
 Referenced by issue #112129, Pie menu with checkboxes (booleans) has dead-zones
 Referenced by issue #112087, Float curve flickers with aligned points at x axis
+Referenced by issue #112081, RMB context menu item displays active when it shouldn't
