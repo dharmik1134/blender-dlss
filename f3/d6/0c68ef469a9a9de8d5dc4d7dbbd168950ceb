@@ -3,3 +3,4 @@ Referenced by issue #86097, EEVEE Subsurface Node give blurry edges
 Referenced by issue #86082, Bevel messes UVs up
 Referenced by issue #86087, Assert when changing compositor node value or invoking tooltip
 Referenced by issue #86056, Blender not opening
+Referenced by issue #86017, Blender crashes when clicking on extrusion manifold tool
