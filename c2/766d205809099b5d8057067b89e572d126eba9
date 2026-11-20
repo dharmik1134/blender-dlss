@@ -1,3 +1,4 @@
 Referenced by issue #146724, Deleting node groups from the outliner's 'blend file' mode instantly crashes blender.
 Referenced by issue #146579, File output node doesn't convert hash to frame number on single frame renders
 Referenced by issue #146525, Modifier Panel Sockets are linked by keyframe due to unknown reason
+Referenced by issue #146521, Evaluate Closure in Shader Broken if no Closure is attached
