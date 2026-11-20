@@ -5,3 +5,4 @@ Referenced by issue #101348, Regression: Smooth Brush leaves artifacts when face
 Referenced by issue #101037, Material based on vertex attribute "velocity" fails in Cycles
 Referenced by issue #101042, Launch failed in CUDA queue copy_from_device (integrator_shade_surface_raytrace integrator_sorted_paths_array integrator_compact_shadow_states prefix_sum)
 Referenced by issue #98492, Geometry Nodes Evaluator 3.0
+Referenced by issue #97349, Performance bottleneck with many nested nodes
