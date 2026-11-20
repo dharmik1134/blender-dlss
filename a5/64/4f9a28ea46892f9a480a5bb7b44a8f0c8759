@@ -1,3 +1,4 @@
 Referenced by issue #101589, Ocean Modifier can't bake animate texture if time use driver
 Referenced by issue #98270, Regression: Nishita Sky - Black Sun Disc(Cycles)
 Referenced by issue #97871, No experimental options since the beta has been released
+Referenced by issue #97771, Regression: light gizmos not working (Windows + NVidia)
