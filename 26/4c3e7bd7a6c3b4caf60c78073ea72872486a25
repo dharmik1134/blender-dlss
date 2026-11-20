@@ -6,3 +6,4 @@ Referenced by issue #113898, Regression: New Principled BSDF does not load keyfr
 Referenced by issue #113763, Spline attribute not rendered in Cycles (regression from 3.6)
 Referenced by issue #112935, New windows in Blender being added with wrong depth order on Mac 14.0
 Referenced by issue #112799, Apple menubar menus not working properly
+Referenced by issue #112770, Creating New Material Crashes
