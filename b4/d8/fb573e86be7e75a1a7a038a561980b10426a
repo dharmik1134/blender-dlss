@@ -18,3 +18,4 @@ Referenced by issue #43435, Ctrl+Z Crash and file corruption while editing
 Referenced by issue #43440, Tilde/Apostrophe key(~/`) no longer makes all layers visible, it seems that the key is no being registered by Blender when pressed.
 Referenced by issue #43408, Particle hair segments error
 Referenced by issue #43405, HSV color value does not translate properly to RGB
+Referenced by issue #43385, Driver script which executes bpy.context.scene.update() crashes Blender
