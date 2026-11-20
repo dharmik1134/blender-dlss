@@ -1,1 +1,2 @@
 Referenced by issue #83603, Change Brush size does not show Falloff gradient anymore
+Referenced by issue #70358, Poor performance with QuadriFlow on high density meshes, eats RAM, and refuses to cancel when pressing Esc
