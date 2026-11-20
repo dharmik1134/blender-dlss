@@ -2,3 +2,4 @@ Referenced by issue #40546, Extra Mask Keyframes don't appear in Dope Sheet
 Referenced by issue #39539, Translate node causes over gamut colors
 Referenced by issue #39418, Vertex connect doesn't work in some cases
 Referenced by issue #39408, Blender crashes when deleting a VSE strip
+Referenced by issue #38929, BGE: Strange behaving from addObject after trying to add an nonexisting overlay scene
