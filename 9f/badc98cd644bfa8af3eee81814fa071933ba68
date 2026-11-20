@@ -1,3 +1,4 @@
 Referenced by issue #108037, UV: Issues with pinned island support in packing
 Referenced by issue #108043, VSE: cursor for retiming stuck with undo/redo
 Referenced by issue #108035, Xcode.app for Mac on Blender 4.0.0 build lot bug part 2
+Referenced by issue #107618, oneAPI device fails at load or kernels compilation on Archlinux
