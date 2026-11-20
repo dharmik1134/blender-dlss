@@ -8,3 +8,4 @@ Referenced by issue #90079, render.use_lock_interface property ignored during re
 Referenced by issue #90043, Thread race condition with lock interface enabled
 Referenced by issue #90030, Overlays ( Face orientation, weight maps etc ) z-fight with underlying mesh
 Referenced by issue #90032, frame change handlers stop getting triggered after rendering more than 3 to 5 times.
+Referenced by issue #90012, Ray Visibility shadow uncheck for an object crashes Blender
