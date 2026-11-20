@@ -1,2 +1,3 @@
 Referenced by issue #41151, Cycles, Objects appear black in F12 key render but not in shift-z render viewport.
 Referenced by issue #41139, Cycles Hair BSDF roughness problem
+Referenced by issue #41086, VSE separate images increases file size abnormally
