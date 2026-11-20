@@ -8,3 +8,4 @@ Referenced by issue #123859, Multiresolution Modifier breaks mask when subdividi
 Referenced by issue #103724, Regression: Disappearing mesh with cloth brush fresh multires modifier
 Referenced by issue #102940, Regression: Blender 3.4.0 Release Candidate crash on 'Mask by Color'
 Referenced by issue #101864, Regression: Crash when lasso masking in sculpt mode
+Referenced by issue #101722, Regression: Missing default face set for primitive meshes
