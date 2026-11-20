@@ -1,2 +1,3 @@
 Referenced by issue #100687, Geometry Attribute Convert crashes in sculpt mode
 Referenced by issue #100480, Regression: Hiding face sets in sculpt mode doesn't work with modifiers
+Referenced by issue #100482, Regression: Face Set visibility is reset after saving
