@@ -6,3 +6,4 @@ Referenced by issue #122624, The rendered preview is different than actual saved
 Referenced by issue #118845, File Linking Issues
 Referenced by issue #118462, Can't Restart Blender after crash
 Referenced by issue #117811, FBX Blend Shapes exporting NOT compatible with Unity
+Referenced by issue #116838, Blender (3.6/4.0.2) freezes windows upon changing to rendered view , must restart windows to stop it
