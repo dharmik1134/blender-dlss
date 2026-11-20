@@ -1,2 +1,3 @@
 Referenced by issue #98673, Regression: Crash when adding color attribute in edit mode
 Referenced by issue #97811, Error when using 1,2 or 3 key to switch to vertice, edge, face in edit mode
+Referenced by issue #97782, Crash in Shader Tab connecting Bump Nodes
