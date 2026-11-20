@@ -5,3 +5,4 @@ Referenced by issue #157134, Fix: collection preview lost when writing via bpy.d
 Referenced by issue #100169, Collections without user not purged properly
 Referenced by issue #93799, Outliner: Remap Users crash (for `ID Type` `Object`)
 Referenced by issue #71170, Outliner - change from scene to Blender Files and return to Scene
+Referenced by issue #55171, Crash on Spring production files selecting a bone in Autumn rig and undoing
