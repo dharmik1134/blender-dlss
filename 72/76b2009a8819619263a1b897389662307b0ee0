@@ -9,3 +9,4 @@ Referenced by commit 82534672d4c, Fix broken Node Tools after IDProps storage sp
 Referenced by issue #156535, API defined custom properties do not update Attribute Shader node
 Referenced by issue #156345, Fix #156265: Rigify UI errors when rigify is disabled
 Referenced by issue #156265, Rigify Rig_UI_layers don't show if rigify addon disabled
+Referenced by issue #154935, Crash when deleting object via the outliner
