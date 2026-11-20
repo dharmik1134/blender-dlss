@@ -38,3 +38,4 @@ Referenced by issue #91031, Eevee: objects using screenspace refaction are not v
 Referenced by issue #91014, Extremely small size of Origins Transform manipulator/gizmo
 Referenced by issue #91017, TimeLine Sound playing incorrectly in the timeline
 Referenced by issue #91021, Crashes when using .hdri or .exr
+Referenced by issue #91002, Freestyle - Stroke along curve modifier: Curve - doesn't work
