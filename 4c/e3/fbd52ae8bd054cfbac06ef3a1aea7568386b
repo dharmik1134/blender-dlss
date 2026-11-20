@@ -6,3 +6,4 @@ Referenced by issue #69986, Environment shader node misses its alpha output
 Referenced by issue #69953, Cycles Viewlayer Holdout Inaccuracy Error (Alpha Holes)
 Referenced by issue #69817, Window for Preferences and Exports
 Referenced by issue #69821, 'Paste' and 'Paste Flipped' in the 'Dope Sheet' context
+Referenced by issue #69779, Pivot point menu broken
