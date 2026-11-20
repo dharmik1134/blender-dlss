@@ -3,3 +3,4 @@ Referenced by issue #62279, Rendering simple geometry corrupts with greasepencil
 Referenced by issue #62206, Color controllers stuck in multiply node and «infect» other nodes. Viral behaviour!
 Referenced by issue #62172, Node editor -> Make new material. -> clear previous instead copying. Interface inconsistance
 Referenced by issue #62174, Switch between Wireframe and Solid is slowly?
+Referenced by issue #62175, Crash on Undo
