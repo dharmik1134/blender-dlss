@@ -65,3 +65,4 @@ Referenced by issue #103610, Some meshes causing crash on file opening since Ble
 Referenced by issue #103588, no se ve la interfaz
 Referenced by issue #103580, Blender Crash when Keyframing Visibility of Object.
 Referenced by issue #103560, reporting a bug
+Referenced by issue #103565, Cycles CUDA bug when rendering volumes
