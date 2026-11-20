@@ -36,3 +36,4 @@ Referenced by issue #107687, New glTf exporter. B3.4 Vertex colors messed during
 Referenced by issue #107564, Eevee. Second transparent layer is disappearing at certain steep angle of view
 Referenced by issue #107490, gltf export fail; parent_bone not being ignored when Parent Type is "Object"
 Referenced by issue #107432, At the beginning of rendering, has been stopping at building 0ptiX acceleration structure
+Referenced by issue #107420, Blender Crashes when I click on Bake
