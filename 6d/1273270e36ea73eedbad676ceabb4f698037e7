@@ -1,3 +1,4 @@
 Referenced by commit 2b13539dffa, Fix #162084: Smear & Blur brush only affect red channel for byte images
 Referenced by issue #162115, Fix #162084: Smear & Blur brush only affect red channel for byte images
 Referenced by issue #162084, Regression: Texture Paint: Smear Brush only affects red channel
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
