@@ -10,3 +10,4 @@ Referenced by issue #104028, 3.5.0 Alpha startup crash
 Referenced by issue #104008, Mesh selection in viewport broken with scenes using a high number of models (SHOWSTOPPER)
 Referenced by issue #104012, Crash when left-clicking in the 3D viewport, Object Mode only.
 Referenced by issue #104017, unexpected crash while beveling and moving edges along Z axis
+Referenced by issue #104018, Metal viewport crash on startup
