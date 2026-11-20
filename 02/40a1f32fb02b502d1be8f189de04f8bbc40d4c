@@ -1,3 +1,4 @@
 Referenced by commit 22aefa4a970, Fix #159215: Missing BLOSC compression method in fluid settings
 Referenced by issue #159253, Fix #159215: Missing BLOSC compression method in fluid settings
 Referenced by issue #159215, blosc compression missing for openVDB in fluid simulation
+Referenced by issue #144521, glthub mirror clones consistently get into a bad state
