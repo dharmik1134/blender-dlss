@@ -10,3 +10,4 @@ Referenced by issue #148501, Temporary pop-up interface menus do not automatical
 Referenced by issue #148503, Color values change incorrectly when adjusting shader parameters.
 Referenced by issue #148492, Audio desync when overlapping video clips with Crossfade on the same channel
 Referenced by issue #148493, Node outline theme color is hardcoded
+Referenced by issue #148497, Blender closes with an error message "Not freed memory blocks: 1" in the terminal
