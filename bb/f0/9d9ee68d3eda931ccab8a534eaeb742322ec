@@ -56,3 +56,4 @@ Referenced by issue #43717, Cloth sim don't work
 Referenced by issue #43706, Creating a directory in the file browser (by typing it in the file path) crashes Blender
 Referenced by issue #43624, Freestyle uses wrong colour on second Line Set with textured lines in Cycles
 Referenced by issue #43617, "Make Local" button ignores dependencies between linked objects
+Referenced by issue #43622, bpy Vectors comparison
