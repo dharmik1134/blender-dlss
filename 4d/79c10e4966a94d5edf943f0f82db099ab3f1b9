@@ -18,3 +18,4 @@ Referenced by issue #160059, Assert from array size mismatch in paint.vert_revea
 Referenced by issue #160061, Assert accessing the PBVH after linking data
 Referenced by issue #160047, Assert calling mesh.reorder_vertices_spatial with string attributes
 Referenced by issue #160048, Assert in depsgraph mesh data update asserts after object.join_shapes fails
+Referenced by issue #160051, Assert running mesh inset on a non-manifold mesh
