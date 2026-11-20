@@ -18,3 +18,4 @@ Referenced by issue #147978, Custom properties for child bones in parent-child r
 Referenced by issue #147199, Fix: correct RNA property access in Rigify
 Referenced by issue #146675, Rigify not longer draws side panel buttons
 Referenced by issue #143600, Regression: Library overrides on custom properties are not automatically created and do not persist
+Referenced by issue #143148, Material attributes referencing custom properties not working in some situations
