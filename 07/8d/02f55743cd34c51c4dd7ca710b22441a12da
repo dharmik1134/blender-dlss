@@ -1,3 +1,4 @@
 Referenced by issue #68819, Hotkey in sculpt mode
 Referenced by issue #68826, eevee not showing multi material object properly when blend is loaded until mesh is updated
 Referenced by issue #68816, Inconsistent Selection Behaviour of Hidden Armature using Circle Selection Tool
+Referenced by issue #68779, "Match Texture Space" Causes blender to crash (also doesnt evaluate right when curve geo changes)
