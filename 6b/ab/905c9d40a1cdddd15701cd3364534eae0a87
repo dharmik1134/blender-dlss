@@ -3,3 +3,4 @@ Referenced by issue #61906, Crash when rendering curves with soft body physics (
 Referenced by issue #61907, Interaction mode dropdown inverted after recent UI changes
 Referenced by issue #61911, Onion Skin not showing in 3D View
 Referenced by issue #61912, Baking normal errors when auto smooth enabled
+Referenced by issue #61900, hide_viewport is not working in viewport if it is set by driver
