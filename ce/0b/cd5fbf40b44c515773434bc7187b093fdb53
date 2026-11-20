@@ -3,3 +3,4 @@ Referenced by issue #80038, GPencil: Low hardness values always draws yellow
 Referenced by issue #80020, Transform tools don't work as expected
 Referenced by issue #80017, Glitchy rendering in Sculpt mode solid shading.
 Referenced by issue #80003, It is not showing and I am not able to select the nodes, vertices and faces in edit mode.
+Referenced by issue #79989, File Browser: `Return` shortcut does not work for opening folders
