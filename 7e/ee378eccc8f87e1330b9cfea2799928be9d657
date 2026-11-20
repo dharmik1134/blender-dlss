@@ -11,3 +11,4 @@ Referenced by issue #110471, Regression: Normal Edit modifier screws up UVs
 Referenced by issue #109670, Regression: Attributes shared between meshes after modification
 Referenced by issue #109665, Fix #109460: vertex weight slider not working correctly
 Referenced by issue #109583, Regression: Crash on COW delete of shared custom data
+Referenced by issue #109460, Vertex weight slider not functional in a smooth way (weightpaint mode, editmode is fine)
