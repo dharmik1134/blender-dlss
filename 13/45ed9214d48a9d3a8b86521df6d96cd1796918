@@ -1,2 +1,3 @@
 Referenced by commit cd43760843b, Fix: Graph Editor proportional editing wrong distances
 Referenced by issue #140209, Fix: Graph Editor proportional editing wrong distances
+Referenced by issue #140132, Fix #139042: use index map instead of sorting transform system data
