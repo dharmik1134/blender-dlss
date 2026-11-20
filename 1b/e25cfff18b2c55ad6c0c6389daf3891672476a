@@ -75,3 +75,4 @@ Referenced by issue #108033, Poor anti-aliasing when baking textures
 Referenced by issue #108012, Fabric Simulator Post GN. Same settings - different results
 Referenced by issue #107999, Regression: Zooming performance in UV/Image editor with a loaded image is very choppy
 Referenced by issue #107929, Measurement Error
+Referenced by issue #107931, Compositor: Math node operates on one channel only
