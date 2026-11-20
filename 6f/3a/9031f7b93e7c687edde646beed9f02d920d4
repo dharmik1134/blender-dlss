@@ -3,3 +3,4 @@ Referenced by commit ef5d6e9c457, Fix T81925: incorrectly skipped string copy in
 Referenced by issue #84473, Duplicating an object or mesh geometry quickly followed by a MMB gesture locks to wrong axis.
 Referenced by issue #81925, Splash Screen can not be closed
 Referenced by issue #81532, Timeline, Dope sheet, NLA Editor - slider covers button to reveal the sidebar
+Referenced by issue #81443, Curve too thin line wire
