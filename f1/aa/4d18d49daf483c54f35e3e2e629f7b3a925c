@@ -20,3 +20,4 @@ Referenced by issue #75969, New View layers don't render in Cycles (passes get t
 Referenced by issue #75765, Volume absorption node issue - Eevee
 Referenced by issue #75696, Automatic weights don't even apply to nearest vertices
 Referenced by issue #75670, Blender crashes upon opening Materials list in layout tab: Runtime error pure virtual function call
+Referenced by issue #75635, Z-Axis Movement moving on visible blue line
