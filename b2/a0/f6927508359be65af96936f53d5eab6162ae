@@ -5,3 +5,4 @@ Referenced by issue #87590, Modifier following Geometry Nodes removes UV
 Referenced by issue #87578, GHOST/X11: Cannot use Chinese input or Japanese input
 Referenced by issue #87582, Point distribute doesn't read properly the attribute crease
 Referenced by issue #87574, NaN fireflies in Eevee render
+Referenced by issue #87555, Default View Transform for "General" Start Up Becomes "Standard" Instead of "Filmic"
