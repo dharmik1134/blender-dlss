@@ -3,3 +3,4 @@ Referenced by issue #123744, Grease Pencil: Lineart Modifier: Lines have inconsi
 Referenced by issue #123745, Grease pencil: Object with LineArt inherits property from the second collection
 Referenced by issue #123747, Grease Pencil, Cycles: when Z-pass is disabled,  3D GP rendered overlapped.
 Referenced by issue #122046, Driver expressions only seem to work with integers
+Referenced by issue #121893, Custom Icons crash api `bpy.app.icons`
