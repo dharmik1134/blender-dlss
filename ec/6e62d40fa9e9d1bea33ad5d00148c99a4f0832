@@ -57,3 +57,4 @@ Referenced by issue #161108, Wayland: modifier key permanently stuck as "held" w
 Referenced by issue #161087, Surface Deform Modifier Overrides Shapekeys
 Referenced by issue #161093, Banding when using Linear texture interpolation
 Referenced by issue #161075, Incorrect character input after manifold extrude
+Referenced by issue #161077, Strange behaviour on launch and Mission Control
