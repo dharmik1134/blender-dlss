@@ -33,3 +33,4 @@ Referenced by issue #70899, Looptools circle fails when new plane created aligne
 Referenced by issue #70130, Rendered view gets stuck on "Initializing" when using double monitors on Mac.
 Referenced by issue #69840, curve handle colors viewport display inconsistent with theme settings
 Referenced by issue #69315, Selecting User Preferences Crashes Blender
+Referenced by issue #68803, 3D Viewport Performance
