@@ -1,2 +1,3 @@
 Referenced by issue #165449, Jump to Next/Previous Marker does not wrap to first/last marker correctly
 Referenced by issue #164740, Vector Blur creates an outline when using depth
+Referenced by issue #164679, Geometry Nodes modifier prevents outline selection to be hidden when in Draw Mode, Sculpt Mode, Texture Paint Mode etc
