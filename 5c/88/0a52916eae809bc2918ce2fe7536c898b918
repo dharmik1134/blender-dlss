@@ -10,3 +10,4 @@ Referenced by issue #130011, Changes to switching node editor contexts break som
 Referenced by issue #130013, 4.3 beta Eevee DOF darkens part of image in partially blurred area
 Referenced by issue #129998, glb export not working
 Referenced by issue #125787, Textures don't load for brushes when using "Use Relative Paths" option
+Referenced by issue #117916, GPv3: Join Operator
