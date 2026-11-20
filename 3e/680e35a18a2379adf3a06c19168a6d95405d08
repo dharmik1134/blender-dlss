@@ -1,3 +1,4 @@
 Referenced by commit fa38b8e7d0a, Fix #163842: File-browser dir stuck editing if it contained `/` on WIN32
 Referenced by issue #164538, Fix #163842: File-browser dir stuck editing if it contained `/` on WIN32
 Referenced by issue #163909, Fix #163842: File Browser ignores clicks after typing a path with /
+Referenced by issue #163842, Windows: Save As dialog becomes stuck in the file browser address bar after entering a forward slash
