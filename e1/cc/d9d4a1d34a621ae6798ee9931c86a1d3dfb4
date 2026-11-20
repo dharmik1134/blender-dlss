@@ -8,3 +8,4 @@ Referenced by issue #120914, Extremely slow rendering on GPU-Cycles - nVidia dri
 Referenced by issue #120114, render no longer working across all files
 Referenced by issue #119380, crash - M - not working: vertices don´t merge with "merge"
 Referenced by issue #119150, 3.5 version can't open 4.0 version file
+Referenced by issue #118724, correct fbx animation export
