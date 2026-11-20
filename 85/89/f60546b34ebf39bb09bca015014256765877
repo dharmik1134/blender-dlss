@@ -1,2 +1,3 @@
 Referenced by issue #100906, Regression: Lag in sculpt mode when navigating around an object with modifiers
 Referenced by issue #100872, Crash when creating geometry nodes in a for-loop with Python
+Referenced by issue #100167, Zero Density Shiny Volume render result broken.
