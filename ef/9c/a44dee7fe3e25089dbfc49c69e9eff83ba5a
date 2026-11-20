@@ -2,3 +2,4 @@ Referenced by issue #113501, "less" selection doesn't work if all vertices are s
 Referenced by issue #108638, Editing redo panel properties of torus in edit mode reverts some steps
 Referenced by issue #106560, Blender crashing whole x11 session
 Referenced by issue #106373, Blender crashes when using temp_override on 'UV' area with transform.translate, transform.resize
+Referenced by issue #106319, Freezing when opened, Metal shader compilation error
