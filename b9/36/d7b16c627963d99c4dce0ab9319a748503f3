@@ -25,3 +25,4 @@ Referenced by issue #63189,  Emulate 3 Button Mouse Issue in UV Mode
 Referenced by issue #63173, Dragging hidden collection inside a visible one unhides it
 Referenced by issue #63174, Copying scene unhides hidden collections
 Referenced by issue #63167, Clicking into Video Editing Preview Pane - Blender Crashes
+Referenced by issue #63171, Adaptive subdivision not working in new builds 2.8
