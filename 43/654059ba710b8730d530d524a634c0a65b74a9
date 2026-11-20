@@ -5,3 +5,4 @@ Referenced by issue #148255, `Join Geometry` of multiple Volume objects fails
 Referenced by issue #147951, Timeine is miss Blender 5.0.0 beta
 Referenced by issue #147878, Looped Connection no longer throw a warning and rather turns out to be buggy
 Referenced by issue #147875, Vulkan: All of Blender runs incredibly slow in a every area (Windows)
+Referenced by issue #147860, Collection input is missing the picker on new node group
