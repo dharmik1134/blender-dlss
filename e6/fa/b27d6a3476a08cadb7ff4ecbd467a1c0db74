@@ -1,2 +1,3 @@
 Referenced by issue #76447, "In Front" visual artifacts with Annotation Tool
 Referenced by issue #75743, Crash: Sculpt Layer brush + Stroke Method "Anchored" makes Blender crash
+Referenced by issue #75727, using Draw faceset with Anchored doesn't work
