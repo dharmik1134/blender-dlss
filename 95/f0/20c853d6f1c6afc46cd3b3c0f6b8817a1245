@@ -9,3 +9,4 @@ Referenced by issue #70817, Only Origins not available through Pivot Point menu 
 Referenced by issue #70809, 2D masks broken
 Referenced by issue #70811, 2.81 eevee - Alpha clip/Alpha hashed causes visual glitches when exporting PNG with Alpha
 Referenced by issue #70813, Cannot rotate the view
+Referenced by issue #70789, Using Remove Single Override breaks file loading (crash)
