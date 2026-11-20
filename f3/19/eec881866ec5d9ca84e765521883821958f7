@@ -17,3 +17,4 @@ Referenced by issue #78892, Crash/unresponsive on attempting to select image tex
 Referenced by issue #78881, OIDN in render properties results in blurry images compared to Denoise node
 Referenced by issue #78886, flickering of glossy material in Eevee
 Referenced by issue #78869, 2.90 : Large Denoise Data rendering time regression (CPU)
+Referenced by issue #74763, Mantaflow: Animating smoke color affects existing smoke
