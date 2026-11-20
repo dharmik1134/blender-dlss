@@ -1,1 +1,2 @@
 Referenced by commit ada45519a71, Fix #146221: Concurrent access to IDPropertyGroup in liboverride code.
+Referenced by issue #146990, Fix #146221: Concurrent access to IDPropertyGroup in liboverride code.
