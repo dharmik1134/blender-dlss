@@ -3,3 +3,4 @@ Referenced by issue #141854, Краш блендера при включении
 Referenced by issue #141634, Fix #141623: Subdivision Set operator occasionally fails when adding modifier
 Referenced by issue #141623, 'Subdivision Set' operator fails if previously used with 'Relative' setting
 Referenced by issue #140771, keeps crashing during rendering
+Referenced by issue #140670, Vulkan issue, Blender fails to start using Vulkan and uses OpenGL instead
