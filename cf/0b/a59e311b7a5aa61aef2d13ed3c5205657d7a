@@ -6,3 +6,4 @@ Referenced by issue #80564, Flow particle_size range is too limiting
 Referenced by issue #80529, Mantaflow: Minimum timesteps affects dissolve rate
 Referenced by issue #80538, Knife Tool Glitches
 Referenced by issue #80507, Add a new PLANE PRIMITIVE on the primitive tools
+Referenced by issue #80510, Setting Workbench color mode to Vertex shows only black mesh when in edit mode.
