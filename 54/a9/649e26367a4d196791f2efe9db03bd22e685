@@ -7,3 +7,4 @@ Referenced by issue #70659, Warning, Regression, slow vertex selection
 Referenced by issue #70638, View Selected in node editor only works with multiple nodes selected
 Referenced by issue #70640, Alpha hashed EEVEE & Viewport Shading BUG
 Referenced by issue #70644, Eevee refractions don't work anymore
+Referenced by issue #70630, Multires plus Crease explodes Mesh
