@@ -18,3 +18,4 @@ Referenced by issue #94883, Using the rip options in the toolbar cancels the rip
 Referenced by issue #94884, Scale and rotate using individual origins as the transform pivot point is useless on poly and NURBS spline types
 Referenced by issue #94865, Crash when switching to texture paint workspace on models with a subdivision modifier
 Referenced by issue #94866, Sculpt mode: deformatons work much slower with Dyndopo mode
+Referenced by issue #94868, [Windows] With Microsoft IME PinYin, when it input "0" with fullwidth at text edit, it gets "0０".
