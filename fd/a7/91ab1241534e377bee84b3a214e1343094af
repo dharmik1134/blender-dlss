@@ -8,3 +8,4 @@ Referenced by issue #72164, impossible to move along the real local Z axis of a 
 Referenced by issue #72154, Background Image front / back always showing back
 Referenced by issue #72156, Render Viewport Animation doesn't render with metadata burnt into image
 Referenced by issue #72157, Relationship lines not displaying correctly (Armature Edit/Pose Modes)
+Referenced by issue #72159, Topology brush active and using shift for smoothing crashes Blender.
