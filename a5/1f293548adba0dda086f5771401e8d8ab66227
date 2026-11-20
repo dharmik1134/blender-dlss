@@ -1,1 +1,2 @@
 Referenced by issue #153398, Crash when using threads in python (the supported way)
+Referenced by issue #152983, ERROR: GPU_material_batch_compile Linking, too many instructions during shader compilation
