@@ -1,2 +1,3 @@
 Referenced by commit 3ec88ae21df, Fix error when keyframing with Custom Properties
 Referenced by commit 8709cbb73e7, Fix T93704: StructRNA.path_resolve fails silently with missing keys
+Referenced by issue #93704, gltf2 not exporting animations in 3.0
