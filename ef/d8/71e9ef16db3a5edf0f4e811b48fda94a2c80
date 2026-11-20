@@ -11,3 +11,4 @@ Referenced by issue #139645, Asset Browser: Incorrect rendering of preview if it
 Referenced by issue #139646, gpu.state.scissor_test_set does not work properly
 Referenced by issue #139648, Crash when capturing screenshot preview with selection over window edges
 Referenced by issue #139612, Blender 4.5.0 Alpha Won't Open
+Referenced by issue #139539, Reduce registry pressure in integrator_shade_surface_raytrace kernel Issue #138656
