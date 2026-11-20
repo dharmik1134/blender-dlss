@@ -2,3 +2,4 @@ Referenced by issue #73809, sculpting with a shapekey on is laggy
 Referenced by issue #73810, middle eastern writing formats (Persian, Arabic) are not working.
 Referenced by issue #73707, object normals not updating on undoing a linked object in sculpt mode
 Referenced by issue #73646, NDOF input behavior changed in 2.83
+Referenced by issue #73553, Crash using Search Menu with Camera / Light selected
