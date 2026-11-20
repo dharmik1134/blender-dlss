@@ -7,3 +7,4 @@ Referenced by issue #133379, Python - scene.frame_set - very slow for multiple v
 Referenced by issue #132843, wheel packed in extension fails to install properly
 Referenced by issue #132760, GeoNodes Tool does not read image input like GeoNode Modifier does
 Referenced by issue #132734, "'NoneType' object is not subscriptable" error in "follow active quads" operator, on some non-manifold geometry
+Referenced by issue #132657, Bone Collection Tab resizes everytime you select the Armature.
