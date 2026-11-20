@@ -48,3 +48,4 @@ Referenced by issue #130690, Current frame of scene rendered by compositor chang
 Referenced by issue #130562, Eevee's shadows are (still) broken.
 Referenced by issue #130426, Damped Track Exporting
 Referenced by issue #130394, Weird shadow behavior in version 4.2.3 - EEVEE
+Referenced by issue #130238, Viewport Shading - HDRI Environment becomes gray when Blur is used and World Sun Threshold is low
