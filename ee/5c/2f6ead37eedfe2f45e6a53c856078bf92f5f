@@ -1,2 +1,3 @@
 Referenced by issue #79264, Cant animate mantaflow field weights
 Referenced by issue #78902, Modifier panel panel expansion RNA property always returns true if subpanels are expanded
+Referenced by issue #78893, Drivers don't update while rendering an animation
