@@ -32,3 +32,4 @@ Referenced by issue #67632, Blender crashes after mode change. (sculpt to object
 Referenced by issue #67636, Cutting large objects with the knife tool = bad geo
 Referenced by issue #67615, Viewport Display: In front. Glitches (just in 3dViewport background). AMD.
 Referenced by issue #67616, Seemingly random crashes with a noticeable pattern
+Referenced by issue #67595, Bevel curvature incorrect on concave poles.
