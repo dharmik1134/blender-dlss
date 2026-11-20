@@ -14,3 +14,4 @@ Referenced by issue #65018, Gizmo line width ignored on macOS
 Referenced by issue #65024, Push the Command+Q then push the 'd' cause crash.
 Referenced by issue #65013, Convert Curve to Object looses beveled object
 Referenced by issue #64998, Multi window spin tool crash
+Referenced by issue #63041, Eevee - crash when placing cursor during baking of indirect lighting
