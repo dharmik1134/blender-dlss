@@ -1,1 +1,2 @@
 Referenced by issue #76337, x-ray doesn't deactivate when set to 0 in wireframe shading
+Referenced by issue #76307, Blender 2.83beta crashes right after closing Preferences dialog on Fedora 32
