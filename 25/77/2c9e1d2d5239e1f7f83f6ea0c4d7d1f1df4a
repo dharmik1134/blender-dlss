@@ -5,3 +5,4 @@ Referenced by issue #60936, alembic results in hair with "random position per fr
 Referenced by issue #60937, Fail to animate Disable Obejct from Preview or Render from Collection list
 Referenced by issue #60939, Change in the definition of the line of a Stroke when adding more than one Fill with active Clamp.
 Referenced by issue #60925, Bevel issues
+Referenced by issue #60927, "raw" colorspace instead of sRGB with texture paint > quick edit
