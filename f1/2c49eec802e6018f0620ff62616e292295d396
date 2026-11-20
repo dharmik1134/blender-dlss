@@ -3,3 +3,4 @@ Referenced by issue #136747, GLTF Exporter throws `RuntimeError: Error: Could no
 Referenced by issue #136748, GLTF Exporter does not recognize alpha clipping (mask) if two different images are connected to the base color and alpha socket
 Referenced by issue #136384, Splitting by material on linked duplicates can result in a UI list with no materials, while the object still has materials.
 Referenced by issue #135804, Crop node in compositor is broken.
+Referenced by issue #135654, UI:  Hidden Asset Shelf in Pose Mode causes visual artifact with Region Overlap disabled (All 4.x builds)
