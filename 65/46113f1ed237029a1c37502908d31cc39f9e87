@@ -1,2 +1,3 @@
 Referenced by issue #103452, Regression: Color attribute lost active status after applying modifiers
 Referenced by issue #103394, Sculpt: Color attribute lose selected status after remesh
+Referenced by issue #103257, Enabling or disabling OptiX viewport denoising while using OptiX OSL results in an error
