@@ -1,1 +1,2 @@
 Referenced by issue #75426, Spin tool - when you use spin tool and type in all axis 0 then add steps, Blender is going into error loop and blocking possibility to fix this error in ui.
+Referenced by issue #74907, undo very slow!
