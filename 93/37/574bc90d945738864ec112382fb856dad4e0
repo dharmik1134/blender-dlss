@@ -58,3 +58,4 @@ Referenced by issue #41681, in pose mode a .pose.bones.tail vector may suffer fr
 Referenced by issue #41668, Viewport not usable with Logitech M510 mouse
 Referenced by issue #41644, Cycles Motion Blur takes exponential time to render with GPU
 Referenced by issue #41611, Skin modifier - Slow process with deactivated deform modifiers
+Referenced by issue #41613, Closing crash
