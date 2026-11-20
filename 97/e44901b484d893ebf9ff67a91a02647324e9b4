@@ -1,2 +1,3 @@
 Referenced by commit 6bd750bc01f, Fix (unreported): VSE: Strips not deselected on press
 Referenced by issue #130001, Viewport glitches with Vulkan
+Referenced by issue #129947, VSE: Box select not working when cursor hovering a strip
