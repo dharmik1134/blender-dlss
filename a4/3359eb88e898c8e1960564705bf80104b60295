@@ -5,3 +5,4 @@ Referenced by commit 809f7abfb6c, Fix #144364: Incorrect RNA update function cal
 Referenced by issue #153229, Driver for bone property disappears when pose bone is renamed
 Referenced by issue #152416, Fix #152121: Blender 5.0 dependency cycle on pose bone visibility
 Referenced by issue #152121, Blender 5.0 dependency cycle on pose bone visibility
+Referenced by issue #147617, Rigging: "Hide" driver reset
