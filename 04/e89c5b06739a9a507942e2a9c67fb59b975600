@@ -1,1 +1,2 @@
 Referenced by issue #96260, Eevee: Subsurface Scattering radius still uses the color information of default value if socket is connected
+Referenced by issue #96165, Blender 3.2/Blender 3.1 - Incorrect render of barcelone scene with BVH2
