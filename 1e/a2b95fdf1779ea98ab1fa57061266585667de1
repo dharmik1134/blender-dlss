@@ -7,3 +7,4 @@ Referenced by issue #148803, Regression: Appended assets from library get remove
 Referenced by issue #148805, Can't specify subfolder for file outputs using slash '\' in File Output node
 Referenced by issue #148791, Compositor Regression: Make Links operation does not connect to some nodes inputs
 Referenced by issue #148792, Blender Crashes in Potrace library
+Referenced by issue #148777, bmesh.types.BMFace.calc_tangent_edge_pair() is broken since 4.3
