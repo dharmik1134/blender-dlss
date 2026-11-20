@@ -18,3 +18,4 @@ Referenced by issue #70598, Unable to select mesh objects in viewport, and edit 
 Referenced by issue #70599, IK/FK Switch Causes Mesh and Heirarchy Misbehaviour
 Referenced by issue #70601, Lasso select not functioning correctly in Armature Edit Mode.
 Referenced by issue #70582, Crash in Grease Pencil Draw mode when pressing Shift Alt Left Mouse
+Referenced by issue #70547, Visual glitches in edit mode after applying Subdivision Surface to torus mesh
