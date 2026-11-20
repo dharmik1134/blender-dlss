@@ -5,3 +5,4 @@ Referenced by issue #115489, Frame Attribute doesn't update per frame in Cycles/
 Referenced by issue #115350, Text width need to fix everything without miss.
 Referenced by issue #115352, EEVEE -VS- EEVEE (Legacy)
 Referenced by issue #115288, EEVEE Next: SSGI illuminates occluded space
+Referenced by issue #115276, UI code error spam: space_view3d_toolbar line 678
