@@ -1,0 +1,1 @@
+Referenced by issue #132451, Operators break if they don't singly and directly inherit from  `bpy.types.Operator`
