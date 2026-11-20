@@ -2,3 +2,4 @@ Referenced by issue #109927, Simulation Output Node Ignores Materials
 Referenced by issue #109897, Small scene scale geometry leads to black pointiness values
 Referenced by issue #109870, snap with backface
 Referenced by issue #109850, 'Load Factory Settings' doesn't prompt you to save your file or warn you that your changes will be lost
+Referenced by issue #109853, Crash when using geonodes viewer in hair sculpt mode
