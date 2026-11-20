@@ -1,1 +1,2 @@
 Referenced by issue #165615, USD Import: !resetXformStack! is ignored, so objects inherit their parent's transform
+Referenced by issue #165555, Separate objects scaling together
