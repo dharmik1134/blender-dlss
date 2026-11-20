@@ -3,3 +3,4 @@ Referenced by commit 1d45bb4caeb, Vulkan: Disable shader texture atomic test
 Referenced by issue #149964, when marking a collection as asset, blender crashes
 Referenced by issue #149805, When hiding certain objects in the Outliner, Blender crashes after saving (Happens only when Vulkan is set in Blender 4.5.4 and 4.5.5)
 Referenced by issue #149501, Vulkan: Disable shader texture atomic test
+Referenced by issue #149502, Fix #149463: Vulkan: Synchronization issues due to recent changes
