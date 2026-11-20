@@ -3,3 +3,4 @@ Referenced by issue #130295, not able to get access to the f-curve cycle vs vers
 Referenced by issue #124805, Index Error Concerning Bound Box When Exporting GM (Blender 2.93.4)
 Referenced by issue #98184, Boolean Difference is not working for any of my objects
 Referenced by issue #96105, Simple Hair Children's *count doesn't get affected by Vertex Group
+Referenced by issue #95983, Video sequence editor crashes blender, when using cut tool on a nested meta strip.
