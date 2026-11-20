@@ -91,3 +91,4 @@ Referenced by issue #107631, OSError 233
 Referenced by issue #107596, snap isn't working right at most times really irritating i also cant find a solution anywhere. i think its a bug i don't know what I'm doing wrong it has to be a bugg.
 Referenced by issue #107601, Blender Crashes when Cycle rendering in the viewport
 Referenced by issue #107568, The node connection disappears when switching the type of mix node.
+Referenced by issue #107574, Crashes during rendering
