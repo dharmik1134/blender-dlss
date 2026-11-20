@@ -1,0 +1,1 @@
+Referenced by issue #84189, The TIME_HT_editor_buttons class is not registered, making it impossible to add buttons to the timeline area header
