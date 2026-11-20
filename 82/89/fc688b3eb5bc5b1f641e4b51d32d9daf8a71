@@ -56,3 +56,4 @@ Referenced by issue #78578, Blender does not save the alpha channel correctly fo
 Referenced by issue #78583, Missing viewport shortcut to flip panels
 Referenced by issue #78584, Cycles Crashes with one of the GPU
 Referenced by issue #78585, Clay brush settings are inconsistent
+Referenced by issue #78568, Applying Scale to Curves is ignored by Bevel and Geometry settings
