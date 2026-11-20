@@ -4,3 +4,4 @@ Referenced by issue #166446, Collision settings are not displayed as metric
 Referenced by issue #166289, Cycles 5.2 uploads textures referenced by unconnected node branches (Object Info → object → material)
 Referenced by issue #166089, Smooth brush under surface mode produce artifacts after existing edit mode
 Referenced by issue #165894, Python API: Blender 5.3. Method - bpy.app.is_job_running('SHADER_COMPILATION') always returns True
+Referenced by issue #165886, Popup menus interfere inputs until they are closed
