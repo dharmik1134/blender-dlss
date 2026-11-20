@@ -8,3 +8,4 @@ Referenced by issue #70826, Subdivision modifier slower than Blender2.79 non-Ope
 Referenced by issue #70817, Only Origins not available through Pivot Point menu in 3D Viewport
 Referenced by issue #70809, 2D masks broken
 Referenced by issue #70811, 2.81 eevee - Alpha clip/Alpha hashed causes visual glitches when exporting PNG with Alpha
+Referenced by issue #70813, Cannot rotate the view
