@@ -1,1 +1,2 @@
 Referenced by commit 508fc4c8a85, Fix #136891: changed legacy enum names for some compositor nodes
+Referenced by commit e3f9f36681b, Fix #136891: Diffuse BSDF node legacy enum name changed mistakenly
