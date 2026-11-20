@@ -7,3 +7,4 @@ Referenced by issue #92300, Some delete menu options show but can't be used. The
 Referenced by issue #92302, Incremental Rotation of Parts might be broken
 Referenced by issue #92303, Can't move collections and objects to another collection at the same time
 Referenced by issue #92293, Graph Editor Modifiers UI Bug
+Referenced by issue #92272, Rigid Body - Copy to Selected "Margin" make crash Blender 3.0
