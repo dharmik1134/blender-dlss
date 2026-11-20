@@ -1,2 +1,3 @@
 Referenced by commit 9d302ccb0a5, Fix #107137: Bundled modules can be overridden by the user-site-directory
 Referenced by issue #149382, Fix #107137: Bundled modules can be overridden by the user-site-directory
+Referenced by issue #106963, Blender not recognizing crc32c library in add-on
