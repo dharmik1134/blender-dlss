@@ -7,3 +7,4 @@ Referenced by issue #102292, Regression: Crash when connecting certain sockets i
 Referenced by issue #102253, Crash when using Rotate Brush and Normal/View Automasking
 Referenced by issue #102153, Regression: Geometry Nodes: Crash when muting node group that contains active viewer node
 Referenced by issue #101839,  Fluid simulation not working
+Referenced by issue #101827, Geometry Node: Size 0 curve projection disappears when use Fill Curve
