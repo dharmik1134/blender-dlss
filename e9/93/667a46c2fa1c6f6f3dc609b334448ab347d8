@@ -1,3 +1,4 @@
 Referenced by commit c544df997ed, Fix user counting when ungrouping a node group.
 Referenced by issue #74665, Ungrouping destroys NodeCustomGroups
 Referenced by issue #73342, Cycles viewport gets overexposed every time a sample is calculated
+Referenced by issue #73035, Eevee crashes when rendering a completely empty scene with just an animated camera
