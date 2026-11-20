@@ -87,3 +87,4 @@ Referenced by issue #84847, Splitting effect strip and grabbing crashes (regress
 Referenced by issue #84849, Preview in sequencer is green with alpha<1 when not displaying alpha
 Referenced by issue #84853, Sculpt mode - Mask visual artifacts in perspective view
 Referenced by issue #84839, EEVEE viewport poor playback performance with RTX 3090
+Referenced by issue #84840, Library Override resync issues
