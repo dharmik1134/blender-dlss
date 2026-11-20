@@ -1,3 +1,4 @@
 Referenced by issue #65932, Animation won't bake
 Referenced by issue #65817, Video Sequencer doesen't render speakers' sounds.
 Referenced by issue #65819, Rotate Edge CCW doesn't appear in Edge context menu in Edit mode
+Referenced by issue #65809, Blender crash while using the Normal's "merge" option in edit mode (in the normal editing section)
