@@ -1,1 +1,2 @@
 Referenced by issue #83908, Streamlining advanced rigging of B-Bone chains.
+Referenced by issue #64908, In Pose Mode, clearing a bones Scale Transform also clears that bone's Bendy Bone Ease in/out values and also Scale in/out values
