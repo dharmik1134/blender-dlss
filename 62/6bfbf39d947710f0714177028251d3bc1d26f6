@@ -7,3 +7,4 @@ Referenced by issue #156603, Sharp Edges No Longer Work Properly
 Referenced by issue #156361, Crash on load svg to grease pencil
 Referenced by issue #156118, Lineart modifer vertex weight transfer does not function in 5.1
 Referenced by issue #154875, Windows: Viewport playback performance regression
+Referenced by issue #153569, UI: Preferences window glitch
