@@ -1,0 +1,1 @@
+Referenced by issue #135170, VSE: speedup RE_render_result_rect_from_ibuf by avoiding memory clear
