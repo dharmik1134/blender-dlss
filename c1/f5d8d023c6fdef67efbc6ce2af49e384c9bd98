@@ -8,3 +8,4 @@ Referenced by issue #94045, Selecting vertices and centering the model crashes B
 Referenced by issue #94014, Blender 3.0 crashes when choosing the workspace on splashscreen
 Referenced by issue #93996, Geometry Nodes: Switch node broken when boolean field has both true and false values
 Referenced by issue #91005, Autosplit Output gives unexepected results
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
