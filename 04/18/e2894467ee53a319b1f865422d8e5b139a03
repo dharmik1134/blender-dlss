@@ -1,2 +1,3 @@
 Referenced by issue #71744, Voxel remesher is broken in the recent build
 Referenced by issue #69552, Can't undo annotations in Sculpt
+Referenced by issue #68499, weight paint gradient is broken when mirror modifier is enabled
