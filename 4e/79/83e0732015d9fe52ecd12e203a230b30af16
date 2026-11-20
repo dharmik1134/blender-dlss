@@ -9,3 +9,4 @@ Referenced by issue #102153, Regression: Geometry Nodes: Crash when muting node 
 Referenced by issue #101953, Simple Deform: using empty to implies local axis changes do not work as expected
 Referenced by issue #101835, Mask Modifier with Amature, using vertex group doesn't work, hide all
 Referenced by issue #101521, Blender manual: What does the text actually meant to say?
+Referenced by issue #101525, Texture Mesh do not work
