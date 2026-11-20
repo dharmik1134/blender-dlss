@@ -1,0 +1,1 @@
+Referenced by issue #165097, Hitting `BLI_assert` when changing viewport samples in particular scene
