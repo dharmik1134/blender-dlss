@@ -1,1 +1,2 @@
 Referenced by commit eec8d810882, Fix: Use Laplacian as default relax method for UV sculpting
+Referenced by commit e05a1871db5, Fix #133551: Crash accessing scene.tool_settings.uv_sculpt
