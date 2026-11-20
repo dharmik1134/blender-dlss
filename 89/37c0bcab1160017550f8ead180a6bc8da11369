@@ -4,3 +4,4 @@ Referenced by issue #125231, Fix #125228: Image Editor Memory leaks showing imag
 Referenced by issue #123080, extensions system looking for incorrect extension folder.
 Referenced by issue #123028, EEVEE: Remove Bloom Renderpass
 Referenced by issue #122962, Regression: Backdrop update triggers crash
+Referenced by issue #122944, Blender 4.3 can no longer find the config folder
