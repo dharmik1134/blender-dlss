@@ -97,3 +97,4 @@ Referenced by issue #100512,  Boundary Strokes(temporary to fill) don't work wit
 Referenced by issue #100497, VSE SRT tools/operators dont show/work in "Sequencer & Preview" mode
 Referenced by issue #100502, GPencil: Primitive drawing tools apply offset incorrectly when using `Stroke` mode
 Referenced by issue #100505, Memory leak with no actions at all.
+Referenced by issue #100496, Not wrapping from edges the 3d model while i am in texture painting section
