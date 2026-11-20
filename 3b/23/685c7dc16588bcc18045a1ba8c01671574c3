@@ -6,3 +6,4 @@ Referenced by issue #70454, Environment Texture Node Properties "reload" and "pa
 Referenced by issue #70458, Hair particles: Entering sculpt mode [dyntopo] changes hair particle distribution without warning
 Referenced by issue #70463, Very Slow Workbench/Eevee Performance
 Referenced by issue #70443, Crash on sculpting with 'Curve' Stroke Method
+Referenced by issue #70444, QuadriFlow crashes when using specific face numbers
