@@ -5,3 +5,4 @@ Referenced by issue #115386, Mouse cursor move to center when adjusting vaules o
 Referenced by issue #111327, Mouse cursor jumps to the center of 3D View (Redo Panel: Add Object Operators)
 Referenced by issue #109968, Regression: Mouse cursor jumps to the left when keep clicking on the colour circle under Windows
 Referenced by issue #103596, Blender 3.5: Cursor warping usable on windows remote desktop (RDP)
+Referenced by issue #102792, Regression: Sculpt cursor jumps to random place
