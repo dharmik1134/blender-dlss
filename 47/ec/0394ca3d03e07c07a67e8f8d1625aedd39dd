@@ -1,1 +1,2 @@
 Referenced by commit c4b47b89f76, Fix T41191: Face snapping doesn't work properly.
+Referenced by issue #40679, Snapping vertices with subserf modifier is harder in 2.71 RC2
