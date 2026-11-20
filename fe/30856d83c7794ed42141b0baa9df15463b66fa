@@ -3,3 +3,4 @@ Referenced by issue #103186, Crash with Geometry Nodes
 Referenced by issue #103151, Group nodes starting with "." is no longer hidden from search
 Referenced by issue #103143, Regression: Cycles doesn't use default color attributes with face corner domains.
 Referenced by issue #103136, Regression: Geometry Nodes: Viewer node permanently disabled inside node group
+Referenced by issue #103107, Filmic sRGB in material textures broken/wrong calculated with overdriven values
