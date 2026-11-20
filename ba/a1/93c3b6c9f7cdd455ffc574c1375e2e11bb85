@@ -4,3 +4,4 @@ Referenced by issue #130238, Viewport Shading - HDRI Environment becomes gray wh
 Referenced by issue #130223, Blender Python doesn't support long paths on Windows (FileNotFoundError / DLL load failed while importing: The filename or extension is too long.)
 Referenced by issue #130210, Grease Pencil: Freeze after exiting 'multi frame'
 Referenced by issue #130198, GPv3: Build modifier in natural drawing speed does not finish drawing before next key
+Referenced by issue #130200, Vulkan: Repeated Crashes in Sculpt Mode
