@@ -2,3 +2,4 @@ Referenced by issue #99196, Regression: Rendering in the viewport is constantly 
 Referenced by issue #98944, Uninitialized XRFrameState can prevent VR/OpenXR viewing.
 Referenced by issue #98886, Regression: Smooth shading issues with multiresolution
 Referenced by issue #98797, Regression: VSE Slip Strip Contents doesn't work properly
+Referenced by issue #98784, Sculpting template crash
