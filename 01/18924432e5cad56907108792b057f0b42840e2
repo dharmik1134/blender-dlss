@@ -10,3 +10,4 @@ Referenced by issue #160913, Blender crash on opening file or pasting because 1 
 Referenced by issue #160332, EEVEE: Render motion blur with particles in 5.2 beta
 Referenced by issue #158871, "New Asset Catalog" grayed out in "Current File" library
 Referenced by issue #158853, pyGPU: Crash on switching between rendered and material preview IF a shader is compiled
+Referenced by issue #158255, Blender 5.1.1 - Cast Shadow issue with node-based lights using textures in Emission Color
