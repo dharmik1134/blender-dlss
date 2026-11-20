@@ -81,3 +81,4 @@ Referenced by issue #97244, Apply Scale and Rotation introducing scale differenc
 Referenced by issue #97248, Dependency cycle in drivers using api-defined custom property in variables
 Referenced by issue #97235, Weird Crash while sculpting
 Referenced by issue #97215, STRETCHED EDGE ON THE RIGHT SIDE OFF FOOTAGE
+Referenced by issue #97228, Crash in Edit Mode after left-clicking on object with Mirror and Subdivision modifier while X-Ray is enabled
