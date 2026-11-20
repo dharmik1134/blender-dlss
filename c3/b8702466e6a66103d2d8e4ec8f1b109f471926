@@ -8,3 +8,4 @@ Referenced by issue #143139, 5.0: Removing Basis shape of Lattice revives a prev
 Referenced by issue #143131, No longer possible to add shape keys in Edit Mode
 Referenced by issue #143110, Missing versioning of `unified_paint_settings` in keymap
 Referenced by issue #143100, Viewport ignores High Dynamic Range option
+Referenced by issue #143023, Viewport shading ignoring color management settings
