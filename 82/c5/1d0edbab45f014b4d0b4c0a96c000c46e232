@@ -4,3 +4,4 @@ Referenced by issue #74906, Glitchy view after Undo in Sculpt mode with hidden m
 Referenced by issue #74863, Scrolling the results list in the operator search  in Video Editing view leads blender to crash
 Referenced by issue #74766, Vertex flickering on high grid density mesh
 Referenced by issue #74519, Switching to eevee turns all materials into white
+Referenced by issue #74494, Eevee Viewport and Render Blowouts/Glitches in Bloom pass
