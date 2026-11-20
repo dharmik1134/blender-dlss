@@ -5,3 +5,4 @@ Referenced by issue #99884, Geometrynodes: Crash when triming NURBS curve
 Referenced by issue #99677, Regression: Crash on when Convex Hull node is used on an empty mesh
 Referenced by issue #99669, Guides Reference Point cursor Act Weird When  Is Moved By The Move Pup Up panel
 Referenced by issue #99556, Disabling Overlays doesn't effect Lights Gizmos
+Referenced by issue #99310, Named Crease Attribute set to Edge Domain Crash
