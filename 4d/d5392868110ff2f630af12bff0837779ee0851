@@ -12,3 +12,4 @@ Referenced by issue #159306, A single undo does not remove assets dragged into t
 Referenced by issue #159309, Get List Item Node Gives Wrong Result
 Referenced by issue #159288, Asset Library 'Online Essentials': could not read asset Blender versions, 'bl_versions' field not set
 Referenced by issue #159273, Remote Assets: Online assets are shown twice after downloading
+Referenced by issue #159083, TexturePoolImpl (Vulkan): Texture from pool reused with different usage flag lead to Assert
