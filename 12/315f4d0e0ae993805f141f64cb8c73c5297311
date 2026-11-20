@@ -1,0 +1,1 @@
+Referenced by issue #103728, Saving grayscale images involves only red channel data from RGB.
