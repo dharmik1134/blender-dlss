@@ -13,3 +13,4 @@ Referenced by issue #85428, selecting, expanding/collapsing stops working in out
 Referenced by issue #85420, Moving handles via position parameter - attribute color ramp node
 Referenced by issue #85421, Blender 2.91/2/3 freeze/crash with multiple cards (Viewport Shading only)
 Referenced by issue #85380, Crash on opening a specific file
+Referenced by issue #85248, Blender 2.92/3: Cycles crash with older 2.9 scene (see log files)
