@@ -2,3 +2,4 @@ Referenced by issue #130707, Gradient Brush - Weight Paint Mode Behaviour Change
 Referenced by issue #128601, Crash to desktop when in sculpt mode user moves an object
 Referenced by issue #128272, Regression: Sculpt: Clay Strip brush's Plane Trim is broken
 Referenced by issue #124802, Eevee 2.0 has very broken shadows.
+Referenced by issue #124401, Colorspace inconsistency between color sampling operators
