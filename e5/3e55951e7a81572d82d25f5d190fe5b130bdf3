@@ -66,3 +66,4 @@ Referenced by issue #112451, GPU Compute is not available
 Referenced by issue #112427, Blender Cycles not working with AMD
 Referenced by issue #112394, Snap Increment with "Absolute Grid Snap" not working correctly in XY plane
 Referenced by issue #112398, cuda/CPU and optix inconsistency
+Referenced by issue #112383, Clicking Viewer Node in Node View resets the 3D Viewport's "Viewer Node" option to On, under the "View" menu
