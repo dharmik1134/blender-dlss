@@ -87,3 +87,4 @@ Referenced by issue #148664, Compositor: Grouping a node with animation data (an
 Referenced by issue #148634, Bug Report: Blender 4.5.3 Crash – EXCEPTION_ACCESS_VIOLATION in VCRUNTIME140.dll
 Referenced by issue #148622, In orthographic mode, the camera viewport operations become unstable.
 Referenced by issue #148624, Delete All Bakes Doesn't Clear Cache
+Referenced by issue #148627, Blender crashes on mouse-over of certain things when using Measure tool
