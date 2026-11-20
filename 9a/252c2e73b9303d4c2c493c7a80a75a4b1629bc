@@ -1,3 +1,4 @@
 Referenced by issue #129670, Shader: Points of curve float node are remapped incorrectly when set with custom max x,y range
 Referenced by issue #129584, Compositor: Alpha over unpredictable behavior after a scale node
 Referenced by issue #129591, Camera View / Render Preview looks very strange with Cycles vs Eevee
+Referenced by issue #129453, Add Mesh > Editing Values > reseting to default closes the popup.
