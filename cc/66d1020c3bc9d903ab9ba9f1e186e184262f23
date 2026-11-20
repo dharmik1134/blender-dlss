@@ -48,3 +48,4 @@ Referenced by issue #99116, Cycles crashes after a few minutes of work
 Referenced by issue #99104, Shader Light output of mesh object leads to crash with Eevee
 Referenced by issue #99053, Grease Pencil sculpt tool affecting strokes behind camera
 Referenced by issue #98991, Geometry Nodes: Crash when setting voxel amount to 0 in Volume to Mesh node
+Referenced by issue #98972, Regression: 3.2 EEVEE Bloom Pass Outputs Final Image Instead of Bloom Only
