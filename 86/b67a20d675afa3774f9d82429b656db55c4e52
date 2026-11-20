@@ -1,2 +1,3 @@
 Referenced by commit b9e68ca675d, Fix #137683: Cycles issue with persistent data and motion blur
 Referenced by commit c8f9fdc0c87, Fix: Cycles CUDA errors after recent changes for scene update
+Referenced by issue #137930, Fix #137683: Cycles issue with persistent data and motion blur
