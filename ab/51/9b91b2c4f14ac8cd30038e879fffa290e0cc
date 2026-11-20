@@ -5,3 +5,4 @@ Referenced by issue #70571, Mask brush freezes with "Topology Automasking"
 Referenced by issue #70573, Crash on enter Cycles render preview with Scene world disabled and world not assign to scene.
 Referenced by issue #70577, Cyles Branched Pathtracing integrator changes diffuse colours of objects
 Referenced by issue #70578, Cycles: MIS is broken in branched pathtracing integrator
+Referenced by issue #70560, Large cones are created with double vertices (even though the radius is zero)
