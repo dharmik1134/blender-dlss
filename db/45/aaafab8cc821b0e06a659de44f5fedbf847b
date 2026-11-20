@@ -3,3 +3,4 @@ Referenced by issue #66665, File -> Open doesnt open
 Referenced by issue #66660, Alt+MMB+Drag: overjumping axes too far (behaviour inconsistence)
 Referenced by issue #66628, "Auto Save Modified Image" when closing blender is not working.
 Referenced by issue #66629, Library override - fails when armature and mesh are in separate collections
+Referenced by issue #66630, X-Ray + Subdivision surface Face select problem
