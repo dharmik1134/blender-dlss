@@ -5,3 +5,4 @@ Referenced by issue #99166, Regression: Append/Link of Object can create extra S
 Referenced by issue #98072, Regression: When appending a Scene, the Collections that are turned off get instanced into Current Scene
 Referenced by issue #93190, Appending grease pencil brushes creates "fake user" unintentionally
 Referenced by issue #92688, It is not possible to append objects which are part of linked collection
+Referenced by issue #92347, Append function excludes Collections that do not contain Objects directly
