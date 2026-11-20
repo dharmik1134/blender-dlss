@@ -8,3 +8,4 @@ Referenced by issue #77748, When I open the Material Properties tab, Blender cra
 Referenced by issue #77719, Pressing undo unwantedly changes the active grease pencil tool
 Referenced by issue #77696, Resizing file dialog window causes intermittent poor font rendering
 Referenced by issue #77586, UDIM image Texture doesn't Display properly
+Referenced by issue #77590, Apply button not present in Boolean Modifier
