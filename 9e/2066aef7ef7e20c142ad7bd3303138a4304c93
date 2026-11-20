@@ -40,3 +40,4 @@ Referenced by issue #163962, Quick Fur: Modifiers should not show their Node Gro
 Referenced by issue #163954, High GPU Temperature During Render of Certain Shaders
 Referenced by issue #163938, Cancelling Grease Pencil Transformation deletes Keyframe
 Referenced by issue #163941, Video Editing: speed control + changing the frame rate; disapear the videoclip and change the audioclip length
+Referenced by issue #163931, Blender gp crashes on stroke drawn
