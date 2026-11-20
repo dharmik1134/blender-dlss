@@ -3,3 +3,4 @@ Referenced by issue #160658, Calling bpy.ops.screen.area_close from Python conso
 Referenced by issue #160453, Undo/Redo while scaling an object with 0 thickness in one axis messes up the dimensions of the object.
 Referenced by issue #160299, Crash after unlinking sound in VSE
 Referenced by issue #160117, Geonodes Mesh Bevel Deletes UV Maps
+Referenced by issue #160104, `bl_versions` schema in Remote Asset Library listing is inconsistent (`from`/`min`/`until`/`max`)
