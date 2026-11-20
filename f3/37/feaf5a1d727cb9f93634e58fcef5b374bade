@@ -41,3 +41,4 @@ Referenced by issue #47825, backgrond images bug
 Referenced by issue #47830, Selecting multiple Shape Keys values doesn't highlight them during selection
 Referenced by issue #47835, Solid Black smoke domain
 Referenced by issue #47815, Do not play in movie clip editor properly if I press play on timeline.
+Referenced by issue #47802, bake does not accept DIFFUSE_COLOR as parameter in 2.77 rc2
