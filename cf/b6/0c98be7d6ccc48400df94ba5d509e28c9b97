@@ -6,3 +6,4 @@ Referenced by issue #119702, Regression: Set Position node with seletion in Zone
 Referenced by issue #119247, Regression: Curves: Extra point in evaluated spline of Curves geometry
 Referenced by issue #119178, Geometry Nodes: Its possible to write non-normalized quaternion attribute from python API
 Referenced by issue #118798, Regression: Weight Paint overlay not working
+Referenced by issue #103141, WARN anim_path.cc:71 BKE_anim_path_calc_data: No bev list data!
