@@ -1,2 +1,3 @@
 Referenced by issue #165392, VSE crash: `RetimingKey.timeline_frame` reads/writes the wrong strip when another strip without retiming keys exists
 Referenced by issue #165344, node editor theme 'window background' not displaying correct color.
+Referenced by issue #165347, Auto Boolean creates Error report log when used.
