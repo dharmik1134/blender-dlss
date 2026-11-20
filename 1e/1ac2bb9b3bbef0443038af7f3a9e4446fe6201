@@ -1,2 +1,3 @@
 Referenced by commit e346c6d7a07, Fix #139816: Corrupt wireframe with antialiasing off and subdivision
 Referenced by commit 91627b3d471, GPU: Remove int float fetch mode combination
+Referenced by commit 153abc372e9, GPU: Replace U32/I32 combination with GPU_FETCH_INT_TO_FLOAT in UI code
