@@ -1,3 +1,4 @@
 Referenced by issue #60871, Massive slowdown when switching to wireframe mode to see your mesh density while in sculpt mode
 Referenced by issue #60736, Crash when trying to select vertex while using a subdivision modifier
 Referenced by issue #60662, Crash when going into 3D view: Rendered or by hitting render F12 for certain blend file.
+Referenced by issue #60640, Undo/redo affects brush options in vertex paint mode.
