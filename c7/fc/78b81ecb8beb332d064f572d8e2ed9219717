@@ -53,3 +53,4 @@ Referenced by issue #111671, Grid artefacts in ortho view on Intel Arc 770
 Referenced by issue #111618, Python error when saving blender file
 Referenced by issue #111556, Shader compilation freeze Blender on Intel Arc770
 Referenced by issue #111549, Geonodes 'Curve to Mesh' Fill caps not working
+Referenced by issue #111541, Tiled Compositor: Lens Distortion node outputs black pixel at edge
