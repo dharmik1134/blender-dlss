@@ -1,2 +1,3 @@
 Referenced by issue #60372, Grease Pencil Always defaults to Eraser Tool when using the Veikk A50 Tablet.
 Referenced by issue #60374, edit mode, subdivide smooth doesn't affect 2d meshes
+Referenced by issue #59803, [Shading] Backside obsures frontside when Alpha Blend is on
