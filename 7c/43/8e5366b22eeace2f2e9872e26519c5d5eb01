@@ -24,3 +24,4 @@ Referenced by issue #59969, Blender 2.8 triggers GPU lockup when entering Edit M
 Referenced by issue #59970, Blender crashing when opening file without blender being opened
 Referenced by issue #59975, Invisible button when Light interface theme used.
 Referenced by issue #59958, Blender 2.80 - Removing second Particle System cache causes crash
+Referenced by issue #59960, Blender shuts down
