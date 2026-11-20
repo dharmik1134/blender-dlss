@@ -6,3 +6,4 @@ Referenced by issue #63074, Strange behavior of viewport
 Referenced by issue #63076, Viewport update with Lasso selection in edit mode
 Referenced by issue #63065, Pose mode, in keymap setting the name for the menu 'clear transform' not proper
 Referenced by issue #63067, Overriding context in rigidbody operations [override not passed along in startup/bl_operators that themselves call bpy.ops]
+Referenced by issue #63049, "Shadow" collections not visible in the outliner
