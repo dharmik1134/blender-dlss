@@ -1,2 +1,3 @@
 Referenced by commit 574f011f806, Fix: Cycles: Vertex domain custom normals lost with velocity motion blur
 Referenced by commit 2dc2e0b0625, Fix #155171: Cycles renders flat faces with custom normals wrong
+Referenced by commit d90cdc895ea, Fix: Cycles motion triangle wrong normal after recent changes
