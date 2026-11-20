@@ -22,3 +22,4 @@ Referenced by issue #159896, Render passes in EXR not properly being saved
 Referenced by issue #159455, FBX export with NLA Strips uses wrong animation pose as default preview pose
 Referenced by issue #159445, Grease Pencil Y-Z Drawing plane issue
 Referenced by issue #159424, Visual Geometry to objects ignores instanced Geometry
+Referenced by issue #159226, Fill Bucket Tool not Working
