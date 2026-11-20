@@ -8,3 +8,4 @@ Referenced by issue #121532, Blender 3.4.1 crash when opening or importing objec
 Referenced by issue #117601, error de guardado
 Referenced by issue #116567, Animation: Child Of constraint does not clear inversion if Target was deleted
 Referenced by issue #116519, OBJ exporter: need option Keep Vertex Order
+Referenced by issue #116520, OBJ exporter export animations without leading zeroes in frame filenames
