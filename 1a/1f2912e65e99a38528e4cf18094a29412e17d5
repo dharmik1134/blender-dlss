@@ -1,3 +1,4 @@
 Referenced by issue #74368, depsgraph.object_instances does not respect collection visibility
 Referenced by issue #74286, Viewport anti-aliasing outline for selected objects not working
 Referenced by issue #74287, Rendered view unlike the render result
+Referenced by issue #74265, Using the colorchooser crashes blender
