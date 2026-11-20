@@ -2,3 +2,4 @@ Referenced by commit 1de48f98a59, Fix #120662: GP selection tool not working fro
 Referenced by commit 2fefb39e22a, GPv3: Wrong object type
 Referenced by issue #120687, Fix #120662: GP selection tool not working from toolbox
 Referenced by issue #120662, Grease Pencil: Selection tool (box, circle, lasso) not working when used in Edit Mode
+Referenced by issue #120653, GPv3: Wrong object type
