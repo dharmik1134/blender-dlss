@@ -13,3 +13,4 @@ Referenced by issue #58531, In retopology mesh the vertex isn't possible select
 Referenced by issue #58524, Cycles Compute Device only shows "none".
 Referenced by issue #58447, Add Constraint with Empty Unavailable in Multi Object Pose Mode
 Referenced by issue #58422, Mirror modifier doesn't work with Curves
+Referenced by issue #58425, Can't deselect with the circle select tool
