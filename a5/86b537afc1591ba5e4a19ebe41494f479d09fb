@@ -1,3 +1,4 @@
 Referenced by issue #134189, Set Material node destroys instance name data when instancing picked collection instance
 Referenced by issue #133519, Curve Sculpting: Tools on the T toolbar do not work in Blender 4.4
 Referenced by issue #133214, Image vectorscope is missing U scaling, or the skin tone line is incorrect
+Referenced by issue #133198, Crash when opening Texture Paint workspace
