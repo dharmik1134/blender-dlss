@@ -1,2 +1,3 @@
 Referenced by commit 6cbbb54d8c1, Fix #148531: Vector Curves node 'Reset Curve' option applies offset
 Referenced by issue #148545, Fix #148531: Vector Curves node 'Reset Curve' option applies offset
+Referenced by issue #148531, Shader Editor + Geometry Nodes: Unexpected curve offset after "Reset Curve" in "Vector Curves" node
