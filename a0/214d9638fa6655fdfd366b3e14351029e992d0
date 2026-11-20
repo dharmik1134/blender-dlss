@@ -1,3 +1,4 @@
 Referenced by commit fc3ee706668, XR: Implement a separate XR-specific Blender context, accessible from XR draw handlers
 Referenced by commit aaaf3cc424b, Fix #152900: Crash when selecting non-brush tool in Sculpt Mode
 Referenced by issue #154122, XR: Implement a separate XR-specific Blender context, accessible from XR draw handlers
+Referenced by issue #152912, Fix #152900: Crash when selecting non-brush tool in Sculpt Mode
