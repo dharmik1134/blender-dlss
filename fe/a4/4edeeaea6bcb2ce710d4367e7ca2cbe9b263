@@ -1,1 +1,2 @@
 Referenced by issue #47307, Metaballs don't appear in the viewport when several scenes contain metaballs
+Referenced by issue #47234, Excessive BVH build time for dupligroup instances of hair-covered objects
