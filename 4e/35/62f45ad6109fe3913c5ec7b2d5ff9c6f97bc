@@ -1,2 +1,3 @@
 Referenced by issue #61211, Rotation Gizmo does not work on Windows when "select_method" setting is set to "Automatic"
 Referenced by issue #61052, X3D import is broken
+Referenced by issue #59470, Blender crashes on refocus
