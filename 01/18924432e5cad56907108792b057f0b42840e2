@@ -12,3 +12,4 @@ Referenced by issue #158871, "New Asset Catalog" grayed out in "Current File" li
 Referenced by issue #158853, pyGPU: Crash on switching between rendered and material preview IF a shader is compiled
 Referenced by issue #158255, Blender 5.1.1 - Cast Shadow issue with node-based lights using textures in Emission Color
 Referenced by issue #158225, Crash in a presence of a pointer to a scene in 5.2 Alpha
+Referenced by issue #157813, EEVEE: Blender crashes when disabling Camera Ray Visibility on an object that uses Volume material
