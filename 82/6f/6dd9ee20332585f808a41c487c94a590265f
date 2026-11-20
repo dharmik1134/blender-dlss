@@ -7,3 +7,4 @@ Referenced by issue #76278, alpha is broken in compositor
 Referenced by issue #76258, File output node not being triggered on rendering with 'render active scene' button
 Referenced by issue #76209, align to view option is ignored when using the adjust last operation panel
 Referenced by issue #76203, Viewport: Auto-Depth rotation ignore transparent image reference empties
+Referenced by issue #76094, keymap search by key-binding doesnt find existing mapped operations if searching for  numpad . or numpad -
