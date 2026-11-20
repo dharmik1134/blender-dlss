@@ -1,2 +1,3 @@
 Referenced by issue #70109, Crash with the Data Transfer Modifier (with any 'Edge Data' option)
 Referenced by issue #70070, Path always absolute when importing Alembic
+Referenced by issue #70072, Selection Outline Clipping not match with Camera Clipping
