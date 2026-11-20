@@ -4,3 +4,4 @@ Referenced by issue #113867, HDRI lighting flickers when rotating environment
 Referenced by issue #113861, Regression: Deleting node group sockets using python doesn't work as expected in Blender 4.0 Beta
 Referenced by issue #113847, Blender 4.0 dreadful Metal GPU performance
 Referenced by issue #113849, Animation player crashes upon launch
+Referenced by issue #113851, Regression: Viscoelastic Springs does not work
