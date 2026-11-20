@@ -4,3 +4,4 @@ Referenced by issue #72738, Cycles GPU Compute fails on AMD Vega 64 ROCm with ke
 Referenced by issue #72741, Conflict in shortcuts in Mesh  & 3D View (Global) toggle select
 Referenced by issue #72721, Sculpt Box Hide Undo+Redo cause artifacts when using smooth shading
 Referenced by issue #64317, Shutdown at Shader Preview and Render
+Referenced by issue #63481, Annotation leaks from nodegroup-level to shader level
