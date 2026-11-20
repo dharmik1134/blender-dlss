@@ -6,3 +6,4 @@ Referenced by issue #97881, Regression: Specular highlights are missing in Gloss
 Referenced by issue #97549, object mode Snap with Closest doesn't work right
 Referenced by issue #97403, Render procedural crashes Blender when trying to render
 Referenced by issue #97369, Blender crashes when Windows file viewer is opened
+Referenced by issue #97359, Solidify in Complex mode prevents display of materials assigned to generated geometry
