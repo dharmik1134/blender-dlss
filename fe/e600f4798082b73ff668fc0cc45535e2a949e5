@@ -27,3 +27,4 @@ Referenced by issue #65321, Blender crashes when I switch from sculpting mode to
 Referenced by issue #65324, Array modifier shows wrong array number of objects in edit mode of linked objects
 Referenced by issue #65309, Narrow (1 px or 2 px) but long (larger than 256 pixels) images don't work correctly
 Referenced by issue #65310, Blender 2.8 Cycles Image Texture node missing Color/Non-Color data option
+Referenced by issue #65311, Crash when right click on buttons
