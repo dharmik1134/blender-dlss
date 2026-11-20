@@ -1,1 +1,2 @@
 Referenced by issue #48662, Blender crash using node groups connected with displacement output in some situations
+Referenced by issue #48412, Blender 2.77a crashes on Undo in some specific multi-level linked libraries cases
