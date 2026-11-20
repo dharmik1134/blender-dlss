@@ -1,1 +1,2 @@
 Referenced by issue #75194, Matcap selection crash
+Referenced by issue #75152, Exporting gltf results in numpy error, unable to load multiarray
