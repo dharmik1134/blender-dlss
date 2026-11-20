@@ -1,2 +1,3 @@
 Referenced by commit 485c5abedc3, Fix T103067: Regression: Workbench render crash in 3.4
 Referenced by issue #103067, Regression: Workbench render crash in 3.4
+Referenced by issue #93382, Subsurface passes incorrectly created in .blend files from old Blender versions
