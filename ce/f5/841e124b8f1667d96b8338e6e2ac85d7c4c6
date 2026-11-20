@@ -2,3 +2,4 @@ Referenced by issue #108456, Regressino: Geometry Node: Edge Path to Curves does
 Referenced by issue #103787, Regression: UV Relax Brush tears apart UVs
 Referenced by issue #103459, TOOLBAR submenu Glitch blender 3.5 --MacOS--
 Referenced by issue #103446, Drivers Editor: Crash when Selecting Object with Existing Drivers
+Referenced by issue #103423, Crash with boolean modifier exact mode depending on face orientation (regression from 3.3.1 to 3.3.2)
