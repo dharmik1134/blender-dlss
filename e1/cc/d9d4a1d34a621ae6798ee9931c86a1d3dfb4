@@ -6,3 +6,4 @@ Referenced by issue #121310, Setting "Fake User" status cannot be undone (e.g. u
 Referenced by issue #121289, Blender crashing upon opening or during edit of file: EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #120914, Extremely slow rendering on GPU-Cycles - nVidia drivers problem?
 Referenced by issue #120114, render no longer working across all files
+Referenced by issue #119380, crash - M - not working: vertices don´t merge with "merge"
