@@ -1,2 +1,3 @@
 Referenced by issue #95265, Geometry nodes. Recalculation during object transform
 Referenced by issue #94632, My Mesh Boolean modifier behaves like an Random Generator
+Referenced by issue #88332, Geometry nodes impacting performance even when GN modifier fully disabled
