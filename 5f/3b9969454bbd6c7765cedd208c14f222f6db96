@@ -8,3 +8,4 @@ Referenced by issue #155226, Switching Asset Libraries in asset shelf causes cra
 Referenced by issue #155230, Wireframe overlays are thicker than normal edit mode wires, while deforming modifiers are on the mesh, making vertices harder to see
 Referenced by issue #155217, NLA UI refresh issue
 Referenced by issue #155220, NLA filter issue: World shader display
+Referenced by issue #155202, Blender crashes desktop environment when displaying point cloud
