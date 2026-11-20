@@ -27,6 +27,7 @@
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector.hh"
+#include "BLI_task_c.hh"
 #ifdef DEBUG_PIXEL_NODES
 #  include "BLI_hash_c.hh"
 #endif
@@ -40,6 +41,7 @@
 #include "BKE_brush.hh"
 #include "BKE_image_wrappers.hh"
 #include "BKE_object_types.hh"
+#include "BKE_paint.hh"
 #include "BKE_paint_bvh.hh"
 #include "BKE_paint_bvh_pixels.hh"
 
@@ -259,12 +261,16 @@ namespace {
 /** Cached settings for faster paint blending. */
 struct PaintBlendSettings {
   explicit PaintBlendSettings(const Brush &brush)
-      : brush_alpha(brush.alpha), blend_mode(IMB_BlendMode(brush.blend))
+      : brush_alpha(brush.alpha),
+        blend_mode(IMB_BlendMode(brush.blend)),
+        lock_alpha((brush.flag & BRUSH_LOCK_ALPHA) &&
+                   !ELEM(blend_mode, IMB_BLEND_ERASE_ALPHA, IMB_BLEND_ADD_ALPHA))
   {
   }
 
   float brush_alpha;
   IMB_BlendMode blend_mode;
+  bool lock_alpha;
 };
 
 }  // namespace
@@ -274,6 +280,7 @@ BLI_INLINE float4 paint_blend_pixel(const float4 &brush_color,
                                     const float brush_alpha,
                                     const bool is_mix,
                                     const IMB_BlendMode blend_mode,
+                                    const bool lock_alpha,
                                     const float factor,
                                     const float4 color)
 {
@@ -286,6 +293,9 @@ BLI_INLINE float4 paint_blend_pixel(const float4 &brush_color,
   }
   else {
     IMB_blend_color_float(result, color, paint_color, blend_mode);
+  }
+  if (lock_alpha) {
+    result.w = color.w;
   }
   return result;
 }
@@ -345,8 +355,13 @@ BLI_NOINLINE static void paint_blend_pixels_color_managed(
 #ifdef DEBUG_PIXEL_NODES
     scene = paint_debug_color(scene, img_y);
 #endif
-    scene_linear_pixels[i] = paint_blend_pixel(
-        colors[i], settings.brush_alpha, is_mix, settings.blend_mode, factors[i], scene);
+    scene_linear_pixels[i] = paint_blend_pixel(colors[i],
+                                               settings.brush_alpha,
+                                               is_mix,
+                                               settings.blend_mode,
+                                               settings.lock_alpha,
+                                               factors[i],
+                                               scene);
   }
 
   /* Convert from scene linear to image colorspace. */
@@ -422,6 +437,16 @@ struct ArrayPaintColor {
   }
 };
 
+/** Premultiplied colors, where the alpha acts as an additional mask. */
+struct TexturePaintColor {
+  Span<float4> colors;
+
+  const float4 &operator[](const int i) const
+  {
+    return colors[i];
+  }
+};
+
 };  // namespace
 
 /**
@@ -453,6 +478,7 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
   const float brush_alpha = settings.brush_alpha;
   const bool is_mix = settings.blend_mode == IMB_BLEND_MIX;
   const IMB_BlendMode blend_mode = settings.blend_mode;
+  const bool lock_alpha = settings.lock_alpha;
 
   if constexpr (is_float) {
     /* Scene linear float. */
@@ -462,7 +488,7 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
       scene = paint_debug_color(scene, img_y);
 #endif
       image_pixels[i] = paint_blend_pixel(
-          colors[i], brush_alpha, is_mix, blend_mode, factors[i], scene);
+          colors[i], brush_alpha, is_mix, blend_mode, lock_alpha, factors[i], scene);
     }
   }
   else {
@@ -476,7 +502,7 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
       scene = paint_debug_color(scene, img_y);
 #endif
       paint_pixels[i] = paint_blend_pixel(
-          colors[i], brush_alpha, is_mix, blend_mode, factors[i], scene);
+          colors[i], brush_alpha, is_mix, blend_mode, lock_alpha, factors[i], scene);
     }
 
     /* SIMD optimized write. */
@@ -530,6 +556,7 @@ struct PaintLocalData {
   Vector<float> factors;
 
   Vector<float4> paint_blend_pixels;
+  Vector<float4> texture_colors;
 
   /** Spans that were painted on by the thread. */
   struct ModifiedSpan {
@@ -1036,6 +1063,67 @@ static void foreach_run(const PaintStepContext &ctx,
   pixel_node.flags.dirty |= pixels_updated;
 }
 
+static void calc_brush_texture_colors(const SculptSession &ss,
+                                      const Brush &brush,
+                                      const MTex &mtex,
+                                      const float4 &brush_color,
+                                      const Span<float3> positions,
+                                      const Span<float> factors,
+                                      const MutableSpan<float4> r_colors)
+{
+  PRF_scope(ProfileCategory::Editor);
+  BLI_assert(positions.size() == r_colors.size());
+
+  const int thread_id = BLI_task_parallel_thread_id(nullptr);
+  for (const int i : positions.index_range()) {
+    if (factors[i] == 0.0f) {
+      r_colors[i] = float4(0.0f);
+      continue;
+    }
+    float texture_value;
+    float4 texture_rgba;
+    /* NOTE: This is not a thread-safe call. */
+    apply_brush_texture(ss, brush, mtex, positions[i], thread_id, &texture_value, texture_rgba);
+    /* NOTE: Use the same logic as in vertex paint. The RGB channels are the brush
+     * color multiplied by the texture color and pre-multiplied with the texture alpha channel. */
+    r_colors[i] = float4(brush_color.xyz() * texture_rgba.xyz() * texture_rgba.w, texture_rgba.w);
+  }
+}
+
+static void do_paint_pixels_from_source_texture(const PaintStepContext &ctx,
+                                                const PaintBlendSettings &blend_settings,
+                                                const float4 &brush_color,
+                                                const MTex &color_mtex,
+                                                ImageData &image_data,
+                                                bke::pbvh::Node & /*node*/,
+                                                PixelNode &pixel_node)
+{
+  PRF_scope(ProfileCategory::Editor);
+
+  foreach_run(ctx,
+              image_data,
+              pixel_node,
+              [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
+                const int img_index = run.y * tile.image_buffer.x + run.x;
+                tls.texture_colors.resize(run.size);
+                calc_brush_texture_colors(ctx.ss,
+                                          ctx.brush,
+                                          color_mtex,
+                                          brush_color,
+                                          run.positions,
+                                          run.factors,
+                                          tls.texture_colors);
+                paint_blend_pixels(blend_settings,
+                                   TexturePaintColor{tls.texture_colors},
+                                   run.factors,
+                                   tile.buffer,
+                                   img_index,
+                                   run.y,
+                                   tile.processors,
+                                   tls.paint_blend_pixels);
+              });
+}
+
 static void do_paint_pixels(const PaintStepContext &ctx,
                             const PaintBlendSettings &blend_settings,
                             const float4 &brush_color,
@@ -1261,44 +1349,6 @@ static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int 
   return ushort2(scratch_tile_index % scratch_tile_width, scratch_tile_index / scratch_tile_width);
 }
 
-namespace {
-
-/**
- * Search for the closest point that is strictly closer than a starting distance. The smear brush
- * starts with the distance to the pixel's own position, which it falls back to.
- *
- * TODO: Remove this code once we can pass in a starting distance to the generic query functions
- */
-class NearestCloserQuery {
- private:
-  int index_ = -1;
-  float distance_sq_;
-
- public:
-  static constexpr bool inclusive = false;
-
-  explicit NearestCloserQuery(const float distance_sq) : distance_sq_(distance_sq) {}
-
-  int index() const
-  {
-    return index_;
-  }
-
-  bool add_point(const float distance_sq, const int index)
-  {
-    distance_sq_ = distance_sq;
-    index_ = index;
-    return true;
-  }
-
-  float max_distance_sq() const
-  {
-    return distance_sq_;
-  }
-};
-
-}  // namespace
-
 static float distance_sq_to_bounds(const float3 &position, const Bounds<float3> &bounds)
 {
   return math::distance_squared(position, math::clamp(position, bounds.min, bounds.max));
@@ -1388,20 +1438,24 @@ static void find_nearest_colors(ImageData &image_data,
               std::ranges::sort(candidates,
                                 [](const auto &a, const auto &b) { return a.first < b.first; });
 
-              NearestCloserQuery query(delta_sq);
               const SearchData *nearest_data = nullptr;
+              int nearest_index = -1;
+              float nearest_distance_sq = delta_sq;
               for (const auto &[bounds_distance_sq, search_data] : candidates) {
-                const float distance_sq = query.max_distance_sq();
-                if (bounds_distance_sq >= distance_sq) {
+                if (bounds_distance_sq >= nearest_distance_sq) {
                   break;
                 }
-                search_data->tree.search(query, sample_position);
-                if (query.max_distance_sq() < distance_sq) {
+                float point_distance_sq;
+                const int index = search_data->tree.find_nearest(
+                    sample_position, delta_sq, &point_distance_sq);
+                if (index != -1 && point_distance_sq < nearest_distance_sq) {
                   nearest_data = search_data;
+                  nearest_index = index;
+                  nearest_distance_sq = point_distance_sq;
                 }
               }
               if (nearest_data) {
-                const PixelSource &source = nearest_data->sources[query.index()];
+                const PixelSource &source = nearest_data->sources[nearest_index];
                 scratch_tile_colors[tile_pixel_i] = scene_linear_pixel_get(image_data.processors,
                                                                            image_data.data_buffers,
                                                                            source.tile_number,
@@ -1560,6 +1614,40 @@ static void finish_paint_step(Object &ob,
   });
 }
 
+static void paint_source_texture_color(const Depsgraph &depsgraph,
+                                       const ImagePaintSettings &paint_settings,
+                                       const Brush &brush,
+                                       Object &ob,
+                                       ImageData &image_data,
+                                       ImageData *mask_data,
+                                       const float4 &brush_color,
+                                       const MTex &color_mtex,
+                                       const IndexMask &node_mask)
+{
+  PRF_scope(ProfileCategory::Editor);
+
+  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
+  MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
+  PixelData &pixel_data = *pbvh.pixels_;
+  MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
+
+  const PaintBlendSettings blend_settings(brush);
+
+  node_mask.foreach_index(
+      [&](const int i) { fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]); });
+
+  const PaintStepContext ctx(depsgraph, paint_settings, brush, ob, mask_data);
+
+  node_mask.foreach_index(
+      [&](const int i) {
+        do_paint_pixels_from_source_texture(
+            ctx, blend_settings, brush_color, color_mtex, image_data, nodes[i], pixel_nodes[i]);
+      },
+      exec_mode::grain_size(1));
+
+  finish_paint_step(ob, image_data, nodes, pixel_nodes, node_mask);
+}
+
 static void paint_constant_color(const Depsgraph &depsgraph,
                                  const ImagePaintSettings &paint_settings,
                                  const Brush &brush,
@@ -1592,6 +1680,27 @@ static void paint_constant_color(const Depsgraph &depsgraph,
   finish_paint_step(ob, image_data, nodes, pixel_nodes, node_mask);
 }
 
+static float4 brush_paint_color_get(const Paint &paint,
+                                    const Brush &brush,
+                                    const StrokeCache &cache)
+{
+  if (cache.toggle_settings.invert) {
+    return float4(BKE_brush_secondary_color_get(&paint, &brush), 1.0f);
+  }
+  const float3 color = BKE_brush_color_get(&paint, &brush);
+  const std::optional<BrushColorJitterSettings> color_jitter_settings =
+      BKE_brush_color_jitter_get_settings(&paint, &brush);
+  if (!color_jitter_settings) {
+    return float4(color, 1.0f);
+  }
+  return float4(BKE_paint_randomize_color(*color_jitter_settings,
+                                          *cache.initial_hsv_jitter,
+                                          cache.stroke_distance,
+                                          cache.pressure,
+                                          color),
+                1.0f);
+}
+
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              const ImagePaintSettings &paint_settings,
                              const Brush &brush,
@@ -1600,13 +1709,24 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              ImageData *mask_data,
                              const IndexMask &node_mask)
 {
-  const bool is_inverted = ob.runtime->sculpt_session->cache->toggle_settings.invert;
-  const float4 brush_color(is_inverted ?
-                               BKE_brush_secondary_color_get(&paint_settings.paint, &brush) :
-                               BKE_brush_color_get(&paint_settings.paint, &brush),
-                           1.0f);
-  paint_constant_color(
-      depsgraph, paint_settings, brush, ob, image_data, mask_data, brush_color, node_mask);
+  const float4 brush_color = brush_paint_color_get(
+      paint_settings.paint, brush, *ob.runtime->sculpt_session->cache);
+  const MTex *color_mtex = BKE_brush_color_texture_get(&brush, PaintMode::Texture3D);
+  if (color_mtex && color_mtex->tex) {
+    paint_source_texture_color(depsgraph,
+                               paint_settings,
+                               brush,
+                               ob,
+                               image_data,
+                               mask_data,
+                               brush_color,
+                               *color_mtex,
+                               node_mask);
+  }
+  else {
+    paint_constant_color(
+        depsgraph, paint_settings, brush, ob, image_data, mask_data, brush_color, node_mask);
+  }
 }
 
 void do_3d_image_mask_brush(const Depsgraph &depsgraph,
