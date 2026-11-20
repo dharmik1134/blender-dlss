@@ -3,3 +3,4 @@ Referenced by issue #120835, GPU Subdivision causes noticeable sharp edge differ
 Referenced by issue #120354, Image not tiling in viewport compositor using translate node set to wrap both axes
 Referenced by issue #117706, Cycles SVM Stack full with relatively few nodes
 Referenced by issue #115906, Regression: Freeze bug when changing a frame attribute in the geo node editor
+Referenced by issue #114292, Python API: Meshes with "Auto Smooth" applied get data overwriten when applying "Auto Smooth" in the interface
