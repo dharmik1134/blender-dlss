@@ -6,3 +6,4 @@ Referenced by issue #106793, Importing FBX will lose some of the material indexe
 Referenced by issue #106795, 3.6 optix OSL compile error
 Referenced by issue #106780, Regression: In sculpt mode, remesh + undo 2 times, closes blender
 Referenced by issue #106394, Strange shading when motion blur is on (fixed in 3.6, request for backport)
+Referenced by issue #103033, Hard crash while resizing packed multichannel EXR
