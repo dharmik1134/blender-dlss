@@ -5,3 +5,4 @@ Referenced by issue #86894, Geometry nodes drag and drop creates a duplicate nod
 Referenced by issue #86761, Sculpt with  Perspective mode. Changing brush size is impossible with closups
 Referenced by issue #86722, Missing updates after geometry nodes drag and drop
 Referenced by issue #86730, Grease Pencil Line Art trouble with overlapping edges in orthographic views
+Referenced by issue #86732, Instanced wire objects are hidden in solid mode instead wire appearance
