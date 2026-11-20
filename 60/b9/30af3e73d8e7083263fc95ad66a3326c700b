@@ -1,3 +1,4 @@
 Referenced by issue #60439, when I leave Add-ons to other settings in preferences right control panel disapear
 Referenced by issue #60091, AVI raw renders (BUG report)
 Referenced by issue #59990, Crash when entering edit mode with skin modifier enabled.
+Referenced by issue #59905, rigidbody parameters are lost by changing the collection
