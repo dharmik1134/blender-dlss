@@ -12,3 +12,4 @@ Referenced by issue #71458, System hangs/crashes randomly when entering/exiting 
 Referenced by issue #71461, Emitter particle system viewport display axis/cross/circle shows only first two particles
 Referenced by issue #71440, Automatic bug form is reporting the wrong hash
 Referenced by issue #71379, Offset Edge Slide with Even option: random points on screen
+Referenced by issue #71201, eevee/blender freezing  for a few seconds when renaming a few materials via python
