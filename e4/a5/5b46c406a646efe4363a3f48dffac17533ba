@@ -4,3 +4,4 @@ Referenced by issue #86598, Eevee: material transparency show up as a white glow
 Referenced by issue #86558, Eevee render / preview artifact
 Referenced by issue #86473, Screen Space Reflections artifacts (most noticable when using half res trace)
 Referenced by issue #86448, EEVEE SSR Refraction Depth regression
+Referenced by issue #86290, Eevee hashed alpha SSR incorrect opacity on one side of viewport
