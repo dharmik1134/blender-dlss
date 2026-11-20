@@ -10,3 +10,4 @@ Referenced by issue #76914, The Cache frame range for Fluid and Rigid body physi
 Referenced by issue #76902, face sets checkbox broken
 Referenced by issue #76906, Cache frame range does not go down to 0 in the "Scene Properties" for "Rigid Body World" when clicking the left arrow
 Referenced by issue #76909, GPencil: Layers with mask(s) are not visible when "in front" option is checked
+Referenced by issue #76890, Performace regression in Blender 2.83 and Blender 2.90 compared with Blender 2.82a
