@@ -3,3 +3,4 @@ Referenced by issue #79999, Double post processing frames with color management,
 Referenced by issue #80000, Sculpt tools hotkey behaviour inconsistent
 Referenced by issue #80002, Unlink object is similar to delete, if it is the last link.
 Referenced by issue #79931, Infinite loop in scene "Full Copy" in 2.90
+Referenced by issue #79910, Blender shuts down when playing a Rigid Body animation in a (full copy) scene
