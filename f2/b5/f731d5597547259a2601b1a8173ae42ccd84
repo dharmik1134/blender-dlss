@@ -10,3 +10,4 @@ Referenced by issue #78160, New Eevee Motion Blur does not work for Follow Path 
 Referenced by issue #78134, GPencil: interpolation tool crash
 Referenced by issue #78128, Erreur avec l'outil extrude de blender 2.90.0 alpha
 Referenced by issue #78112, Video Sequence Editor Sequencer/Preview Crash
+Referenced by issue #78099, Muting pair of specific Nodes in the Compositor results in crash
