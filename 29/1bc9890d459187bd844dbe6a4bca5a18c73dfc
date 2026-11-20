@@ -1,0 +1,1 @@
+Referenced by issue #162665, glTF export: vertex color exports as white (1,1,1) for non-first material's primitive on multi-material single mesh — regression in Blender 5.2 LTS (worked correctly in 5.1)
