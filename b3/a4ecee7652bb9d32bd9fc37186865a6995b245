@@ -1,3 +1,4 @@
 Referenced by commit 1ec608b26a2, Fix #162848: Compositor single values are zero in Vulkan
 Referenced by issue #163337, Fix #162848: Compositor single values are zero in Vulkan
 Referenced by issue #162848, Regression: Compositor tests fail with Vulkan
+Referenced by issue #162596, VSE Compositor GPU Render Bug
