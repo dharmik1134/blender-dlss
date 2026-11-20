@@ -4,3 +4,4 @@ Referenced by issue #103566, Regression: Wrong bounding box for curve object
 Referenced by issue #103530, Regression: File recursions work only when I turn on hidden files
 Referenced by issue #103521, Blender crashes on open when using Metal GPU Backend
 Referenced by issue #103504, Clipping region doesn't clip
+Referenced by issue #103509, Line Art doesn't exclude object's instanced by geo node
