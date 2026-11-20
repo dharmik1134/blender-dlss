@@ -3,3 +3,4 @@ Referenced by commit aeff59073b2, Fix T86219: Compositor backdrop not using Colo
 Referenced by issue #87771, Immediate Crash on "Edit Source" in Compositor
 Referenced by issue #83547, UV Editor regression: stitching preview is gone
 Referenced by issue #82461, Crash when importing numpy.
+Referenced by issue #80748, Compositor backdrop handles alpha differently from image editor
