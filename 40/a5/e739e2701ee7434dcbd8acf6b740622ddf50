@@ -95,3 +95,4 @@ Referenced by issue #120852, Armature mode change pie menu only appears in edit 
 Referenced by issue #120837, 'Reset to Default Value' not working with NodeGroups
 Referenced by issue #120818, The application crashes when sculpting
 Referenced by issue #120804, bug sur la continuité d'un de mes projets
+Referenced by issue #120778, depth option in navigation not considering camera and light type objects.
