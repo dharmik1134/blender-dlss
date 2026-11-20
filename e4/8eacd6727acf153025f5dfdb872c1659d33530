@@ -2,3 +2,4 @@ Referenced by commit 30168752cf0, Fix #122590: Revert "Fix #122423: Fix Gizmo Ma
 Referenced by issue #122700, Snapping cursor with shift right click ignores grease pencil objects.
 Referenced by issue #122604, Fix #122590: Revert "Fix #122423: Fix Gizmo Map Crash after Area Join"
 Referenced by issue #122590, Regression: Orbit Gizmo broken in 4.2
+Referenced by issue #122571, eevee next - sub surface scattering difference to legacy and cycles
