@@ -6,3 +6,4 @@ Referenced by issue #84695, Cycles GPU Crash: Blender 2.80 - Spring Demo File
 Referenced by issue #84680, Material name field missing from Shader Editor
 Referenced by issue #84682, Asset Browser entirely missing
 Referenced by issue #84685, Use Limit Suface on the Subdivision modifier affects normals too much
+Referenced by issue #84687, Undo/Redo Actions Missing
