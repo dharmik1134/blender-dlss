@@ -50,3 +50,4 @@ Referenced by issue #151223, Transfer Pivot Point -> Active Element
 Referenced by issue #151170, Some operators (e.g. Insert Keyframe) do not work in Quick Favorites context menu popup
 Referenced by issue #151044, LINEART - 4.5.5 crash when adding lineart collection
 Referenced by issue #151045, FBX Export Fails with Integer Values in Vector Custom Properties
+Referenced by issue #151026, The Get Extensions window freezes when moving it
