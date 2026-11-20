@@ -2,3 +2,4 @@ Referenced by issue #79811, MacOS: Edit Mode - vertex/edge/face selection is mis
 Referenced by issue #79799, Unable to remove directory warning in the console with quick liquid
 Referenced by issue #79802, Box Selection with Backface Culling ON does not select Objects backfaced to view
 Referenced by issue #79790, GPencil Sculpt Toolbar icon for Strength is wrong after last icon cleanup
+Referenced by issue #78267, Crash when starting a VR Session using SteamVR
