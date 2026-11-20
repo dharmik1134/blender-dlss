@@ -6,3 +6,4 @@ Referenced by issue #134618, Crash, if... i don't know.
 Referenced by issue #134592, Crash when merging a region with an unregistered tree type.
 Referenced by issue #134416, Write `kmi. =` after write `keyconfig.preferences. =` deletes all contents of keymap.
 Referenced by issue #134402, Weight paint sampling fails with certain modifiers
+Referenced by issue #134375, object creation/deletion time creeps upward when there are outliners
