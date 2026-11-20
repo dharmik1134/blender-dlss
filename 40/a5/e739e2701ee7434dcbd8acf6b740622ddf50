@@ -64,3 +64,4 @@ Referenced by issue #121740, Box Select in Armature edit mode erroneously select
 Referenced by issue #121728, Crash when use "copy to selected" on some rigify type options
 Referenced by issue #121721, Blender Eevee Compositor Crash with Line Art & Motion Blur
 Referenced by issue #121714, does not import mesh lines correctly from files .dae
+Referenced by issue #121677, Turning on a collection moves objects unexpectedly outside of undo history
