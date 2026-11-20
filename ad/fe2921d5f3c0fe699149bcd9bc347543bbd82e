@@ -40,3 +40,4 @@ Referenced by issue #158519, Grease Pencil Line Art fails to render Freestyle Ed
 Referenced by issue #158462, `glTF` export `WARNING: Cube: Could not calculate tangents. Please try to triangulate the mesh first.`
 Referenced by issue #158463, `window` -> `toggle system console` will open console window which cannot be closed until close Blender itself
 Referenced by issue #158469, Eevee material preview bug
+Referenced by issue #158404, After disabling the visibility of my armature in 3D viewer and rendering modes, I can no longer re-enable it. Past animations work, but I can't redisplay the armature, and the edit mode has disappeared.
