@@ -1,2 +1,3 @@
 Referenced by issue #82072, Blender crash/hangs with "voxel size" low values in remesh modifier
 Referenced by issue #81884, Bevel modifier width type "percent"
+Referenced by issue #70800, Issue with toggling fullscreen in camera view in cycles
