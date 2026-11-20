@@ -8,3 +8,4 @@ Referenced by issue #92375, Adaptive sampling causes too much noise in dark part
 Referenced by issue #92365, Switch node socket index error?
 Referenced by issue #92367, Missing sockets in Principled BSDF
 Referenced by issue #92369, Raycast node crash with curve data input
+Referenced by issue #92371, N-panel resize area is offseted from where it should be.
