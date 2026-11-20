@@ -83,3 +83,4 @@ Referenced by issue #47451, Origin-only object with ocean simulation modifier do
 Referenced by issue #47444, Texture node in compositing nodes does not update "generated" textures in texture nodes
 Referenced by issue #47422, "Too many fonts!!!" gets printed on the console after repeatedly calling bpy.ops.wm.read_factory_settings()
 Referenced by issue #47409, Packed images won't be saved to the blender file if "Load UI" is unchecked
+Referenced by issue #47413, Mac UV transparency now black in Windows UV transparency
