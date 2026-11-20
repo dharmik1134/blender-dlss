@@ -2,3 +2,4 @@ Referenced by issue #141332, VSE API: movie_strip_add crashes Blender
 Referenced by issue #141259, e
 Referenced by issue #140793, Grease pencil: Edit mode-Shear crashes
 Referenced by issue #140768, crash upon opening scene from b4.3
+Referenced by issue #140753, Blender 5.0.0 Alpha crashes immediately when using the Edge Slide function
