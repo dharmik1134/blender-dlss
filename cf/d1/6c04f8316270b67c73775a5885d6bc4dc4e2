@@ -1,2 +1,3 @@
 Referenced by issue #100246, Ambient Occlusion crashes CUDA
 Referenced by issue #100214, Change in distribution seed for some faces when the source mesh is moved
+Referenced by issue #100172, Drawing bug, Display color of the new point cloud type propagate & corrupt display color of other objects
