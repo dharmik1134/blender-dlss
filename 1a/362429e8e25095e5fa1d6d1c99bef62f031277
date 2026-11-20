@@ -3,3 +3,4 @@ Referenced by issue #150629, Knife tool does cuts behind the camera
 Referenced by issue #134185, No asset found at path adding a custom asset modifier
 Referenced by issue #134155, Crash when searching in properties editor
 Referenced by issue #134124, Geometry Nodes: mute behavior is different compared to other node editors
+Referenced by issue #134111, Nodes are greyed out even no need (4.4)
