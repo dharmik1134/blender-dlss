@@ -1,1 +1,2 @@
 Referenced by issue #86882, Selection not transferring to paint mask (vertex-paint, weight-paint, texture-paint) when a triangulate modifier is present
+Referenced by issue #86879, Boolean union causing crash when combined with a dependency loop (2.93 regression)
