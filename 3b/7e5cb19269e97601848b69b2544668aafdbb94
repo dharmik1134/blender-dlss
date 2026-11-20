@@ -1,1 +1,2 @@
 Referenced by commit 25fb138788d, Fix: Cycles: Conservative bake rasterization inconsistent epsilons
+Referenced by issue #162433, Fix: Cycles: Various small issues
