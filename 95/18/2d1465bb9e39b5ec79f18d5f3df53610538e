@@ -2,3 +2,4 @@ Referenced by issue #52696, Sculpt: Brush spacing pressure artifacts
 Referenced by issue #45833, Light group instances are not rendered in the 3D viewport
 Referenced by issue #45765, Hair problems particles to animate.
 Referenced by issue #45670, Weight paint not showing in viewport
+Referenced by issue #44715, Crash compositing with undefined node
