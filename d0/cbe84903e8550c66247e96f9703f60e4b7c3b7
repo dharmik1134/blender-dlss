@@ -1,1 +1,2 @@
 Referenced by issue #164863, 4.5/5.2/5.3 regression: Linked objects without overrides can be keyframed, leading to crashes
+Referenced by issue #164113, Measure Tool: crash when the active tool/mode changes while a ruler tweak is running
