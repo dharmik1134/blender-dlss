@@ -1,1 +1,2 @@
 Referenced by issue #120734, Light type selector icon missing
+Referenced by issue #119887, Issue exporting glTF files; RuntimeError: Operator bpy.ops.geometry.attribute_convert.poll() failed, context is incorrect
