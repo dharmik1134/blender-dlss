@@ -4,3 +4,4 @@ Referenced by issue #161883, Some GeoNodes Missing Color Icon In Socket Type Men
 Referenced by issue #161868, Crash when deleting invalid shapekey on blendfile read
 Referenced by issue #161837, Mesh with shapekey does not display in editmode
 Referenced by issue #161830, Windows on ARM: Information printed by Python script that uses sys.exit(0) is not captured by subprocess
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
