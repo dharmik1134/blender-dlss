@@ -1,1 +1,2 @@
 Referenced by issue #80644, undo no longer undos leaving local view.
+Referenced by issue #80618, immediate crash when converting from mesh to curve
