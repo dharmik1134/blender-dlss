@@ -55,3 +55,4 @@ Referenced by issue #111918, alpha disappears after saving
 Referenced by issue #111802, Bisect Tool Snap does not Work
 Referenced by issue #111784, FBX Exporter not preserving shape of object
 Referenced by issue #111774, segfault on f3 when mouse hover focus off foreground window
+Referenced by issue #111781, VSE Continuous Grab not working when transforming clips
