@@ -50,20 +50,6 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   {
     auto &p = b.add_panel("Attributes"_ustr).default_closed(true);
-    p.add_input<decl::Bool>("UV"_ustr).default_value(true);
-    p.add_input<decl::Bool>("Normals"_ustr)
-        .default_value(true)
-        .description(
-            "Export per-face normals if the face is flat-shaded, per-face-corner normals if "
-            "smooth-shaded");
-    p.add_input<decl::Bool>("Colors"_ustr)
-        .default_value(false)
-        .description("Export per-vertex colors");
-    p.add_input<decl::Bool>("Materials"_ustr)
-        .default_value(true)
-        .description(
-            "Export MTL library. There must be a Principled-BSDF node for image textures to be "
-            "exported to the MTL file");
     p.add_input<decl::Menu>("Path Mode"_ustr)
         .static_items(obj_path_mode_items)
         .default_value(PATH_REFERENCE_AUTO)
@@ -165,10 +151,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     }
   };
 
-  int uv_index;
-  int normals_index;
-  int colors_index;
-  int materials_index;
   int path_mode_index;
   int pbr_extensions_index;
   int group_by_material_index;
@@ -185,10 +167,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     path_index = add_input("Path"_ustr, lf_graph_info);
     data_index = add_input("Geometry"_ustr, lf_graph_info);
 
-    uv_index = add_input("UV"_ustr, lf_graph_info);
-    normals_index = add_input("Normals"_ustr, lf_graph_info);
-    colors_index = add_input("Colors"_ustr, lf_graph_info);
-    materials_index = add_input("Materials"_ustr, lf_graph_info);
     path_mode_index = add_input("Path Mode"_ustr, lf_graph_info);
     pbr_extensions_index = add_input("PBR Extensions"_ustr, lf_graph_info);
     group_by_material_index = add_input("Group by Material"_ustr, lf_graph_info);
@@ -199,10 +177,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
 
   Exporter *try_get_exporter_or_request(lf::Params &params) const override
   {
-    const auto *uv = params.try_get_input_data_ptr_or_request<bool>(uv_index);
-    const auto *normals = params.try_get_input_data_ptr_or_request<bool>(normals_index);
-    const auto *colors = params.try_get_input_data_ptr_or_request<bool>(colors_index);
-    const auto *materials = params.try_get_input_data_ptr_or_request<bool>(materials_index);
     const auto *path_mode = params.try_get_input_data_ptr_or_request<ePathReferenceMode>(
         path_mode_index);
     const auto *pbr_extensions = params.try_get_input_data_ptr_or_request<bool>(
@@ -216,10 +190,6 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     const auto *bitflag_smooth_groups = params.try_get_input_data_ptr_or_request<bool>(
         bitflag_smooth_groups_index);
     if (ELEM(nullptr,
-             uv,
-             normals,
-             colors,
-             materials,
              path_mode,
              pbr_extensions,
              group_by_material,
@@ -239,10 +209,10 @@ class LazyFunctionForExportNode__OBJ final : public LazyFunctionForExportNode {
     obj_params.up_axis = IO_AXIS_Z;
     obj_params.global_scale = 1.0f;
     /* File Write Options. */
-    obj_params.export_uv = *uv;
-    obj_params.export_normals = *normals;
-    obj_params.export_colors = *colors;
-    obj_params.export_materials = *materials;
+    obj_params.export_uv = true;
+    obj_params.export_normals = true;
+    obj_params.export_colors = true;
+    obj_params.export_materials = true;
     obj_params.export_triangulated_mesh = false;
     obj_params.path_mode = *path_mode;
     obj_params.export_pbr_extensions = *pbr_extensions;
