@@ -30,3 +30,4 @@ Referenced by issue #63492, CTRL+click on an image in a UV or Image Editor crash
 Referenced by issue #63494, Linked Scene not appearing in Add->Scene Menu in Video Sequence Editor
 Referenced by issue #63472, Cursed blend file crashes on F12 render unless SSS is turned off.
 Referenced by issue #63461, Normals don't update while sculpting under these conditions
+Referenced by issue #63468, Volumetrics broken in current compiled version
