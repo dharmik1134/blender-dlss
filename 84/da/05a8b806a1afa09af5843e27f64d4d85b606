@@ -75,3 +75,4 @@ Referenced by issue #90052, When renaming objects with the same name, .00x suffi
 Referenced by issue #90051, Baking Fluid simulations via API broken [2]
 Referenced by issue #90031, Baking Fluid simulations via API broken
 Referenced by issue #90036, Applied matrix to an object is not reflected in the `matrix_local` attribute until Python session release.
+Referenced by issue #90038, Weird group/collection collapsing behaviour
