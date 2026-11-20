@@ -2,3 +2,4 @@ Referenced by issue #93080, Regression: VSE Multi scene hold Ctrl change time ma
 Referenced by issue #91889, Blender-3.0 (git) boolean issue
 Referenced by issue #90786, Geometry nodes: editor do not refresh immediately if GN modifier clicked out of icon.
 Referenced by issue #89921, Quadriflow Remesh operator can not be accessed though user interface
+Referenced by issue #89922, Edit Voxel Size sculpt operator can not be accessed though user interface
