@@ -8,3 +8,4 @@ Referenced by issue #140925, Crashes, when moving vertices in edit mod with a bo
 Referenced by issue #140926, Crash edit mode, while moving vertices with a boolean bevel and mirror modifier (see video)
 Referenced by issue #140915, fix workbench glass mesh, because cycles render engine, and fix matcap image rendering
 Referenced by issue #140880, Does not clear memory use
+Referenced by issue #140831, rotate incremental crashes the blender
