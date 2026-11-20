@@ -80,3 +80,4 @@ Referenced by issue #138001, file output node crash in eevee when in preview mod
 Referenced by issue #138002, Crashes without loading
 Referenced by issue #137981, Selecting directory in file chooser for script addons leads to 'std::logic_error'   what():  basic_string::_M_construct null not valid
 Referenced by issue #137982, Camera angle GPencil BUG
+Referenced by issue #137966, oneAPI can not render when using large textures
