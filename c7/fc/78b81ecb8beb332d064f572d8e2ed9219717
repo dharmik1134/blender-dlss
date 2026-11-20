@@ -16,3 +16,4 @@ Referenced by issue #115325, Cloth Physics 'stuck' when is followed by a subdivi
 Referenced by issue #115329, problem
 Referenced by issue #114718, Blender crashes when baking a fluid sim
 Referenced by issue #114671, Cycles slows down gradually when rendering multiple times(not related to temperature)
+Referenced by issue #114379, Texture (head) rendering strange when motion blur is on. Bun has the same texture but no problem at all.
