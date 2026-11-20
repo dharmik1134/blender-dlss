@@ -2,3 +2,4 @@ Referenced by commit 79e6381b067, Fix: GPU: Builtin shader conditions referring 
 Referenced by commit 41c7de3a56d, Fix: GPU: Varying size point shader drawing square instead of round
 Referenced by commit 07a5de593fa, Fix: GPU: Shader: Builtin point shaders ignoring the sRGB frame-buffer
 Referenced by commit 22f520e7d0e, Fix: GPU: Clipped builtin shader not being used
+Referenced by issue #151442, GPU: Port shader codebase to BSL
