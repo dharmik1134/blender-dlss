@@ -4,3 +4,4 @@ Referenced by issue #67007, Bake of the second particle system after duplication
 Referenced by issue #66478, Hiding of vertices in for Grease Pencil Object in edit mode not working correctly as expectedeon
 Referenced by issue #66419, Face Selection Color will be removed when pressing Double G in Edit mode
 Referenced by issue #66340, Missing diaognal layer of particles with default cube and grid distribution
+Referenced by issue #66322, Object with particle system have wrong (expanded) selection region
