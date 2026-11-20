@@ -54,3 +54,4 @@ Referenced by issue #157017, Blender 5.x - Texture Preview Broken in Shader Edit
 Referenced by issue #157006, Custom Properties values of override libraries resetting to default
 Referenced by issue #156995, Poses from the Asset Browser are applied even to bones that are in a hidden Bone Collection
 Referenced by issue #156946, FBX importer (non-Legacy) "explodes" the model
+Referenced by issue #156913, I can't use any other brush except the default one
