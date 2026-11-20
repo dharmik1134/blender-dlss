@@ -1,1 +1,2 @@
 Referenced by issue #129869, WIP: Fix #129726: UV islands box/lasso/circle selection can be very slow
+Referenced by issue #67446, Box selection in UV editor does not work with Island selection mode
