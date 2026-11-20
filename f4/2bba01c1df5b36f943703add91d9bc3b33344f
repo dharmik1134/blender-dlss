@@ -1,1 +1,2 @@
 Referenced by issue #165110, Crash (use after free) removing a view layer while a compositor job for it is pending
+Referenced by issue #161861, Calculating a motion path causes a crash if hide_viewport or hide_render is keyed
