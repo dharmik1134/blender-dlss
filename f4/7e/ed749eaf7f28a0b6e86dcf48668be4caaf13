@@ -2,3 +2,4 @@ Referenced by issue #113960, No longer support zero-byte fresh .blend at startup
 Referenced by issue #110410, GN Boolean failure
 Referenced by issue #110021, Mesh Deform Modifier Vertex Count Error
 Referenced by issue #110025, Mesh Deform Modifier Cage-Object Deformation Inconsistencies
+Referenced by issue #109543, Eevee: Occasional render glitches when using attribute node
