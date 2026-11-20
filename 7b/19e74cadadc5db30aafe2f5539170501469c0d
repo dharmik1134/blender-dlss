@@ -6,3 +6,4 @@ Referenced by issue #157838, Crash when using the "Curve" stroke method for 2D s
 Referenced by issue #157766, Texture Paint: Line Stroke with ALT keybind does not work correctly
 Referenced by issue #157592, Regression: Mesh generated from Geometry nodes do not display texture in Solid Mode
 Referenced by issue #156753, GLTF/GLB export ignores light color
+Referenced by issue #156651, GeoNodes: Failed assertion in `build_reference_sets_outside_of_zones()`
