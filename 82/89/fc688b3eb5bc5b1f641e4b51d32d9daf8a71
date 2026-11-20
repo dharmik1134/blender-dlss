@@ -68,3 +68,4 @@ Referenced by issue #78500, Application Template: script.reload() doesn't reload
 Referenced by issue #78485, Multiple Smoke Flow Colors Rendering Black when Flow Behavior is set to Geometry
 Referenced by issue #78488, Menu disapearing in workspace
 Referenced by issue #78493, Crash playing animation with rigid body
+Referenced by issue #78445, Material not showing up when added to object
