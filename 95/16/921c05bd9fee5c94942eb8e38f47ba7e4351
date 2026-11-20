@@ -14,3 +14,4 @@ Referenced by issue #72574, Overlay: 'Show Cone' for Spotlights not working anym
 Referenced by issue #72490, Collections: Exclude From View toggle causes segment violation.
 Referenced by issue #72444, Crash when ctrl-selecting vertices
 Referenced by issue #72152, DRW_debug_sphere Not Working After Overlay Refactor
+Referenced by issue #72124, Lookdev Spheres render black on latest master with Overlay refactor commit
