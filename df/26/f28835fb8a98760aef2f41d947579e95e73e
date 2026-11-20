@@ -1,2 +1,3 @@
 Referenced by commit b7a09114f66, Fix T63441: Cycles applies modifiers twice
 Referenced by issue #63464, Multi UV Maps limited to three with eevee.
+Referenced by issue #63399, Obj exporter does not respect "Apply Modifiers" settings
