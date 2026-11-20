@@ -1,2 +1,3 @@
 Referenced by issue #85471, Rotation pivot uses mesh object instead of pose bone while in weight paint mode
 Referenced by issue #84908, "Fix T84049: Crash when using Cycles Progressive Refine with OptiX+CPU" actually causes hybrid rendering to crash
+Referenced by issue #81429, move tool's axis constraints not drawn completely when using local orientation
