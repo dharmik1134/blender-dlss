@@ -3,3 +3,4 @@ Referenced by issue #64141, Eevee Glare node at High Quality causes seemingly ra
 Referenced by issue #62091, Eevee Particles Shading [Attribute Color | Random | Index etc]
 Referenced by issue #61968, Procedual texture causes meshes to bug, even when not applied
 Referenced by issue #61580, Import/Export in Collada(.dae) with Shape Keys
+Referenced by issue #61542, "set parent to vertex or bone" causes displacement in the child.
