@@ -1,1 +1,2 @@
 Referenced by issue #100840, Blender crash switching instances with Alt Q in sculpt mode.
+Referenced by issue #100824, Cycles GPU rendering is broken on Apple M1/macOS Ventura
