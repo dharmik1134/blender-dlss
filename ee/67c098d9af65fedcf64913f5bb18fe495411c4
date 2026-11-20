@@ -8,3 +8,4 @@ Referenced by issue #140562, crashes when switching render-modes in viewport whi
 Referenced by issue #140489, Set curve radius node doesn't work.
 Referenced by issue #140424, 调整材质球，出现bug
 Referenced by issue #140425, 调整材质球，出现bug
+Referenced by issue #140314, Crashed Changing Noise Threshold to 0.0050 from 0.01
