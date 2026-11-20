@@ -1,2 +1,3 @@
 Referenced by commit a562499c63e, Fix #165097: Assert changing other-data blocks in point-cloud edit-mode
 Referenced by commit 22264abfb58, Mesh: remove object geometry tag when reading edit-mesh undo data
+Referenced by issue #165461, Fix #165097: Assert changing other-data blocks in point-cloud edit-mode
