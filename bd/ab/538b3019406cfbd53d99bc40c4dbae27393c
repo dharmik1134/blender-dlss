@@ -1,3 +1,4 @@
 Referenced by issue #98415, Cycles problem rendering shadow
 Referenced by issue #98259, Distribute Point on faces outputs different result in viewport and in final render
 Referenced by issue #98007, Vertex colors broken
+Referenced by issue #68926, Color Management Improvements
