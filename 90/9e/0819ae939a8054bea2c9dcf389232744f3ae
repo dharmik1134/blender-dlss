@@ -3,3 +3,4 @@ Referenced by issue #90571, Mesh > Cleanup > Merge by distance...crash!
 Referenced by issue #90557, Blender 3.0 crashes when performing Mesh -> Clean Up -> Merge By Distance in Edit Mode
 Referenced by issue #90540, NoneType object error with entering grease pencil draw mode
 Referenced by issue #90532, Seg fault crash with various edit functions
+Referenced by issue #90538, Deleting components in Edit mode leads to Blender crashes
