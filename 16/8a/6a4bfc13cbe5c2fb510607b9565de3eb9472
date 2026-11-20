@@ -5,3 +5,4 @@ Referenced by issue #59323, Display As Solid doesn't work in Texture Paint Mode
 Referenced by issue #59168, Blender 2.8 (9a8b6d51c12) - Crash when going in Edit Mode with Multiresolution modifier
 Referenced by issue #59172, Blender 2.8 - Blender 2.7x keymaps throw out errors
 Referenced by issue #59158, Lack of option Select for Move in 3d view
+Referenced by issue #59152, Dyntopo Constant Detail freezes Blender on scaled object
