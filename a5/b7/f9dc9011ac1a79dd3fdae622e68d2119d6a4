@@ -10,3 +10,4 @@ Referenced by issue #94961, The inverted mask expand in sculpt mode doesn't work
 Referenced by issue #94925, Blender crashes when exporting uv layout
 Referenced by issue #94751, The ground created by Setup Tracking Scene is no longer marked as a Shadow Catcher
 Referenced by issue #94752, Issue rendering Stereo 360 Top/Bottom on Blender 3.0.0
+Referenced by issue #94683, Missing vertex-group menu dropdown
