@@ -4,3 +4,4 @@ Referenced by issue #165875, Odd lag when changing brush color
 Referenced by issue #165871, Light Accumulation issue does not work for world shader
 Referenced by issue #165790, Fix #165789: Holes in the result of the skin modifier
 Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
+Referenced by issue #142019, Vulkan: Node Editor Background way brighter in Vulkan than OpenGL with same theme settings on older AMD GPUs/drivers
