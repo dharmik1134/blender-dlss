@@ -3,3 +3,4 @@ Referenced by issue #140903, Blender 4.5 regression - `obj.preview` is not added
 Referenced by issue #140621, UV Islands in a multi-object Edit Mode selection are now faded and hard to see
 Referenced by issue #140625, Blender 4.5 Shaded Viewport Gliching
 Referenced by issue #140627, Geometry Nodes: Join Geometry node don't propagate original indices
+Referenced by issue #140614, Edit bone selection cycling order dictated by creation order instead of users viewpoint
