@@ -6,3 +6,4 @@ Referenced by issue #152597, My PC uses my CPU istead of my GPU
 Referenced by issue #150947, Array Modifier does not persist 'Count' value across file reloads
 Referenced by issue #150638, Crash on relocate linked file
 Referenced by issue #149950, Temporary snapping disables precision movement
+Referenced by issue #149043, Normals shading not correct
