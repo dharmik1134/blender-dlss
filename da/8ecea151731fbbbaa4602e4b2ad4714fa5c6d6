@@ -1,2 +1,3 @@
 Referenced by issue #131846, Wireframe and Face Orientation Overlay missing
 Referenced by issue #131831, Speaker will ignore volume settings for a while if unmuted after a frame rate change
+Referenced by issue #131781, Speaker: With Volume 0 toggling Mute results in short playback artifacts in the viewport
