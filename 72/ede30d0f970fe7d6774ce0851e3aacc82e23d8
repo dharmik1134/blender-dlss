@@ -5,3 +5,4 @@ Referenced by issue #62965, Blender 2.80 Close when try weigth paint a simple cu
 Referenced by issue #62939, UI Value Slider, incorrect cursor position
 Referenced by issue #62946, function "abs" for "absolute value" doesnt work in drivers.
 Referenced by issue #62931, Blender 2.80 - Incorrect rendering of subsurface in eevee after resizing the viewport region
+Referenced by issue #62933, Blender 2.80 - Crash when resizing region
