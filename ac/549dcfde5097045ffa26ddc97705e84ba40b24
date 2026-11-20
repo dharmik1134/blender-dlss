@@ -6,3 +6,4 @@ Referenced by issue #135433, Fix #135260: Snap stuck when dragging time cursor
 Referenced by issue #135260, Blender acts as if the control key is held on timeline in certain cases
 Referenced by issue #135209, Status bar right text shifts on mouse movement
 Referenced by issue #135190, FILE_PATH subtype for StringProperty shows DIR_PATH view in 4.5 Alpha
+Referenced by issue #135169, Node Editor: Frame label rendering broken when zooming in and out
