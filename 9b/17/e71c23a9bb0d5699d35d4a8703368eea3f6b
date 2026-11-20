@@ -2,3 +2,4 @@ Referenced by issue #84546, When using 2 windows for the 3d view and sculpting i
 Referenced by issue #84470, Undo Can Get Stuck If Sculpt Mode Has Been Entered via Undo
 Referenced by issue #84450, CUDA_ERROR_ILLEGAL_ADDRESS in cuStreamSynchronize(cuda_stream[thread_index]) (device_optix.cpp:815)
 Referenced by issue #84435, Crash when closing preferences window
+Referenced by issue #84449, Crash Hide Non Selected Viewport Shading Cycles CPU
