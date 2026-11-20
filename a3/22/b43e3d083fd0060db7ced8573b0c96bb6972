@@ -7,3 +7,4 @@ Referenced by issue #74206, Crashes when selecting Material Properties tab.
 Referenced by issue #74208, Alt middle mouse drag action
 Referenced by issue #74191, Mesa: Multiple material error
 Referenced by issue #74192, Mantaflow 'Dissolve' broken for Flame smoke
+Referenced by issue #74198, Rounding error in ColorRamp node
