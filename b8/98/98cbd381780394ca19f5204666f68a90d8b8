@@ -12,3 +12,4 @@ Referenced by issue #78032, Artifacts around sun in Nishita sky texture at speci
 Referenced by issue #78003, Blender crashes by toggling between object and environment properties rapidly
 Referenced by issue #77985, Creating new texture slot of particle systems by python will corrupt texture's influence on particles.
 Referenced by issue #77900, Closing secondary full screen window destroys main Blender window too Part 2
+Referenced by issue #77867, Duplicate Object, then Linked Duplicate Object, then Repeat Last Tool causes crash
