@@ -1,3 +1,4 @@
 Referenced by issue #129324, Grease Pencil - Merge Down operator causes layer order to change
 Referenced by issue #129308, Saving cryptomatte pass to file output node (EXR) via GPU compositor not keeping metadata.
 Referenced by issue #129295, Grease Pencil - Selections from locked layers affect Cursor To Selection operator
+Referenced by issue #129297, Grease Pencil - Unlocking layer leads to no selection gizmo drawn while Autolock Inactive Layer is enabled
