@@ -3,3 +3,4 @@ Referenced by issue #76260, 2.90 Graph editor - rotating rotates in opposite dir
 Referenced by issue #76224, Grid Fill Offset function doesn't work (regression since b1037aa88fed)
 Referenced by issue #76225, View layer filters are grayed out while still working.
 Referenced by issue #76206, Standard and OptiX denoising not applying to progressive refine images if stopped prematurely
+Referenced by issue #76214, Compositor crash in Blender 2.83 latest build
