@@ -7,3 +7,4 @@ Referenced by issue #137637, GPv3: Cannot move Bézier Handles when converting f
 Referenced by issue #137639, GPv3: Missing API for Selecting Bézier Handles
 Referenced by issue #137596, GPv3: Interpolate Tool doesn't work with Bézier type Strokes
 Referenced by issue #137581, Blender crashing on startup
+Referenced by issue #137570, crashlog
