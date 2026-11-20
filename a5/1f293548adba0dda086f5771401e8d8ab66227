@@ -60,3 +60,4 @@ Referenced by issue #128797, Custom property Data-Block Type only has Object ID 
 Referenced by issue #128767, Regression: Batch Rename failed to rename bones
 Referenced by issue #128655, bug nodo no aparece : glare , compisite . render laryet
 Referenced by issue #128660, Cycles CUDA Illegal address error
+Referenced by issue #128589, Group panels visible in custom node editor that can't use them
