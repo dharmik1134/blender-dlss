@@ -1,3 +1,4 @@
 Referenced by issue #157315, Regression: Gradient Texture Control Works Differently on Positive and Negative Mesh Positions
 Referenced by issue #156178, Render Sequence Animation stopped showing total progress
 Referenced by issue #151799, VSE: Snap line does not draw
+Referenced by issue #150019, Compositor: AOV causes viewport to stop updating
