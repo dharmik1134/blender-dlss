@@ -1,1 +1,2 @@
 Referenced by issue #43739, "bmesh.geometry.intersect_face_point" does not always return the correct information
+Referenced by issue #43682, Crash from objects created via FBX from earlier blend files
