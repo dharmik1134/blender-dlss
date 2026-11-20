@@ -1,1 +1,2 @@
 Referenced by commit 79ca9e5afea, Fix: File Output node always has inputs of type Color
+Referenced by issue #121146, Refactoring: Nodes: Convention way to change type of reroute node
