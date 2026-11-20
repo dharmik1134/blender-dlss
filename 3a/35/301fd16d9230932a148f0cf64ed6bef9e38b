@@ -10,3 +10,4 @@ Referenced by issue #72975, [Mantaflow] Mesh generation bug
 Referenced by issue #72977, The keyboard shortcut editor panels close involuntarily
 Referenced by issue #72963, Boolean Modifier fails with closed meshes
 Referenced by issue #72948, Smooth active tool gizmo vibrates
+Referenced by issue #72949, [Mantaflow] initial velocity ignored in the emission object
