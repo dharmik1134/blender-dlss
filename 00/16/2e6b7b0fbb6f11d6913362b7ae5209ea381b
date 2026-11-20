@@ -1,3 +1,4 @@
 Referenced by issue #79859, MacOS EEVEE 2.90 crash on second render
 Referenced by issue #79694, mantaflow modular bake flickers using gas fire and fire+smoke
 Referenced by issue #79696, NLM denoiser doesn't like negative light values
+Referenced by issue #79692, Full copy of scene makes Blender freeze if there is content directly in the master collection
