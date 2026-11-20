@@ -1,2 +1,3 @@
 Referenced by issue #106543, Asset Browser Crash (fixed in 3.6 - relevant for backporting?)
 Referenced by issue #104830, File Browser: Make full file name label draggable
+Referenced by issue #104838, UI: Properly cancel dragging on Esc & right-click
