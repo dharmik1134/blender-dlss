@@ -8,3 +8,4 @@ Referenced by issue #80784, Eevee bloom functioning differently in viewport rend
 Referenced by issue #80757, Unable to pose using the outliner
 Referenced by issue #80744, Absolute Grid Snap doesn't work in object/Edit mode when using Axis locking
 Referenced by issue #80745, Texture painting - Erase alpha creates dark halo around alpha
+Referenced by issue #80746, Image blur in compositor creates halo from alpha
