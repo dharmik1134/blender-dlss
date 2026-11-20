@@ -21,3 +21,4 @@ Referenced by issue #130808, Crash on enter edit mode
 Referenced by issue #130700, rendering animation from Python script causes memory leak
 Referenced by issue #130348, Mesh boolean not performing consistantly
 Referenced by issue #130288, Blender does not free entirely the used ram after closing (quit.blend via tmpfs is present in RAM)
+Referenced by issue #130270, Blender crashes during animation rendering
