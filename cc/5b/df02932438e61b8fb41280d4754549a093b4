@@ -3,3 +3,4 @@ Referenced by issue #62922, Can't save rendered images.
 Referenced by issue #62829, floating windows on Cycles  and Region Overlap
 Referenced by issue #62781, Video Sequence Editor Crash when trying to render annotations on OpenGL.
 Referenced by issue #62703, Image Display Bleed Through Object
+Referenced by issue #62684, Blender Crashes when move edge (G) after frame selected (numpad .) in edit mode.
