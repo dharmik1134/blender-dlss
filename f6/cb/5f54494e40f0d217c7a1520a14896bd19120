@@ -32,3 +32,4 @@ Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data"
 Referenced by issue #79619, Sequencer window not updating whilst playing animation
 Referenced by issue #79621, Region Overlap does not work on VSE editors
 Referenced by issue #79146, Sculpt mode. Performance issues after enable/disable dyntopo with zoom
+Referenced by issue #78694, Hair Particles Do Not show in Viewport or Renders when Hair Shape Type under the Render Properties Tab is Set to Strip
