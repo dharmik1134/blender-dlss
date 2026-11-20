@@ -3,3 +3,4 @@ Referenced by commit e0f036f8f3a, Fix inconsistency between *BKE_appdir_folder_{
 Referenced by issue #128734, macOS: remove BLI_expand_tilde
 Referenced by issue #94795, Wrong linux ~ tilde home path handling
 Referenced by issue #94456, Render result image is missing the pin button.
+Referenced by issue #94011, Geometry Nodes: Curve line direction mode works unexpected
