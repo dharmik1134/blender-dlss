@@ -50,3 +50,4 @@ Referenced by issue #165273, Dynamic paint results are slightly shifted
 Referenced by issue #165276, Empties with geometry node instances can get jumbled in Cycles
 Referenced by issue #165258, Online manuel F1 doesn't open
 Referenced by issue #165260, Regression: Cycles Non-Deterministic Motion Blur Results on Hair Curves that Changes Number over Time
+Referenced by issue #165238, UV editor grid display error
