@@ -5,3 +5,4 @@ Referenced by issue #85388, Blender 2.92 - Theme - Movie clip editor region tran
 Referenced by issue #85389, Blender 2.92 - Theme - Movie clip editor (Warning message)
 Referenced by issue #85390, Blender 2.92 - Movie clip editor (Not showing graph for trackers)
 Referenced by issue #85311, Mantaflow Wavelet Noise Crash
+Referenced by issue #85287, Generated Grid image textures deadlock background Cycles renders.
