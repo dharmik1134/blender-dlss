@@ -8,3 +8,4 @@ Referenced by issue #98076, Regression: Particle mirror broken for particular mi
 Referenced by issue #98077, System out of GPU memory with Optix in Blender 3.3 Alpha
 Referenced by issue #98079, Eyedropper is missing in the modifiers editor
 Referenced by issue #98069, 3.3.0 alpha, missing Remap Users menu
+Referenced by issue #98056, Crash opening a certain file with "Autosmooth" set
