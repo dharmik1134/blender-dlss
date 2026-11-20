@@ -1,3 +1,4 @@
 Referenced by issue #128004, Sculpt: Tip Roundness ignored in Clay Strips Brush when Hardness set to 1 OR Falloff set to Constant
 Referenced by issue #127571, Sculpt Mode: Various brushes break mesh if used with Mirror modifier
 Referenced by issue #127325, "Smear Multires Displacement"-brush: areas suddenly disappear
+Referenced by issue #125692, Cycles: Crash after undo
