@@ -2,3 +2,4 @@ Referenced by issue #102684, Grease Pencil: Crash when trying to sculpt on objec
 Referenced by issue #99655, VSE: fade in/ fade out effect in master is broken
 Referenced by issue #99452, Crash. Geometry nodes. Object with Uv unwrap node when i try to go edit mode.
 Referenced by issue #99453, Regression: Crash on calling menu search
+Referenced by issue #99444, UI Accessibility: The color of grid emphasis lines is not light/dark enough to see easily. A color setting for accessibility would fix this.
