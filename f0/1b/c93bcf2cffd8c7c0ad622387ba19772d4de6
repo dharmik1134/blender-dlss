@@ -4,3 +4,4 @@ Referenced by issue #116167, Urgent: Program freezes when using sculpt mode, smo
 Referenced by issue #116168, Double clicking a file in Windows 11 opens Blender but it crashes before it starts.
 Referenced by issue #116169, Blender doesn't save the File View window's size after pressing shift when closing the window if I close Blender.
 Referenced by issue #116170, Blender File View System area doesn't save the stretched size
+Referenced by issue #116147, Add-on Folder Path is read incomplete resulting in ModuleNotFoundError
