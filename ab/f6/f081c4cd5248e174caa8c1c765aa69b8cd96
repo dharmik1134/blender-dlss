@@ -98,3 +98,4 @@ Referenced by issue #48667, Bisect -> Fill segfault in latest builds.
 Referenced by issue #48668, Bevel fails in this case
 Referenced by issue #48670, Undo in the 3D view also performs an undo in the text editor.
 Referenced by issue #48674, Cut and paste strokes (CTRL-X / CTRL-V) in Grease pencil malfunctions
+Maximum number of references exceeded
