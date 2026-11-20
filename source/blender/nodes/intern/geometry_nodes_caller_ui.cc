@@ -581,23 +581,27 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       }
       break;
     }
-    case SOCK_BOOLEAN: {
-      if (is_layer_selection_field(socket)) {
-        add_layer_name_search_button(ctx, row, socket, socket_props_ptr);
-        /* Adds a spacing at the end of the row. */
-        row.label("", ICON_BLANK1);
-        break;
-      }
-      ATTR_FALLTHROUGH;
-    }
     default: {
-      if (nodes::input_has_attribute_toggle(*ctx.tree, input_index)) {
-        add_attribute_search_or_value_buttons(ctx, row, socket, socket_props_ptr, name);
+      const auto input_type = GeometryNodesInputType(RNA_enum_get(socket_props_ptr, "type"));
+      switch (input_type) {
+        case GeometryNodesInputType::Layer: {
+          add_layer_name_search_button(ctx, row, socket, socket_props_ptr);
+          /* Adds a spacing at the end of the row. */
+          row.label("", ICON_BLANK1);
+          break;
+        }
+        case GeometryNodesInputType::Attribute: {
+          add_attribute_search_or_value_buttons(ctx, row, socket, socket_props_ptr, name);
+          break;
+        }
+        case GeometryNodesInputType::Value: {
+          row.prop(socket_props_ptr, "value", UI_ITEM_NONE, name, ICON_NONE);
+          break;
+        }
+        default: {
+          return;
+        }
       }
-      else {
-        row.prop(socket_props_ptr, "value", UI_ITEM_NONE, name, ICON_NONE);
-      }
-      break;
     }
   }
   if (!nodes::input_has_attribute_toggle(*ctx.tree, input_index)) {

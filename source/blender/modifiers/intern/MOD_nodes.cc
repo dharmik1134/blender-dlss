@@ -58,7 +58,6 @@
 
 #include "BLO_read_write.hh"
 
-#include "NOD_geometry_nodes_caller_ui.hh"
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
@@ -87,6 +86,8 @@
 #include "ED_viewer_path.hh"
 
 #include "NOD_dependencies.hh"
+#include "NOD_geometry.hh"
+#include "NOD_geometry_nodes_caller_ui.hh"
 #include "NOD_geometry_nodes_execute.hh"
 #include "NOD_geometry_nodes_gizmos.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
@@ -392,6 +393,96 @@ static void update_bakes_from_node_group(NodesModifierData &nmd)
   remove_outdated_bake_caches(nmd);
 }
 
+static void validate_property_values(Object &object, NodesModifierData &nmd)
+{
+  using nodes::GeometryNodesInputType;
+  const bNodeTree &group = *nmd.node_group;
+  group.ensure_interface_cache();
+
+  PointerRNA modifier_ptr = RNA_pointer_create_discrete(&object.id, RNA_NodesModifier, &nmd);
+  PointerRNA properties_ptr = RNA_pointer_get(&modifier_ptr, "properties");
+  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
+
+  for (const int io_input_i : group.interface_inputs().index_range()) {
+    const bNodeTreeInterfaceSocket &io_input = *group.interface_inputs()[io_input_i];
+    const bke::bNodeSocketType &stype = *io_input.socket_typeinfo();
+    PointerRNA input_ptr = RNA_pointer_get(&inputs_ptr, io_input.identifier);
+
+    auto set_input_type = [&](const GeometryNodesInputType type) {
+      RNA_enum_set(&input_ptr, "type", int(type));
+    };
+    auto set_input_type_if_invalid = [&](const Span<GeometryNodesInputType> valid_types,
+                                         const GeometryNodesInputType fallback_type) {
+      const auto old_type = GeometryNodesInputType(RNA_enum_get(&input_ptr, "type"));
+      BLI_assert(valid_types.contains(fallback_type));
+      if (!valid_types.contains(old_type)) {
+        set_input_type(fallback_type);
+      }
+    };
+    auto set_input_type_if_not = [&](const GeometryNodesInputType type) {
+      set_input_type_if_invalid({type}, type);
+    };
+
+    switch (stype.type) {
+      case SOCK_FLOAT:
+      case SOCK_VECTOR:
+      case SOCK_RGBA:
+      case SOCK_ROTATION:
+      case SOCK_INT: {
+        if (nodes::input_has_attribute_toggle(group, io_input_i)) {
+          set_input_type_if_invalid(
+              {GeometryNodesInputType::Value, GeometryNodesInputType::Attribute},
+              GeometryNodesInputType::Value);
+        }
+        else {
+          set_input_type_if_not(GeometryNodesInputType::Value);
+        }
+        break;
+      }
+      case SOCK_BOOLEAN: {
+        if (is_layer_selection_field(io_input)) {
+          set_input_type_if_not(GeometryNodesInputType::Layer);
+        }
+        else if (nodes::input_has_attribute_toggle(group, io_input_i)) {
+          set_input_type_if_invalid(
+              {GeometryNodesInputType::Value, GeometryNodesInputType::Attribute},
+              GeometryNodesInputType::Value);
+        }
+        else {
+          set_input_type_if_not(GeometryNodesInputType::Value);
+        }
+        break;
+      }
+      case SOCK_TEXT_ID:
+      case SOCK_COLLECTION:
+      case SOCK_TEXTURE:
+      case SOCK_MATERIAL:
+      case SOCK_IMAGE:
+      case SOCK_OBJECT:
+      case SOCK_SOUND:
+      case SOCK_FONT:
+      case SOCK_MENU:
+      case SOCK_STRING: {
+        set_input_type_if_not(GeometryNodesInputType::Value);
+        break;
+      }
+      case SOCK_GEOMETRY:
+      case SOCK_MATRIX: {
+        set_input_type_if_not(GeometryNodesInputType::Fallback);
+      }
+      case SOCK_CUSTOM:
+      case SOCK_SHADER:
+      case SOCK_BUNDLE:
+      case SOCK_CLOSURE:
+      case SOCK_SCENE:
+      case SOCK_MASK:
+      case SOCK_INT_VECTOR:
+      case SOCK_DYNAMIC:
+        break;
+    }
+  }
+}
+
 static void update_system_properties(Main &bmain, Object &object, NodesModifierData &nmd)
 {
   if (!nmd.modifier.system_properties) {
@@ -404,6 +495,7 @@ static void update_system_properties(Main &bmain, Object &object, NodesModifierD
   PointerRNA properties_ptr = RNA_pointer_create_discrete(
       &object.id, RNA_NodesModifierProperties, &nmd);
   RNA_ensure_and_sync_system_properties(bmain, properties_ptr, *nmd.modifier.system_properties);
+  validate_property_values(object, nmd);
 }
 
 void MOD_nodes_update_interface(Main &bmain, Object *object, NodesModifierData *nmd)
