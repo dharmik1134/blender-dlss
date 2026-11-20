@@ -48,3 +48,4 @@ Referenced by issue #151262, "Alt+Mouse Wheel Scroll" timeline navigation perfor
 Referenced by issue #151239, Render time is progressively increasing with RTX 5080 in Blender 4.5 and above
 Referenced by issue #151223, Transfer Pivot Point -> Active Element
 Referenced by issue #151170, Some operators (e.g. Insert Keyframe) do not work in Quick Favorites context menu popup
+Referenced by issue #151044, LINEART - 4.5.5 crash when adding lineart collection
