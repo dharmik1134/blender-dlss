@@ -4,3 +4,4 @@ Referenced by issue #76990, Blender crashes: shortest path selection with «face
 Referenced by issue #76988, Dyntopo: detail flood fill ruins initial curvature
 Referenced by issue #76966, Fluid domain and voxel proportions inconsistency with scale.
 Referenced by issue #76967, Liquid simulation mesh shifted, if domain`s origin not centered.
+Referenced by issue #76973, Vertex paint. Brush mode Color gives only black.
