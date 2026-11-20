@@ -2,3 +2,4 @@ Referenced by issue #63472, Cursed blend file crashes on F12 render unless SSS i
 Referenced by issue #63437, Eevee - No Principled Volume & Volume Scatter previews in render&viewport
 Referenced by issue #63346, diffuse_ramp closures of OSL scripts are not rendered (2.80)
 Referenced by issue #63281, Drivers inside nodegroups inside nodegroups don't show up in Driver Editor
+Referenced by issue #63282, Can't hide grid overlay in orthographic view
