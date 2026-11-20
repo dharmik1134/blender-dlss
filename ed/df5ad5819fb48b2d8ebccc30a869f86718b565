@@ -1,2 +1,3 @@
 Referenced by issue #93288, creating a simple empty with scale value does not scale
 Referenced by issue #92916, tranform node(rotation) is working complete differently when i scaled a mesh.
+Referenced by issue #92893, "Persistent Data" stops "Adaptive Subdivision Surface" from working properly.
