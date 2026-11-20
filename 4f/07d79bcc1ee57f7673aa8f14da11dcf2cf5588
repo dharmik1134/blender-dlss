@@ -1,2 +1,3 @@
 Referenced by commit e60ecc0c13b, Fix: Cycles: Standalone uses unsupported GPU when driver is outdated
 Referenced by commit beafdd00725, Fix: Cycles: Hydra uses unsupported GPU when driver is outdated
+Referenced by issue #161464, Fix: Cycles: Hydra: Various issues
