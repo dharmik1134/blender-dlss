@@ -1,2 +1,3 @@
 Referenced by issue #161095, VSE compositor effect fails to deal with "Movie Clip" node + Scene strip
 Referenced by issue #161097, VSE compositor effect does not update Scene Time when seen through Scene strip
+Referenced by issue #161001, Splash screen has wrong size if startup file has 2 windows with different DPI
