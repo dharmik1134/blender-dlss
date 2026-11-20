@@ -55,3 +55,4 @@ Referenced by issue #88972, file path from the script editor prints different pa
 Referenced by issue #88961, Relocate broken file link doesn't restore armature poses.
 Referenced by issue #88962, 2.93 Version duplicated HUGE amount of Geometry Node Objects
 Referenced by issue #88928, Crash after detect_mip_render_workaround
+Referenced by issue #88921, Layout collapsed failed.
