@@ -1,1 +1,2 @@
 Referenced by commit 7abdd82dfda, Fix T94338: bpy.data.libraries.load does not return the right thing.
+Referenced by issue #93326, Grease pencil crashes on high precision fill
