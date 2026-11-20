@@ -1,2 +1,3 @@
 Referenced by issue #71534, Color Ramp output gets imprecise when using more than 2 knots
 Referenced by issue #71535,  Rotating an object in front or back view adds value to X and Z
+Referenced by issue #71523, Draw: show_in_front option not working in eevee render (only solid mode)
