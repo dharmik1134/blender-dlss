@@ -1,1 +1,2 @@
 Referenced by commit c68a8317dc4, Fix: GPU: Shader Tool: Overflow in constexpr division by zero error path
+Referenced by commit e945e00cb14, Fix: GPU: Shader Tool: Wrong constexpr casts, uintBitsToFloat and shift
