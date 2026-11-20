@@ -2,3 +2,4 @@ Referenced by issue #119452, selecting OPTIX or CUDA crashes blender
 Referenced by issue #119406, Geometry tools don't work on active object.
 Referenced by issue #119411, Pose Sliding Tools Dont work as expected when Mirror is On.
 Referenced by issue #119396, Mask icon always toggled in Texture Paint mode, even when masking is off
+Referenced by issue #119387, Graph Editor - precision mode doesn't activate
