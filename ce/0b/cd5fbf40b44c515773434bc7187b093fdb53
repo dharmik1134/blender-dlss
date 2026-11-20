@@ -10,3 +10,4 @@ Referenced by issue #79971, Regression: Transform Gizmos doesnt work anymore
 Referenced by issue #79973, Re-ordering face maps messes up the names of other face maps
 Referenced by issue #79961, Outliner (Data API mode) crash trying to display a MeshSkinVertex in editmode
 Referenced by issue #79941, Mantaflow cache doesn't work with ' character in path
+Referenced by issue #79780, Texture baking from multiple objects doesn't work.
