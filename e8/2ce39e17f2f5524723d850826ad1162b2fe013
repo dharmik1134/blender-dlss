@@ -13,3 +13,4 @@ Referenced by issue #128903, Key duplication in the dopesheet editor enables sna
 Referenced by issue #128893, Dirty Vertex Colors redo panel works incorrectly if Color Attribute data was touched by user
 Referenced by issue #128864, macOS EEVEE - "Error: Shadow buffer full, may result in missing shadows and lower performance"
 Referenced by issue #128819, Cycles: Highly anisotropic volume has fireflies with multiple scattering
+Referenced by issue #128785, Brush asset icons won't reload allways after Undo
