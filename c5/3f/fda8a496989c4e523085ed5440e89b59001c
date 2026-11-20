@@ -9,3 +9,4 @@ Referenced by issue #91774, Using viewport visibility as a driver doesn't work w
 Referenced by issue #91775, Work of Attribute statistic with Object info node
 Referenced by issue #91784, Crash on undo
 Referenced by issue #91767, Instance on points crash when link instance geo to src
+Referenced by issue #91729, Cycles Illegal address on CUDA/OptiX GPU when overclocking GPU Core Clock
