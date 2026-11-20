@@ -77,3 +77,4 @@ Referenced by issue #72247, 3d printing toolbox
 Referenced by issue #72230, Copy rotation is not done if rotation type of both bones is different (Euler - Quaternions)
 Referenced by issue #72197, Effect of Collection order on Linking with scaled proxy armature
 Referenced by issue #72201, Simple deform on curve treats vertex handles as vertices.
+Referenced by issue #72144, Solid >> wireframe crash.
