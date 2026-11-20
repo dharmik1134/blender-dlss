@@ -1,2 +1,3 @@
 Referenced by issue #59292, Loop deselect doesn't work in 3 button emulation mode
 Referenced by issue #59197, crash upon openign files
+Referenced by issue #59178, Insert and modify keyframes on evaluation time for path animation with linear interpolation impossible
