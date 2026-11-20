@@ -59,3 +59,4 @@ Referenced by issue #49622, Grease pencil not rendering out of VSE
 Referenced by issue #49605, Cycles Render Engine - inconsistent Math Node values
 Referenced by issue #49610, New keymap item window always saves as open
 Referenced by issue #49604, Cycles Render Engine - inconsistent Math Node values
+Referenced by issue #49590, 2.78 crash on image datablock removal
