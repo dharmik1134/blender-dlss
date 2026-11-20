@@ -11,3 +11,4 @@ Referenced by issue #100014, ambient occlusion pass has black pixels baked into 
 Referenced by issue #99987, environment is included in object index making it impossible to select all objects by ID in the compositor.
 Referenced by issue #99895, compositor displace node can't move an object's pixels beyond the bounds of it's original position
 Referenced by issue #99823, panormic camera inverts the vector pass when rendering with Cycles.
+Referenced by issue #99445, picker isn't working on cryptomatte matte id picker
