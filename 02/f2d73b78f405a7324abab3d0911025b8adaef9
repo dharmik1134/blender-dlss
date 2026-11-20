@@ -1,3 +1,4 @@
 Referenced by issue #126524, Meshes or Curves with just "wire" edges disappear in the viewport if SubD is used while in Viewport "Wireframe" mode
 Referenced by issue #124702, Blender 4.2 RC - Pasting a material onto itself consistently crashes the program.
 Referenced by issue #123940, Khronos PBR Neutral has unexpectedly bright shadows
+Referenced by issue #123327, Regression: ACCESS VIOLATION for operators using class properties
