@@ -1,2 +1,3 @@
 Referenced by issue #73211, mathnode socket doesn't restore when voronoi signal is turned to
 Referenced by issue #72938, Fade Geometry overlay in pose mode blocks object selection
+Referenced by issue #72913, Poly Build: created vertices not snapping on high poly surface
