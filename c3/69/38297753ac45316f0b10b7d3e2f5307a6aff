@@ -6,3 +6,4 @@ Referenced by issue #88669, Incorrect blender version
 Referenced by issue #88658, Particle animation with Force Field Type:"Force" + Shape:"Curve" crashes Blender on playback if the Curve has only one vertex
 Referenced by issue #87578, GHOST/X11: Cannot use Chinese input or Japanese input
 Referenced by issue #87564, Geometry Nodes: Using "Input-Value"-node with "Attribute-Math-Divide"-node leads to incorrect results in following "Attribute-Math-Modulo"-node
+Referenced by issue #86578, white artifacts in EEVEE
