@@ -75,3 +75,4 @@ Referenced by issue #102960, Annotations UI List have no Alphabetic Sorting
 Referenced by issue #102963, Compositor decodes DWAA/DWAB OpenEXR files improperly.
 Referenced by issue #102968, Normal Map - Tanget Space - Baking Issue
 Referenced by issue #102946, Undo History shortcut via Edit menù not assignable
+Referenced by issue #102950, Blender 3.3.1 crashes when opening preferences or autosave
