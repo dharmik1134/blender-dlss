@@ -12,3 +12,4 @@ Referenced by issue #59206, Crash when editing an instancing object with modifie
 Referenced by issue #59207, Material suddenly became emissive, but not for all objects using it
 Referenced by issue #59209, While rendering animation, physics simulations are not applied in render.
 Referenced by issue #59195, 2.80 Particle info node give erratic result
+Referenced by issue #59168, Blender 2.8 (9a8b6d51c12) - Crash when going in Edit Mode with Multiresolution modifier
