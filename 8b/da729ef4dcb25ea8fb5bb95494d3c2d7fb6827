@@ -48,3 +48,4 @@ Referenced by issue #112361, Reloading movie in Image Editor looses Frame Start 
 Referenced by issue #112201, 360 by 180 degree IES files don't work.
 Referenced by issue #112168, Trouble starting Blender on Wayland with dedicated NVIDIA card
 Referenced by issue #112038, Setting "Auto Smooth" angle causes Asset Browser thumbnails to refresh
+Referenced by issue #111951, hdri isn't being reflected on the shadow catcher (was working previously)
