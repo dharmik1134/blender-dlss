@@ -1,3 +1,4 @@
 Referenced by issue #110237, Cryptomatte Layers saved to Multilayer EXR broken
 Referenced by issue #110134, Crashes very often on startup
 Referenced by issue #110103, Vertices get hidden behind wireframe in 3d viewport
+Referenced by issue #110005, Regression: Geometry Nodes: Edge Split node crash
