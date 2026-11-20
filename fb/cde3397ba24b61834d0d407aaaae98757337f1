@@ -1,2 +1,3 @@
 Referenced by commit 0e580eacad6, Fix: Dynamic Paint vertex colors not written with one output layer
 Referenced by commit b229014a1f4, Fix: Assert in XPBD solver with lambda attribute named like builtin
+Referenced by commit 6ac8187404e, Fix: Memory corruption interpolating curves with attribute name clash
