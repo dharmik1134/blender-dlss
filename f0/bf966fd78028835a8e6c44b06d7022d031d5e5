@@ -4,3 +4,4 @@ Referenced by issue #162729, Appending compositor nodes also imports hidden sele
 Referenced by issue #156234, 5.1: Appending Object with Geometry Nodes instancing a collection will import the object(s) from the instanced collection if Instance Collections is ticked
 Referenced by issue #155006, Offset and Linking issues when asset-dropping **nested** Instance Collection Empty Assets using Append Import Method
 Referenced by issue #154707, Offset and Linking issues when asset-dropping Instance Collection Empty Assets using Append Import Method
+Referenced by issue #154016, Fix #153986: Objects from appended scene are added to current scene.
