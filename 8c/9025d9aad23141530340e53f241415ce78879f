@@ -8,3 +8,4 @@ Referenced by issue #149071, Fix: macOS: Continuous grabbing window bounds relat
 Referenced by issue #149009, Fix #148980: macOS: Continuous grab wrapping fails when no custom bounds are provided
 Referenced by issue #148980, macOS: Value slider gets stuck while dragging
 Referenced by issue #148927, Fix #148695: Value slider UI dragging lag due to missing redraw
+Referenced by issue #148695, macOS: UI lag when dragging value slider
