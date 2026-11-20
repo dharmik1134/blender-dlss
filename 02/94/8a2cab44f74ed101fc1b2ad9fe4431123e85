@@ -84,3 +84,4 @@ Referenced by issue #88661, Blender Crashes at Random After Clicking Anything Af
 Referenced by issue #88662, Cannot Apply Multi Objects
 Referenced by issue #88664, Normals in EEVEE appear inverted
 Referenced by issue #88667, Dot Glitch
+Referenced by issue #88648, Baking time on diffuse - color only is highly impacted by vertex count on other objects
