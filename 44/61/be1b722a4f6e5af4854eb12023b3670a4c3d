@@ -1,2 +1,3 @@
 Referenced by issue #55609, Image sequence doesn't render in 2.8
 Referenced by issue #55157, Possible memory leak
+Referenced by issue #55095, Undo crash in UV/Image Editor when using linked image
