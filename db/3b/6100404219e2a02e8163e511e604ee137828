@@ -3,3 +3,4 @@ Referenced by issue #87969, Crash: Editmode + facemap + looking at facemap data 
 Referenced by issue #87947, Regression: Move: keyboard input uses view orientation instead selected
 Referenced by issue #87910, Regression: Slow loop selection in row
 Referenced by issue #87871, Vertex Weight Transfer in LineArt may not work when Remove Double option is enabled
+Referenced by issue #87854, Blender 2.93 - Follow Path: Camera overshoots path end and drops indefinetely in Z direction
