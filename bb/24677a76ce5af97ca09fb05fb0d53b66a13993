@@ -1,3 +1,4 @@
 Referenced by issue #126891, Dimpling artifacts on objects in material preview mode
 Referenced by issue #126844, Crash while VFX rendering
 Referenced by issue #126847, Selection with a thickness of 1 pixel does not select nodes. Bug?
+Referenced by issue #126808, Crash when remeshing object with mirror modifier
