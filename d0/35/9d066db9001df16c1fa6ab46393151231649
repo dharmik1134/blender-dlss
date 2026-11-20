@@ -1,3 +1,4 @@
 Referenced by issue #126205, Regression: Toggle Maximize Area slower with geometry nodes
 Referenced by issue #120357, VSE: Clip Strip UI not updated to 2.79+, is missing data-block selector and is missing documentation
 Referenced by issue #120360, VSE UI: Order of VSE Modifier options
+Referenced by issue #120361, VSE: Image Scale/Stretch to Fit/Fill doesn't work on Clip, Mask and Scene Strips
