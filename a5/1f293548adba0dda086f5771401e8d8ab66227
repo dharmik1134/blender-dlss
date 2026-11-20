@@ -54,3 +54,4 @@ Referenced by issue #129211, Volumes: OpenVDB with velocity scale > 0 increases 
 Referenced by issue #129126, Speakers in nested VSE scenes don't respect edit offsets
 Referenced by issue #129043, Keymap Editor different icons for same function?
 Referenced by issue #128966, Frames Not Updated in Separate Dopesheet Window
+Referenced by issue #128838, Skipping wheel for other system (macosx_10_9_universal2 != macosx_11.2_arm64)
