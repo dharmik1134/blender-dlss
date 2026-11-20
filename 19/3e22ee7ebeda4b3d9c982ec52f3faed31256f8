@@ -6,3 +6,4 @@ Referenced by issue #145295, Crash if not finding the linked data after relocati
 Referenced by issue #145261, Vulkan: screen sometimes flickers or gets dark when Blender is not focused
 Referenced by issue #145266, Curves: Radius gets stuck at 0
 Referenced by issue #145259, Segmentation fault on grease_pencil_export_svg with frame_mode='SELECTED'
+Referenced by issue #145244, FBX: new importer does not import textures from some files
