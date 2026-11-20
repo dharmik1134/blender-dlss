@@ -7,3 +7,4 @@ Referenced by issue #93969, Geometry Nodes: Performance regression and node tree
 Referenced by issue #93976, cycles viewport is extremely unresponsive in camera mode compared to non-camera mode.
 Referenced by issue #93977, cycles viewport becomes extremely slow if overlays are enabled
 Referenced by issue #93964, long pause between moving the mouse and the viewport moving.  Once moving remains responsive.
+Referenced by issue #93845, Blender now freezes when long  (loop-like) geometry nodes chains are evaluated
