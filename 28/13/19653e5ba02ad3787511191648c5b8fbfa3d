@@ -9,3 +9,4 @@ Referenced by issue #77650, cycles render device option greyed out when GPU is s
 Referenced by issue #77619, Reflection Plane is not working
 Referenced by issue #77614, Default Clear Render Region Shortcut (Ctrl + Alt + B) does not work
 Referenced by issue #77606, Sculptmode - non brush tools [e.g. cloth filter] - NoneType has no attribute brush error with hovering over Dyntopo
+Referenced by issue #77607, Bad shading in edit mode. 2.90 regression
