@@ -1,3 +1,4 @@
 Referenced by issue #146392, Set Material Index Node behavior inconsistency.
 Referenced by issue #137984, Sculpt mode crash with certain mesh
 Referenced by issue #132099, Crash when using a grease pencil object converted to a mesh in a mesh geometry node setup
+Referenced by issue #95903, Geometry node don't expose materials to the solidify modifier
