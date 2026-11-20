@@ -15,3 +15,4 @@ Referenced by issue #71621, Blender Crashes Frequently with Timeline Scrub
 Referenced by issue #71622, "load factory setting" makes user preferences window unresponsive.
 Referenced by issue #71517, Undo when sculpting with dyntopo ON, turns off dyntopo if brush changed
 Referenced by issue #71046, make single user not working across scenes
+Referenced by issue #60689, Flip Active/Selected Bone does not work in weight paint mode.
