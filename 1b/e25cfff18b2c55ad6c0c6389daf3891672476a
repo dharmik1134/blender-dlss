@@ -40,3 +40,4 @@ Referenced by issue #109506, Uinput middle click not recognized
 Referenced by issue #109412, When Blender calls a python function thtrough a DLL, Blender crashes.
 Referenced by issue #109362, Can not open this Blender file due to immediately crash
 Referenced by issue #109284, Workbench render settings displays incorrectly in info window and python tooltips.
+Referenced by issue #109215, MeasureIt
