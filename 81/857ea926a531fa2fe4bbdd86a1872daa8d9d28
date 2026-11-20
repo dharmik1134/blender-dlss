@@ -1,3 +1,4 @@
 Referenced by issue #154313, Crash switching to asset browser with Load UI turned off
 Referenced by issue #154262, Loop cut is giving unusual cut options
 Referenced by issue #154236, Packed images without disk files are not exported to FBX
+Referenced by issue #154232, OpenImageDenoise on AMD GPU is unavailable
