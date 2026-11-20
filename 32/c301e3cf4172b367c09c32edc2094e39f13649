@@ -15,3 +15,4 @@ Referenced by issue #149154, Regression: muted nodegroup's output is wrong (and 
 Referenced by issue #148456, Muted node connected to Principled Shader displays Black instead of Pin Value
 Referenced by issue #147340, Blender crashes when using a volume shader as a input for the world background
 Referenced by issue #146983, Fix #146409: nested shader node outputs are ignored
+Referenced by issue #146409, CYCLES - Shader AOV output nodes no longer write to AOV's when inside a group
