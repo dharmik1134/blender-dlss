@@ -32,3 +32,4 @@ Referenced by issue #131472, 4.2 LTS Dyntopo shape key crash
 Referenced by issue #131197, Random deselect on non-manifold edges (border vertices) doesnt work properly. Selection will lost after drag a slider
 Referenced by issue #130829, Light tree + lighting linking in a specific scene causes weird lighting setups
 Referenced by issue #130766, Problems with starting
+Referenced by issue #130771, GPv3: Vertex Groups aren't transferred to frames generated with Interpolate Sequence
