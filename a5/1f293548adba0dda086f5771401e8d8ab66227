@@ -98,3 +98,4 @@ Referenced by issue #127153, Fonts with the .ttc Extension Not Displaying
 Referenced by issue #127156, Setting an active Camera does not update the Camera's name in Scene Properties
 Referenced by issue #127159, Cannot use hotkeys on Blender for unknown reason. Maybe it's an error on my keyboard, I don't know. I have a Japanese keyboard, and it really hard to use on Blender.
 Referenced by issue #127141, The "material offset" in the modifier "wireframe"  don't work when using the geomertry node with a mesh generated from a node as the Group Output.
+Maximum number of references exceeded
