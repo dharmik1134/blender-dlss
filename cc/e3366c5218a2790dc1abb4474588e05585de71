@@ -1,1 +1,2 @@
 Referenced by commit 4155f71c3a5, Fix: crash in library override dependency trace formatting
+Referenced by issue #159397, Fix: crash in library override dependency trace formatting
