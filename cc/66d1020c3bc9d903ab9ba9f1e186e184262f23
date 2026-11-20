@@ -96,3 +96,4 @@ Referenced by issue #98486, gpu.types.GPUOffScreen together with gpu.state.depth
 Referenced by issue #98490, Rigify incorrect neck behaviour
 Referenced by issue #98473, Sculpting laggy with Auto Masking > Topology
 Referenced by issue #98474, Unable to Select Objects
+Referenced by issue #98464, Blender crashes when I press Ctrl-2
