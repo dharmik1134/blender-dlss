@@ -3,3 +3,4 @@ Referenced by issue #66601, Redo Panels are empty the first time a workspace is 
 Referenced by issue #66574,  10-15  SECONDS BLENDER 2.8 UI FREEZE REGARDLESS OF THE TASK DONE RIGHT BEFORE FREEZE
 Referenced by issue #66575, WHEN THERE ARE MANY LIGHTS IN THE SCENE FORGOTTEN TO BE TURNED OFF RENDER VISIBILITY IN OUTLINER - RENDER CRASHESS
 Referenced by issue #66561, Eevee render bug
+Referenced by issue #66552, Bugs and usability of the Add Driver workflow
