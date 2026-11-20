@@ -10,3 +10,4 @@ Referenced by issue #136709, I cant change the frame rate in format. nor can I u
 Referenced by issue #136409, blender keeps crashing when i want to add a new material to a shape
 Referenced by issue #135838, How to use the "Move the view" (hand style icon) through the Win32 API "sendInput" （simulate mouse）
 Referenced by issue #135713, Cant change modus, closes when clicking on "layout"
+Referenced by issue #134749, Remote Repository does not Check for Updates on Startup
