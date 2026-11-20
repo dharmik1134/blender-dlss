@@ -27,3 +27,4 @@ Referenced by issue #65512, Snap Selection to Cursor going to wrong location aft
 Referenced by issue #65514, armature modifier affect shading
 Referenced by issue #65502, Crash when moving Collection into disabled Collection
 Referenced by issue #63694, Multi window measure crash
+Referenced by issue #61474, Laggy interaction with gizmos, does not happen when running other 3D apps at the same time
