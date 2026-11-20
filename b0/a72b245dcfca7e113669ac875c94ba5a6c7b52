@@ -46,3 +46,4 @@ Referenced by issue #145788, Colormanagement affects (technical) viewport render
 Referenced by issue #145742, Drag-and-drop image from outliner to geometry nodes socket renames the other image
 Referenced by issue #145738, Eevee (Very Slow Performance) - Compiles and calculates nodes that are not connected or being used
 Referenced by issue #145681, Blender crashes when unlinking indirectly used objects from the Outliner
+Referenced by issue #145671, Geometry Nodes: Deleting object won't clear sockets that reference it.
