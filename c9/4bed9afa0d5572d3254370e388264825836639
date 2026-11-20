@@ -5,3 +5,4 @@ Referenced by issue #124295, Cycles: various curve rendering issues
 Referenced by issue #124259, Inconsistency when setting handles on bézier with no resolution attribute
 Referenced by issue #124234, setting up texture coordinate node for a bumb map and connecting the object, camera oder window output will result in not rendering the rest of the nodes after it in Cycles
 Referenced by issue #124222, Compositor: GPU File Output doesn't write meta data
+Referenced by issue #124224, Artifacts in viewport render on macOS
