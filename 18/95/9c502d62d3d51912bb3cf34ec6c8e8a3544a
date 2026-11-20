@@ -8,3 +8,4 @@ Referenced by issue #92131, Missing some texture input option in yellow color so
 Referenced by issue #92026, If you delete a vertex group in edit mode, you won't be able to undo it until you switch to object mode.
 Referenced by issue #92035, axis shows wrong when closer to it
 Referenced by issue #92006, Lighti spot interactively point can't use
+Referenced by issue #92007, Cycles: Volume render in 3.0 is noisy than 2.9
