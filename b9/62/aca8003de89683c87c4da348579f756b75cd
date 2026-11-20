@@ -5,3 +5,4 @@ Referenced by issue #70045, EEVEE viewport error when using volume and lights (w
 Referenced by issue #70046, Linked Instanced collections are not being displayed in the viewport with Local collections enabled
 Referenced by issue #70031, Crash in edit mode changing from x-ray
 Referenced by issue #70032, Render display mode disappeared.
+Referenced by issue #69943, Crash. custom startup file with a floating window.
