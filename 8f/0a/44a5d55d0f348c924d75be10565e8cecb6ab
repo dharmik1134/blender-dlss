@@ -1,1 +1,2 @@
 Referenced by commit 910469eccf9, Cleanup: Remove remaining unused code for DispList "bevel_split"
+Referenced by issue #48736, Artifacts and slowness using MultiScatter GGX in this scene and Linux
