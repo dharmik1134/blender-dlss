@@ -3,3 +3,4 @@ Referenced by issue #77208, Tablet - Huion : pen pressure working for texture pa
 Referenced by issue #77149, Relations and Extras are still visible when hiding object
 Referenced by issue #77125, Does not render with the GPU nvidia 1050ti
 Referenced by issue #77129, GPencil: Surface Placement breaks lit shading
+Referenced by issue #77130, Visually broken/stepped wireframe in object mode (regression)
