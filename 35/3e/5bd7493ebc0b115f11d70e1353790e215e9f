@@ -32,3 +32,4 @@ Referenced by issue #79556, Snap vertices with "Closest" is not acting as expect
 Referenced by issue #79557, EEVEE normalize node gives infinity for a zero length vector, EMIT pass color is (NaN, NaN, NaN)
 Referenced by issue #79537, 2.90 Mantaflow Smoke Simulation with Turbulence Field Blasts Off
 Referenced by issue #79545, Opening Preferences drop down, then closing it while rendering, also closes rendering window
+Referenced by issue #79547, shift+double lmb disables dyntopo
