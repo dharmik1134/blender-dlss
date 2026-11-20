@@ -9,3 +9,4 @@ Referenced by issue #155343, Keeps crashing
 Referenced by issue #155344, It keeps crashing
 Referenced by issue #155088, 4.5.0 and newer crash without error message if a PropertyGroup tries to write itself from update method
 Referenced by issue #153634, pose markers dont show in graph editor
+Referenced by issue #153637, Failed to load HIP kernel for Cycles rendering on Linux with RX 6750 XT (No binary for GPU)
