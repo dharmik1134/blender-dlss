@@ -28,3 +28,4 @@ Referenced by issue #97994,  I wanted to import the model into CSGO and got an e
 Referenced by issue #97836, Custom property display different between layout and scripting tabs
 Referenced by issue #97773, Inconsistent behavior of the Subdivide Edge Ring and Subdivide actions on meshes with shape keys
 Referenced by issue #97729, Bug? Cycles. Double faces looks black in Cycles. (z-fight, overlapping faces)
+Referenced by issue #97684, UI black zones when splitting and joining regions
