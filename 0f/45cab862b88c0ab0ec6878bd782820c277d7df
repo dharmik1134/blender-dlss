@@ -91,3 +91,4 @@ Referenced by issue #84840, Library Override resync issues
 Referenced by issue #84810, EEVEE: Most materials appear black initially, then take on background color on movement, renders transparent or black
 Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
 Referenced by issue #84791, Disappearing Materials
+Referenced by issue #84775, Eevee random flickering lights when rendering
