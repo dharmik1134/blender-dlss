@@ -29,3 +29,4 @@ Referenced by issue #140106, Vulkan: Mouse input lagging using X11
 Referenced by issue #140109, Grease Pencil - Lasso Erase does not delete single points
 Referenced by issue #140072, UV Stretch ANGLE Overlay always shows green in 4.5 beta (works correctly in 4.4)
 Referenced by issue #97887, Workbench: Strange anti-shadow when clipping cuts landscape
+Referenced by issue #81324, Incorrect VRAM quantity in the Status Bar ( GNU/Linux AMDGPU )
