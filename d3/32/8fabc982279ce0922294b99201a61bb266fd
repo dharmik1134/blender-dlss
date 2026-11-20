@@ -1,3 +1,4 @@
 Referenced by issue #94103, Opening context menu deselects everything with Industry Compatible keymap
 Referenced by issue #93310, Compositor: Crash due to broken image paths
 Referenced by issue #92934, Crash rendering with wrong image path in image node [Compositor, Shader Editor]
+Referenced by issue #92837, PyAPI: Unregistering DATA_PT_modifiers causes wrong panels (such as contraints) to appear in modifier UI
