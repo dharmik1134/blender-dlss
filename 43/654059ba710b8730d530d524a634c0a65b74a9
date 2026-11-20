@@ -28,3 +28,4 @@ Referenced by issue #147694, Blender crashes when opening a specific  file
 Referenced by issue #147678, Unsupported/Unlisted nodes can be created from menu-inputs in the compoositor
 Referenced by issue #147680, Crash seems due to extremely small Voxel Size
 Referenced by issue #147683, UX Regression: New pop-up dismissal causes workflow issues
+Referenced by issue #147684, Glitchy tooltip with `Keep Menu Open` option
