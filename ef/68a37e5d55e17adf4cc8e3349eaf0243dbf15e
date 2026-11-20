@@ -1,1 +1,2 @@
 Referenced by commit 6a8fbfb15ed, BKE: Add support for boolean ID properties in json serializer
+Referenced by commit 422f3d0b0fe, Fix #105278: IDProperty UI missing library overridable toggle
