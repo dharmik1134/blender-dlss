@@ -14,3 +14,4 @@ Referenced by issue #113740, GP3 Blender crash when layer added to group
 Referenced by issue #113741, Regression: Geometry wireframe overlay does not updated for toggling
 Referenced by issue #113725, Crashes when undoing in sculpting mode
 Referenced by issue #113730, EEVEE Next Temporal Reprojection + GPU Subdivision shading bug
+Referenced by issue #113719, All renders have slight graininess (both Eevee and Cycles)
