@@ -4,3 +4,4 @@ Referenced by issue #141764, Rapidly hitting undo after pasting keyframes causes
 Referenced by issue #141725, EEVEE View Layers Functionality Broken
 Referenced by issue #141719, No Radial Symmetry support for Expand
 Referenced by issue #141720, Transform Tools don't work with Radial Symmetry
+Referenced by issue #141703, Hard to open layout panel in `F9` redo popup with node tools
