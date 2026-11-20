@@ -21,3 +21,4 @@ Referenced by issue #58740, rotate around selection compromises mouse wheel zoom
 Referenced by issue #58746, Tab-Workspace make whole window of blender black and crash
 Referenced by issue #58712, Texture Select or Grabing Texture to Node Panel Crashes Blender on Shading Tab
 Referenced by issue #58719, Flat Text lying straight on an axis doesn't show up in Orthographic Views
+Referenced by issue #58720, Mirror Modifier breaks Bevel Modifier
