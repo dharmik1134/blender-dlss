@@ -3,3 +3,4 @@ Referenced by issue #66409, Chain of modifies doesn't work properly on the curve
 Referenced by issue #66262, Extremely slow preview icon loading
 Referenced by issue #66256, Display Mode > New Window is crashing
 Referenced by issue #66259, Custom gizmos are lacking alpha and antialiasing
+Referenced by issue #66260, Compositor animated nodes won't update in the viewer
