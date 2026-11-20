@@ -1,0 +1,1 @@
+Referenced by commit 2c8bb611877, Cleanup: add STRNLEN macros to prevent incorrect sizeof() use
