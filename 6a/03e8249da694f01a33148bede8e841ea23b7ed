@@ -6,3 +6,4 @@ Referenced by issue #140215, Vulkan: Playback speed regression.
 Referenced by issue #139973, Blender 4.5.0 -  Vulkan Crash when Clicking Material Preview mode multiple times or switching from material preview to render preview
 Referenced by issue #139924, Flashback and error message when creating a new scene
 Referenced by issue #139925, Flashback and error message when creating a new scene
+Referenced by issue #139916, Error when activating Vulkan
