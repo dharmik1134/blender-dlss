@@ -68,3 +68,4 @@ Referenced by issue #103560, reporting a bug
 Referenced by issue #103565, Cycles CUDA bug when rendering volumes
 Referenced by issue #103552, Regression: Blender crashes when texture painting (caused by applied boolean exact modifer)
 Referenced by issue #103533, Edge Sliding with subdivision surface is extremely laggy (caused by "bad" UVs and UV Smoothing in the modifier)
+Referenced by issue #103507, Light Groups World Environment anomaly
