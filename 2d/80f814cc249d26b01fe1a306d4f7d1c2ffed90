@@ -1,2 +1,3 @@
 Referenced by commit 218f23935c5, Fix: Failed assert for evaluated lengths of single point curves
 Referenced by commit 060c5a7fa2c, Cleanup: Remove unnecessary logic for resample curves node
+Referenced by issue #102144, Regression: Specific Geometry Nodes tree (involving curve nodes) crashes with specific input mesh
