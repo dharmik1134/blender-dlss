@@ -8,3 +8,4 @@ Referenced by issue #129414, Split area feature messed up then other window in b
 Referenced by issue #129415, Drop area doesn't work across multiple windows with autofocus enabled
 Referenced by issue #129417, Geometry Node Gizmo doesn't create keyframes if auto keying is on
 Referenced by issue #129412, Brush assets shelf disappears when thumbnails are enlarged enough
+Referenced by issue #128134, Blender not listing connected SSDs correctly
