@@ -1,2 +1,3 @@
 Referenced by issue #94380, UI behavior Inconsistency: Mouse scroll changes scale of spreadsheet panel
 Referenced by issue #93235, Shader nodetree result differs between ungrouped and grouped tree
+Referenced by issue #93219, Checker texture artifacts when feeded with object texture coordinates
