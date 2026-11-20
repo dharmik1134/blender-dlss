@@ -4,3 +4,4 @@ Referenced by issue #104312, Curve radius does not capture properly
 Referenced by issue #104316, In hair particle edit mode, active tool options in sidebar have wrong width
 Referenced by issue #104297, Geometry Nodes: Viewer node ignores sockets
 Referenced by issue #104299, Crash when opening file (customData)
+Referenced by issue #104210, Eevee Light Limitation testcase T91611 crashes on Win11 Intel Arc GPU
