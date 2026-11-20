@@ -1,2 +1,3 @@
 Referenced by issue #61488, Particle System based on Collection won't render if the collection or its content is hidden from Render View
 Referenced by issue #61475, Particle edit does not render children (Cycles) even though Display/Children is being checked
+Referenced by issue #61484, shift-D to duplicate armature does only shallow copy
