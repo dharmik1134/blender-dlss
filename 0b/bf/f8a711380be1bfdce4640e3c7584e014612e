@@ -9,3 +9,4 @@ Referenced by issue #62820, Wrong OBJ Import
 Referenced by issue #62822, crash during inserting hair strands
 Referenced by issue #62826, blf.draw affects 2D_UNIFORM_COLOR shader
 Referenced by issue #62827, Prssing 'N'doesn't bring up the painting tools
+Referenced by issue #62810, Workbench Anti-Aliasing behavior inverted
