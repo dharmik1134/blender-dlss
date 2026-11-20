@@ -1,1 +1,2 @@
 Referenced by issue #119452, selecting OPTIX or CUDA crashes blender
+Referenced by issue #119362, Un-nesting a Bone Collection while its parent is hidden leads to a visibility issue
