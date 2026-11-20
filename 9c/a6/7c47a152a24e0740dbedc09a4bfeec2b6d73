@@ -6,3 +6,4 @@ Referenced by issue #86852, Spreadsheet text enlarge with too much dots [ . . . 
 Referenced by issue #86823, Regression: Eevee SSR refraction depth works only for 1st refractive material and inherited by others
 Referenced by issue #86795, EEVEE Render Glitch
 Referenced by issue #86779, Displacement not using correct information for instanced object that uses Object Info Random
+Referenced by issue #86782, OpenCL blender crash on linux
