@@ -1,3 +1,4 @@
 Referenced by issue #66003, Crash on subdivision
 Referenced by issue #66004, Indirect only and Holdout can not be used simultaneously in the view layer
 Referenced by issue #65985, Error on sellecting an object
+Referenced by issue #65980, Crash on certain model with Boolean operations
