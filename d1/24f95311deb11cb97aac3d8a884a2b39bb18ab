@@ -11,3 +11,4 @@ Referenced by issue #145422, Volume intersection artifacts (Cycles, Volume)
 Referenced by issue #145412, Geometry Nodes: Crash when using viewer node on empty object info node
 Referenced by issue #145418, Rendering volume with GPU, blender freezes (Cycles, Volume)
 Referenced by issue #145403, Compositor Cyclic links warning doesn't disappear
+Referenced by issue #145391, File Output node: "Layers" uilist button is misaligned
