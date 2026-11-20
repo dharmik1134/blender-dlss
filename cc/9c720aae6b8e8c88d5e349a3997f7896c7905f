@@ -1,1 +1,2 @@
 Referenced by issue #111637, Fix #111593: Auto-offset when inserting nodes on links inside frames
+Referenced by issue #111593, Regression: Adding nodes into node network causes strange placement and jump of node
