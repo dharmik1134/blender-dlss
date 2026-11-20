@@ -9,3 +9,4 @@ Referenced by issue #62688, ROCm 2.2 OpenCL kernels don't compile
 Referenced by issue #62691, Default Clamp value
 Referenced by issue #62692, Cycles transparency shader
 Referenced by issue #62670, ShaderNodeCustomGroup insert_link is not listening to inserts
+Referenced by issue #62671, CustomType(bpy.types.NodeSocketColor) causes sever lags when Shader Editor open simultaneusly with View3D
