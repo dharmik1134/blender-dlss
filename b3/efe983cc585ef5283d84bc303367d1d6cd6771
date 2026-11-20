@@ -36,3 +36,4 @@ Referenced by issue #150087, Blender freezes when you call the operator Select O
 Referenced by issue #150077, I have an issue when I go to the materials section
 Referenced by issue #150061, HIP RT Crash on Render in Linux
 Referenced by issue #150052, When editing objects in sculpting mode, some vertices of the objects will strangely remain fixed in place.
+Referenced by issue #150055, Cycles HIP RT + Subsurface Scattering + Motion Blur + Object Animation = Dark, Oversaturated, Partially Transparent Render
