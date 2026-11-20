@@ -7,3 +7,4 @@ Referenced by issue #143967, Fix #143317: Broken paint mode face selection lines
 Referenced by issue #143317, Vertex/Weight Paint Mask issues with subdivision
 Referenced by issue #142772, No EEVEE Motion Blur for 1 Step
 Referenced by issue #141481, 4.5 Eevee Motion Blur Cloth Simulation inconsistency
+Referenced by issue #137000, Fix #136837: Mesh incorrectly renders smooth with GPU subdivision in some cases
