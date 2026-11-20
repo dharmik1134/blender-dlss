@@ -1,3 +1,4 @@
 Referenced by commit f7153e8c137, Fix #164054: Selecting objects in the 3D Viewport does not deselect Collections
 Referenced by commit d817626525b, Outliner: Enable rename button on new created collection
 Referenced by commit 75a37d9227d, Fix: Outliner scroll to new collection fails when active object exists
+Referenced by issue #166106, Fix: Outliner: Disable nested property when adding new collection
