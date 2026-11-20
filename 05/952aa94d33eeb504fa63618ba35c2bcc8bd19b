@@ -9,3 +9,4 @@ Referenced by commit be038b844cb, Cleanup: Tweak naming for recently added mesh 
 Referenced by commit 3484c6d4f11, Cleanup: Remove unused update custom data pointers in attribute API
 Referenced by issue #116054, mantaflow guide not generating smoke from domain guide from a previous fluid sim bake
 Referenced by issue #106425, Regression: Guiding in manta is broken
+Referenced by issue #104835, Fix #104358: Crash with broken writing to freed evaluated mesh
