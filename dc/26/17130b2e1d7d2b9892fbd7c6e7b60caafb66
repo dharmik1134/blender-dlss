@@ -1,1 +1,2 @@
 Referenced by commit c4a4d20d3dd, Fix part of T53080: all material previews re-rendering after undo.
+Referenced by issue #53080, Blender freezes temporarily when editing material color and/or changing number values in sliders
