@@ -7,3 +7,4 @@ Referenced by issue #148664, Compositor: Grouping a node with animation data (an
 Referenced by issue #143972, Fix #143399: Vertex Paint subtract blend mode can cause artifacts
 Referenced by issue #143507, WIP: Fix #143399: Vertex Paint subtract mode causes artifacts
 Referenced by issue #143399, Vertex Paint: Subtract blending mode is broken
+Referenced by issue #142779, Regression: Grease Pencil: Fill Tool crash with HOLDOUT material
