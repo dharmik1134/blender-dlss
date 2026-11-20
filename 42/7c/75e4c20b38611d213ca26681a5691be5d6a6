@@ -3,3 +3,4 @@ Referenced by issue #64700, Crash of the app when selecting faces in Texture Pai
 Referenced by issue #64701, at Texture Paint tab, color sampling shortcut "S" crashes the software
 Referenced by issue #64657, No meshes are visible in LookDev or Rendered shading modes or upon render
 Referenced by issue #64558, Unable to Select GPU for GPU rendering OpenCL Ubuntu 18.04 AMD RX 480
+Referenced by issue #64540, Weight paint visual feedback is gone!
