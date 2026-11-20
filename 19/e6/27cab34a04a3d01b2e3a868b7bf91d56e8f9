@@ -80,3 +80,4 @@ Referenced by issue #39568, Hair particles disappear in BI after entering partic
 Referenced by issue #39548, F-Curve of material not showing up when " Only include channels relating to selected objects and data" is on
 Referenced by issue #39537, Multi button editing is unreliable in RGB(A) selector widgets
 Referenced by issue #39538, Metaballs make blender crash in ubuntu
+Referenced by issue #39542, Possible memory leak when using particles and force fields
