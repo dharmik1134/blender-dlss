@@ -84,3 +84,4 @@ Referenced by issue #106168, Material appears as black when 2 objects intersect.
 Referenced by issue #106170, On the left, Eyedopper gives incorrect colors, so if I add a picture (image as planes), the color is much lighter
 Referenced by issue #106155, Particle hair root not sticking to mesh when converted from curves
 Referenced by issue #106162, VSE Render time increases for scenes containing scenes
+Referenced by issue #106149, Blender crashes when i try to smooth in sculpting mode
