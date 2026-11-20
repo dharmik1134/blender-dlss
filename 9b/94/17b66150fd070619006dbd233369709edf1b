@@ -1,3 +1,4 @@
 Referenced by commit 11b4d0a3c37, Attempt to fix build errors on MSVC
 Referenced by issue #101364, Dont Work export Group from GN to PS
 Referenced by issue #101310, Eevee/Cycles Render Attribute Islands Bug
+Referenced by issue #100261, Crash at startup on Linux - all recent Blender versions
