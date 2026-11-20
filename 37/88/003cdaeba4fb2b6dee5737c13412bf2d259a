@@ -10,3 +10,4 @@ Referenced by issue #93552, Mesh blinking (like X-ray enable/disable) while addi
 Referenced by issue #93530, Adding custom thumbnail in Asset Browser Crashes
 Referenced by issue #93537, Blender 3.0 Geometry Nodes breaks UV channels
 Referenced by issue #93470, Constraints are not working after being copied between Blender instances
+Referenced by issue #93368, File Browser drag and drop not working (when dragging with Display as Thumbnails)
