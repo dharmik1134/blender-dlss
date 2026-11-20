@@ -3,3 +3,4 @@ Referenced by issue #81692, Particle nodes system: starting/playing animation cr
 Referenced by issue #81672, Array modifier default merge distance is 0.1m (typo)
 Referenced by issue #81660, (Mantaflow) Glitch in smoke simulation with wind force
 Referenced by issue #81649, Dynamic Simulation Area for Anchored Stroke method for Cloth brushes tears apart geometry
+Referenced by issue #81315, As motion blur steps increase, OptiX deviates from CUDA and CPU rendering in high motion blur scenes.
