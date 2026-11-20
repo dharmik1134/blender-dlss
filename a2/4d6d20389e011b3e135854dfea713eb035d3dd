@@ -2,3 +2,4 @@ Referenced by commit c903f170f6e, Fix #161761: Tablet eraser not recognized in m
 Referenced by commit 6e2c6ca4258, Fix #161820: Grab Planar Cloth brush crashes when used off mesh
 Referenced by commit 97a4020d3cf, Fix #157071: Sculpt brush toggle doesn't reset in certain situations
 Referenced by issue #162939, "Grab Planar Cloth" brush mode crashes blender when clicking on viewport background
+Referenced by issue #161829, Fix #161820: Grab Planar Cloth brush crashes when used off mesh
