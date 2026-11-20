@@ -40,3 +40,4 @@ Referenced by issue #128908, Eevee Denoise "Spatial Reuse" serves no purpose
 Referenced by issue #128883, export 3mf
 Referenced by issue #128804, visual bug for shadows in Eevee
 Referenced by issue #128702, Edge Slide freezes blender and mouse cursor movement if geometry is too broken
+Referenced by issue #128639, Blackbody support for EEVEE missing.
