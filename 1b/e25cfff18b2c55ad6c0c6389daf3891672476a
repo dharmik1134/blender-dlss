@@ -51,3 +51,4 @@ Referenced by issue #108992, Cycles: Ambient Occlusion not working with OptiX OS
 Referenced by issue #108993, Mesh Boundary Sculpt Mode Inconsistencies
 Referenced by issue #108839, abc very slow
 Referenced by issue #108843, blender 3.5.0 Shadow baking not working
+Referenced by issue #108844, VSE: Drastic decrease in render speed playhead after 1048574 frames
