@@ -5,3 +5,4 @@ Referenced by issue #147531, GP: Dots strokes display issue with Bezier curves &
 Referenced by issue #147484, OpenGL: Crash when opening new window while rendering with EEVEE
 Referenced by issue #147466, New child collections does not follow new Parent 'LayerCollection.exclude' Value
 Referenced by issue #147442, Manifold boolean crashes when duplicating cutter [4.5x only]
+Referenced by issue #147401, GP: Switching to Align handle type in Bezier curves is missing a display update
