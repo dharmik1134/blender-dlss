@@ -5,3 +5,4 @@ Referenced by issue #78855, Knife tool crashes when the geometry has no face
 Referenced by issue #78830, Eevee baking mesh light not working
 Referenced by issue #78833, Eyedropper: Sampling on another window does not work on Linux
 Referenced by issue #78834, Dragging the colormanagement sliders makes the viewport playback stutter
+Referenced by issue #78835, VSE: Additional copy of audio strip appears in memory after undoing when using proxy and splitting
