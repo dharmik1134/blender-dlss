@@ -46,3 +46,4 @@ Referenced by issue #67160, Cycles renders non-isolated objects, Eevee doesn't
 Referenced by issue #67150, Extrude Acting Like Move - 2.79
 Referenced by issue #67099, Setting Shader Color to #B3FF4A causes Value + Alpha Sliders to not match their numerical values, causes weird color wheel sliding behavior
 Referenced by issue #66936, blender se cerro inesperadamente
+Referenced by issue #66859, Incorrectly displayed colors, Cycles render.
