@@ -2,3 +2,4 @@ Referenced by issue #98428, Workbench render engine does not update the Material
 Referenced by issue #98149, Mesh Boolean not doing difference on entire object in geometry nodes
 Referenced by issue #98020, Extremely Long time delay using geometry nodes with simple mesh boolean node 37706ms
 Referenced by issue #98021, Regression: Blender crashes when using the VSE which contains a scene on the timeline that contains audio
+Referenced by issue #98003, Regression: Crash in EEVEE when switched to material preview or viewport/final render
