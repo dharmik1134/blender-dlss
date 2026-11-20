@@ -1,1 +1,2 @@
 Referenced by issue #99643, Vertex Crease fails with symmetry
+Referenced by issue #99648, Regression: Subdivide Curve node functions incorrectly when operating on certain outputs of a Mesh to Curve node
