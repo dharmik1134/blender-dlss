@@ -66,3 +66,4 @@ Referenced by issue #79403, Bake All Physics skips frames when baking particle s
 Referenced by issue #79376, Apple Magic Mouse returns event.value NOTHING instead of NORTH or SOUTH
 Referenced by issue #79379, Magenta / Pink noise on rendering
 Referenced by issue #79380, Crash on creating a new material in empty scene
+Referenced by issue #79355, Image editor switches to another image when going to the texture paint workspace tab and back to layout
