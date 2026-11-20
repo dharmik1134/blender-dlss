@@ -1,1 +1,2 @@
 Referenced by commit 179605bd2da, Fix T104168: No active UV when reading auto-save files
+Referenced by issue #105314, Regression: ShaderNodeCustomGroup based nodes lost their UI
