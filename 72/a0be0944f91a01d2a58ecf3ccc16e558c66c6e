@@ -6,3 +6,4 @@ Referenced by issue #127464, 4.3: HIP-RT performance regression
 Referenced by issue #127469, Meta-balls crash
 Referenced by issue #127445, Geometry Nodes: Transform Gizmo - transform/matrix input isn't visible in the modifier
 Referenced by issue #127447, Geometry Nodes: Transform Gizmo - doesn't work at all :(
+Referenced by issue #127448, Geometry Nodes: Gizmos in all previous geonode modifiers stops working when last geonode modifier have mesh boolean
