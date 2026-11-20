@@ -67,3 +67,4 @@ Referenced by issue #91710, Blender freeze and close unexpectedly
 Referenced by issue #91688, Library overrides issue with copied modifiers
 Referenced by issue #91683, Not possible to edit keymaps for Edit mode right mouse button
 Referenced by issue #91656, Using a File Picker element in a popup window causes the popup to go away
+Referenced by issue #91621, GPU rendering Cycles not working with OpenCL - Intel Iris Xe Graphics and Intel Iris Xe MAX graphics
