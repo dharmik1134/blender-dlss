@@ -4,3 +4,4 @@ Referenced by issue #78338, Sculpt Vertex Colors not working
 Referenced by issue #78267, Crash when starting a VR Session using SteamVR
 Referenced by issue #78210, Trying to sculpt/paint mask creates error
 Referenced by issue #78200, Pasting audio clip into VSE causes crash (segmentation fault)
+Referenced by issue #78201, sculpt vertex color painting wrong saturation and value
