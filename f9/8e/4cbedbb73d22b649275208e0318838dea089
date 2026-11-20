@@ -1,3 +1,4 @@
 Referenced by issue #60786, Procedural textures do not always display correctly in EEVEE
 Referenced by issue #60713, EEVEE crashes during shader compilation
 Referenced by issue #60421, Bone heads are hidden when non-connected parent is hidden
+Referenced by issue #60422, Crash - harden normals(bevel modifier)
