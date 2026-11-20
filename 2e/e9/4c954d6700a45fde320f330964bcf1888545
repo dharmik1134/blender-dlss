@@ -1,2 +1,3 @@
 Referenced by issue #77529, cloth object connected to 2 rigid bodies does not animate correctly
 Referenced by issue #77356, Texture with alpha channel doesn't preview correctly.
+Referenced by issue #77298, Can't bake texture with multiple objects.
