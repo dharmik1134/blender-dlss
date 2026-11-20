@@ -1,2 +1,3 @@
 Referenced by issue #113386, Regression: Duplicating the object and separating it by loose parts wipes vertex group weights of the original object
 Referenced by issue #110471, Regression: Normal Edit modifier screws up UVs
+Referenced by issue #109747, Regression: Mirror Modifier destroys custom normals
