@@ -1,2 +1,3 @@
 Referenced by issue #103313, Regression: Crash on EEVEE when launch with --debug-gpu-force-workarounds
 Referenced by issue #103186, Crash with Geometry Nodes
+Referenced by issue #103151, Group nodes starting with "." is no longer hidden from search
