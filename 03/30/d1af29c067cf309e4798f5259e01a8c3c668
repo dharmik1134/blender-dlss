@@ -64,3 +64,4 @@ Referenced by issue #81644, Shape Key editing not working as expected.
 Referenced by issue #81645, Rebuilding multires subdivisions sometimes puts some vertices at the origin
 Referenced by issue #81646, Blender viewport LAGS with latest nvidia drivers
 Referenced by issue #81637, Python - selected_objects doesn't work after hide/visible toggle.
+Referenced by issue #81623, The solidifier modifier not working properly
