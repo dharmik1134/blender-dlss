@@ -1,2 +1,3 @@
 Referenced by commit fa296937157, Fix: liboverride outliner tree ordering resets insertion point to null.
 Referenced by commit e68c6c8f3a9, Fix: Crash accessing null pointer in library override property remove
+Referenced by issue #160495, Fix: Crash accessing null pointer in library override property remove
