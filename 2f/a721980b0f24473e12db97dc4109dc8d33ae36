@@ -1,3 +1,4 @@
 Referenced by issue #151254, Bug : Blender Crashes while joining  ( Command+J ) 2  mesh circles.
 Referenced by issue #151195, Segfault on undo/redo of Make Local with geometry nodes
 Referenced by issue #151180, Transfer Mode Operator highlight failing in Eevee when Overlays were disabled in Viewport Shading
+Referenced by issue #151169, Unclear behavior for "Orbit Around Selection"
