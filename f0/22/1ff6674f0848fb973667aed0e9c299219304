@@ -1,1 +1,2 @@
 Referenced by commit 3ea4d3dc073, Fix (unreported) Image Editor UI drawing too dark
+Referenced by issue #77519, the undo menu of a subdivision modifier can go negatif and so crash
