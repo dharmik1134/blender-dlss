@@ -94,3 +94,4 @@ Referenced by issue #40002, crushed blend file
 Referenced by issue #40007, Bevel tool resets after getting to 1
 Referenced by issue #39990, Faces with double-sided normals don't show the double normals in the 3D View
 Referenced by issue #39997, Crash with "simple" boolean modifier and opening blend file crashes again
+Referenced by issue #39983, UI - Region Overlap isn't working under Ubuntu
