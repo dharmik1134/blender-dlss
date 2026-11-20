@@ -21,3 +21,4 @@ Referenced by issue #58522, Extrem ugly bump map drawing in Eevee
 Referenced by issue #58507, Creating a NEW scene causes issues when assigning a new material with colors. Solid red,(ff0000) blue and green
 Referenced by issue #58511, Mesh displacement update in eevee/cycles
 Referenced by issue #58471, Crash when rendering smoke in cycles
+Referenced by issue #58453, Crash when rendering with stereoscopy->Multi-View
