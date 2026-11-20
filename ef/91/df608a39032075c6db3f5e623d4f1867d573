@@ -1,2 +1,3 @@
 Referenced by issue #63563, 2.8 Grease pencil drawings not visible when contained in a collection instanced in a foreign scene.
 Referenced by issue #63266, Blender 2.8 (2019-04-03): Workspace cannot be added while in Modelling-Workspace
+Referenced by issue #61870, Eevee Shading Error- Object's go completely black if they have a normal map.
