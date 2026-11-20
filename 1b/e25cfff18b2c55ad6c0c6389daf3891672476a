@@ -34,3 +34,4 @@ Referenced by issue #109769, Eevee: image sequence data bloc displays different 
 Referenced by issue #109700, spherical map not working correctly
 Referenced by issue #109652, software is getting crash every single time i click anything on keyboard and its showing glitching effect when i open it.
 Referenced by issue #109563, Alpha Channel from Mesh is not rendered when used in Geometry Nodes 3.6 (from 3.5)
+Referenced by issue #109551, Segfault on Linux when running third-party Python library function
