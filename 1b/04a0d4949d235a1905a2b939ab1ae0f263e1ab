@@ -9,3 +9,4 @@ Referenced by issue #121091, Can't use active modifier keyboard shortcuts when t
 Referenced by issue #121080, EEVEE-Next crash on render
 Referenced by issue #121081, Open Recent list not shared between multiple Blender instances
 Referenced by issue #121087, "Failed to find ' '" error when clicking a blank space in an ID selector property list
+Referenced by issue #121057, Eevee Next Crashes when a Light and Object are in the Same Scene.
