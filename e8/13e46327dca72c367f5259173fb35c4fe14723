@@ -2,3 +2,4 @@ Referenced by commit bc543ec5312, Fix #139670: Cycles crash with persistent data
 Referenced by commit 65f3a800361, Tests: Adjust shadow_link_transparency so it shows a recent Cycles regression
 Referenced by commit 65889672e20, Fix #135432: Cycles world light and shadow catcher bug after recent changes
 Referenced by commit 5caeac4474f, Fix: Cycles performance regression after refactor for light objects
+Referenced by commit 655ccf1d7a4, Fix #135086: Light ray visibility not taken into account without light tree
