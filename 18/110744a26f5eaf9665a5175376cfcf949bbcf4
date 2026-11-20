@@ -24,3 +24,4 @@ Referenced by issue #138593, Armature modifier fake dependency on non-deforming 
 Referenced by issue #138584, Vulkan: Realtime Compositer Glitching
 Referenced by issue #138585, Cycles: Intel GPUs can fail test kernel execution while two GPUs are installed
 Referenced by issue #138548, Crash in overlay drawing when previewing points from geometry nodes
+Referenced by issue #138032, Vulkan: Crash when opening files with minimized windows (NVIDIA Windows only)
