@@ -1,1 +1,2 @@
 Referenced by issue #141753, Sculpting "Surface Smooth" causes decimation of Geometry
+Referenced by issue #141736, Cycles GPU denoising shows artifacts in viewport when Vulkan is enabled (dual GPU)
