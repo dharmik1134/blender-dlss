@@ -11,3 +11,4 @@ Referenced by issue #141235, Unable to pick any brush from the Asset Popup
 Referenced by issue #141224, Graph and Dopesheet Editor Channel Pinning issues
 Referenced by issue #141210, Auto-Perspective stays in orthographic mode
 Referenced by issue #141198, AMD EEVEE OpenGL Linux: DOF is incorrect at low resolutions
+Referenced by issue #139967, AMD Vega: Enabling the "Emission" pass or AOV index in Eevee causes visible wireframe/triangulation artifacts in the final render.
