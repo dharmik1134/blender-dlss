@@ -60,3 +60,4 @@ Referenced by issue #149859, Render window always appears behind main window (Bl
 Referenced by issue #149849, Blender crash within vscode
 Referenced by issue #149834, Keyframes reverse/scale incorrectly in 2D animation (Grease Pencil) after copy
 Referenced by issue #149815, Crash When Opening Preferences  v4.5.4 (more specs below)
+Referenced by issue #149819, CPU vs GPU - different render result in Cycles
