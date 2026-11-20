@@ -53,3 +53,4 @@ Referenced by issue #47940, bones with custom shapes not selectable in pose mode
 Referenced by issue #47942, Sequence Editor: Crash after switching imported png to over drop (blender v 2.77)
 Referenced by issue #47921, Blender crashes when trying to select an object
 Referenced by issue #47923, "Persistent Images" breaks GPU freestyle rendering
+Referenced by issue #47911, Bug while sculpt edit finalize step.
