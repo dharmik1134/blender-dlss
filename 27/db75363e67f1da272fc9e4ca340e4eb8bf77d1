@@ -1,1 +1,2 @@
 Referenced by commit 758bdcd6c23, Fix Bevel bugs T39726 and T39108, bevels with wire edges.
+Referenced by commit a197d02b030, Fix T39939: Undo change of rB27db75363e67, which broke bevel.
