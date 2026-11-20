@@ -9,3 +9,4 @@ Referenced by issue #63372, Can't add "Scene" into VSE
 Referenced by issue #63362, version: 2.80 - Slow work in edit mode
 Referenced by issue #63364, value negation not working after number input like it did in 2.79
 Referenced by issue #63365, Remove doubles not working corectly
+Referenced by issue #63355, volumetric not working in latest build of 2.8
