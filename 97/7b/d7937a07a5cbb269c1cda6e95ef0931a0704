@@ -3,3 +3,4 @@ Referenced by issue #84734, Denoising Data with large tiles causes instant crash
 Referenced by issue #84529, Crash when having a scene strip in VSE that references a scene that has been deleted
 Referenced by issue #84075, Show Emitter toggle still hides object after Particle System has been deleted.
 Referenced by issue #84059, Crash when attempting to save stereoscopic render
+Referenced by issue #83925, Crash when rendering with OptiX denoiser enabled
