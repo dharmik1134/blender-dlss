@@ -1,2 +1,3 @@
 Referenced by commit f8c046f23d7, Cleanup: Rename `node_mask_result` variables to `cursor_sample_result`
 Referenced by commit 337f0fc2fcb, Fix: Build error after recent cleanup commit
+Referenced by issue #137745, Cleanup: Rename `node_mask_result` variables to `cursor_sample_result`
