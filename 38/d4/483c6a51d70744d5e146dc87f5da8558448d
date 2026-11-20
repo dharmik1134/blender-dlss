@@ -9,3 +9,4 @@ Referenced by issue #67988, Program Crash upon changing to Object Mode from Scul
 Referenced by issue #67933, Background image textures not working
 Referenced by issue #67935, Edges other than the first edge selected are not highlighted (in white) when selecting multiple edges
 Referenced by issue #67827, Math node does not effect mix shader factor in eevee
+Referenced by issue #67818, Armature automatically switches to Object Mode after getting out of Weight Mode.
