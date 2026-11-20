@@ -3,3 +3,4 @@ Referenced by issue #110333, Regression: Loading a VSE .blend file created in ol
 Referenced by issue #109986, Regression: Using Grease Pencil Sculpt Grab Tool on a Stroke affected by Subdivide Modifier will Crash Blender
 Referenced by issue #109218, Frame change handler no longer entered when playback stops
 Referenced by issue #108348, Magic UV : smooth uv tool error
+Referenced by issue #107608, Changing color for simulation zone doesn't save.
