@@ -1,2 +1,3 @@
 Referenced by commit 0224d3083b6, Fix writefile making all linked IDs directly linked.
 Referenced by commit b32d0264412, Fix (studio-reported) unlinkable IDs made directly linked during blendfile write.
+Referenced by issue #146667, Fix writefile making all linked IDs directly linked.
