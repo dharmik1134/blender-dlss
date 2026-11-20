@@ -1,1 +1,2 @@
 Referenced by commit 6e75d59c7f4, Fix #145733: Multires undo doesn't work
+Referenced by issue #146466, Subdivision Surface Modifier Causes Mesh to Over-Smooth on Undo in Sculpt Mode
