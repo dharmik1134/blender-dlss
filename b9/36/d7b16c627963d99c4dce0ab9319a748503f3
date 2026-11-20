@@ -13,3 +13,4 @@ Referenced by issue #63257, Grease Pencil renders incorrectly when in edit-mode
 Referenced by issue #63251, Rendered preview (cycles) don't respect the local view objects
 Referenced by issue #63233, soften brush not working in UV editor for texturing
 Referenced by issue #63241, Instant crash upon parenting two separate armatures in the edit mode.
+Referenced by issue #63208, Artifacts when texture painting.
