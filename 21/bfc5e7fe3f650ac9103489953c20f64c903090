@@ -61,3 +61,4 @@ Referenced by issue #113457, All text appears as large black or blue blocks
 Referenced by issue #113435, Parenting to empty with driver causes wrong append action, that creates new scene.
 Referenced by issue #113420, dont find
 Referenced by issue #113409, Cloud color
+Referenced by issue #113389, Separation for vertex group from object separating whole vertex groups that not exist in new object (stupidity)
