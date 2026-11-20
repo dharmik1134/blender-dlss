@@ -1,1 +1,2 @@
 Referenced by issue #107704, MacOS Metal: Memory leak when rendering long animations in Eevee.
+Referenced by issue #107670, Missing lattice undo push for assign/remove vertices to vertex group
