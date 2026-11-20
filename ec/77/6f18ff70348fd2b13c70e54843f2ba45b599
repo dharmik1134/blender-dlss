@@ -17,3 +17,4 @@ Referenced by issue #78246, Blender will not save enabled Normal, Color, and Emi
 Referenced by issue #78248, Vertex color rendering freezes Blender and doesn't look right in Cycles
 Referenced by issue #78238, It is possible for a file to have viewport denoising enabled with no engine selected, which rapidly consumes all memory
 Referenced by issue #78239, Sculpt Vertex color doesnt paint
+Referenced by issue #78165, Refracting objects in Eevee ignore background and base color
