@@ -1,3 +1,4 @@
 Referenced by issue #129112, Asset Shelf : Custom operator no longer work in 4.3
 Referenced by issue #128935, Crash on setting preview range to selected with no keyframes selected
 Referenced by issue #128940, Crease Sharp Brush move topology when draw back toward view
+Referenced by issue #128929, Regression: Face Sets Automasking prevents sculpting on Multires meshes
