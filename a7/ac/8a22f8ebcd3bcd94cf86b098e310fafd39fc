@@ -4,3 +4,4 @@ Referenced by issue #69484, Some Passes turn off when reopening a file despite s
 Referenced by issue #69445, Can't zoom on 2D canvases by moving mouse left or right with ctrl+mmb
 Referenced by issue #69288, Release confirms setting affects the node editors
 Referenced by issue #69290, Loop cut and knife tools makes wrong shading on the mesh
+Referenced by issue #69296, Denoising - artefacts when transparent background is enabled
