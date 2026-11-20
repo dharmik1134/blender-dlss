@@ -231,6 +231,11 @@ class PaintHashGrid : NonCopyable, NonMovable {
     return int3(offset.x / dim_, offset.y / dim_, offset.z / dim_);
   }
 
+  int3 get_cell_0(const float3 position) const
+  {
+    return math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
+  }
+
   std::pair<int3, int3> get_trilinear_neighbor_min_max(const float3 position) const
   {
     const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
@@ -276,6 +281,11 @@ class PaintHashGrid : NonCopyable, NonMovable {
     return neighbor_colors;
   }
 
+  std::pair<int3, int3> get_tricubic_neighbor_cell_0_and_1(const float3 position) const
+  {
+    return get_trilinear_neighbor_min_max(position);
+  }
+
   std::pair<int3, int3> get_tricubic_neighbor_min_max(const float3 position) const
   {
     const int3 source_cell = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
@@ -285,25 +295,24 @@ class PaintHashGrid : NonCopyable, NonMovable {
     return std::make_pair(cell_min, cell_max);
   }
 
-  Array<float4, 64> get_tricubic_neighbor_colors(std::pair<int3, int3> min_max) const
+  Array<float4, 64> get_tricubic_neighbor_colors(const int3 cell_0) const
   {
-    int3 cell_range = min_max.second - min_max.first;
-    const int neighbors_num = cell_range.x * cell_range.y * cell_range.z;
-    BLI_assert(neighbors_num > 0 && neighbors_num <= 64);
-    Array<float4, 64> neighbor_colors(neighbors_num);
+    constexpr std::array<int, 4> OFFSETS = {-1, 0, 1, 2};
+
+    Array<float4, 64> neighbor_colors(64);
     auto cell_average_or_default = [&](const Key &key) {
       CellMap::ConstAccessor neighbor_accessor;
       if (cells_.lookup(neighbor_accessor, key)) {
         return neighbor_accessor->second->average_color;
       }
-      return float4(-1.0f);
+      return float4(0.0f);
     };
 
     int cell_i = 0;
-    for (const int k : IndexRange(cell_range.z)) {
-      for (const int j : IndexRange(cell_range.y)) {
-        for (const int i : IndexRange(cell_range.x)) {
-          neighbor_colors[cell_i] = cell_average_or_default(int3(i,j,k));
+    for (const int k : OFFSETS) {
+      for (const int j : OFFSETS) {
+        for (const int i : OFFSETS) {
+          neighbor_colors[cell_i] = cell_average_or_default(math::clamp(int3(cell_0.x + i,cell_0.y + j,cell_0.z + k), int3(0), int3(num_cells_ - 1)));
           cell_i++;
         }
       }
@@ -321,7 +330,7 @@ class PaintHashGrid : NonCopyable, NonMovable {
                                         const Array<float4, 8> &neighbor_colors) const;
 
   float4 tricubic_interpolate_color_at(const float3 position,
-                                       const std::pair<int3, int3> min_max,
+                                       const std::pair<int3, int3> cell_0_and_1,
                                        const Array<float4, 64> &neighbor_colors) const;
 
  private:

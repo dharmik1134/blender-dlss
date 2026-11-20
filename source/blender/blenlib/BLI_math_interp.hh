@@ -431,6 +431,13 @@ void interpolate_bilinear_fl(
 /* -------------------------------------------------------------------- */
 /* Cubic sampling. */
 
+enum class eCubicFilter {
+  BSpline,
+  Mitchell,
+};
+
+template<enum eCubicFilter filter> float4 cubic_filter_coefficients(float f);
+
 /**
  * Cubic B-Spline sampling.
  *

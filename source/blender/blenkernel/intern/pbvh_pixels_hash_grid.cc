@@ -10,6 +10,7 @@
 #include "BLI_math_vector_types.hh"
 
 #include "BKE_paint_bvh_pixels.hh"
+#include "BLI_math_interp.hh"
 
 #include "PRF_profile.hh"
 
@@ -142,10 +143,26 @@ float4 PaintHashGrid::trilinear_interpolate_color_at(const float3 position,
 }
 
 float4 PaintHashGrid::tricubic_interpolate_color_at(const float3 position,
-                                                    const std::pair<int3, int3> min_max,
+                                                    const std::pair<int3, int3> cell_0_and_1,
                                                     const Array<float4, 64> &neighbor_colors) const
 {
-  /* TODO: Implement */
-  return float4(0.0f);
+  const float3 uvw = calc_uvw(position, cell_0_and_1);
+
+  const float4 wx = math::cubic_filter_coefficients<math::eCubicFilter::BSpline>(uvw.x);
+  const float4 wy = math::cubic_filter_coefficients<math::eCubicFilter::BSpline>(uvw.y);
+  const float4 wz = math::cubic_filter_coefficients<math::eCubicFilter::BSpline>(uvw.z);
+
+  int neighbor_i = 0;
+  float4 result(0.0f);
+  for (const int k : IndexRange(4)) {
+    for (const int j : IndexRange(4)) {
+      for (const int i : IndexRange(4)) {
+        float w = wx[i] * wy[j] * wz[k];
+        result += w * neighbor_colors[neighbor_i];
+        neighbor_i++;
+      }
+    }
+  }
+  return result;
 }
 }  // namespace blender::bke::pbvh::pixels

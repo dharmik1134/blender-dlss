@@ -430,8 +430,7 @@ struct ArrayPaintColor {
 
   float4 operator[](const int i) const
   {
-    /* TODO: Should this read the alpha of the source pixel or just use the color? */
-    return float4(colors[i].xyz(), 1.0f);
+    return colors[i];
   }
 };
 
@@ -1618,15 +1617,14 @@ static void calc_average_color(ImageData &image_data,
         Array<int> reverse_map(pixels_to_fill.min_array_size());
         index_mask::build_reverse_map(pixels_to_fill, reverse_map.as_mutable_span());
 
-        VectorSet<std::pair<int3, int3>> cell_min_maxes;
+        VectorSet<int3> cell_0s;
         Array<int> pixel_groups(pixels_to_fill.size());
         pixels_to_fill.foreach_index([&](const int tile_pixel_i, const int pos) {
-          const std::pair<int3, int3> cell_min_max = color_grid.get_trilinear_neighbor_min_max(
-              scratch_tile_positions[tile_pixel_i]);
-          pixel_groups[pos] = cell_min_maxes.index_of_or_add(cell_min_max);
+          const int3 cell_min_max = color_grid.get_cell_0(scratch_tile_positions[tile_pixel_i]);
+          pixel_groups[pos] = cell_0s.index_of_or_add(cell_min_max);
         });
 
-        Vector<IndexMask> groups(cell_min_maxes.size());
+        Vector<IndexMask> groups(cell_0s.size());
         /* TODO: `from_groups` could use a different api to avoid the reverse_map building in this
          * method. */
         IndexMask::from_groups<int>(
@@ -1637,14 +1635,17 @@ static void calc_average_color(ImageData &image_data,
 
         threading::parallel_for(groups.index_range(), 64, [&](const IndexRange range) {
           for (const int group_i : range) {
-            const std::pair<int3, int3> cell_min_max = cell_min_maxes[group_i];
-            const Array<float4, 8> neighbor_colors = color_grid.get_trilinear_neighbor_colors(cell_min_max);
+            const int3 cell_0 = cell_0s[group_i];
+            const Array<float4, 64> neighbor_colors = color_grid.get_tricubic_neighbor_colors(
+                cell_0);
             groups[group_i].foreach_index(
                 [&](const int tile_pixel_i) {
                   const float3 sample_position = scratch_tile_positions[tile_pixel_i];
+                  const std::pair<int3, int3> cell_0_and_1 =
+                      color_grid.get_tricubic_neighbor_cell_0_and_1(sample_position);
 
-                  scratch_tile_colors[tile_pixel_i] = color_grid.trilinear_interpolate_color_at(
-                      sample_position, cell_min_max, neighbor_colors);
+                  scratch_tile_colors[tile_pixel_i] = color_grid.tricubic_interpolate_color_at(
+                      sample_position, cell_0_and_1, neighbor_colors);
                   color_grid.tag(sample_position);
                 },
                 exec_mode::grain_size(256));

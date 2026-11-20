@@ -22,14 +22,9 @@ namespace blender {
 
 namespace math {
 
-enum class eCubicFilter {
-  BSpline,
-  Mitchell,
-};
-
 /* Calculate cubic filter coefficients, for samples at -1,0,+1,+2.
  * f is 0..1 offset from texel center in pixel space. */
-template<enum eCubicFilter filter> static float4 cubic_filter_coefficients(float f)
+template<enum eCubicFilter filter> float4 cubic_filter_coefficients(float f)
 {
   float f2 = f * f;
   float f3 = f2 * f;
