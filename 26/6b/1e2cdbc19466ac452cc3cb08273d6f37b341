@@ -1,1 +1,2 @@
 Referenced by issue #60300, GPU Fault while rendering scenes with subsurface scattering using OpenCL
+Referenced by issue #59993, Blender segfault after switching to the material tab with a model imported from a GLTF file
