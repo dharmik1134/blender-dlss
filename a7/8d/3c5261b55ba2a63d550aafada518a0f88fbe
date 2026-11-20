@@ -16,3 +16,4 @@ Referenced by issue #91641, Cycles Regression: error rendering 16k environment m
 Referenced by issue #91629, Blender crashing with "Open Cached Render" function
 Referenced by issue #91632, Correlation Visible on Simple Scenes when using the new PMJ sampler
 Referenced by issue #91614, Blender 3.00 Alpha after Cycles X merge: AO node no longer affects volumes
+Referenced by issue #88438, Libraries Changes for Blender 3.0
