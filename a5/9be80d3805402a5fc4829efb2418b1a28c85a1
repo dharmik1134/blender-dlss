@@ -1,1 +1,2 @@
 Referenced by commit 59f3e3f7dc5, BMesh: Use new KDTree for merge by distance
+Referenced by issue #147022, Auto-merge uses uses wrong target with a high threshold
