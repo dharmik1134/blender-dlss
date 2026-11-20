@@ -2,3 +2,4 @@ Referenced by issue #138715, Crash when converting mesh to curve, back to mesh, 
 Referenced by issue #138553, VSE: Adding a strip to empty timeline should not change colorspace if the scene is not "empty"
 Referenced by issue #138426, Allowing execution of Python drivers doesn't work until the file is saved and reopened
 Referenced by issue #138416, Light leaking through the vertices of objects
+Referenced by issue #138423, Some drivers remain active after deletion
