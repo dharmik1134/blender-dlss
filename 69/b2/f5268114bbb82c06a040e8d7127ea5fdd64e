@@ -15,3 +15,4 @@ Referenced by issue #61421, Vertices selection bug in Edit mode
 Referenced by issue #61424, System context menu gone for taskbar icon
 Referenced by issue #61426, Boolean Modifier Cancels UV Mapping
 Referenced by issue #61408, NormalMap input causing Material Viewport issue in dual 3DView Layout
+Referenced by issue #61403, zoom/translate of viewport locks up
