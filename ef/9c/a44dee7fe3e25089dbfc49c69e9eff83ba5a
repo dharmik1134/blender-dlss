@@ -15,3 +15,4 @@ Referenced by issue #105024, Blender 3.5.0 Beta - Curve - Wrong Dimensions
 Referenced by issue #104916, Unable to override library asset materials properly
 Referenced by issue #104902, Addon BoolProperty saved in 3.5 does not preserve value when opened in earlier Blender versions
 Referenced by issue #104885, Solidify modifier rotates custom normals incorrectly
+Referenced by issue #104866, Outliner: Unexpected behavior when duplicating object hierarchies
