@@ -8,3 +8,4 @@ Referenced by issue #59895, Blender 2.80 crashes on adding object instancing and
 Referenced by issue #59898, difference of viewport performance between a model with modifiers and modifiers applied
 Referenced by issue #59902, Cryptomattes dont render with save buffers enabled
 Referenced by issue #59888, blender-softwaregl crashes on start.
+Referenced by issue #59890, cursor surface project innacuracy
