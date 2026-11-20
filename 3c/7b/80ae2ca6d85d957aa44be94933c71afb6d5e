@@ -2,3 +2,4 @@ Referenced by issue #88181, Artifacts showing even on default cube, when scaled.
 Referenced by issue #88185, Alpha textures do not work with holdout collection in Eevee
 Referenced by issue #88189, Adding any node after the Join Geometry node in a Geometry Node setup destroys the material information
 Referenced by issue #88170, Extreme Normal editing causes flat shading
+Referenced by issue #88165, Geometry Nodes Feature  (By Faces)
