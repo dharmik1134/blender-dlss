@@ -22,3 +22,4 @@ Referenced by issue #147510, Regression: Crash in Spreadsheet Editor drawing
 Referenced by issue #147498, Regression - None of Blender 5.0.0 Alpha its dialog windows work using the new GNOME 49 under Linux
 Referenced by issue #147491, Nodes: Performance drops drastically when asset shelf is open and a large asset library is installed
 Referenced by issue #147484, OpenGL: Crash when opening new window while rendering with EEVEE
+Referenced by issue #146493, VSE crashes when doing edits
