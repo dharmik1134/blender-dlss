@@ -1,2 +1,3 @@
 Referenced by issue #88297, Attribute Sample
 Referenced by issue #88298, Geometry Nodes - Attribute Sample Texture Node does not update ( possibly after the input change )
+Referenced by issue #88262, Crash on using Converted Text to Curve in Geometry Nodes
