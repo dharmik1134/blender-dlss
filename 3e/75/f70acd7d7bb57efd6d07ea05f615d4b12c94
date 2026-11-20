@@ -9,3 +9,4 @@ Referenced by issue #92503, OSL: Blender crashes when activating object with OSL
 Referenced by issue #92462, Render crashes on "computing shadow transparency cube" with EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #92467, Path Selection broken when Drag is set to Tweak
 Referenced by issue #92468, Annotation Drag option broken in Node Editors
+Referenced by issue #92469, G/R/S shortcuts gone for Weight Paint Mode when Tools used in the Keymap
