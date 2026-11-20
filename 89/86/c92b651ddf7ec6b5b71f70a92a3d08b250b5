@@ -1,2 +1,3 @@
 Referenced by issue #62451, Vertex Selection Does Not Work In Linux (Blender 2.8 Beta)
 Referenced by issue #62452, Connected Face selection behaves inconsistently
+Referenced by issue #61816, Array Modifer crashes Blender when Merge, Adjust Edit Cage, Start/End Cap, and Edit Mode are enabled
