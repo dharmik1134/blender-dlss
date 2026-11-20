@@ -5,3 +5,4 @@ Referenced by issue #60712, Crash on second hair particle system addition
 Referenced by issue #60552, Boolean modifier breaks colour/uv attribute in shader
 Referenced by issue #60497, Edge Ring Select with Emulate 3 Button Mouse
 Referenced by issue #60498, AutoIK doesn't start correctly (requires double running)
+Referenced by issue #60475, Edge Loop Select Issue
