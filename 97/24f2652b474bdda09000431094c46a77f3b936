@@ -1,1 +1,2 @@
 Referenced by commit 35143ad82d7, Fix #152026: Potential use-after-free removing RNA structs on exit
+Referenced by issue #152218, Fix #152026: Potential use-after-free removing RNA structs on exit
