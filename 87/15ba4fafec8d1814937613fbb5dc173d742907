@@ -1,3 +1,4 @@
 Referenced by issue #166205, Compositor does not use Half float type for direct image outputs
 Referenced by issue #160424, Object mode: In Between Sliders doesnt update dope sheet when auto key is on
 Referenced by issue #160425, Using The in-between menu from an assigned hotkey, wont trigger modal operator
+Referenced by issue #160432, Crash downloading asset using hover button after enabling online access
