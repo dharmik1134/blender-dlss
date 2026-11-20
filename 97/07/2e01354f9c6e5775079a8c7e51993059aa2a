@@ -1,2 +1,3 @@
 Referenced by issue #86302, Hotkeys stop working
 Referenced by issue #85635, Object Info node breaks "active selection" and excludes Geometry Nodes object from modifiers
+Referenced by issue #85604, Crash when switching to edit mode
