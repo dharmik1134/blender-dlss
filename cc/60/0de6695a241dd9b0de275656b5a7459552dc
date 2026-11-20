@@ -1,2 +1,3 @@
 Referenced by issue #66565, Linking an unused Light datablock to an existing light object crashes Blender.
 Referenced by issue #66566, Shadow artefacts in WorkBench shadows
+Referenced by issue #65898, connect vertex pairs doesn't work on wires without faces,
