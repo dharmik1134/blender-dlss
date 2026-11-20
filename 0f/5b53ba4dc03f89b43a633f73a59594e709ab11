@@ -7,3 +7,4 @@ Referenced by issue #59166, Adaptive domain
 Referenced by issue #59167, Node knife tool
 Referenced by issue #59148, image sequence cant load
 Referenced by issue #59110, Brush Texture ColorRamp Broken
+Referenced by issue #58887, Arbitrary crashes showing "Not enough Video Memory.Error: EXCEPTION_ACCESS_VIOLATION"
