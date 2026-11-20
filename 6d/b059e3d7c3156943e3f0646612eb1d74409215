@@ -2,3 +2,4 @@ Referenced by issue #101669, Regression: Normal baking strange artifacts in text
 Referenced by issue #100891, blender3.3 HIP performance down 30% on Windows
 Referenced by issue #100129, Status bar incorrectly shows "[G] Move" after pressing G once in Edit Mode
 Referenced by issue #100087, Crash when using Transform Node on Volume Cube
+Referenced by issue #99999, Cycles GPU rendering on Apple Metal not working
