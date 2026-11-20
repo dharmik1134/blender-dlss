@@ -1,3 +1,4 @@
 Referenced by issue #125256, GPv3: Stroke keeps changing after drawing it
 Referenced by issue #125257, Grease Pencil: Brush "Stroke" panel does not show Outline Material
 Referenced by issue #125258, GPv3: Using in Drawing mode Stroke placement, put all strokes in the drawing plane selected and not in the 3D space
+Referenced by issue #125259, GPv3: Fill Tool not working if Placement Stroke Mode is selected
