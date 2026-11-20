@@ -6,3 +6,4 @@ Referenced by issue #85761, Driver vanishing with Ctrl + Z
 Referenced by issue #85707, Color Management is broken when a "look" is selected
 Referenced by issue #85709, Offscreen rendering with bgl.glEnable(bgl.GL_DEPTH_TEST) results in black images (affects Windows only)
 Referenced by issue #85694, Pure White shader with ACES OCIO configuration
+Referenced by issue #85696, Eevee not able to read the geo nodes attribute
