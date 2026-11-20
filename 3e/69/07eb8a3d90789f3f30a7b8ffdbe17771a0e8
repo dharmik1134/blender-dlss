@@ -9,3 +9,4 @@ Referenced by issue #92818, passing load_ui=True to read_homefile() or open_main
 Referenced by issue #92820, Eevee motion blur blurs static objects afer join geometry.
 Referenced by issue #92812, Default Startup Has "Standard" As View Transform Instead of "Filmic"
 Referenced by issue #92780, Relocate Library Override loses local Materials (but not for automatically overridden data)
+Referenced by issue #92002, Cycles baking with Combined filter settings not working
