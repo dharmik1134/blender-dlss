@@ -1,3 +1,4 @@
 Referenced by issue #141509, Triangulation can create faces with no area
 Referenced by issue #85402, Triangulate non-planar faces with "beauty" method produces faces that point in different directions
 Referenced by issue #79482, Triangulate faces with 'Beauty method' produces extra small triangles in certain cases
+Referenced by issue #77348, Blender LTS: Maintenance Task 2.83
