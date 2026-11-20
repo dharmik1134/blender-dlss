@@ -5,3 +5,4 @@ Referenced by issue #75374, Crash rendering particle system + motion blur
 Referenced by issue #75375, Empty Image + X-Ray -> produce gliches
 Referenced by issue #75377, Extrude Edges - Normal Orientation is wrong
 Referenced by issue #75378, Blender 2.83 Alpha crashes on clicking an appended proxy object part with ghost icon in the outliner
+Referenced by issue #75325, Crash after removing a "target" from any search button [e.g.UVMap node] and clicking again on the same button
