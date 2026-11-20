@@ -1,2 +1,3 @@
 Referenced by issue #78321, Eevee Motion blur crash rendering animation with steps set to higher value
 Referenced by issue #78190, 2.90 broken Eevee shadow pass
+Referenced by issue #77828, Depth of view preview hides objects which in focus [HD Graphics 520 - Mesa 20.1.1]
