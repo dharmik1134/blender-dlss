@@ -41,3 +41,4 @@ Referenced by issue #67823, GPencil layer opacity not calculating correctly.  an
 Referenced by issue #67826, Scene  Frame_Selected  Stopped Working
 Referenced by issue #67828, ¿ Why is the GPU Memory not fully exploited during the Render ?
 Referenced by issue #67815, orthogaphic camera switching to perspective
+Referenced by issue #67820, Cryptomatte multi-layer exr's don't work in Nuke unless View Layer name is "Scene"
