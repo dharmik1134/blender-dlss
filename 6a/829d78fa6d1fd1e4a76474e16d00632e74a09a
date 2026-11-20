@@ -1,2 +1,3 @@
 Referenced by commit 67a27a52361, Fix: Mesh: Memory leak of multires data when removing invalid faces
 Referenced by commit ac4ac585cd5, Fix: Mesh validation doesn't recalculate edges after refactor
+Referenced by issue #164605, Refactor: Changes to reduce reliance on untyped allocator functions
