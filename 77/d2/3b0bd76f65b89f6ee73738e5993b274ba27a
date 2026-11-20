@@ -86,3 +86,4 @@ Referenced by issue #75147, Object Tracker Constraint - Improper scale/placement
 Referenced by issue #75128, Select Linked works incorrectly
 Referenced by issue #75107, Naming Inconsistency - Frame Selected / View Selected
 Referenced by issue #75091, Crash-
+Referenced by issue #75065, UV unwrap on multiple objects overwrites all UVmaps
