@@ -66,3 +66,4 @@ Referenced by issue #78291, X Error of failed request:  GLXBadDrawable
 Referenced by issue #78294, Cycles Alpha (mask) broken
 Referenced by issue #78284, Operator Presets doesn't display name correctly
 Referenced by issue #78273, "Make Single User -> Object" does not do anything to objects linked to multiple scenes
+Referenced by issue #78251, cut geometry to create new, error
