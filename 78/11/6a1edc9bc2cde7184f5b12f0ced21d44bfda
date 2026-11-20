@@ -1,2 +1,3 @@
 Referenced by issue #87527, ABC retiming
 Referenced by issue #85910, Grease pencil fills don't work
+Referenced by issue #85814, Bezier curve, editmode, free hand drawing with glitches. Regression.
