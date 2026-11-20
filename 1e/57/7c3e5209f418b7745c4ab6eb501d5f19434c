@@ -3,3 +3,4 @@ Referenced by issue #128533, GPv3: Crash in sculpt mode after undo
 Referenced by issue #128534, Python error when using Object - Transform - Align Objects
 Referenced by issue #128537, Error when entering Cycles rendered mode - OptiX OSL
 Referenced by issue #128524, 4.3 - Fails to import all files into the active collection if disabled in viewport
+Referenced by issue #104269, unit testing needed for better usd compliance upon export
