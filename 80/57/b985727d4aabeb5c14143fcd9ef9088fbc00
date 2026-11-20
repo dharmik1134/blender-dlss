@@ -1,2 +1,3 @@
 Referenced by issue #88420, Blender crashes when using OpenCL GPU compute to render (cycles)
 Referenced by issue #88368, Regression: broken normal shading, sharp edges appear on smooth surfaces.
+Referenced by issue #88371, Crash on removing object constraint from recently local object
