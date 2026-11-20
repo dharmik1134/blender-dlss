@@ -1,3 +1,4 @@
 Referenced by issue #105512, Addons that use node_shader_utils.py import alpha blended materials incorrectly
 Referenced by issue #105289, The demensions of  the curve object error
 Referenced by issue #105226, Regression: Viewport Move gizmo has incorrect offsets when not using the active tool
+Referenced by issue #105227, Grease Pencil Blur makes a tight white line beteween to diferent GP Objects.
