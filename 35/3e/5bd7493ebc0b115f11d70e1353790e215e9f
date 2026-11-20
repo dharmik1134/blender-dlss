@@ -28,3 +28,4 @@ Referenced by issue #79586, Viewport's "Rendering Paused" is missing sometimes, 
 Referenced by issue #79577, NLA Strips reverting their Extrapolation from "hold" to "hold forward"
 Referenced by issue #79564, Moving object with modifier "Curve". Deformation after moving and cancel.
 Referenced by issue #79553, StretchTo constraint: Apply Pose as Rest Pose changes bone length
+Referenced by issue #79556, Snap vertices with "Closest" is not acting as expected
