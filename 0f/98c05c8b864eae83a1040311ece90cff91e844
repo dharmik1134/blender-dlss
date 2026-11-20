@@ -3,3 +3,4 @@ Referenced by issue #64989, triangulating an n-gon causes Blender to hang if the
 Referenced by issue #64976, Incorrect default value for non-Cubemap Light Probe Clipping Start
 Referenced by issue #64978, Convert to command does not work
 Referenced by issue #64983, EEVEE viewport smudging / crash with volumes
+Referenced by issue #64972, "convert to" is broken
