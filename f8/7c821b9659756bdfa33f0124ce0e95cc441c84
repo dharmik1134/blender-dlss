@@ -12,3 +12,4 @@ Referenced by issue #140320, Single Frame Video in Video Sequencer is Shown as a
 Referenced by issue #140303, Blender 4.5 with Vulcan active crashes during opening of the file with large number of Hi-res (2k) texture
 Referenced by issue #140305, Regression: Color Attributes data loss using Smooth tool with hidden geometry
 Referenced by issue #140293, Draggable edge of side bar is offset from the actual edge of side bar
+Referenced by issue #140267, UI: VSE and various editor zoom levels don't change when toggling Maximize/Fullscreen area
