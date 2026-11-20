@@ -1,2 +1,3 @@
 Referenced by issue #75314, Append or link objects form a blend file does not work
 Referenced by issue #75144, Grease Pencil: python generated strokes flicker and crash
+Referenced by issue #75146, Selection becomes unresponsive while holding any of modifier keys (alt, shift, ctrl)
