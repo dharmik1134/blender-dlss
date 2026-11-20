@@ -6,3 +6,4 @@ Referenced by issue #135674, Grease Pencil: Layer Group visibility animations do
 Referenced by issue #135682, Crash using airbrush in Sculpt mode with GPU subdivision
 Referenced by issue #135664, 4.4 Beta crashing when removing pose asset from the current file's library if it's saved
 Referenced by issue #135670, UI: Time marker icons are blurry depending on their position in the timeline
+Referenced by issue #133168, The “cycle edge” function in the knife tool does not work. The “Measure” function only shows correct values for one edge.
