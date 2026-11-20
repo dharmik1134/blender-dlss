@@ -1,1 +1,2 @@
 Referenced by issue #74368, depsgraph.object_instances does not respect collection visibility
+Referenced by issue #74286, Viewport anti-aliasing outline for selected objects not working
