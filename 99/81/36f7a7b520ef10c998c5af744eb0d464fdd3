@@ -1,3 +1,4 @@
 Referenced by commit b0d5f3dc224, Fix #111711: bone collection visibility cannot be overridden
 Referenced by commit 6d2c7c509cc, Fix: failing keymap test for ARMATURE_OT_assign_to_collection
 Referenced by issue #111789, Bone Collections: linking the armature from 3.6 doesn't create bone collections
+Referenced by issue #111775, Fix #111711: bone collection visibility cannot be overridden
