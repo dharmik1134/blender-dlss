@@ -2,3 +2,4 @@ Referenced by issue #133265, Geometry Nodes: Radius input node does not display 
 Referenced by issue #133004, Accumulating error in Geometry Nodes quaternion Math
 Referenced by issue #132987, Grease Pencil 3 - Blender crashes when joining strokes with partial selections
 Referenced by issue #132964, Grease Pencil 3 - Setting a Stroke's Fill Opacity sets all others to 0
+Referenced by issue #132941, Regression: Geometry Nodes: At some point the Point Cloud simulation disappears
