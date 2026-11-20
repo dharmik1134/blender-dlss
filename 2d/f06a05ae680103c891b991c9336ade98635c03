@@ -6,3 +6,4 @@ Referenced by issue #119757, Eevee Next: Too many shadow updates
 Referenced by issue #119750, Eevee Next: 'Shader to RGB' is sometimes incorrect when connected to 'Diffuse BSDF'
 Referenced by issue #119743, Weird Acceleration/Deceleration of Vertical Scroll Bar in the SpreadSheet
 Referenced by issue #119744, Regression: Geometry Nodes: Default input not working
+Referenced by issue #118550, Vertical Scrollbar sensitivity and difference to Horizontal Scrollbar
