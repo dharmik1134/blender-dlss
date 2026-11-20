@@ -6,3 +6,4 @@ Referenced by issue #115802, Fix: 3D Viewport header missing update changing pai
 Referenced by issue #115331, 4.0.1 - Texture Paint - Properties - Tool - Missing Texture Slots and Masking Dropdown Menus
 Referenced by issue #115276, UI code error spam: space_view3d_toolbar line 678
 Referenced by issue #112227, Fix: 3D Viewport header missing update changing vertex groups
+Referenced by issue #112186, Canvas picker doesn't get immediate update with change of active canvas
