@@ -1,3 +1,4 @@
 Referenced by issue #115594, EEVEE Next: Crash with VDB
 Referenced by issue #115356, EEVEE Next: glitch with certain material
 Referenced by issue #115359, EEVEE Next Refractive error at center when IOR is ~1.0 on a thick curvy surface.
+Referenced by issue #115326, Memory leak toggling dyntopo on and off with empty mesh
