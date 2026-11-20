@@ -1,1 +1,2 @@
 Referenced by commit 3964afa1e36, Fix: Geometry Nodes: `Preserve Normals` reverted to `False` for assets
+Referenced by issue #163618, Fix: Geometry Nodes: `Preserve Normals` reverted to `False` for assets
