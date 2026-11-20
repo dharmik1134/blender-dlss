@@ -1,0 +1,1 @@
+Referenced by issue #124622, Crash/assert when using "Render Active Object" on an asset with a non-rendering type of object (cameras, lights, etc) active
