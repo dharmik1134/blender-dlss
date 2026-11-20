@@ -3,3 +3,4 @@ Referenced by commit 42b75c2cc46, Fix #140120: Multiplane Scrape behaves incorre
 Referenced by commit ddcd314df46, Fix: Silence warning in `BKE_brush_calc_curve_factors`
 Referenced by commit 12f4e170446, Sculpt: Assert when applying a translation that contains NaN
 Referenced by commit 44bfeb22147, Fix #140078: Sculpt Paint brushes can apply NaN
+Referenced by commit 11312546449, Fix #139969: Clay Strips brush can corrupt mesh
