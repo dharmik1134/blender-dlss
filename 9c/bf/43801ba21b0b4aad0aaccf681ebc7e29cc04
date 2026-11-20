@@ -6,3 +6,4 @@ Referenced by issue #79326, [2.90.0 Beta] Disable face sets option in viewport o
 Referenced by issue #79250, Render doesn't start, crashes when cancelling
 Referenced by issue #79236, Eevee crash with motion blur and camera bound to marker
 Referenced by issue #79244, Initialization Time 20X Slower than Render Time!!
+Referenced by issue #79228, Geometry is completely broken and unusable in Viewport
