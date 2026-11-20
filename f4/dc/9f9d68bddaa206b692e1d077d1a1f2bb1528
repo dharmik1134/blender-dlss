@@ -64,3 +64,4 @@ Referenced by issue #65136, Blender crashes after tabbing out and back in
 Referenced by issue #64975, Blender reference backgrounds
 Referenced by issue #64799, Ctrl + Z resets model
 Referenced by issue #64740, OBJ Import failure (works on 2.79)
+Referenced by issue #64485, Image Crop in VSE Stretches Image Instead of Cropping
