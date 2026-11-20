@@ -1,1 +1,2 @@
 Referenced by issue #88365, GPUTexture.read does not respect texture color-depth
+Referenced by issue #88163, OpenGL shader parser from gpu module is wrongly optimizing away uniforms
