@@ -1,2 +1,3 @@
 Referenced by issue #137120, 'Current File' asset library catalogs are overwritten by pre-existing `blender_assets.cats.txt` instead of merged
 Referenced by issue #136006, Clay strips brush slower after blender 4.3 (size pressure and autosmooth enabled)
+Referenced by issue #136010, The Exposure and Gamma values do not match in Color Management (Render Properties) and Compositor
