@@ -15,3 +15,4 @@ Referenced by issue #148482, Cycles: Issues with transparent hairs based on Inte
 Referenced by issue #148484, UI: Mouse events are blocked in the bottom of UI region under N-Panel
 Referenced by issue #148487, Viewport navigation blocked by N-panel empty area (invisible input region)
 Referenced by issue #140408, "Exact" Boolean union deletes part of geometry
+Referenced by issue #123508, Shade Auto Smooth returns No Asset Found at Path
