@@ -6,3 +6,4 @@ Referenced by issue #147083, Playing then pausing causes instant crash in file i
 Referenced by issue #146123, hair curves shading issue in "Control Point" selection mode
 Referenced by issue #145752, Reference spheres in Material Preview mode incompatible with asset shelf
 Referenced by issue #145263, generated texture coordinates introduce shading artefacts
+Referenced by issue #145254, Cycles: Normal map node breaks normals when using displace and the strength is set to 0
