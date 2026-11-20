@@ -1,3 +1,4 @@
 Referenced by issue #126595, Regression: Group ID in Fill Curve Evaluate inconsistantly
 Referenced by issue #123049, Top Right Toolbar Header Missing
 Referenced by issue #122047, Regression: Text selection highlight not drawn in the right place when text is scrolled in text box
+Referenced by issue #121032, Regression: Nodes: Crash for muted node group
