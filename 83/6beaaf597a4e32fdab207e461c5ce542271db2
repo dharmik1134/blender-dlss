@@ -1,1 +1,2 @@
 Referenced by issue #166821, Not realized instances duplicate the face overlays in the UV editor
+Referenced by issue #161302, Cycles: Textures shifted to host memory to make room for temporary buffers do not get transferred back to the GPU when those buffers are freed
