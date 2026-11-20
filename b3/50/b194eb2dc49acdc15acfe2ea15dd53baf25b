@@ -1,2 +1,3 @@
 Referenced by issue #56904, Crash when scaling particle emitter during animation playback
 Referenced by issue #56880, All edges in Edit Mode starts from top right corner of viewport
+Referenced by issue #56885, imported 3D object with UV coordinate bug
