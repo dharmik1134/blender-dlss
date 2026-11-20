@@ -1,2 +1,3 @@
 Referenced by issue #127195, Changing curve mean weight/radius/tilt changes control point type (if ore than one point is pick selected)
 Referenced by issue #126865, Regression: Added movie has incorrect length
+Referenced by issue #126805, Flame Fire doesn't show light on Render.
