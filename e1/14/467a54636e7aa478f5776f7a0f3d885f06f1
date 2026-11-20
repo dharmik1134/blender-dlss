@@ -3,3 +3,4 @@ Referenced by issue #127215, EEVEE: Volume probe create bad shading if resolutio
 Referenced by issue #125863, Crash baking textures with Cycles Metal
 Referenced by issue #125281, Crash if "Purge Unused Data" dialog is confirmed by pressing "Enter"
 Referenced by issue #125024, Bevel Modifier creates unwanted geometries that have seemingly undefined location
+Referenced by issue #123971, weird behaviour with the offset points in curve node evaluated on spline and with sampled values
