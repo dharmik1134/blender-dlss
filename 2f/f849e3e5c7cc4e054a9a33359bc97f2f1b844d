@@ -1,0 +1,1 @@
+Referenced by issue #151586, Viewport render region (can be enabled with Ctrl+B) is broken in blender 5.0 when using Eevee with the walk navigation and fly nagivation modes.
