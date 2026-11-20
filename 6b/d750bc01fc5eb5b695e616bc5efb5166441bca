@@ -4,3 +4,4 @@ Referenced by issue #139565, Vulkan - Gpu module bugs
 Referenced by issue #139494, PyAPI Regression: UILists with custom filter string instead of built-in self.filter_name no longer work
 Referenced by issue #139466, Grease Pencil: Face Project and Face Nearest snapping mode not working
 Referenced by issue #139453, Showing Text in Frames Broken
+Referenced by issue #139422, macOS: unable to change navigation speed while holding shift
