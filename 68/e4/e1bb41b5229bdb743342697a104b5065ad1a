@@ -1,2 +1,3 @@
 Referenced by issue #87825, Regression: Sculpt branch, sculpt mode, smooth mode (shift) regression
 Referenced by issue #87815, Sculpt Brush, Curve mode + scene related spacing do not work properly
+Referenced by issue #87816, Sculpt, Brush in curve mode do not have exposed dash setting, despite it use em
