@@ -3,3 +3,4 @@ Referenced by issue #111797, VSE: When changing the 'Speed Factor' of an audio s
 Referenced by issue #110863, VSE: "Speed Factor" property for Sound strips should presumably be removed
 Referenced by issue #108870, VSE: Remove retiming tool
 Referenced by issue #108043, VSE: cursor for retiming stuck with undo/redo
+Referenced by issue #104544, VSE: Add retiming tool
