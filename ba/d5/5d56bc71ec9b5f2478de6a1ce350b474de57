@@ -4,3 +4,4 @@ Referenced by issue #102278, Compositor: Images do not inherit transforms proper
 Referenced by issue #102252, Realtime compositor: bokeh blur do not work with transformed image
 Referenced by issue #102253, Crash when using Rotate Brush and Normal/View Automasking
 Referenced by issue #102254, Geometry nodes, materials applied to wrong parts if there is material on object
+Referenced by issue #102261, Limits & Springs of Generic and Generic Spring Rigid Body Constraints Ignore Keyframes
