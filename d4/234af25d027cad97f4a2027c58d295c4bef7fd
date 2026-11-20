@@ -1,2 +1,3 @@
 Referenced by issue #159975, Unreachable code error when using Essentials 'Film Grain' node group
 Referenced by issue #159220, Assets: Can't add online assets from the add menu
+Referenced by issue #159135, Cycles texture cache: Images with odd pixel dimensions shift when the texture cache is used
