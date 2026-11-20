@@ -71,3 +71,4 @@ Referenced by issue #121464, Link Material to object in geometry nodes with bool
 Referenced by issue #121420, Pin in properties doesn't work for bones
 Referenced by issue #121324, Zoom to Border error "Depth too large"
 Referenced by issue #121295, Edge length overlay disappear with extreme clip values
+Referenced by issue #121281, Inverse Kinematics constraint is misspelled as "Inverse Kinemarics"
