@@ -7,3 +7,4 @@ Referenced by commit c02e53ff487, Fix #154189: Transfer Mesh Data UVs are not se
 Referenced by commit 475a1e21983, Fix #154020: Renaming a UV Map loses its active state
 Referenced by commit 29dcb843735, Fix: Make sure added UV map is set active
 Referenced by commit e83b5645bad, Fix #152517: FBX import Blender 5.1 UV maps are not active
+Referenced by commit 442463239b7, Mesh: Store clone and stencil UV map status as strings
