@@ -2,3 +2,4 @@ Referenced by issue #74422, IC Keymap: Delete Objects from Outliner Shortcut bro
 Referenced by issue #74374, Select Circle doesn't apply changes to radius while running back to active tool
 Referenced by issue #74377, Two weld modifiers work different together and serial/separately
 Referenced by issue #74379, Composite. Giant corners of backdrop image, when viewer node is selected. Regression bug
+Referenced by issue #74364, Rigid Body System stops working when particle system added
