@@ -1,1 +1,2 @@
 Referenced by commit f4f00661a51, Fix T78330: Duplicating parented objects does not preserve relationships.
+Referenced by issue #78330, [Duplicate Objects] 2.90.0 Duplicating parented objects have a bug
