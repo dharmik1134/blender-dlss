@@ -2,3 +2,4 @@ Referenced by issue #92501, Blender crashes when dragging Material-Assets into t
 Referenced by issue #92492, Spreadsheet does not change when the theme changes
 Referenced by issue #92465, Node Editor: Show Overlays always enables on object selection change
 Referenced by issue #92450, Cycles Transparent Shading BUG
+Referenced by issue #92451, Operator Search Crash!!!
