@@ -5,3 +5,4 @@ Referenced by issue #140831, rotate incremental crashes the blender
 Referenced by issue #140839, Crash using g+g vertex slide
 Referenced by issue #140828, Crash when using Vertex/Edge slide or Loop Cut and Slide
 Referenced by issue #140812, [Instant Crash] - Most Snapping Modes crash Blender without a crash log
+Referenced by issue #140813, Scene crashes when Mirror and Bevel modifiers are used in tandem
