@@ -1,3 +1,4 @@
 Referenced by issue #141265, (Move ,Rotate, Scale)Tool working wrong place
 Referenced by issue #141221, AMD OpenGL EEVEE Linux: Certain scenes will crash when rendered in a batch
 Referenced by issue #141204, AMD Linux: some GPU compositor tests fail when batched
+Referenced by issue #141195, Vulkan AMD Windows: Unable to render implicit volume scene
