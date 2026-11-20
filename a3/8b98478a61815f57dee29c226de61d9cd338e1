@@ -1,2 +1,3 @@
 Referenced by commit eac3d37ab14, Fix #107422: Mesh context menus do not open with the last used option
 Referenced by issue #107427, Fix #107422: Mesh context menus do not open with the last used option
+Referenced by issue #102333, Regression: Context based keyboard shortcuts missing in enum menus
