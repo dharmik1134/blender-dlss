@@ -3,3 +3,4 @@ Referenced by issue #86126, box selecting an item doesn't update the properties 
 Referenced by issue #86114, Multires Displacement Smear brush + Dyntopo  Error
 Referenced by issue #86116, Failure detecting click events with modifiers held
 Referenced by issue #86118, Crash when we dublicate object from rigid body collection with geometry nodes (+point instance node)
+Referenced by issue #86083, Point Separate node doesn't work
