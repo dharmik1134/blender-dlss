@@ -1,3 +1,4 @@
 Referenced by issue #155292, WebP export fails to preserve Straight Alpha data , unlike AVIF/PNG/JPG2000
 Referenced by issue #154974, The UV Project and the UV Warp modifiers don't allow to select UV Maps in blender 5.1.0 Beta
 Referenced by issue #154930, Vulkan: The Multiresolution disappears when reaching 100 million vertices.
+Referenced by issue #154918, Grease Pencil unselected points/strokes not visible in editmode
