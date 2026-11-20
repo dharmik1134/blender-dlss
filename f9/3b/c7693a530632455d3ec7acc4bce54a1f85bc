@@ -46,3 +46,4 @@ Referenced by issue #40613, Boolean is messed up, consistently and repeatable.
 Referenced by issue #40575, 'Display modifier in realtime' setting affecting F12 render
 Referenced by issue #40582, crash / strange mesh deformation when applying scale to multiresolution mesh with "Simplify" active
 Referenced by issue #40562, Loop Cut in Vertex select mode automatically switches to Edge select mode
+Referenced by issue #40556, Curve Modifier does not work when used in a Background scene
