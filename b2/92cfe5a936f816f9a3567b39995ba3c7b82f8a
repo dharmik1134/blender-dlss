@@ -58,3 +58,4 @@ Referenced by issue #103025, Bad normal map calculation on rings
 Referenced by issue #103030, crash when pressing shift +z
 Referenced by issue #103033, Hard crash while resizing packed multichannel EXR
 Referenced by issue #103004, Join 2 GP already rigged (to the same armature) make it lost rigging
+Referenced by issue #102992, GPencil: Array modifier relative offset don't respect restriction by layer
