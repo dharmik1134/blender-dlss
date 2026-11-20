@@ -18,3 +18,4 @@ Referenced by issue #42253, Ghosting is one frame short
 Referenced by issue #42167, Blender crashes when calling LibNew/LibFree multiple times on objects with materials
 Referenced by issue #42163, ctrl-clicking visibility keyframes only parent
 Referenced by issue #42103, BGE Create constraints from python crashes blender
+Referenced by issue #42089, The function of "project" in  "shrinkwrap" of modifier is no work
