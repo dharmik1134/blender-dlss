@@ -88,3 +88,4 @@ Referenced by issue #45562, Loading old .blend file that has grid subdivisions s
 Referenced by issue #45547, Crash when go to File-User Preferences-System or choose Cycles renderer
 Referenced by issue #45539, Blender crashes when trying to display an OpenEXR Multilayer (created with the File Output Node)
 Referenced by issue #45540, Node editor-autorender is out
+Referenced by issue #45542, Blender quits without warning when trying to render with AMD OpenCL
