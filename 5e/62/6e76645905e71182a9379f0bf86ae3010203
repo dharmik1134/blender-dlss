@@ -1,1 +1,2 @@
 Referenced by issue #65896, driver of shape_keys. Manually changing the "value" field.
+Referenced by issue #65821, Eevee viewport sampling repeats endlessly in Walk/Fly mode
