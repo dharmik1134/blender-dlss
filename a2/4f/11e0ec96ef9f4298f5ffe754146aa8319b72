@@ -4,3 +4,4 @@ Referenced by issue #101765, Curves sculptmode: object origin and 3D cursor are 
 Referenced by issue #101766, Curves sculptmode: orbit around selection does not orbit around last stroke
 Referenced by issue #101715, Blender 3.4.0 Alpha does not use Wayland under Linux yet...
 Referenced by issue #101716, Blender 3.4.0 Alpha does not use Wayland under Linux yet... Double entry
+Referenced by issue #101718, Crash when cavity automasking in enabled in sculpt/paint mode
