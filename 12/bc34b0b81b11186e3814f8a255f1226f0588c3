@@ -1,2 +1,3 @@
 Referenced by commit 4f24808d08f, Fix T82049: material select button now only works for active object
 Referenced by commit 61cd0d5bd58, Fix T80597: Assigning material slot from Python console fails
+Referenced by issue #82049, Regression: material select button now only works for active object.
