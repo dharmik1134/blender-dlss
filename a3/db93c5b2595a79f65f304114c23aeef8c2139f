@@ -52,3 +52,4 @@ Referenced by issue #157087, Linked materials break in geo nodes bake if linked 
 Referenced by issue #157029, Blender (5.1.0-5.2.0) crashes on launch / freezes system when using Vulkan backend
 Referenced by issue #157017, Blender 5.x - Texture Preview Broken in Shader Editor (File/Procedural texture)
 Referenced by issue #157006, Custom Properties values of override libraries resetting to default
+Referenced by issue #156995, Poses from the Asset Browser are applied even to bones that are in a hidden Bone Collection
