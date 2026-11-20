@@ -52,3 +52,4 @@ Referenced by issue #145653, Crashing when attempting to ctrl+scrub(snapping) ti
 Referenced by issue #145657, NLA floating point precision issues with Quaternion blending
 Referenced by issue #145613, Absolut increment snap in one axies mode not working
 Referenced by issue #145607, "2D Stabilization" Dont Work  in Compositor Nodes.
+Referenced by issue #145584, Render statistic information doesn't persist making it difficult to read
