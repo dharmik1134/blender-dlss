@@ -1,2 +1,3 @@
 Referenced by issue #109718, Regression: Cycles render crash using F12 render after running script that uses bpy.ops.render
 Referenced by issue #101048, Real-Time Compositor Bug
+Referenced by issue #100984, extruding duplicated vertices of a plane does not work as expected. Is this a bug or a feature?
