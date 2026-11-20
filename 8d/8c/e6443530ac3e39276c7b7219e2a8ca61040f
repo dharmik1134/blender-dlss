@@ -9,3 +9,4 @@ Referenced by issue #92540, Open EXR issue in compositor - shadow, ao, depth not
 Referenced by issue #92526, Cycles Viewport Denoising Appears Red
 Referenced by issue #92529, It is not possible to edit bad driver value, you must delete and add once again
 Referenced by issue #92532, Python: calling id_properties_ui(key).update() without arguments, crashes blender
+Referenced by issue #92536, Mantaflow APIC creates wrong droplet behaviour
