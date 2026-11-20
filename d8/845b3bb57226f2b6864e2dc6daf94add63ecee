@@ -47,3 +47,4 @@ Referenced by issue #138279, Geometry Nodes: Realize Instance on nested Collecti
 Referenced by issue #138281, cannot remove area in weight mode using brush with 0 weight
 Referenced by issue #138282, bone with keep offset / parent disconnected from parent in pos mode
 Referenced by issue #138267, On mac os i dont see axis and names of armature objects, axes and names shown only for root bones of each armature
+Referenced by issue #138259, Strong light source in world shading produces weird volume sampling behavior
