@@ -27,3 +27,4 @@ Referenced by issue #157004, Sculpt Mode: Expanding a mask and snapping to a fac
 Referenced by issue #157005, UDIM: Path field shows for generated image
 Referenced by issue #156989, Grease Pencil: Crash because of type mismatch for start/end_cap attribute
 Referenced by issue #156993, Sculpt Mode: Create Mask button in Auto-Masking panel is creating an inverse mask
+Referenced by issue #156994, "Local Collections" toggle makes it impossible to hide objects
