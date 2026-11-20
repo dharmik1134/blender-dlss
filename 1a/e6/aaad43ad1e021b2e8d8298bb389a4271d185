@@ -13,3 +13,4 @@ Referenced by issue #62861, Incrementing the filename number changes the filenam
 Referenced by issue #62841, Blender 2.8. Turn off 4,5,6,... collections visability hotkeys when you inside edit mode. Often press wrong [nearby] key ["4"]
 Referenced by issue #62842, Grease Pencil Xray strokes appear as mask
 Referenced by issue #62844, Blender forcibly exits when rendering images using CPU+GPU.
+Referenced by issue #62847, Grease pencil active material highlighting is weird
