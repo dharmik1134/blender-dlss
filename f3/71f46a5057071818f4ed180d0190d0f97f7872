@@ -5,3 +5,4 @@ Referenced by issue #123082, Geometry Nodes - Modifiers | Bug / Usability Issue 
 Referenced by issue #123044, Cloth Simulation Does not bake frame 0
 Referenced by issue #123045, EEVEE-Next does not accumulate samples while MMB held down
 Referenced by issue #123047, Local "config" folder not working by default
+Referenced by issue #122975, Regression: Blender hangs when trying to draw a medium size scene
