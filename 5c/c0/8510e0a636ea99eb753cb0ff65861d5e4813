@@ -1,2 +1,3 @@
 Referenced by commit 7aeaf5da0ea, Fix crash when accessing `view_layer.depsgraph` through BPY
 Referenced by issue #79920, Eevee Volumetrics assert
+Referenced by issue #79903, Appending object that is part of linked collection imports object as link
