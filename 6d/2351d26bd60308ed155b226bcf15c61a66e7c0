@@ -1,1 +1,2 @@
 Referenced by issue #111970, Regression: Crash with assertion after delete scene when some 3D Views have Local Collection enabled
+Referenced by issue #107187, eevee Viewport Compositor and Viewport Render - incorrect render result composite- 3.5 + 3.6
