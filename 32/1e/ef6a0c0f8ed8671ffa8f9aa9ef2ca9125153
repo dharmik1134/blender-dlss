@@ -3,3 +3,4 @@ Referenced by issue #88066, Auto Keying with "Only Active Keying Set" creates ke
 Referenced by issue #87332, Mantaflow writes out temporary file into the working directory which is surprising and won't work on real Installs
 Referenced by issue #87199, Geometry Nodes: volume output shows as cube in eevee rendered view
 Referenced by issue #87203, Snapping to faces does not respect proportional editing falloff with individual elements
+Referenced by issue #87168, Attribute Math node Power function fails on negative values with non-integer exponent
