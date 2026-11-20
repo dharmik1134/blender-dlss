@@ -18,3 +18,4 @@ Referenced by issue #85337, Assigning material to faces
 Referenced by issue #85287, Generated Grid image textures deadlock background Cycles renders.
 Referenced by issue #85137, Frame all not working/ viewport is unable to zoom out
 Referenced by issue #84843, Random flashing coloured lights
+Referenced by issue #84664, Crash/Assert with two modifiers that require normals data [e.g. DataTransfer]
