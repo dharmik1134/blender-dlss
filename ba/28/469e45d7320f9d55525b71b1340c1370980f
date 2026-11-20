@@ -4,3 +4,4 @@ Referenced by commit 057a6c3efd0, Fix: GPv3: Clone tool crashes due to index ran
 Referenced by issue #130127, Fix #130110: Fill tool crashes when extension lines are enabled
 Referenced by issue #128523, Fix: Crash in evelope modifier
 Referenced by issue #128472, Fix #128461: GPv3: Crash importing svg with more than one drawing
+Referenced by issue #127907, Fix: GPv3: Clone tool crashes due to index range regression
