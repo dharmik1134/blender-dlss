@@ -3,3 +3,4 @@ Referenced by issue #88050, Geo nodes, mesh after 'volume to mesh' node doesn't 
 Referenced by issue #88026, Repeated switch to Rendered viewport mode causes crash
 Referenced by issue #88030, Edge Slide additional options (error in idprops commit)
 Referenced by issue #88018, 2.93 EEVEE ScreenSpace Reflections - Trace Precision Factor - Faded Reflections (Reflections Not Fully Reaching The Upper Surface of Objects ''
+Referenced by issue #88025, Random crash on picking an object
