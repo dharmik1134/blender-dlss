@@ -3,3 +3,4 @@ Referenced by issue #101649, frame background colour doesn't match the colour ch
 Referenced by issue #101137, Regression: Crash on connecting UV sphere node to transform node
 Referenced by issue #100951, scene properties driven by NLA tracks don't update during playback, only when scrubbing or stopping playback.
 Referenced by issue #100864, spherical gradient doesn't respect rotation of object whose coordinates are in use.
+Referenced by issue #100157, 3d viewport cycles rendered mode doesn't render the uv pass
