@@ -56,3 +56,4 @@ Referenced by issue #102122, Dynamic paint sub-steps samples only brush
 Referenced by issue #102068, Vector Math's "Refract" node gives wrong results.
 Referenced by issue #102053, Set material geometry node and mesh primitives break depth buffer
 Referenced by issue #102057, NLA Editor Bake Action does not include custom properties.
+Referenced by issue #102047, Skin + Armature modifier
