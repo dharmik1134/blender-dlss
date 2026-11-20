@@ -9,3 +9,4 @@ Referenced by issue #95900, EEVEE: polygonal AO artifacts caused by Bent Normals
 Referenced by issue #95903, Geometry node don't expose materials to the solidify modifier
 Referenced by issue #95908, render slots are not tied to the render
 Referenced by issue #95894, Cycles: Different results of the same scene on different computers
+Referenced by issue #95895, Cycles: Different results of the same scene on different computers
