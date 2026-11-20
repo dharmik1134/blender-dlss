@@ -2,3 +2,4 @@ Referenced by commit bc26e3c654e, Fix #149578: Failing modifier_set_active() pol
 Referenced by issue #149623, Fix #149578: Failing modifier_set_active() poll
 Referenced by issue #149578, Operator (object.modifier_set_active) now fails context poll in 5.0
 Referenced by issue #148707, Inconsistent Shape Keys selection when creation new Shape Keys
+Referenced by issue #144535, Fix #145635: Tree view event handling changes
