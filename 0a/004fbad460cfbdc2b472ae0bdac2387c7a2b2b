@@ -1,3 +1,4 @@
 Referenced by issue #112931, Regression: Cycles: Weird Mesh Light Sampling
 Referenced by issue #108374, Sun light linking issue on direct sampling (with Light Tree on)
 Referenced by issue #108363, Cycles: Light and shadow linking does not work when you link an object to itself.
+Referenced by issue #108364, Cycles: Light leaks through objects in certain situations.
