@@ -1,2 +1,3 @@
 Referenced by issue #98620, Regression: Video sequencer screen corruption occurs when resizing
 Referenced by issue #98621, Video Sequencer: Video does not update while being transformed until frame is changed.
+Referenced by issue #98598, API: Drawing artifact when drawing inside Gizmo and blend mode is enabled
