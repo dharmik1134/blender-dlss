@@ -1,3 +1,4 @@
 Referenced by issue #91883, EEVEE macOS: visual glitching when using Tangent shader input on hair
 Referenced by issue #91873, Video editing crash
 Referenced by issue #91831, Denoising incomplete render tiles
+Referenced by issue #91812, VDB overlapping volume rendering artifacts
