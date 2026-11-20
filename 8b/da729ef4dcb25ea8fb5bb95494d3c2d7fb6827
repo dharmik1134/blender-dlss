@@ -38,3 +38,4 @@ Referenced by issue #112880, Blender lockup/stops responding on Pop!_OS 22.04
 Referenced by issue #112856, Nodes: Can't select Reroute nodes
 Referenced by issue #112838, Regression: Crashes default cube scene when rendering
 Referenced by issue #112702, Having Multiple Blender texture previews is broken
+Referenced by issue #112576, Incorrect render pass color with overlapping geometry using Eevee
