@@ -15,3 +15,4 @@ Referenced by issue #70330, Another same crash
 Referenced by issue #70308, world volumetric shaders do not refresh
 Referenced by issue #70310, Difficult to change brush size from big to small (both in Sculpting mode/texture mode)
 Referenced by issue #70311, Communication (line) between nodes not displayed
+Referenced by issue #70011, NVIDIA issue prevents full indirect draw call batching performance
