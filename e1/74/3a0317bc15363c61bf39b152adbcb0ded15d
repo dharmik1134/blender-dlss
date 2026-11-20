@@ -19,3 +19,4 @@ Referenced by issue #141482, Cycles: World Space Material Displacement doesn't u
 Referenced by issue #141415, Regression: ASAN `heap-use-after-free` crash when pasting node group after undoing or opening a new file
 Referenced by issue #140423, Green Reflections When Rendered
 Referenced by issue #140183, Creating armature constraint on a bone with ctrl-shift-C leaves an empty in the scene
+Referenced by issue #140100, The link file cannot be opened.
