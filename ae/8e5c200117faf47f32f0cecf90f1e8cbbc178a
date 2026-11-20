@@ -2,3 +2,4 @@ Referenced by issue #154889, GeoNode Simulations not rendered for frames before 
 Referenced by issue #154830, UV Editor Slows Down When UV's Are Stacked
 Referenced by issue #154833, Title bar colors are broken on Linux
 Referenced by issue #154821, Using a Vector Math Node On a 2D or 4D Vector and Visualizing It (GN) Crashes Blender
+Referenced by issue #154812, Vulkan: Sculpt Mode performance worse than OpenGL
