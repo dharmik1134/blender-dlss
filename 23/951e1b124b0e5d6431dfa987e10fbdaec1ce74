@@ -22,3 +22,4 @@ Referenced by issue #139971, Crash with vulkan when trying to select a mesh with
 Referenced by issue #139977, Fix: Silence warning in `BKE_brush_calc_curve_factors`
 Referenced by issue #139979, Vulkan crash
 Referenced by issue #139965, Fix #139969: Clay Strips brush can corrupt mesh
+Referenced by issue #139966, Spaces become `%20` in exported texture names in glTF
