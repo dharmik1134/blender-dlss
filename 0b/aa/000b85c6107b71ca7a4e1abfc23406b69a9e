@@ -1,2 +1,3 @@
 Referenced by issue #78842, Black spots in center of Nishita Sky Texture sun
 Referenced by issue #78441, Sculpt vertex paint doesnt change the right color (still weird)
+Referenced by issue #73892, Wired objects get rendered as solid using "Viewport render image" if the viewport's shading type is "Rendered"
