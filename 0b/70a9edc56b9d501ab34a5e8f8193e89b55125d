@@ -1,3 +1,4 @@
 Referenced by issue #125086, Cycles render test: Failing HIP-RT tests
 Referenced by issue #125088, Cycles render test: Failing oneAPI tests
 Referenced by issue #125093, oneAPI Embree GPU, transparent shadows will render opaque if transparent bounces is modulo 256
+Referenced by issue #125020, EEVEE Volumetrics and Area lights cause blocky artifacts
