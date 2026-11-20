@@ -16,3 +16,4 @@ Referenced by issue #109721, Alembic animation import missing dynamically spawne
 Referenced by issue #108631, `node.dimensions[:] == (0.0, 0.0)` when creating the nodes with python without shader editor space
 Referenced by issue #108296, Regression: Cannot Overwrite Pose in Pose Library
 Referenced by issue #107852, GPU Subdivision Causes Artifacts in Mesh Analysis Overlay
+Referenced by issue #107604, Crash when shading
