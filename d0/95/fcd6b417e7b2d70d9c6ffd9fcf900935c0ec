@@ -7,3 +7,4 @@ Referenced by issue #98433, VSE keyframed transforms in preview persist in cache
 Referenced by issue #98435, VSE autokeying transforms in preview dont respect keyingsets
 Referenced by issue #98355, Line Art: Crash when switching to editmode in current master
 Referenced by issue #98339, Regression: GPU subdivision - Mesh does not immediately count viewport statistics
+Referenced by issue #98342, Duplicate please delete this task.
