@@ -7,3 +7,4 @@ Referenced by issue #99973, UDIM:  Export layout only exports first tile
 Referenced by issue #99976, Regression: curve with animated visibility not rendering properly in viewport
 Referenced by issue #99984, GPencil: Small overlay UI bugs in Edit Mode
 Referenced by issue #99961, Geometry Nodes: Crash witch spreadsheet set to volume grid
+Referenced by issue #99962, Surface Deform Modifier / Mesh Deform Modifier - CONSISTENCY
