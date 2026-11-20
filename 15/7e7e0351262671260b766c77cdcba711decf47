@@ -7,3 +7,4 @@ Referenced by issue #158307, I/O: Harden geometry import for invalid data
 Referenced by issue #153899, Edge Vertices node returning wrong values after Fill Curve node (Geometry Nodes)
 Referenced by issue #153375, Fix: Attribute type for edge select attribute
 Referenced by issue #152377, FBX (new C++ importer): FBX LODs create duplicate faces and crashes (regression vs python)
+Referenced by issue #148096, Fix: Mesh boolean redundant transfer of edge attributes
