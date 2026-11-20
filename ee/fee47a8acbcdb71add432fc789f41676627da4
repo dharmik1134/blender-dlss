@@ -1,2 +1,3 @@
 Referenced by commit f20853a6c99, Fix possible crash when loading thumbnails from .blend files
 Referenced by commit 8c193180d30, Fix memory leak when freeing custom preview icons
+Referenced by commit ce8e9c6a372, Fix error in preview image freeing, own earlier commit
