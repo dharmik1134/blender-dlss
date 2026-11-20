@@ -22,3 +22,4 @@ Referenced by issue #65343, Removing and readding hotkeys adds them in the wrong
 Referenced by issue #65326, OBJ import is broken
 Referenced by issue #65327, Can't open file
 Referenced by issue #65331, sluggish viewport Ubuntu
+Referenced by issue #65317, crash on apply wave deformer with modifier texture
