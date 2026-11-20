@@ -1,2 +1,3 @@
 Referenced by issue #145631, Recent daily releases crash
 Referenced by issue #145618, Crash on opening
+Referenced by issue #145455, Vulkan backend doesn't work on Nvidia driver 580.76.05
