@@ -1,2 +1,3 @@
 Referenced by issue #101339, Nodes: Animation (e.g. driver) jumps to another socket when the socket order changes (socket move up/down or when a socket gets removed)
 Referenced by issue #92484, Blender 2.93. crashes with meshes with zero length edges
+Referenced by issue #92391, Blender crashes with meshes with zero length edges
