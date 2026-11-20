@@ -3,3 +3,4 @@ Referenced by issue #163372, Deleting a Material used by Geometry Nodes "Set Mat
 Referenced by issue #161868, Crash when deleting invalid shapekey on blendfile read
 Referenced by issue #161843, Can't find "Generic Tool: Annotate" category in the key map editor
 Referenced by issue #161785, Multires viewport display toggle deletes sculpt deformation
+Referenced by issue #161774, Sequencer: Guides overlay is not enabled in new Sequencer editors
