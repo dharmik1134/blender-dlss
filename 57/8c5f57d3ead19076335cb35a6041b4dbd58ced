@@ -2,3 +2,4 @@ Referenced by issue #153472, bpy.context.scene.world.color no longer works for '
 Referenced by issue #152388, Compositor nodes: Corner Pin clips translated images
 Referenced by issue #149705, compositor rendertime missmatch with python
 Referenced by issue #148147, [4.5.0α-5.1α] Information Text No Longer Visible
+Referenced by issue #147484, OpenGL: Crash when opening new window while rendering with EEVEE
