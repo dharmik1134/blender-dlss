@@ -3,3 +3,4 @@ Referenced by commit 63e1d062337, Geometry Nodes: add utility for debug randomiz
 Referenced by issue #113718, blender 4.Sculpting mode use(ctrl+alt+r)remesh not working
 Referenced by issue #113293, Undo doesn't work in Node Editors
 Referenced by issue #113109, Regression: Linked Data is not kept in 4.0 when It's not used
+Referenced by issue #113094, 4.0 Beta: Draw Brush missing in sculpt mode
