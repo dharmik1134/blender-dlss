@@ -3,3 +3,4 @@ Referenced by commit 34a538ba1b7, Revert "Fix T59505: Knife tool cut preview lin
 Referenced by issue #64496, Can't scale on all axes at the same time.
 Referenced by issue #59822, Blender 2.8 crash when reopening previously saved file "GRCollection 1: EXCEPTION_ACCESS_VIOLATION"
 Referenced by issue #59804, The bmesh.ops.symmetrize python interface does not support the "positive" variants of symmetry direction
+Referenced by issue #59789, Region below transparent sidebar panels captures mouse input
