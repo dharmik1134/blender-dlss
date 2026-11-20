@@ -4,3 +4,4 @@ Referenced by issue #63933, object selection failing, when opengl depth picking 
 Referenced by issue #63908, 'Non-Color Data' from 16 bit normal map not read properly
 Referenced by issue #63894, Clicking on recent files from the splash screen opens the file browser instead
 Referenced by issue #63898, Inconsistent style with "Open on Mouse Over" option
+Referenced by issue #63784, Diffuse becomes black when connecting a transmissive Principled BSDF to a Mix Shader node in EEVEE
