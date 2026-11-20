@@ -1,1 +1,2 @@
 Referenced by issue #95396, Transforms: Relative Mirror with negative rotation can act like a dependency cycle
+Referenced by issue #95400, Crash running Discontinuity (Euler) filter on "baked" curves
