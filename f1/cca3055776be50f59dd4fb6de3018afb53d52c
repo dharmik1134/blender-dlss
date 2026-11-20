@@ -23,3 +23,4 @@ Referenced by issue #157322, Unsupported Graphics Card Configuration - (AMD) RX 
 Referenced by issue #156888, "UV Island Selection Mode (4) is hidden when Sync Selection is enabled."
 Referenced by issue #156867, blender crash
 Referenced by issue #156683, crash
+Referenced by issue #156574, Fluid simulation is only cached on 1st frame
