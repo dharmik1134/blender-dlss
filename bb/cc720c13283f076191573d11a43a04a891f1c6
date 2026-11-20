@@ -1,2 +1,3 @@
 Referenced by issue #127325, "Smear Multires Displacement"-brush: areas suddenly disappear
 Referenced by issue #126108, Crash when EXR image is loaded in image list
+Referenced by issue #125787, Textures don't load for brushes when using "Use Relative Paths" option
