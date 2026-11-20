@@ -12,3 +12,4 @@ Referenced by issue #152115, VSE crash when displaying thumbnails
 Referenced by issue #151807, Cycles Mantaflow Domain Scaling Crash
 Referenced by issue #151692, VSE compositor mask misplaced when Proxy Render Size less than 100%
 Referenced by issue #151659, 5.1 Adding 2 shapekeys to the default cube crashes blender
+Referenced by issue #151649, Windows ARM Crash with EEVEE Vulkan
