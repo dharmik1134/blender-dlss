@@ -7,3 +7,4 @@ Referenced by issue #147466, New child collections does not follow new Parent 'L
 Referenced by issue #147442, Manifold boolean crashes when duplicating cutter [4.5x only]
 Referenced by issue #147401, GP: Switching to Align handle type in Bezier curves is missing a display update
 Referenced by issue #147402, GP: Holding LeftCtrl while dragging a handle doesn't switch to Align handle type
+Referenced by issue #147394, GP: Edit mode change Opacity (Shift+F) is absent from the menus
