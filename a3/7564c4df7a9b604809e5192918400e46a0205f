@@ -22,3 +22,4 @@ Referenced by issue #158194, Bones' animated transforms change values while Arma
 Referenced by issue #158186, Shapekey driven by bone within NLA strip still animates despite Rest Position
 Referenced by issue #158052, Sudden crash while Sculpting a model with rig.
 Referenced by issue #157837, Regression: Import svg as Grease Pencil loses parts of the curve.
+Referenced by issue #157696, UI doesn't allow setting negative frame numbers in Grease Pencil Time Offset Modifier
