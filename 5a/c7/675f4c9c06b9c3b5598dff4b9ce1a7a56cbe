@@ -4,3 +4,4 @@ Referenced by issue #63692, Collada: Lost all instances of collections when expo
 Referenced by issue #63668, GRAB_CURSOR bl_option stops working as soon as modal operator returns PASS_THROUGH the first time
 Referenced by issue #63646, Deselecting using selection tools in edit mode doesn't work fully.
 Referenced by issue #63651, `ImagePreviewCollection.load` and `ImagePreviewCollection.new` don't behave as described in the Python API docs
+Referenced by issue #62849, Crash on particle edit
