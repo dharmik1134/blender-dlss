@@ -1,3 +1,4 @@
 Referenced by issue #98983, Crash when sculpt painting on linked duplicate
 Referenced by issue #98986, Cryptomattes not working with OpenEXR half-float or/and lossy compression (DWAA/B)
 Referenced by issue #98990, Shader editor: no Undo in Edit mode or Texture Paint mode
+Referenced by issue #98620, Regression: Video sequencer screen corruption occurs when resizing
