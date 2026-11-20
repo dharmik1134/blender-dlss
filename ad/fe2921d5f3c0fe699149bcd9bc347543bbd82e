@@ -3,3 +3,4 @@ Referenced by issue #163955, Cycles GPU: Viewport does not update when moving ob
 Referenced by issue #162446, A shader problem on EEVEE
 Referenced by issue #162132, Geometry Nodes: Conditional Group Input UI (hidden/disabled sockets) is lost after passing inputs through Combine Bundle / Separate Bundle
 Referenced by issue #162036, Some characters are misplaced in 5.2 LTS
+Referenced by issue #161864, Confusing workflow lightlink using UIlist
