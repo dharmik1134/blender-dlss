@@ -81,3 +81,4 @@ Referenced by issue #157748, Blender crash when I try to assign a new material t
 Referenced by issue #157751, bpy.ops.fluid.free_all() causes a crash
 Referenced by issue #157747, Blender API offers no way to change selected shapekeys
 Referenced by issue #157714, IK Pole Target assignment renders IK rotation limits ineffective
+Referenced by issue #157717, KHR_lights_punctual exports point light color as [1,1,1] regardless of Light properties color in Blender 5.1.0
