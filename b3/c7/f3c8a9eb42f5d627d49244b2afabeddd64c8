@@ -3,3 +3,4 @@ Referenced by commit 445fabeae99, Fix (unreported) crash when loading files with
 Referenced by issue #122306, Fix #122217 : Datablock Pointers id_properties_ui().update() crashes
 Referenced by issue #113109, Regression: Linked Data is not kept in 4.0 when It's not used
 Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
+Referenced by issue #106321, How to handle preservations of linked IDs when they are effectively unused.
