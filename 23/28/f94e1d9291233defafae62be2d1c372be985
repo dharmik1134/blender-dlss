@@ -2,3 +2,4 @@ Referenced by issue #38157, Rigid body, crazy f-curves after bake to keyframes.
 Referenced by issue #38131, Theme setting malfunction
 Referenced by issue #38123, EdgeSplit modifier -  split angle backward compatibily error
 Referenced by issue #38111, Duplicating BOIDS emitter cause glitchy operation
+Referenced by issue #38103, Text on curve that is underlined, give strange results when Position of underline is altered.
