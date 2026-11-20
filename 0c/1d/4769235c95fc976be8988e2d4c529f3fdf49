@@ -4,3 +4,4 @@ Referenced by issue #84107, Blender 2.9 crashes during texture bake
 Referenced by issue #83800, "CTRL + A" in the modifier window does not work
 Referenced by issue #83718, Walk not usable with pen tablet
 Referenced by issue #83712, Regression. Math node. Tangent function fails with Eevee and work only with Cycles.
+Referenced by issue #83691, Viewport Tools Settings panel appears after reload
