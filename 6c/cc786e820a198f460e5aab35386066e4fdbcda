@@ -1,3 +1,4 @@
 Referenced by issue #130705, Importing/exporting FBX with lights fails on Blender 4.3
 Referenced by issue #130233, GPv3: Adding stroke through API set points opacity to zero
 Referenced by issue #129873, GPv3: Some grease pencil overlays do not work
+Referenced by issue #129826, Brush selection in tool tab does not affect the selected tool in Toolbar
