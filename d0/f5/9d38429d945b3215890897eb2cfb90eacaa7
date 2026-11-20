@@ -1,1 +1,2 @@
 Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused by material roughness
+Referenced by issue #85298, Cycles: Noisy image output is drastically different than the Combined image even with no denoising in use
