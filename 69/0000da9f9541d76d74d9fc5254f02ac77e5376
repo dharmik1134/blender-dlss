@@ -6,3 +6,4 @@ Referenced by issue #142814, Object mode UV overlay incorrect with subdivision m
 Referenced by issue #142791, Transfer Mesh Data Layout is inconsistent
 Referenced by issue #142769, Window resizing broken with Vulkan+Wayland+Nvidia
 Referenced by issue #142746, Crashes at start
+Referenced by issue #142735, 5.0 VSE: Crash when retiming video strip
