@@ -1,2 +1,3 @@
 Referenced by commit 333093a2f9b, Fix: Vulkan: Buffer allocations no longer padded to 16 bytes
 Referenced by issue #135922, Blender crashes when saving a file
+Referenced by issue #135873, Error opening files with Metal GPU subdivision
