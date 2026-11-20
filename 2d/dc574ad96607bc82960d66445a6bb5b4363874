@@ -1,3 +1,4 @@
 Referenced by issue #127383, Unexpected behavior: Clay strips with Multiresolution
 Referenced by issue #127374, GPv3 API : argument of operator object.mode_set is not consistent with bpy.context.mode result
 Referenced by issue #127334, Keymap editor jumps after clicking a input
+Referenced by issue #127325, "Smear Multires Displacement"-brush: areas suddenly disappear
