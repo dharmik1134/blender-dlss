@@ -8,3 +8,4 @@ Referenced by issue #133550, UI: Status Bar suggests wrong actions with cursor c
 Referenced by issue #133513, Blender crashing with GPU subdivision on specific meshes - OpenGL TDR error in the windows event manager
 Referenced by issue #133519, Curve Sculpting: Tools on the T toolbar do not work in Blender 4.4
 Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
+Referenced by issue #120040, 3DConnexion CAD Mouse behaving weirdly in 4.1
