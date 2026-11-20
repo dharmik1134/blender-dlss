@@ -1,3 +1,4 @@
 Referenced by commit d2f4d80ac9a, Fix #142056: Grease Pencil: Assert on duplicating layer
 Referenced by issue #150142, Blender 5.0 crashes randomly when duplicating and replacing grease pencil object frames
 Referenced by issue #142982, Grease Pencil: Assert when overriding keyframes via the dopesheet view
+Referenced by issue #142201, Fix #142056: Grease Pencil: Assert on duplicating layer
