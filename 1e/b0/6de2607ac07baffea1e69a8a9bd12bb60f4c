@@ -12,3 +12,4 @@ Referenced by issue #91787, Simplify - texture limit do not respect libraries
 Referenced by issue #91356, Knife fails on the simplest object
 Referenced by issue #91357, Curve geometry bug
 Referenced by issue #91320, Bisect straight line gesture features dont work ("Flip" / "Snap" option)
+Referenced by issue #91299, "Repeat" property of NLA action strips not updated when splitting
