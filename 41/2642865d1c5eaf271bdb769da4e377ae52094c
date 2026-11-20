@@ -8,3 +8,4 @@ Referenced by issue #103186, Crash with Geometry Nodes
 Referenced by issue #102824, Regression: Crash when switching to Sculpt or Vertex/Weight Painting mode
 Referenced by issue #102804, Regression: Click & Drag on toggles no longer possible
 Referenced by issue #102782, Normal Baking Inconsistence
+Referenced by issue #102788, Symmetry UI not refreshing when toggled with a shortcut
