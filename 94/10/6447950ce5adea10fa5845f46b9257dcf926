@@ -1,1 +1,2 @@
 Referenced by issue #120727, Filtering is case sensitive for UI-lists made in python
+Referenced by issue #115775, Crash converting non-mesh objects with bpy.data.meshes.new_from_object()
