@@ -3,3 +3,4 @@ Referenced by issue #69083, Blender crashes when switching from solid view to re
 Referenced by issue #68963, Viewport rotation not working after saving new default startup file.
 Referenced by issue #68878, Shape Keys do not update properly
 Referenced by issue #68870, blender intel denoiser operating every time i make a change in the compositor like color correction and it makes the compositing process very slow
+Referenced by issue #68852, Knife Project: executing Link select afterwards will result in crash
