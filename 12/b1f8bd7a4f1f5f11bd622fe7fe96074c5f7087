@@ -1,2 +1,3 @@
 Referenced by commit f930b7a7312, Fix #135097: Wrap Text Lines Without Control Chars in Glyph Cache
 Referenced by issue #135421, Regression with control characters in text fields
+Referenced by issue #135196, Fix #135097: Wrap Text Lines Without Control Chars in Glyph Cache
