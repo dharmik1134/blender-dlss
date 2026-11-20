@@ -29,3 +29,4 @@ Referenced by issue #58412, Weight Paint mode crash
 Referenced by issue #58414, Select linked delimits not working
 Referenced by issue #58378, UnboundLocalError raised clicking in 3D view during text edit
 Referenced by issue #58387, Voronoi(Cells) does not work on eevee
+Referenced by issue #58363, Vector Curves node incorrect output after changing clip range
