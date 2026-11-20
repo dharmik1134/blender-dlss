@@ -62,3 +62,4 @@ Referenced by issue #102992, GPencil: Array modifier relative offset don't respe
 Referenced by issue #102993, Regression: Incorrect icon displaying of Weighted Normal modifier in the outliner
 Referenced by issue #102997, Window handles placement not honoring GNOME desktop environment settings
 Referenced by issue #102999, Wayland: Incorrect UI scaling on high-resolution screen under GNOME 42.5 w/ fractional scaling
+Referenced by issue #103000, Wayland: crash when resizing secondary window and GNOME desktop has fractional scaling
