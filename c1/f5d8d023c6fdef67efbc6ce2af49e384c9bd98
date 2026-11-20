@@ -1,3 +1,4 @@
 Referenced by commit f355683e4b7, Fix #132216: no video (audio only) animation render produces broken file
 Referenced by issue #132874, Fix #132216: no video (audio only) animation render produces broken file
 Referenced by issue #95457, Nasty artifacts in Gabor noise
+Referenced by issue #94230, Crash rendering with EEVEE in mesh edit-mode
