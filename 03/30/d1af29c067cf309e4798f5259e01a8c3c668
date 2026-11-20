@@ -76,3 +76,4 @@ Referenced by issue #81536, Viewport lags since 451.77-desktop-win10-64bit drive
 Referenced by issue #81511, Overlays broken on Curve Modifier (crazyspace with "On Cage" option)
 Referenced by issue #81502, Black lines and dots on gpu render cycles
 Referenced by issue #81495, API returns wrong particle position
+Referenced by issue #81437, X3D Import does not handle Materials
