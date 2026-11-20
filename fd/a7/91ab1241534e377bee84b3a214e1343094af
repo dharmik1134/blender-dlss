@@ -7,3 +7,4 @@ Referenced by issue #72162, Crash when selecting camera maker in 3D-View when di
 Referenced by issue #72164, impossible to move along the real local Z axis of a camera which is been 'tracking to' an object + 'child of' another object .
 Referenced by issue #72154, Background Image front / back always showing back
 Referenced by issue #72156, Render Viewport Animation doesn't render with metadata burnt into image
+Referenced by issue #72157, Relationship lines not displaying correctly (Armature Edit/Pose Modes)
