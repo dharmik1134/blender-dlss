@@ -7,3 +7,4 @@ Referenced by issue #91025, Frequent crashes when performing minor adjustments w
 Referenced by issue #91028, Rigid body Bounciness parameter not functioning
 Referenced by issue #90966, Hairs not rendered in cycles when edit mode or particle edit mode is active
 Referenced by issue #90897, Removing a material from one object removes it from another
+Referenced by issue #90892, Code marked as unreachable has been executed. Please report this as a bug.
