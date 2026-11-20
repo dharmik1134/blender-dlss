@@ -7,3 +7,4 @@ Referenced by issue #116388, Same crash as 4.0.3 previously submitted, works on 
 Referenced by issue #116368, Geometry Nodes: Change of geometry with Bake node is delayed in viewport
 Referenced by issue #116369, Geometry Nodes: Baked animation no longer works after Scene Time node is removed
 Referenced by issue #116371, EEVEE Legacy: Alpha blend and Backface Culling causing objects to disappear at certain angles
+Referenced by issue #116373, Regression 4.1 alpha: foreach_get crash
