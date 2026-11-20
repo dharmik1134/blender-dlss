@@ -1,2 +1,3 @@
 Referenced by issue #137602, crash
 Referenced by issue #137439, Vulkan causes GPU to reset
+Referenced by issue #137314, Opening files from Splash executes scripts even from excluded folders
