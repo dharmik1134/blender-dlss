@@ -2,3 +2,4 @@ Referenced by issue #75815, Viewport Glitches while changing viewport anti-alias
 Referenced by issue #74462, Objects type visibility option hides light from the viewport and the lighting from it
 Referenced by issue #74463, Can't drag'n'drop from the file browser window in video editing workspace if right click is set
 Referenced by issue #74438, Mac OS draws object made from only vertices differently from Windows (object 'Display as' mode set to 'WIRE').
+Referenced by issue #74423, CUDA 10.2 and GTX 1080 render artifacts with path tracing
