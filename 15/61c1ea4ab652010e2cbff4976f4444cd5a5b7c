@@ -21,3 +21,4 @@ Referenced by issue #159908, Fix #159881: Auto Smooth operator redo UI broken
 Referenced by issue #159881, Regression: Auto Smooth operator broken
 Referenced by issue #159710, Opening/closing panels reevaluates geometry nodes modifier
 Referenced by issue #159712, Blender 5.2.0 beta freezes when open old version huge files (Lots of collections)
+Referenced by issue #159257, Store Named Attribute 2D Vector input freeze
