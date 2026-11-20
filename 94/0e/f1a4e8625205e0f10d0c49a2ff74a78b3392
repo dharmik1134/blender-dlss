@@ -2,3 +2,4 @@ Referenced by issue #82648, Grease Pencil drawing next to objects using 3D curso
 Referenced by issue #81025, New boolean solver produces unwanted vertices
 Referenced by issue #80935, Unpredictable behavior of Incremental snapping when the 3D Cursor is enabled as a pivot point
 Referenced by issue #80936, Autokey isn't setting corrected keyframe values when Pasting a Pose for a bone when in the NLA using Rigify
+Referenced by issue #80458, Reliable GPU hang on common Intel cards (Linux)
