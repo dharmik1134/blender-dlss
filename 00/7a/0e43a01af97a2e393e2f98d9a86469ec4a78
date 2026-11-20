@@ -1,1 +1,2 @@
 Referenced by issue #83672, adding a new frame around existing frames in the node editor results in the nodes which were in the original frames being moved out of those frames into limbo
+Referenced by issue #83624, Bump map node is doing something strange which is causing unusable viewport performance.
