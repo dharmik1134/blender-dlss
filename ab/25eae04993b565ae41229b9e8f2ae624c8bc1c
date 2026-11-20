@@ -38,3 +38,4 @@ Referenced by issue #146798, Shadow artifacts at high altitudes in Cycles
 Referenced by issue #146663, "Render Animation" does not work in the video sequencer
 Referenced by issue #146622, Crash when dragging an item to the bottom in the Outline view
 Referenced by issue #146494, Blender doesn't start after switching to OptiX with Vulkan
+Referenced by issue #146395, Using high gamma with some view transforms and looks affects the UI
