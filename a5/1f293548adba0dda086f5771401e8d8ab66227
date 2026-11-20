@@ -21,3 +21,4 @@ Referenced by issue #133405, Viewport shading RED
 Referenced by issue #132585, EEVEE raytraced transmission is not visible on scenes with only transmissive objects and objects with rgb output
 Referenced by issue #132388, UPBGE 4 close itself
 Referenced by issue #132177, EEVEE without Ray tracing won't work
+Referenced by issue #132010, Inverted mouse cursor disappearing when selecting
