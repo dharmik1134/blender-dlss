@@ -27,3 +27,4 @@ Referenced by issue #113263, File loads in Blender 3.6 but crashes Blender 4.0 b
 Referenced by issue #113176, CMD+Z doesnt work in edit mode in shader editor
 Referenced by issue #113127, No hay cielo
 Referenced by issue #113132, Selection in edit mode selecting vertices through the mesh
+Referenced by issue #113033, Pixalate node in realtime compositor breaks all affects after itself.
