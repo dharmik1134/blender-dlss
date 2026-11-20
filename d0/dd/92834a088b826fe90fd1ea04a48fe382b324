@@ -64,3 +64,4 @@ Referenced by issue #115997, Cycles: Certain Emission Sampling settings will ren
 Referenced by issue #115980, [Sculpt] cavity auto masking seemingly turned on at random during sculpt (but not actually enabled or changed?)
 Referenced by issue #115983, Crash with 'File Output' when exporting the 'Combined' output from this specific EXR image
 Referenced by issue #115969, incorrect bone offset causes dae animation corruption
+Referenced by issue #115953, Crash when using Geometry Node Mesh Boolean Union
