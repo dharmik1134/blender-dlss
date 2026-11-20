@@ -19,3 +19,4 @@ Referenced by issue #104731, Library-Override Not able to edit "Strip time Keyfr
 Referenced by issue #104576, Action assigned to an object is unlinked when performing user_remap()
 Referenced by issue #104562, LineArt wrong intersection detection on scene collections containing intersecting object
 Referenced by issue #104511, "reset vertex color" function is lost in greasepencil edit mode
+Referenced by issue #104356, 3.3LTS Scenes. Linking/adding collection to 2nd scene (from file data) unlinks it from original scene
