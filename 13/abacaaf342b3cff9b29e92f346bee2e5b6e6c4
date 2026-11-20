@@ -2,3 +2,4 @@ Referenced by issue #85610, File Thumbnails have wrong materials
 Referenced by issue #80265, Cycles ray visibility broken in render/viewport
 Referenced by issue #80044, UI: Menus are clipped by the status bar and the topbar
 Referenced by issue #79998, Edge-slide seems to highlight an edge now (visually noisy and inconsistent)
+Referenced by issue #79301, Layout View (only) shows rough shaded topology in any 2.83.x release with (only?) Mac versions
