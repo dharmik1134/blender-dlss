@@ -8,3 +8,4 @@ Referenced by issue #123540, VSE: thumbnails have 1px gap at right side on some 
 Referenced by issue #123541, VSE: Thumbnail drawn outside strip
 Referenced by issue #123542, Status bar Memory display error
 Referenced by issue #123543, VSE: Delete Retiming Keys deletes strip, if no keys set.
+Referenced by issue #123546, VSE: Effect Strip tooltip is missing info
