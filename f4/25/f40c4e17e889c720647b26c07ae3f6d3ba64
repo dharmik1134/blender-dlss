@@ -1,1 +1,2 @@
 Referenced by issue #87631, Segfault on undo-ing mode switching and bone duplication
+Referenced by issue #81926, Sculpt: Box Mask operator (from menu and shortcut) does nothing
