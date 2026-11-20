@@ -10,3 +10,4 @@ Referenced by issue #101316, Workbench texture mode does not work if the materia
 Referenced by issue #101273, Shortcut for window recursions doesn't work
 Referenced by issue #101236, Steam gives a day late alpha build on Windows
 Referenced by issue #101238, LuxCore nodes are exposed in search menus of other node systems
+Referenced by issue #101245, Regression: Node Editor: Crash On Typing or Scrolling In Add Search
