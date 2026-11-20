@@ -5,3 +5,4 @@ Referenced by issue #137869, Mesh statistics are reported incorrectly when GPU S
 Referenced by issue #136142, "TOPBAR_HT_upper_bar.draw_left", "timers.register" and "scene.name".
 Referenced by issue #135866, Regression: GeometryNodeSwitch refuses to acknowledge its Texture type.
 Referenced by issue #135856, Cycles HIP-RT crash with SSS on curves
+Referenced by issue #135783, "No OpenGL vendor detected." when submitting Compositor jobs to farm / command line
