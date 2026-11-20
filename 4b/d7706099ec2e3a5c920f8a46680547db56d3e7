@@ -1,0 +1,1 @@
+Referenced by issue #137908, If an RBD object's animated property is True and it's connected to a rigid body constraint that has 'disable collisions' disabled, the sim behaves erratically.
