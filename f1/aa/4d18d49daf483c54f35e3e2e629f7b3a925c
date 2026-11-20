@@ -46,3 +46,4 @@ Referenced by issue #73923, Freestyle > "Render Animation" uses only the widest 
 Referenced by issue #73895, Linked Mesh Editing Doesn't Work As Expected When Using Data Transfer Modifier
 Referenced by issue #73855, Driver on NodeGroup input slot breaks when changing slots.
 Referenced by issue #73847, Changing camera orthographic scale moves background image
+Referenced by issue #73812, I can't write hangul(korean letter) at text of video editing mode.
