@@ -2094,11 +2094,11 @@ static void rna_GeometryNodeTree_use_modal_set(PointerRNA *ptr, bool value)
 
 static bool rna_GeometryNodeTree_use_timer_get(PointerRNA *ptr)
 {
-  return geometry_node_asset_trait_flag_get(ptr, GEO_NODE_ASSET_MODAL_TIMER);
+  return !geometry_node_asset_trait_flag_get(ptr, GEO_NODE_ASSET_MODAL_NO_TIMER);
 }
 static void rna_GeometryNodeTree_use_timer_set(PointerRNA *ptr, bool value)
 {
-  geometry_node_asset_trait_flag_set(ptr, GEO_NODE_ASSET_MODAL_TIMER, value);
+  geometry_node_asset_trait_flag_set(ptr, GEO_NODE_ASSET_MODAL_NO_TIMER, !value);
 }
 
 static bool rna_GeometryNodeTree_is_modifier_get(PointerRNA *ptr)
@@ -5315,6 +5315,7 @@ static void rna_def_geometry_nodetree(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "use_timer", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_boolean_default(prop, true);
   RNA_def_property_ui_text(
       prop, "Timer", "Evaluate a modal tool repeatedly, even when no event happens");
   RNA_def_property_boolean_funcs(

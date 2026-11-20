@@ -367,7 +367,7 @@ static std::optional<StringRefNull> custom_idname_for_asset(const AssetRepresent
 static GeometryNodeAssetTraitFlag flag_for_registration(GeometryNodeAssetTraitFlag flag)
 {
   if (!USER_EXPERIMENTAL_TEST(&U, use_modal_node_tools)) {
-    flag &= ~(GEO_NODE_ASSET_MODAL | GEO_NODE_ASSET_MODAL_TIMER);
+    flag &= ~(GEO_NODE_ASSET_MODAL | GEO_NODE_ASSET_MODAL_NO_TIMER);
   }
   return flag;
 }
@@ -1791,7 +1791,7 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
   }
   RNA_int_get_array(op->ptr, "mouse_position", op_data.prev_mouse_position);
 
-  if ((type_data.flag & GEO_NODE_ASSET_MODAL_TIMER) && !op_data.timer) {
+  if (!(type_data.flag & GEO_NODE_ASSET_MODAL_NO_TIMER) && !op_data.timer) {
     op_data.timer = WM_event_timer_add(CTX_wm_manager(C), window, TIMER, 1.0 / 100.0);
   }
   return OPERATOR_RUNNING_MODAL;

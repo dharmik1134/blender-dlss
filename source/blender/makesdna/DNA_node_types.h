@@ -334,8 +334,8 @@ enum GeometryNodeAssetTraitFlag {
   GEO_NODE_ASSET_HIDE_MODIFIER_MANAGE_PANEL = (1 << 11),
   /** The node tool keeps running and reacts to events until it is confirmed or cancelled. */
   GEO_NODE_ASSET_MODAL = (1 << 12),
-  /** A modal node tool also runs repeatedly with a timer. */
-  GEO_NODE_ASSET_MODAL_TIMER = (1 << 13),
+  /** Do not run a modal node tool repeatedly with a timer. */
+  GEO_NODE_ASSET_MODAL_NO_TIMER = (1 << 13),
 };
 ENUM_OPERATORS(GeometryNodeAssetTraitFlag);
 
