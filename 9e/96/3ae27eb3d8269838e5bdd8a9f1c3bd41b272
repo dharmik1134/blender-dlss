@@ -60,3 +60,4 @@ Referenced by issue #42600, sequencer is sourcing wrong frame
 Referenced by issue #42576, Texture floue EWA-Box
 Referenced by issue #42559, Mesh edges don't come back after sending them away
 Referenced by issue #42548, Selecting a certain object in the outliner causes Blender to crash
+Referenced by issue #42534, blender crash switching to texture paint
