@@ -2,3 +2,4 @@ Referenced by issue #70586, principled shader alpha bleeding issues in Eevee
 Referenced by issue #69538, Texture Paint - External editor using only 8bit PNG (only!) even if texture 16bit int or even if texture is 32bit float!
 Referenced by issue #68730, Grab Brush will not grab. Box select unselects after selecting. Depends on distance.
 Referenced by issue #68700, Incorrect timing of animated masks in the Video Sequence Editor
+Referenced by issue #68706, Text Editor: file type crash
