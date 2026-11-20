@@ -6,3 +6,4 @@ Referenced by issue #92908, Geometry Nodes: Cycles Ignores part of the geometry 
 Referenced by issue #92909, Texture Alpha Invert not working
 Referenced by issue #92910, Image texture in Geometry Nodes not working properly
 Referenced by issue #92912, vertex groups get lost when opening a 3.0 file in Blender 2.93
+Referenced by issue #92901, Viewport view resets after navigating within the Camera view
