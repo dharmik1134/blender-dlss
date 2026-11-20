@@ -6,3 +6,4 @@ Referenced by issue #160111, Viewport: X-Ray Toggle broken in Pose mode
 Referenced by issue #160076, GP: New Deselect Linked missing from the menus
 Referenced by issue #160062, GP: Select Fill operator broken
 Referenced by issue #159905, Regression: button styled with layout.alert drawn too dark
+Referenced by issue #159885, Switching between Collections with the number keys, while the cursor is in the 3D Viewport doesn't work anymore.
