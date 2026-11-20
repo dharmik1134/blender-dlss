@@ -15,3 +15,4 @@ Referenced by issue #140779, Unknown Spontaneous Mesh Creation
 Referenced by issue #140762, Curve doesn't display Bevel Preview in Edit Mode when Retopology Overlay was enabled on another Mesh Object
 Referenced by issue #140754, Enable multiple snapping options results in a crash
 Referenced by issue #140758, error ao mover vertex
+Referenced by issue #140759, Error: when moving vertex using the v hotkey twice when pressing (v,v)
