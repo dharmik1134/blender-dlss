@@ -2,3 +2,4 @@ Referenced by commit e50d1c6ff3a, I18n: Translate color icons using the Color co
 Referenced by issue #145839, I18n: Disambiguate a few messages
 Referenced by issue #137022, EEVEE: Shadows on reflection planes render incorrectly.
 Referenced by issue #136358, Vulkan: white background on Blender start
+Referenced by issue #136314, While resizing editors, sometimes there is a flickering of what editor is active
