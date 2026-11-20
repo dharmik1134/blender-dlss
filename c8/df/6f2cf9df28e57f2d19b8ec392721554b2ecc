@@ -17,3 +17,4 @@ Referenced by issue #70098, Grease Pencil - Multiple bugs (crash using sculpt mo
 Referenced by issue #70104, Display as Wire makes other objects disappear
 Referenced by issue #70106, Objects with multiple materials are not displaying correctly - transparent faces
 Referenced by issue #70088, Failed GPU render using 2.81.12
+Referenced by issue #70089, Vector Mapping Node in 2.81 not working. It works in 2.80
