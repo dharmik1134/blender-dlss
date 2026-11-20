@@ -3,3 +3,4 @@ Referenced by issue #82555, Segfault when applying modifier to object copy from 
 Referenced by issue #82516, Volume Object crash is back... this time with NanoVDB
 Referenced by issue #82519, Adding a second driver does not recalculate driven value
 Referenced by issue #82521, Bump OpenImageIO minimum version 1.8 > 2.2.1 for install_deps.sh
+Referenced by issue #82047, Boolean issues when duplicating and rotating mesh or object
