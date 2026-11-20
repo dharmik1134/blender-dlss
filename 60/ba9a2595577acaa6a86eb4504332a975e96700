@@ -2,3 +2,4 @@ Referenced by issue #154244, Purging 'Unused Data' Causes Blender to Freeze/Cras
 Referenced by issue #150556, Multires mesh with wireframe mode and hidden faces results in corrupt display
 Referenced by issue #148147, [4.5.0α-5.1α] Information Text No Longer Visible
 Referenced by issue #147009, Weight Painting: Normalize All fails with ERROR All groups are locked
+Referenced by issue #146413, Regression: Socket name is truncated when nested in a panel
