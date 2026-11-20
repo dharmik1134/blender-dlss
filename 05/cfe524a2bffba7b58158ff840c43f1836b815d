@@ -11,3 +11,4 @@ Referenced by issue #153282, Some toolsettings are undo'able, but changing them 
 Referenced by issue #153269, HIP and HIP-RT causes AMD GPU drivers to crash on Linux
 Referenced by issue #153257, Blender requires missing DLLs
 Referenced by issue #153242, One viewport has a lower frame rate/responsiveness than another while using Vulkan
+Referenced by issue #153223, Blender 5.0.1 Freeze crash on shapekey drag & drop move
