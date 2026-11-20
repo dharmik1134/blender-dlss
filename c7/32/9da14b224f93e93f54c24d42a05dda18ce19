@@ -3,3 +3,4 @@ Referenced by issue #77798, adding new camera with explicit rotations are not ro
 Referenced by issue #77549, Blender 2.90 dailies crash on startup since Thursday 4 June
 Referenced by issue #77520, GPencil: masked layers with different view layers
 Referenced by issue #77504, Operator Search gives the wrong result
+Referenced by issue #77507, appending is creating a library link
