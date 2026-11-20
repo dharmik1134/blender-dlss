@@ -1,2 +1,3 @@
 Referenced by issue #108657, GPencil: Average tool in Vertex Paint mode not working as expected
 Referenced by issue #108590, Crash while detaching a noodle curve from a Node Socket inside a Node editor
+Referenced by issue #108591, Regression: Add paint slot crash in texture paint mode
