@@ -15,3 +15,4 @@ Referenced by issue #150051, When rendering with “Freestyle” set, an error m
 Referenced by issue #150021, Dropping Node Frame into Frame is no longer possible
 Referenced by issue #150027, Viewport performace degredation when displaying many curve objects with 5.0
 Referenced by issue #150028, UI glitches with 2 windows
+Referenced by issue #149995, Blender 5.0 Release candidate UI glitches when using Vulkan backend (5.0 Beta worked fine)
