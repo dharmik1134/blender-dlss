@@ -3,3 +3,4 @@ Referenced by issue #135826, Geometry-Nodes: Warning Node not working
 Referenced by issue #135436, Attribute "name collisions" show on every UIList
 Referenced by issue #135438, Renaming a bone can cause Vertex Group name collision
 Referenced by issue #135353, GPv3: Simplify Stroke being applied to all strokes instead of just selected
+Referenced by issue #135193, VSE: Playhead plays outside of range
