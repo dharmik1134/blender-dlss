@@ -1,1 +1,2 @@
 Referenced by issue #166639, Crash moving various items without an active object
+Referenced by issue #166640, Vulkan: Compiling EEVEE shaders for blender-5.3-splash.blend uses a lot of RAM, can can lead to a crash
