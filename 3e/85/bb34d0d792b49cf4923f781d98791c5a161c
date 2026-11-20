@@ -44,3 +44,4 @@ Referenced by issue #84328, Documentation grammar confusing
 Referenced by issue #84286, Image Texture node shortcut not working
 Referenced by issue #84131, theme background color equal to the shadow color in EEVEE
 Referenced by issue #83971, Blender baking's margin overlap if multiple meshes are selected
+Referenced by issue #83939, Blender randomly stops responding under Linux.
