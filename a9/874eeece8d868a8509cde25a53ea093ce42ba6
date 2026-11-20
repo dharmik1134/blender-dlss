@@ -1,2 +1,3 @@
 Referenced by issue #161480, Entering special characters can result in modifier keys becoming stuck
 Referenced by issue #156615, 4.5.7 crash empty scene
+Referenced by issue #155781, Blender crashing on PC when trying to render a WEBM video. On separate laptop it works without any errors.
