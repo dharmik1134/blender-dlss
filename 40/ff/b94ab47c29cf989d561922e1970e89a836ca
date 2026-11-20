@@ -1,3 +1,4 @@
 Referenced by issue #100212, Disabling overlays hides Camera background image from the viewport
 Referenced by issue #99878, Delete geometry (point domain) removes captured attributes on curves
 Referenced by issue #99879, packed FLAC audio file doesn't work and causes Blender to hang during playback
+Referenced by issue #99880, No node timing for frames inside groups
