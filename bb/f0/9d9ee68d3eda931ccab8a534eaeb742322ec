@@ -42,3 +42,4 @@ Referenced by issue #43817, UnicodeDecodeError (startup\bl_ui\space_filebrowser.
 Referenced by issue #43803, Crash playing smoke animation, when linked as group instance
 Referenced by issue #43788, Light casts shadow when use_shadow unchecked
 Referenced by issue #43795, Texture Offset between Cycles CPU and GPU render
+Referenced by issue #43796, startup 2 second and close
