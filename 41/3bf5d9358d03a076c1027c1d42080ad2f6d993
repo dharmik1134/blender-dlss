@@ -1,2 +1,3 @@
 Referenced by commit 29ccd5e2e82, Fix #162159: Point Cloud Geometry Proximity incorrectly deduplicated
 Referenced by issue #164153, Geometry Nodes: Exponential overhead in Sample Index node in repeat zone
+Referenced by issue #162337, Fix #162159: Point Cloud Geometry Proximity incorrectly deduplicated
