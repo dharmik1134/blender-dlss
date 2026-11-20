@@ -1,2 +1,3 @@
 Referenced by commit 2ed21d7b900, Fix: Viewport: Assert when drawing fly navigation aim symbol.
 Referenced by commit 91627b3d471, GPU: Remove int float fetch mode combination
+Referenced by commit 745582ee01f, Fix #138851: Assert on entering Sculpting workspace
