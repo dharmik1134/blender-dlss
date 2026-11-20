@@ -15,3 +15,4 @@ Referenced by issue #67704, 3Dcoat applink is creating a group that is causing b
 Referenced by issue #67606, Problems with Poly Build
 Referenced by issue #67589, Cursor init in rotate view has no effect
 Referenced by issue #67567, Moving with Topology mirror makes specific vertices go haywire.
+Referenced by issue #67543, Intersect Knife: options 'self intersect' + 'cut' result in too many loose parts
