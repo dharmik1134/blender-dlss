@@ -1,3 +1,4 @@
 Referenced by commit d510baa4b8f, Fix #147815: Vulkan: Performance NVIDIA
 Referenced by issue #147959, Fix #147815: Vulkan: Performance NVIDIA
 Referenced by issue #147848, 5.0 beta's Viewport manupulation is lagging and slow
+Referenced by issue #147817, 3D Viewport is very choppy with Vulkan
