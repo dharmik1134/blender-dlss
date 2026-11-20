@@ -1,1 +1,2 @@
 Referenced by issue #140716, Crash in UV Editor with Grid snapping
+Referenced by issue #140718, UV Incremental snapping with non-square grid (e.g. Grid set to "Pixel" for non sqaure images) incorrect on the Y axis
