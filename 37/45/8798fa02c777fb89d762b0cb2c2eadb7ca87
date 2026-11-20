@@ -4,3 +4,4 @@ Referenced by issue #92793, File - > Append crashes every time on 2.93.6 (ARM)
 Referenced by issue #92234, Library Override Make Local - Shape Key Drivers Crash Blender
 Referenced by issue #91892, Library Overrides crashing when trying to localize geometry with "corrective" shapekeys.
 Referenced by issue #89734, False dependency cycle when geometry nodes property is driven
+Referenced by issue #89515, Clicking on Favourites will rename them
