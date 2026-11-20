@@ -1,1 +1,2 @@
 Referenced by issue #166049, Cycles: OSL and SVM render differ when outputs have mixed surface and volume shaders
+Referenced by issue #166050, Cycles: OSL renders homogeneous volume much slower than SVM when it includes surface BSDF
