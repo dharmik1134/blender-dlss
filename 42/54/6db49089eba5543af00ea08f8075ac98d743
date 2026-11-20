@@ -1,3 +1,4 @@
 Referenced by issue #91458, VSE Clips with keyframes crash
 Referenced by issue #91145, Courious quitting behaviour between 3.0 / 2.93.5  AND cycles-x versions
 Referenced by issue #91141, Problem rendering non flat quads
+Referenced by issue #91143, Grease Pencil Vertex Paint - Set Vertex Color using wrong Gamma
