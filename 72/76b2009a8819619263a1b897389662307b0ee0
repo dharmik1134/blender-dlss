@@ -13,3 +13,4 @@ Referenced by issue #154935, Crash when deleting object via the outliner
 Referenced by issue #152381, Blender 5.0 duplicates custom properties
 Referenced by issue #151345, Custom Properties get lost on load with Library Overridden Linked Armatures.
 Referenced by issue #151032, Leftover system properties from addon can cause issues
+Referenced by issue #150713, Assets: Add second IDProps to MetaData, to support py-defined RNA data.
