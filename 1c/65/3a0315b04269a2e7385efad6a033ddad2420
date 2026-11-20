@@ -1,3 +1,4 @@
 Referenced by issue #82460, Color Management Use Curves do not update when UV Editor is presented
 Referenced by issue #82182, Solidify cause wrong vertex selection in edit mode
 Referenced by issue #82001, Window gets "overbright" when pressing Ctrl S on Maximized Area.
+Referenced by issue #81999, Boolean Exact and Self produce artifacts and wrong operation order with operand that has intersecting elements
