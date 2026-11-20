@@ -1,3 +1,4 @@
 Referenced by issue #123997, fail to pull object attribute from CURVES type object in material
 Referenced by issue #123724, EXR data files are always stored as full precision
 Referenced by issue #123482, Eevee Next non-jittered Shadow Accuracy
+Referenced by issue #123452, blender freezes if asset library has multiple definitions of catalog with differing paths
