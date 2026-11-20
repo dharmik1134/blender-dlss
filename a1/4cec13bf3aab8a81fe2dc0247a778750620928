@@ -1,3 +1,4 @@
 Referenced by commit 01d7a34a9d5, Fix: Outliner: missing update after creating actions in some cases
 Referenced by commit b941c26d7fd, Fix: Outliner: Blender File view misses update after creating actions
 Referenced by issue #165244, Fix: Outliner: Blender File view misses update after creating actions
+Referenced by issue #165249, Fix: Outliner: missing update after creating actions in some cases
