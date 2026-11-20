@@ -4,3 +4,4 @@ Referenced by issue #125011, Scrubbing on Video Sequencer does not produce sound
 Referenced by issue #119465, VSE: Incorrect preview of EXR images after changing VSE color space
 Referenced by issue #119452, selecting OPTIX or CUDA crashes blender
 Referenced by issue #119395, Rotation Precision Increment (Shift+Ctrl) doesn't work properly if you press Shift first and then Ctrl
+Referenced by issue #112001, Simulation zone pauses randomly during render (with "Lock Interface" turned ON)
