@@ -87,3 +87,4 @@ Referenced by issue #103353, Blender is crashing
 Referenced by issue #103333, Doesn't find "mix rgb" node in shader nodes
 Referenced by issue #103338, Blender reported "CommandBuffer Failed: cycles_metal_integrator_queued_shadow_paths_array"
 Referenced by issue #103342, Animation timeline restart
+Referenced by issue #103323, Corrupted custom split normals data leads to crush when entering edit mode.
