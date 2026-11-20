@@ -2,3 +2,4 @@ Referenced by commit 343d0c09eda, Fix #147995: Snap "Align Rotation to Target" b
 Referenced by commit c01d4a4ee61, Refactor: Deduplicate position transform utilities
 Referenced by issue #158263, Fix #147995: Snap "Align Rotation to Target" broken with non-uniform scale
 Referenced by issue #145352, Refactor: Deduplicate position transform utilities
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
