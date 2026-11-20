@@ -2,3 +2,4 @@ Referenced by commit 3bf10e5d0ac, Fix T89996, T90063: bugs with multi-button res
 Referenced by commit 071799d4fc4, Fix T89265: Crash when tabbing through num inputs
 Referenced by issue #89996, Resetting multi-button value does not work when active button value is the same
 Referenced by issue #89265, Use-after-free when tabbing through numeric inputs
+Referenced by issue #88058, Editing a value with hover+return does not accept 0 as input
