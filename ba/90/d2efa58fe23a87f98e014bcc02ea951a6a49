@@ -2,3 +2,4 @@ Referenced by commit 68c2f7a2d06, Revert "Fix T58683: Reload Scripts breaks tool
 Referenced by issue #70392, Bilateral Blur Node - Manual Example Files Broken
 Referenced by issue #70397, Dilate/Erode Node - Broken Control
 Referenced by issue #70367, Units display visual bug (rounding to integer)
+Referenced by issue #70368, Background images always locked to XY plane
