@@ -6,3 +6,4 @@ Referenced by issue #90540, NoneType object error with entering grease pencil dr
 Referenced by issue #89545, Weight / Vertex paint mode "Show Wireframe" is not working
 Referenced by issue #89029, Baking to Vertex colors causes Blender shutdown/crash
 Referenced by issue #88705, Hard crash with Geometry Nodes + Cycles
+Referenced by issue #88698, Active tool has no options in properties pannel.
