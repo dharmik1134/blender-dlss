@@ -21,3 +21,4 @@ Referenced by issue #58496, glTF Exporter Crashes
 Referenced by issue #58500, Loop cut bug/suggestion
 Referenced by issue #58485, Cryptomatte not precise enough
 Referenced by issue #58487, Bug: Enabling Adaptive Domain causes erratic display of smoke FX
+Referenced by issue #58492, smoke flow jitters around flow source when using adaptive domain
