@@ -2,3 +2,4 @@ Referenced by commit ba9ae91af7a, Fix #150150: scene.ray_cast visibility broken 
 Referenced by issue #150211, Fix #150150: scene.ray_cast visibility broken for non edit mode objects
 Referenced by issue #150150, scene.ray_cast in 5.0 no longer considers scene when in mesh edit mode
 Referenced by issue #149327, Assert when rendering a Cycles scene via a scene strip in the sequencer
+Referenced by issue #148904, Fix #148788: Crash after selecting measure tool and snapping it on vertices
