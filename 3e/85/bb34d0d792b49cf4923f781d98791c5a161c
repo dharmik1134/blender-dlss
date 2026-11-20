@@ -70,3 +70,4 @@ Referenced by issue #83038, UV Smart Project operator removed from object mode w
 Referenced by issue #83045, Blender crashes and throwed error: EXCEPTION_ACCESS_VIOLATION when starting up 2.91.0
 Referenced by issue #83037, Blender hangs on a white screen on startup
 Referenced by issue #83000, TDR Crash
+Referenced by issue #83004, Grease Pencil Onion skin overlay not showing up in Rendered Viewport Shading
