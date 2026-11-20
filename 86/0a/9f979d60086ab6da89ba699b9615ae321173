@@ -4,3 +4,4 @@ Referenced by issue #63656, Graph editor extrapolation make cyclic very slow
 Referenced by issue #63659, "Viewport render image/animation" don't process corectly  Display As [bounds and wires]
 Referenced by issue #63661, Unstable back color in menues/ titlescreen.  shifting Transparency /black
 Referenced by issue #63645, plane - simple deform - bend issue
+Referenced by issue #63647, Multiresolution modifier breaks in tight creases
