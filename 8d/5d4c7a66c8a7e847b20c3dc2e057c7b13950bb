@@ -2,3 +2,4 @@ Referenced by issue #155060, Crash when using Vulkan and adding a subdivision su
 Referenced by issue #154989, AttributeError when using Node Wrangler functions such as nw_align_nodes on FunctionNodeInputVector
 Referenced by issue #154947, Node Editor zoom jumps/offsets randomly when using imported 5.1 preferences in 5.2 Alpha
 Referenced by issue #154944, IO: Playback of an exported stereo video doesn't work
+Referenced by issue #137232, Cursor jumping around while using "Continuous Grab" option on KDE+Wayland.
