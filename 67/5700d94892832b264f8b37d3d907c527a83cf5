@@ -1,2 +1,3 @@
 Referenced by issue #80233, Extrude manifold operator can create 'bugged' edges.
 Referenced by issue #79898, Bevel clamp overlap incorrect with percentage
+Referenced by issue #79631, Crash entering edit mode with Boolean modifier
