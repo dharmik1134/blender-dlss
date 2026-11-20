@@ -9,3 +9,4 @@ Referenced by issue #143507, WIP: Fix #143399: Vertex Paint subtract mode causes
 Referenced by issue #143399, Vertex Paint: Subtract blending mode is broken
 Referenced by issue #142779, Regression: Grease Pencil: Fill Tool crash with HOLDOUT material
 Referenced by issue #142642, Fix #142006: Color Jitter produces black points in Material mode
+Referenced by issue #142400, Fix #142006: Grease Pencil color jitter settings not transferred
