@@ -86,3 +86,4 @@ Referenced by issue #89863, Pressure Sensitivity Not Working in Blender 2.93 LTS
 Referenced by issue #89865, Asset Browser header keeps flipping to top upon file reloading
 Referenced by issue #89852, Geometry nodes tree is not editable after adding modifier on top of it
 Referenced by issue #89856, Light objects do not have an icon set for their type in their bl_rna
+Referenced by issue #89845, In eevee, shading disappears when SSS is enabled
