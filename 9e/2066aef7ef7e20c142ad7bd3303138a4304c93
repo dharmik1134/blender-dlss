@@ -60,3 +60,4 @@ Referenced by issue #163845, VSE: Proxy generation for multiple movie strips ope
 Referenced by issue #163833, Blender 5.2.1 Muting nodegroups in compositor crashes blender with Vulkan
 Referenced by issue #163835, Glare from compositor is missing from an image with an alpha channel
 Referenced by issue #163820, Cycles: Objects may render incorrectly after changing motion blur settings with persistent data enabled
+Referenced by issue #163821, Burned-in text in the text editor while scrolling and having text selection on Gnome
