@@ -1,2 +1,3 @@
 Referenced by issue #79088, Recenter Hook doesn't work
 Referenced by issue #78289, Trash in the blender file
+Referenced by issue #78285, If object is reference for 2 shrinkwraps, entering it`s edit mode crashes Blender.
