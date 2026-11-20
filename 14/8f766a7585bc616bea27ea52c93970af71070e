@@ -1,2 +1,3 @@
 Referenced by commit 3ede13fe3a4, Fix #156148: slab mode thickness not working
 Referenced by issue #156209, EEVEE: Translucent slab thickness 0 not working correctly
+Referenced by issue #156211, Fix #156209: thickness slab compares were using sphere compares instead
