@@ -1,2 +1,3 @@
 Referenced by commit fce99dea8e3, Fix: Build failure from recent merge
 Referenced by issue #154540, Grid overlaps edit wireframe
+Referenced by issue #154501, Regression: Sequencer: proxies of EXR files are too dark
