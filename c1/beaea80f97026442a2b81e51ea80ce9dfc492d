@@ -6,3 +6,4 @@ Referenced by issue #104164, Weight paint interaction mode not showing true info
 Referenced by issue #104168, No active UV after autosave recover
 Referenced by issue #104149, Sample Index Node has wrong input sockets
 Referenced by issue #104157, Cycles OptiX: Deleting a active OSL node causes issues
+Referenced by issue #103587, Redo panel doesn't appear for spin operator
