@@ -5,3 +5,4 @@ Referenced by issue #141112, Plane Probe is cut off in camera view if Shift X/Y 
 Referenced by issue #141104, Image as Mesh Plane Import Does Not Face Forward
 Referenced by issue #141109, Render Layers node's unused sockets are constantly un-hiding
 Referenced by issue #141100, Compositor: Duplicated nodes when pressing Setup Tracking Scene.
+Referenced by issue #141082, Crash During Overlap Check
