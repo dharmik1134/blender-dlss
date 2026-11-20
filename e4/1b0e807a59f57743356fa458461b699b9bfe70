@@ -18,3 +18,4 @@ Referenced by issue #132137, Instant Crash when switching to Wireframe View in O
 Referenced by issue #132051, Set Weight does not mirror like previous function
 Referenced by issue #132050, Viewport selection overlay broken for non mesh objects if multiple overlapped in the same place
 Referenced by issue #131962, LIGHT LINKING : Lights can't illuminate object inside an other
+Referenced by issue #131934, Color Ramp: Color value flips when both sliders at same pos
