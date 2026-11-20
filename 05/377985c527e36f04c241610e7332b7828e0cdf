@@ -26,3 +26,4 @@ Referenced by issue #141633, MeshSequenceCache modifier does not read Edge Creas
 Referenced by issue #141610, Node Editor: Removing the only item in a panel toggle moves active selection to internal socket
 Referenced by issue #141520, White line on HDRI
 Referenced by issue #141456, In Spatial Decomposition tab, new IfcRailwayPart always assigned to IfcSpace instead of correct parent
+Referenced by issue #141243, Removing Constraints using Python crash blender
