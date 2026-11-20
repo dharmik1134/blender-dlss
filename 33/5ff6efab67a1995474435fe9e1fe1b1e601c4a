@@ -7,3 +7,4 @@ Referenced by issue #119552, bpy.types.FileHandler doesn't work propely with ima
 Referenced by issue #119516, Auto Smooth GN modifier isn't added to duplicate-linked assets
 Referenced by issue #119518, Auto Smooth GN angle slider arrows adjusts value in 0.01 increments
 Referenced by issue #119520, Different bevel shading with Auto Smooth GN modifier, depending on angle value
+Referenced by issue #119508, Shade Flat has no effect on object with custom normals, until mode change
