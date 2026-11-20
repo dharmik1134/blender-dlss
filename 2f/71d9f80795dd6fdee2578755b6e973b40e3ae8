@@ -1,2 +1,3 @@
 Referenced by issue #113780, Label text mark Background color in addon same as selected column
 Referenced by issue #113517, No socket description will be shown in the "VIEW_3D" "UI" Panel
+Referenced by issue #113310, API gpu.state.scissor_test_set(False) not working
