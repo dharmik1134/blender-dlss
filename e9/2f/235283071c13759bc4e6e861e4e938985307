@@ -94,3 +94,4 @@ Referenced by issue #51174, "Cycles Hair Rendering" panel has disappeared. Where
 Referenced by issue #51176, Cache file location can be blank and prevent fluid simulation from reading baked data
 Referenced by issue #51153, VSE Interlaced Video FPS not being honored
 Referenced by issue #51154, Decline in performance, an increase of over 209% in the rendering
+Referenced by issue #51159, Brightness/Lightness changes (lowers) for the whole scene when doing some unrelated activity
