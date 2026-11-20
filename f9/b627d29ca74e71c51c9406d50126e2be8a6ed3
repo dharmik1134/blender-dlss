@@ -3,3 +3,4 @@ Referenced by commit fe52284be95, Fix #136378: Curve custom normals incorrectly 
 Referenced by issue #139841, Mesh: 5.0 changes for mask, custom normals, UV seam
 Referenced by issue #138709, Selecting faces of moderate polycount mesh freezes Blender for dozens of seconds at a time
 Referenced by issue #136452, Fix #136378: Curve custom normals incorrectly propagated
+Referenced by issue #136378, Regression: Geometry Nodes: "Set Curve Normal" -> "Free" corrupts normals (?)
