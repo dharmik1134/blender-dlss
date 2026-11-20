@@ -9,3 +9,4 @@ Referenced by issue #73048, Crash when duplicating keyframes in the Graph Editor
 Referenced by issue #73031, snap cursor to selected ignores geometry position with modifiers
 Referenced by issue #73032, Profiles of flat objects in object mode are not visible
 Referenced by issue #73038, Alt Key Permanently pressed on MacOS
+Referenced by issue #73029, 2.83: Unable to move, grab, or duplicate keyframes in any editor without a Crash
