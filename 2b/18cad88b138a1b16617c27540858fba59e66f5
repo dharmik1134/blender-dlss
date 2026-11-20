@@ -73,3 +73,4 @@ Referenced by issue #132906, Shadow buffer full in 4.3
 Referenced by issue #132832, Unable to unwrap a rounded cube-type object with congruent faces proportionally correct sizes?
 Referenced by issue #132739, Rendering  a human figure (MPFB)  with eevee freezes mouse (Linux mint 20.3)
 Referenced by issue #132741, Modifying hotkey in one keymap preset modifies in another one as well
+Referenced by issue #132679, geo nodes mix color. Only Alpha from input A gets used
