@@ -67,3 +67,4 @@ Referenced by issue #142693, Using EXR for displacement map renders with "stair 
 Referenced by issue #142553, Boolean solver not available (compiled without it)
 Referenced by issue #142516, UI Lag When Adjusting Colors via Color Wheel or RGB/HSL Sliders
 Referenced by issue #142485, Regression: Shading Issue transforming a object with custom normals
+Referenced by issue #142483, Regression: Incorrect subdivision surface interpolation with custom normals
