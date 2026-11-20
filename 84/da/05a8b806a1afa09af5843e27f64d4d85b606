@@ -67,3 +67,4 @@ Referenced by issue #90237, Different results for select_all option in local vie
 Referenced by issue #90223, Vertex color interpolation is incorrect
 Referenced by issue #90214, dropping object from outlinder from linked library  crash
 Referenced by issue #90179, Lights in collection are not added corectly and other related issues around Spot and Evee with Cycles
+Referenced by issue #90109, Exact boolean diff does not work for particular case
