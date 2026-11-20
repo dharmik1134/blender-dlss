@@ -1,2 +1,3 @@
 Referenced by issue #149368, Blender shows texture data preview as random pattern in the Texture Property preview panel when resize Properties Editor and using OpenGL backend.
 Referenced by issue #149365, 5.0: Using objects from Asset Browser uses linking by default (no bounding box drawing or snapping while dragging)
+Referenced by issue #149366, Catalogs created from duplicating a brush asset to the 'Current File' library aren't saved
