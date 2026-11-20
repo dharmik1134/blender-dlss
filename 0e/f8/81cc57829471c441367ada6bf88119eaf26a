@@ -1,3 +1,4 @@
 Referenced by issue #73425, when using liquids the inflow source has no way to control the rate of inflow
 Referenced by issue #73340, Simultaneous keyframes
 Referenced by issue #73095, [Edit Mesh] overlay of linked meshes in Edit Mode. [2.82 regression]
+Referenced by issue #73097, Grease Pencil stroke dots produces boxes on higher resolution scale
