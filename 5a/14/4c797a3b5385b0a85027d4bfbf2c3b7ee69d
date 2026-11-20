@@ -4,3 +4,4 @@ Referenced by issue #63839, weird side-effects of ctrl-z
 Referenced by issue #63840, Mirror modifier does not Custom Split Normal Data
 Referenced by issue #63841, X-axis mirror do not scale corresponding bone with single bbone scale
 Referenced by issue #63826, Crashing file
+Referenced by issue #63829, Orientation, in Gizmo and Global do not match
