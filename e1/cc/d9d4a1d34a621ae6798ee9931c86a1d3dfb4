@@ -3,3 +3,4 @@ Referenced by issue #136732, Python API: GPU module modifying gl_FragDepth has n
 Referenced by issue #133999, Unable to edit NLA start/end frame on library overridden armature
 Referenced by issue #130749, repeat doesn't work
 Referenced by issue #121310, Setting "Fake User" status cannot be undone (e.g. undonig "Mark Asset" leaves behind "Fake User" status)
+Referenced by issue #121289, Blender crashing upon opening or during edit of file: EXCEPTION_ACCESS_VIOLATION
