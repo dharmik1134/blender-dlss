@@ -1,0 +1,1 @@
+Referenced by commit ca60419b3a0, Mesh: Avoid mutex lock in hot loop for custom normals
