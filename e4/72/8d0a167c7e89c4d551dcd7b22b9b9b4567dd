@@ -5,3 +5,4 @@ Referenced by issue #82104, Particle System switching between Emitter/Hair "View
 Referenced by issue #82047, Boolean issues when duplicating and rotating mesh or object
 Referenced by issue #82027, Crash on Cycles render preview playing & stopping animation when using Quick Smoke
 Referenced by issue #82016, Crash on Cycles render preview when using Volume objects
+Referenced by issue #81861, 2.9x: Crash when editing curves with Cycles (Embree related?)
