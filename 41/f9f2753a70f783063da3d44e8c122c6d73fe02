@@ -7,3 +7,4 @@ Referenced by issue #115176, Deform modifier cannot be applied to Multires level
 Referenced by issue #115169, Loop Cut overlay broken with Mirror Bisect Modifier
 Referenced by issue #115170, Regression: Sculpt Mode crashes
 Referenced by issue #115171, Transfer Mode operator tries and fails on linked objects
+Referenced by issue #115172, Set Object Mode with Sub-Mode not working for Grease Pencil
