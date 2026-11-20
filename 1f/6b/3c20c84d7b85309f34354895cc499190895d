@@ -1,1 +1,2 @@
 Referenced by issue #108917, Policy: disallow unsafe string manipulation functions
+Referenced by issue #108218, WIP: Fix unsafe strcat use in WIN32 file move & copy
