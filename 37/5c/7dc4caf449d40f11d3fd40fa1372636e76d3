@@ -33,3 +33,4 @@ Referenced by issue #79029, 2.83 Mantaflow Smoke Simulation doesn't match 2.82 w
 Referenced by issue #78942, Area light motion autosetting issue
 Referenced by issue #78888, When i try to render my animation it says "error initializing video stream"
 Referenced by issue #78782, Blender crashed in cycles' rendered mode
+Referenced by issue #78468, Bump Maps not Displaying after Copying and Pasting Certain Object into Scene
