@@ -1,2 +1,3 @@
 Referenced by issue #77257, Sculpt mask is invisible if model has particle system
 Referenced by issue #77252, Grease pencil strokes appear as black silhouettes in VSE
+Referenced by issue #77254, Wrong normal map interpretation when it 8bit per channel
