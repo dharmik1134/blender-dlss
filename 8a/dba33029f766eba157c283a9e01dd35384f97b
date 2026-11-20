@@ -5,3 +5,4 @@ Referenced by commit cd143731865, Fix #161697: Crash when texture painting mesh 
 Referenced by commit 601f4361d64, Fix #160029: Crash adding UV layer after converting attributes
 Referenced by commit 9826d87955c, Fix #157219: Bevel modifier weight attribute search broken
 Referenced by commit 9d45274305d, Fix #155611: Crash when using position node tool in Sculpt Mode
+Referenced by commit b7a41512f8c, Fix: Wrong UV layer name conflict detection in customdata versioning
