@@ -9,3 +9,4 @@ Referenced by issue #78645, Mantaflow Adaptive Domain & Noise Crash
 Referenced by issue #78647, Crash when entering edit mode with UV Editor open
 Referenced by issue #78650, Lattice objects evaluation is not properly decoupled when they share the same Lattice obdata.
 Referenced by issue #78630, Custom icon preview does not greyout on UILayout.active = False
+Referenced by issue #78632, Order of array modifier and particle system
