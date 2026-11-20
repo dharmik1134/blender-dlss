@@ -5,3 +5,4 @@ Referenced by issue #63140, Loading external library removes all rigid body info
 Referenced by issue #63125, Can't   select individual bones when in weight paint mode for grease pencil
 Referenced by issue #63127, curve to mesh conversion , bevelled portion not attached
 Referenced by issue #63114, no preview in texture node editor's nodes
+Referenced by issue #63116, 2.8 blender freezes during preview render when using adaptive subdivision/displacement node with low displacement scale values
