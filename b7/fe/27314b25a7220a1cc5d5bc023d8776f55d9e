@@ -1,3 +1,4 @@
 Referenced by commit 390320a151e, Mesh: Fix quadratic cost for accessing normals with RNA
 Referenced by commit 990ed109f2e, Fix (unreported) missing 'override-exclusion' flag on new RNA mesh data accessors.
 Referenced by issue #97018, Meshes vertex normals changed via Python API are not used by dupli vert instances
+Referenced by issue #95052, 3DViewport is missing overlay.
