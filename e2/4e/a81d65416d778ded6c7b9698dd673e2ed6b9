@@ -17,3 +17,4 @@ Referenced by issue #46277, Boolean modifier not working in renders
 Referenced by issue #46278, Various Freestyle glitches, likely due to errors in edge detection
 Referenced by issue #46266, the user preference window will be black after re-open blend files
 Referenced by issue #46244, SimpleDeform modifier Deform:Angle only incrementing by thousandths when clicking and dragging
+Referenced by issue #46245, File delete error in splash screen
