@@ -12,3 +12,4 @@ Referenced by issue #70813, Cannot rotate the view
 Referenced by issue #70789, Using Remove Single Override breaks file loading (crash)
 Referenced by issue #70790, crash in sculpt mode switching from two meshes after reload saved file
 Referenced by issue #70728, Cannot activate Add Curve: Curve Tools addon
+Referenced by issue #70706, cycle render become extremely slow
