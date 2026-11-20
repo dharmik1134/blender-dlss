@@ -4,3 +4,4 @@ Referenced by issue #122003, EEVEE Next: Magenta lights when area light size set
 Referenced by issue #121943, b4.2 alpha - py scripting - import external library / module - not working as expected
 Referenced by issue #121892, solve camera motion -> error
 Referenced by issue #121873, Frame node + F2 typing text causes crash
+Referenced by issue #121865, Regression: Hard crash when labelling a frame node (F2 rename in general)
