@@ -63,3 +63,4 @@ Referenced by issue #156696, Blender 5.x cannot use the Shader Editor nodetree a
 Referenced by issue #156694, Rendering File Output Anamorph with Mulit-Layer EXR cannot save file
 Referenced by issue #156532, bpy.app.icons.release() causes a crash when executed inside an extension
 Referenced by issue #156471, Blender 5.1: Random Crashes (that also crash the desktop)
+Referenced by issue #156404, Displacement Node doesnt look like the manual states
