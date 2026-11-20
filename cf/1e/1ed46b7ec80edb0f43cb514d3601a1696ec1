@@ -48,3 +48,4 @@ Referenced by issue #115205, Blender often shuts down without giving an error
 Referenced by issue #115208, Sudden and weird sculpt brush behavior in the certain file. Spikes on the stamp`s boundary.
 Referenced by issue #115141, Copy-pasting an object with disabled collection dependency between blender instances brings in the formerly disabled collection as enabled
 Referenced by issue #115099, View range Clip start and end not working when perpendicularly
+Referenced by issue #115068, Preferences are not saved when Blender Crashes or force closed
