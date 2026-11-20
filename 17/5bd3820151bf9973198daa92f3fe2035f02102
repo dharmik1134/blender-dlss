@@ -4,3 +4,4 @@ Referenced by issue #106978, Naming Inconsistency with LIGHT_PROBE causing probl
 Referenced by issue #103981, Cavity automasking active when it should be off
 Referenced by issue #103738, GeoNodes: Math node socket gets invisible connection after changing named attribute data type
 Referenced by issue #103273, Color Picker 'Square (SV + H)' changes Hue while editing SV
+Referenced by issue #103202, Missing UVW Islands in UV Editor in Blender 3.4
