@@ -4,3 +4,4 @@ Referenced by issue #134687, Ctrl-P "Armature with Envelope Weights" Does not us
 Referenced by issue #133603, Geometry Nodes: Reroute node breaks graying out properties in the modifier panel
 Referenced by issue #133570, Regression:Version 4.4 Translation files are invalid
 Referenced by issue #133564, No Dependency Cycle detected ( obj01.Z -> obj02["prop"] -> obj02.Z -> obj01.X )
+Referenced by issue #133550, UI: Status Bar suggests wrong actions with cursor close to border of window
