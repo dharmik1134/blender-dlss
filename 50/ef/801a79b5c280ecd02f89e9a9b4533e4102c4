@@ -8,3 +8,4 @@ Referenced by issue #76691, [Mantaflow] the number of particles increases over t
 Referenced by issue #76320, Video Editor: seq_prefetch_cache_is_full while undoing
 Referenced by issue #76274, Program crashes when editing a video file, corrupted it.
 Referenced by issue #76113, Crash closing file browsers with AMD GPUs
+Referenced by issue #74416, Background image and Xray mode produces checkered pattern
