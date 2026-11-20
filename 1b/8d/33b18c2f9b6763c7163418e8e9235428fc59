@@ -36,3 +36,4 @@ Referenced by issue #90498, WEBM/VP9 codec rendering error when output quality i
 Referenced by issue #90500, OptiX Cycles GPU compute render crashes Blender
 Referenced by issue #90480, Multires results in a very funky "Pointiness" behaviour
 Referenced by issue #90449, the plan view does not work with the mouse
+Referenced by issue #90388, Blender 2.93.1 crash with Win10 and RADEON FURY
