@@ -10,3 +10,4 @@ Referenced by issue #150121, Fix #150081: Regression: Assign Automatic From Bone
 Referenced by issue #150081, Assign Automatic From Bones doesn't work in 5.0
 Referenced by issue #148212, Regression: Auto IK doesn't work in 5.0
 Referenced by issue #148129, Bone Collections "Select" button doesn't work in Pose Mode (Blender 5 beta)
+Referenced by issue #143895, Copying keyframe doesn't paste position data
