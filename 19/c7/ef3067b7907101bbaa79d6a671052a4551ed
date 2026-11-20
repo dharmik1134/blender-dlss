@@ -1,0 +1,1 @@
+Referenced by issue #76257, Disabled objects still get evaluated if there is a driver on their hide_viewport property.
