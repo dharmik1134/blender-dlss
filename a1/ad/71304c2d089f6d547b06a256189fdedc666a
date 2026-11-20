@@ -9,3 +9,4 @@ Referenced by issue #65059, Shift Ctrl Alt LMB / Ctrl Alt LMB in an empty scene 
 Referenced by issue #65051, Blender 2.8 Grease Pencil is included in overlays on rendered viewports
 Referenced by issue #65040, I'm trying to switch to .fbx mode, but it doesn't work!
 Referenced by issue #65044, Crash when Rendering (F12)
+Referenced by issue #65034, Viewing material calls frame update routine (bpy.app.handlers.frame_change_post)
