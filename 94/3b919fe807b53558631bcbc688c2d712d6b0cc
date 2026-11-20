@@ -2,3 +2,4 @@ Referenced by commit f4dd22b7d9d, Cleanup: Remove unused, or deduplicate node en
 Referenced by commit 9eb4cb956b7, Cleanup: Remove unused function
 Referenced by commit 263c5b33d69, Fix: Build error from missing build dependencies
 Referenced by commit 213d00607ea, Cleanup: Further removal for legacy geometry nodes
+Referenced by issue #148054, Cleanup: Remove unused, or deduplicate node enum items
