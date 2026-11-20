@@ -12,3 +12,4 @@ Referenced by issue #101236, Steam gives a day late alpha build on Windows
 Referenced by issue #101238, LuxCore nodes are exposed in search menus of other node systems
 Referenced by issue #101245, Regression: Node Editor: Crash On Typing or Scrolling In Add Search
 Referenced by issue #101214, Regression: unused node cause the node graph to not evaluate
+Referenced by issue #101199, Color Attributes: identical join objects result in different view-port colors in sculpt mode.
