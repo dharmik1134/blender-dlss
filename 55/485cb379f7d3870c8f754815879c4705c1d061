@@ -48,3 +48,4 @@ Referenced by issue #107117, In Image Editor > Paint Mode > Advanced Menu > Alph
 Referenced by issue #107112, Blender Crash while using soft body and collision animation.
 Referenced by issue #107103, error occuring
 Referenced by issue #107077, Blender BUG - Add Grease Pencil to cylinder 0.15 the crash scene just after
+Referenced by issue #107078, Autosave doesn't save crease and bevel data on complicated models
