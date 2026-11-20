@@ -9,3 +9,4 @@ Referenced by issue #43558, Brush fails in some perspectives and in certain dist
 Referenced by issue #43476, 2.73 crashes on startup
 Referenced by issue #43454, Brush changes the tone color to choose a texture.
 Referenced by issue #43397, Math node - result is 0
+Referenced by issue #43154, weird behaviour: extrusion of edge + isolated vertexes, only edges are extruded
