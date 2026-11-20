@@ -9,3 +9,4 @@ Referenced by issue #123098, Bake Reference Failure Due to Rotation Socket in Si
 Referenced by issue #123077, Collection exporter properties not displaying in Info Editor
 Referenced by issue #123044, Cloth Simulation Does not bake frame 0
 Referenced by issue #123045, EEVEE-Next does not accumulate samples while MMB held down
+Referenced by issue #123037, EEVEE Next: Non BSDF nodes don't output shadows to shadow render pass
