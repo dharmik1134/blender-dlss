@@ -8,3 +8,4 @@ Referenced by issue #78074, Optix Denoiser Glitches on the new Sky Texture when 
 Referenced by issue #78080, Nodegroups: Wrong input socket color
 Referenced by issue #78043, VR not working with Steam anymore because no supported swapchain formats found
 Referenced by issue #77095, Artefacts when rendering with the GPU in Blender 2.90.2 and 2.83 release
+Referenced by issue #73042, Crash after deleting mesh objects while in rendered viewport (Cycles GPU - OpenCL)
