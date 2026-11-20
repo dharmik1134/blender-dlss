@@ -1,1 +1,2 @@
 Referenced by issue #165564, WoA: Crash freeing Embree BVH at end of render
+Referenced by issue #164927, screen.frame_offset (alt+wheel up/down) is not respected to the default of 1 on kubuntu 26lts
