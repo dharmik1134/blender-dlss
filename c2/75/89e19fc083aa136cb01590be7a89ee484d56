@@ -35,3 +35,4 @@ Referenced by issue #46053, osl in Cycles Branched Path Tracing bug
 Referenced by issue #46062, VSE: cutting meta-strip crashes blender
 Referenced by issue #46063, File Browser: displays wrong file size for very large files
 Referenced by issue #46044, Cycles: Material is rendered completely black without reason
+Referenced by issue #46047, Group Instance Transform
