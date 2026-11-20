@@ -1,2 +1,3 @@
 Referenced by issue #104208, Origin on collection can't be changed
 Referenced by issue #103812, Texture with specific string in file name is not loaded properly
+Referenced by issue #103786, shadow catcher no longer self-shadows after toggling shadow visibility twice
