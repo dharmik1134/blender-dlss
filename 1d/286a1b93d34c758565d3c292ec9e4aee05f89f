@@ -1,0 +1,1 @@
+Referenced by issue #129303, Fix #129302: GIL not released if poll_message_set was passed a string
