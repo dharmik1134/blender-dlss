@@ -3,3 +3,4 @@ Referenced by issue #148212, Regression: Auto IK doesn't work in 5.0
 Referenced by issue #146466, Subdivision Surface Modifier Causes Mesh to Over-Smooth on Undo in Sculpt Mode
 Referenced by issue #145806, "Add Retiming Key" on scene strip cause crash
 Referenced by issue #145783, Crash when selecting edge behind bounds or wireframe object when using Retopology
+Referenced by issue #145785, Strength Pressure Curve on Snake Hook brush type
