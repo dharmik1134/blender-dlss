@@ -2,3 +2,4 @@ Referenced by issue #141118, The cylinder will collapse when cut in the middle r
 Referenced by issue #141119, Cube ring cutting causes Blender to crash
 Referenced by issue #140852, Vulkan: Resizing window can cause driver resets (NVIDIA+Wayland)
 Referenced by issue #140829, Crash after undoing "Set as Background" in video tracker
+Referenced by issue #140796, throws an error when trying to add an edge loop in edit mode
