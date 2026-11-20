@@ -9,3 +9,4 @@ Referenced by issue #91057, Anim playback breaks with Audio Sync on
 Referenced by issue #91040, UI: Odd spacing and auto colons in tool header
 Referenced by issue #91024, Turning Cast Shadows in Light Settings off makes makes dark glitches.
 Referenced by issue #91016, Cant select faces some times and strange UI ghosting when working on a big scene
+Referenced by issue #91008, Hair particles won't follow instaced position under 2 level nested collections.
