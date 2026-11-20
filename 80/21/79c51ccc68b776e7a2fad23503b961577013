@@ -75,3 +75,4 @@ Referenced by issue #142302, Cycles bakes wrong normal from transparent area of 
 Referenced by issue #142214, i wanted to fullfill uv groups in paint mode
 Referenced by issue #142060, Adaptie Subdivision Simple breaks UV
 Referenced by issue #141970, CompositorNodeVecBlur's `use_curved` property crashes Blender
+Referenced by issue #141933, Background Acitrity
