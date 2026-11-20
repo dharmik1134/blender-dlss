@@ -1,3 +1,4 @@
 Referenced by issue #117410, Regression: Applying data transfer modifier does not  add the normal's to the object
 Referenced by issue #117399, Adding assets (modifiers, such as Smooth by Angle) not working in background Python script because Asset list might not be fully loaded yet
 Referenced by issue #117300, EXCEPTION_ACCESS_VIOLATION | Crash in blender 4.1.0
+Referenced by issue #117236, Blender Eevee Next crashed when switch to Render Viewport mode
