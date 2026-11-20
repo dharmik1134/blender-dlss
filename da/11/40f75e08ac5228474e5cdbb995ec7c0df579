@@ -1,2 +1,3 @@
 Referenced by issue #74584, Exiting out of the File browser before the content loads crashes Blender.
 Referenced by issue #74294, Transforming Objects disables modifiers
+Referenced by issue #74296, View layer copy consumes a lot of RAM
