@@ -12,3 +12,4 @@ Referenced by issue #141751, trying to load 4.2LtS file that contained Kitbash3D
 Referenced by issue #141734, Lag in Viewport Responsiveness with Vulkan
 Referenced by issue #141732, Asset browser capture screenshot preview does not capture Cycles rendered preview
 Referenced by issue #141717, Opening existing file.
+Referenced by issue #141709, VSE: Retiming and Speed Control are not automatically updating Sene strip subframes while previewing
