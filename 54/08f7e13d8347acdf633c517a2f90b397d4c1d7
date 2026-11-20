@@ -1,3 +1,4 @@
 Referenced by issue #149477, Eevee Raytracing producing significant artifacts under very specific circumstances, probably related to Join Geometry and Transparency
 Referenced by issue #149432, Set Grid Transform Scale issue
 Referenced by issue #149371, Unexpected value inside SDF Grid
+Referenced by issue #149375, When driving Enable Output with Boolean Input the Output is nn
