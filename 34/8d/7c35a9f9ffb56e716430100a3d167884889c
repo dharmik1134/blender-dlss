@@ -2,3 +2,4 @@ Referenced by issue #92889, transparency does not work well cycles
 Referenced by issue #92771, Different hierarchy icon between properties editor and geonodes editor
 Referenced by issue #92772, Different padding between eevee and cycle properties
 Referenced by issue #92767, Node Editor - Grid Lines Removed
+Referenced by issue #92770, Interface resolution get bigger if set the resolution scale to 0.99 and not change if set to 1.01
