@@ -1,3 +1,4 @@
 Referenced by issue #76121, Driver depending on animated modifier property does not update
 Referenced by issue #76117, Smooth Modifer Crash - TDR
 Referenced by issue #76085, VSE: Duration of Sound strips neeeds to be clamped
+Referenced by issue #76065, Poor selection outline drawing in 3D viewport on macOS
