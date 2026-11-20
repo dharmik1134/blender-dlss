@@ -13,3 +13,4 @@ Referenced by issue #65406, Edge selection obscured by overlay wireframe when us
 Referenced by issue #65388, texture paint mode: visual bug, mesh objects without textures
 Referenced by issue #65391, Drag Threshold instead of Mouse Drag Threshold for Mouse Input
 Referenced by issue #65378, Sun light with default ESM (Exponential Shadow Mapping) glitches
+Referenced by issue #65381, EEVEE/Workbench: Broken hair system during F12-render
