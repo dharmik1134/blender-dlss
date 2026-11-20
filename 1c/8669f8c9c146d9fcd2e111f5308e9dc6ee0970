@@ -4,3 +4,4 @@ Referenced by issue #130106, Vulkan: Significant Cycles performance regression
 Referenced by issue #130108, Outliner Sync Selection causes unexpected RMB > Rename behaviour
 Referenced by issue #130113, Blender 4.3 bpy.data.libraries.write() is not saving the object previews for assets.
 Referenced by issue #130100, Sculpt Mode: Boundary brush breaks mesh on Multires
+Referenced by issue #130101, Sculpt Mode: Boundary brush radius broken on mesh without Multires
