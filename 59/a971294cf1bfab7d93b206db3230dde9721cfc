@@ -1,2 +1,3 @@
 Referenced by issue #149259, Don't work switch collection by keys - 1.2.3
 Referenced by issue #148065, Hiding collection with SHIFT+2 does not work
+Referenced by issue #141521, ASAN `heap-use-after-free` when duplicating an area from a second main window into new a window by shift-draggging
