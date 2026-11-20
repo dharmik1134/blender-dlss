@@ -1,1 +1,2 @@
 Referenced by issue #155582, shortcut key for view render is F11, but it is not working, however the Ctrl F11 for viewing animation is fine. It was fine in 5.0, but in 5.1 is not functioning. Thank you for your hard work :)
+Referenced by issue #155323, Grease Pencil Vertex Paint does not work as expected with joined fills islands
