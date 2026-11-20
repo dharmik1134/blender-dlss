@@ -3,3 +3,4 @@ Referenced by issue #116436, Unable to rename Bone Collections
 Referenced by issue #116438, laplace diff between viewport comp and main comp
 Referenced by issue #116432, Compositor: Crash when changing source of image while viewport compositor is active
 Referenced by issue #116415, UI: "No Items" message does not display in Current File asset library
+Referenced by issue #116418, Stroke direction wrong on curved surfaces (Area Plane mapping)
