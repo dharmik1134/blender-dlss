@@ -6,3 +6,4 @@ Referenced by issue #166185, Refactor: Mesh: Clarify and simplify mesh BMesh acc
 Referenced by issue #166152, Refactor: Mesh: Clarify and simplify mesh BMesh access
 Referenced by issue #165413, Segmentation Fault Crash on Snap Operators for Mesh to Curve to Mesh Geometry Nodes Objects
 Referenced by issue #164980, Fix: Crash transforming in edit mode with On Cage modifiers
+Referenced by issue #164920, Blender 5.3 crash when adding subdivision and smooth corrective
