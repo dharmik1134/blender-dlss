@@ -4,3 +4,4 @@ Referenced by issue #60909, Boolean Difference doesn't work properly
 Referenced by issue #60795, Crash when joining objects with shape keys
 Referenced by issue #60625, Cannot exclude/include specific collection for freestyle
 Referenced by issue #60597, Material Shader Crashes Cycles
+Referenced by issue #60365, Select multiple with shift drag not working properly in the Snapping window (ctrl-shift-tab)
