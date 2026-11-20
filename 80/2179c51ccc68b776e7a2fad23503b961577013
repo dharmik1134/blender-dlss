@@ -22,3 +22,4 @@ Referenced by issue #148966, Blender forgets LINKED objects
 Referenced by issue #148550, The lighting effect of the real-time preview in the 3D view window will disappear abnormally
 Referenced by issue #147981, BoolTool addon Error 5.0.0 5.1.0a but was work in 4.4.3
 Referenced by issue #147565, Crash on performing "Library override" on a linked collection within scene with more then one "View Layer".
+Referenced by issue #147066, Crashing
