@@ -2,3 +2,4 @@ Referenced by issue #166893, sound.mixdown (WAV/PCM) duplicates the final PCM bl
 Referenced by issue #165761, Operator material_slot_remove_unused() fails poll on objects with no material slots (regression since 5.0)
 Referenced by issue #165230, Regression: rendering to the current directory (filename-only) broken
 Referenced by issue #164531, Light linking in instances doesn't work in EEVEE
+Referenced by issue #164219, Node editor: SHIFT-D and ALT-D are the same operator
