@@ -1,3 +1,4 @@
 Referenced by commit 891a038f004, Fix: Cycles: GPU alignment issue reading pixel jitter offset
 Referenced by commit 62c39698efd, Refactor: Cycles: Match Filter Glossy internal default to Blender
 Referenced by issue #162433, Fix: Cycles: Various small issues
+Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
