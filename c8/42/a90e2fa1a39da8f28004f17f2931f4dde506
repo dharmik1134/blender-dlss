@@ -1,2 +1,3 @@
 Referenced by issue #99650, Add curves: Extra Objects
 Referenced by issue #95994, Edges of flat faces are drawn even with zero overlay wireframe threshold
+Referenced by issue #95752, blender crashes when editing two objects at once
