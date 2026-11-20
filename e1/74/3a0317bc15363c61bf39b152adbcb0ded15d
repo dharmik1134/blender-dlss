@@ -45,3 +45,4 @@ Referenced by issue #131537, Outliner Filter Symbols automatically change when s
 Referenced by issue #131455, colour wheel mouse bug
 Referenced by issue #130793, GPV3 Running repeat on duplicate and shift keyframe does not work
 Referenced by issue #130690, Current frame of scene rendered by compositor changes
+Referenced by issue #130562, Eevee's shadows are (still) broken.
