@@ -65,3 +65,4 @@ Referenced by issue #121324, Zoom to Border error "Depth too large"
 Referenced by issue #121187, Regression: Dyntopo with manual detail crash if resolution is too low
 Referenced by issue #121174, Texture on Lights/Gobos don't work in Blender 4.0.2
 Referenced by issue #121099, THE RIG CHANGES LOCATION FOR NO REASON
+Referenced by issue #121053, Add -> Curve -> Arc generates curve with incorrect number of sides for given input
