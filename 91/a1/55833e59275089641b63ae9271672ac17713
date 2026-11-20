@@ -1,2 +1,3 @@
 Referenced by issue #62480, Closing files takes about 5 times longer
 Referenced by issue #61962, Dragging/rotating a hidden object crashes Blender 2.8
+Referenced by issue #60742, crashes when putting particles Along a Curve Without Curve Guide
