@@ -1,1 +1,2 @@
 Referenced by commit b36b7e2d70d, Fix #147264: Crash in Geometry Nodes editor with no object or modifier
+Referenced by issue #147264, Immediate Crash when Switching to some specific workspace
