@@ -2,3 +2,4 @@ Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
 Referenced by issue #123108, Interacting with grease pencil materials causes crash
 Referenced by issue #122523, Crash on a faceless mesh if two viewports are showing it (one with Overlays disabled)
 Referenced by issue #122466, Underlines on default Text objects have overlapping (z-fighting) geometry
+Referenced by issue #122455, Display Wireframe crashes on edge wire mesh
