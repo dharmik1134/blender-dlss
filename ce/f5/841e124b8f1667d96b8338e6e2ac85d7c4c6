@@ -6,3 +6,4 @@ Referenced by issue #103423, Crash with boolean modifier exact mode depending on
 Referenced by issue #103424, Blender 3.5.0 crashes on Cycles when importing images, macOS Mojave 10.14.6 Intel
 Referenced by issue #103433, MacOS Metal GPU backend: Crash when baking indirect lightning
 Referenced by issue #103412, 3.5 Metal Backend Selected- Object selected Outline Missing
+Referenced by issue #103415, Skipping node auto-attachment doesn't work with custom keymap
