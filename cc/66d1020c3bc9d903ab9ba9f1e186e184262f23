@@ -9,3 +9,4 @@ Referenced by issue #107604, Crash when shading
 Referenced by issue #107473, Regression: Nodes: Selection of node affected on sorting -> correctness validation of links
 Referenced by issue #107272, Sample color operator options no longer shown
 Referenced by issue #107259, Plane-vertex-coordinates-are-incorrect
+Referenced by issue #105670, New Object properties window locked out, Cube resurrects after "enter edit mode" option toggled
