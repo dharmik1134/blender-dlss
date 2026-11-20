@@ -11,3 +11,4 @@ Referenced by issue #149033, 5.0 Beta - Compositor nodetrees imported from 4.5 w
 Referenced by issue #149026, Slot window doesn't remember size
 Referenced by issue #148847, unexpected crash report
 Referenced by issue #148819, Viewport compositor setup not fully supported
+Referenced by issue #148736, Lineart Modifier - Match Output for Vertex Weight Transfer not working as expected.
