@@ -1,3 +1,4 @@
 Referenced by issue #153398, Crash when using threads in python (the supported way)
 Referenced by issue #152399, The File named untitled
 Referenced by issue #149599, VSE: Blender crashes when a locked strip are being overwritten in the middle
+Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
