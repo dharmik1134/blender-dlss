@@ -62,3 +62,4 @@ Referenced by issue #92786, Problem with millimeter unit measurement for 3D prin
 Referenced by issue #92774, Closing startup
 Referenced by issue #92780, Relocate Library Override loses local Materials (but not for automatically overridden data)
 Referenced by issue #92738, Every time i try to enter "viewport shading" the app crashes and closes itself
+Referenced by issue #92741, Crash when adding a reference image
