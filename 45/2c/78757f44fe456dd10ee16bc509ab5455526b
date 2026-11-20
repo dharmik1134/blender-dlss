@@ -12,3 +12,4 @@ Referenced by issue #92313, Heading of redo panel is not aligned properly
 Referenced by issue #92314, Auto naming of the Vertex Group doesn't work for Grease Pencil
 Referenced by issue #92317, Join geometry with groups crashes (geometrynodes)
 Referenced by issue #92270, Remeshing a Klein Bottle stops Blender
+Referenced by issue #92233, Slow camera view navigation in Cycles rendered shading mode with many instances
