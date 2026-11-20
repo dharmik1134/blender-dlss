@@ -3,3 +3,4 @@ Referenced by issue #137740, Illegal address in CUDA queue synchronize (shader_e
 Referenced by issue #136996, Inability to separately select UV island despite "sticky selection" mode and seams
 Referenced by issue #134833, Boolean modifier did not transfer vertex colors
 Referenced by issue #133378, "Boundary" option of "Insert Faces" not working with plane/single-sided meshes
+Referenced by issue #133379, Python - scene.frame_set - very slow for multiple view layers
