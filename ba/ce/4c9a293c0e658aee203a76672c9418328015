@@ -15,3 +15,4 @@ Referenced by issue #118767, Incorrect syntax highlighting.
 Referenced by issue #118768, The active enumeration remains highlighted until the first redrawing(?). Bug?
 Referenced by issue #118769, Parent for the interface panel.
 Referenced by issue #118770, UI: Can not edit toggle of multiple keymap items at a time
+Referenced by issue #118771, Python API: Property still edited when mouse is outside of it after modal operator execution
