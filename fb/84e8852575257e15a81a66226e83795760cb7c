@@ -1,1 +1,2 @@
 Referenced by commit c62ad1de100, Fix: Nodes: UnboundLocalError on Swap operator
+Referenced by issue #161940, Fix: Nodes: UnboundLocalError on Swap operator
