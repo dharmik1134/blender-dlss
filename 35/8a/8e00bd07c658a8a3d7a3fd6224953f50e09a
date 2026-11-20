@@ -1,3 +1,4 @@
 Referenced by issue #81105, Eevee SSR quality regression in 2.91 alpha
 Referenced by issue #81096, G X and type in numbers modifies the z axis as well
 Referenced by issue #81097, Moving object (or whatever) on some axis produces a graphical glitch
+Referenced by issue #81089, Pointiness - wrong results with dense mesh and small scale
