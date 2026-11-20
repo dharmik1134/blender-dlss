@@ -1,0 +1,1 @@
+Referenced by issue #151166, bpy.data.materials.remove potentially crash blender while Materials UIList is being shown.
