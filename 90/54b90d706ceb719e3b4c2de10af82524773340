@@ -1,0 +1,1 @@
+Referenced by issue #162748, bpy.ops.nla.bake does not accept channel_types parameter
