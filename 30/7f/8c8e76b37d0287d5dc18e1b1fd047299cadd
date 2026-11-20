@@ -1,3 +1,4 @@
 Referenced by issue #89100, Curve to Mesh does not work when using Mesh to Curve node with profile input.
 Referenced by issue #89001, Blender 3.0 alpha : At some point Search in shader editor stops working
 Referenced by issue #89006, DJV path isn't recognized
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
