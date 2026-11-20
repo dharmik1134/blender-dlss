@@ -18,3 +18,4 @@ Referenced by issue #46150, FreeStyle: SVG Export won't fill Contours
 Referenced by issue #46120, Blender crashes when displaying an object
 Referenced by issue #45918, CustomDataLayer with type CD_MLOOPUV in Mesh::ldata::layers sometimes points to different memory than Mesh::mloopuv
 Referenced by issue #45611, Dupliframes last object Z-fighting
+Referenced by issue #45585, Blender "Repeat Last" key re-configuring bug
