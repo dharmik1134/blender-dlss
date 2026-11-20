@@ -1,2 +1,3 @@
 Referenced by commit 2419acf7562, Nodes: Move float values to "Value" node with link-drag-search
 Referenced by issue #112722, Nodes: Move float values to "Value" node with link-drag-search
+Referenced by issue #106530, Regression: Crash when drag search from input in node editor
