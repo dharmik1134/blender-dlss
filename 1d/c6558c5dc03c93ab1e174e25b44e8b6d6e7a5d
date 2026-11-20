@@ -1,2 +1,3 @@
 Referenced by commit 1ceafc6bd0c, Fix #157688: Playback removes redo steps
 Referenced by issue #158119, Fix #157688: Playback removes redo steps
+Referenced by issue #157688, Undo/Redo chain is invalidated by playback (frame changes recorded as undo steps)
