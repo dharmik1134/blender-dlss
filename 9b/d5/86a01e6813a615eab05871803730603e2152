@@ -1,1 +1,2 @@
 Referenced by issue #141514, Cryptomatte object picking is broken when multi-window is present on Wayland
+Referenced by issue #111359, Fix #111295: Add Missing Win32 Platform-Specific Window functions
