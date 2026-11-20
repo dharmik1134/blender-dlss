@@ -3,3 +3,4 @@ Referenced by commit 8dd1a6d91bb, Fix keymap versioning mistake in 3010f1233b
 Referenced by issue #166339, 3D viewport snap targets change when setting a custom snap base
 Referenced by issue #115153, Snap Base in Camera View crashes Blender
 Referenced by issue #108669, Snap Polishing
+Referenced by issue #66484, Snap Tools
