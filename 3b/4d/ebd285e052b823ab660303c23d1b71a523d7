@@ -1,3 +1,4 @@
 Referenced by issue #125067, (4.3) Infinite recursion hang (stack trace+video but can't repro)
 Referenced by issue #125074, (4.3 Debug Build) Crash on Alt+Click on overlapping objects in ed_object_select_pick()
 Referenced by issue #125057, (4.3 Debug Build) Crash in OpenSubdiv::v3_6_0::Osd::GLVertexBuffer::allocate()
+Referenced by issue #125035, UILayout box() covers template_color_picker
