@@ -1,3 +1,4 @@
 Referenced by issue #77466, Blender 2.83 crashing and lagging when rendering the viewport (cycles).
 Referenced by issue #77455, Scale gizmos cause complete freezes in Blender 2.83 on Intel graphics
 Referenced by issue #76368, Blender Viewport Overlays Guides Floor Axes X-Y-Z error
+Referenced by issue #73741, Grid Floor clips unselected mesh in Wireframe mode.
