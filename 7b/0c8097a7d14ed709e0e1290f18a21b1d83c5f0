@@ -4,3 +4,4 @@ Referenced by issue #90644, Inconsistency on toggling triangulate option of Deci
 Referenced by issue #90641, Wireframe overlay doesn't work as expected (does not hide edges of coplanar faces)
 Referenced by issue #89097, RAM usage climbs over usage time
 Referenced by issue #89091, Geometry Nodes and Point Density Texture bug
+Referenced by issue #89075, Blender Crashes when saving
