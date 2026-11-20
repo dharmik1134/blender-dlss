@@ -27,3 +27,4 @@ Referenced by issue #159183, Selection is selecting vertexes that are occluded, 
 Referenced by issue #159117, Lack of precision when dragging a material on an mesh
 Referenced by issue #158971, Undo Removes Material Slot Prematurely
 Referenced by issue #158954, "Knife project" create entirely unpredictable cut at wrong places
+Referenced by issue #158898, Benchmark: Vulkan device selection
