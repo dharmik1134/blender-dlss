@@ -11,3 +11,4 @@ Referenced by issue #145154, image.has_data return False even when the image doe
 Referenced by issue #145141, Crash on "Mark Freestyle Face" operator
 Referenced by issue #145137, Regression: Multires Bake: Broken with UDIM
 Referenced by issue #145111, The Clear Parent (Alt+P) Menu in Edit Mode for Armature Has Become Two Columns
+Referenced by issue #145113, Regression: Menu Error is not automatically resolved after fixing
