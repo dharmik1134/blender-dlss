@@ -1,2 +1,3 @@
 Referenced by commit 9b80f8dc364, Fix #140130: Crash with shared edit mode mesh with subdivision modifier
 Referenced by commit 2c0c4313996, Fix T102221: Entering editmode invalidates the driver associated with that mesh
+Referenced by commit 629f22f161a, Fix T95997: Crash when entering edit mode
