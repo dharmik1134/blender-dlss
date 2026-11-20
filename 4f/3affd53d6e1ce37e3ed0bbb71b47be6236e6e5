@@ -3,3 +3,4 @@ Referenced by commit 3c9b0ac3047, Fix #152087: Crash when undoing object.subdivi
 Referenced by commit 019a9d51fc8, Fix #151088: Undo: Assert in pointer stability code after recent change.
 Referenced by issue #155440, Fix #152087: Crash when undoing object.subdivision_set
 Referenced by issue #155426, "Fix" #155387: Performance regression on undo in mesh-heavy scenes.
+Referenced by issue #155387, Performance regression doing Ctrl+Z & Ctrl+Shift+Z in a heavy scene.
