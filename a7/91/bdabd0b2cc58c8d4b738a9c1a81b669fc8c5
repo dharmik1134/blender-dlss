@@ -45,3 +45,4 @@ Referenced by issue #92996, Topbar Glitch On Save
 Referenced by issue #92997, While Rendering Cycles, Switching to Workspace with Rendered Shading, Switching shading causes system crash
 Referenced by issue #92986, Cycles: UV render pass corrupted in viewport
 Referenced by issue #92970, Insufficient Memory and Crashing While in Cycles Render View or Rendering
+Referenced by issue #92951, "Child of" bone constraint behaving incorrect when Apply Transform is done on armature
