@@ -3,3 +3,4 @@ Referenced by issue #146429, Timeline Theme seems to be changed & even disrupted
 Referenced by issue #146204, Compositor Tree will not refer to the New Linked Scene for its View Layer
 Referenced by issue #146108, Fewer shapekeys fit on screen with the new TreeView
 Referenced by issue #146072, macOS: Cycles test failures using Metal RT
+Referenced by issue #146080, Mask Editor: transform gizmos do not shown correctly
