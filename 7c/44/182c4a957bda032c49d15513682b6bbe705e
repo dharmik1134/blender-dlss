@@ -1,2 +1,3 @@
 Referenced by issue #69321, Search bar text color unreadable
 Referenced by issue #69319, The object desapears from the screen after I make a render in Sculpting workspace
+Referenced by issue #67350, CUDA error: Illegal address in cuCtxSynchronize(), line 1800
