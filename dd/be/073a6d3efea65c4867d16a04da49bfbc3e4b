@@ -1,1 +1,2 @@
 Referenced by issue #113988, Issue with weight painting a mesh (with a displacement modifier that results in non-manifold geometry) in Blender 4.0
+Referenced by issue #113206, Regression: Function unregister() is not called during shutdown of Blender 4.0
