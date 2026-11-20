@@ -18,3 +18,4 @@ Referenced by issue #115612, Fix #115526: missing normals on first chunk of arra
 Referenced by issue #99141, Regression: "Copy Location" constraint doesn't work if the control object is a vertex and we're in edit mode.
 Referenced by issue #98546, Regression: Blender crash when baking Multires displacements
 Referenced by issue #97528, Regression: Data Transfer Projected Face Interpolated mode gives wrong results
+Referenced by issue #97520, Regression: Previous strokes appears when drawing after undo with layer brush
