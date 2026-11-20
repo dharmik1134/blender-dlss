@@ -1,1 +1,2 @@
 Referenced by issue #90460, image.pixels always returns nothing even when an image is loaded
+Referenced by issue #90467, curve mapping evaluate function doesn't initialize curve holder
