@@ -8,3 +8,4 @@ Referenced by issue #58925, Blender 2.8 BETA, Unwrapping meshes with ngons give 
 Referenced by issue #58932, impossible to influence the particle system
 Referenced by issue #58902, "Texture Paint" Workspace causes Traceback Error Popup
 Referenced by issue #58894, Textures not showing when in edit mode solid shaded
+Referenced by issue #58890, Sculpt Mode not updating in LookDev or Rendered
