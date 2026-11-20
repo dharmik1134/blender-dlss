@@ -17,3 +17,4 @@ Referenced by issue #59066, Undo ignores changes made in object mode.
 Referenced by issue #59070, Viewport stop working with outline disabled
 Referenced by issue #59054, 2.80 Sculpting tool size indicator circle missing
 Referenced by issue #59056, Clicking the icon on the windows taskbar suddenly closes blender
+Referenced by issue #59057, Crashing when viewing a 2d plane from side ortho views that would project the plane as a line
