@@ -2,3 +2,4 @@ Referenced by issue #39428, Branched Path disabled on GPU
 Referenced by issue #39297, bpy.selection is not working as expected
 Referenced by issue #39275, emission shader value output increased in 2.70
 Referenced by issue #39225, Ortho Perspective mode  bug
+Referenced by issue #39207, Wrong evaluation of Action Constraint
