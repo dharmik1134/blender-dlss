@@ -1,1 +1,2 @@
 Referenced by issue #162046, rig crashes blender
+Referenced by issue #161861, Calculating a motion path causes a crash if hide_viewport or hide_render is keyed
