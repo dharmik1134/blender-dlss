@@ -3,3 +3,4 @@ Referenced by issue #92345, Geometry Nodes: Attribute transfer using "Nearest" m
 Referenced by issue #92348, Geometry Nodes: Set Position node uses implicit position for "Offset" mode, causing unintended displacement
 Referenced by issue #92327, Geometry Nodes: Random Value node connected to Subdivision Mesh level socket gives error, but still appears to function.
 Referenced by issue #92297, Unable to edit Text object once Library Overrides is applied
+Referenced by issue #92300, Some delete menu options show but can't be used. The top delete title should allow us to delete anything instead of just being a title.
