@@ -6,3 +6,4 @@ Referenced by issue #92690, Blender 3.1 Asset Browser dragging material crashes 
 Referenced by issue #92677, VSE do not hear audio when playing in edit mode
 Referenced by issue #92683, UI: Physics properties, materials properties, object data properties, object constraint properties tabs cannot be accessed.
 Referenced by issue #92685, "Separate Selection" crashes Blender
+Referenced by issue #92667, Opening a certain file and splitting the main editor results in a crash
