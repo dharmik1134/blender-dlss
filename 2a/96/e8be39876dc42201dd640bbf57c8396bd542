@@ -1,2 +1,3 @@
 Referenced by issue #76767, Slow Cycles CLI render with proper tile sizes
 Referenced by issue #76028, Keymap preferences is missing in any keymap except Blender default
+Referenced by issue #75876, Changing value affects hue & saturation in 3D view gradient color sliders
