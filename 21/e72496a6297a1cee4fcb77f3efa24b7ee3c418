@@ -1,3 +1,4 @@
 Referenced by commit bc6965cb981, Fix T98230: Automatic Constraint doesn't work if cursor is not moving
 Referenced by issue #98230, Regression: Automatic Constraint doesn't work if cursor is not moving
 Referenced by issue #96846, Merge arrays leaving edge marks (exposed by GP Lineart)
+Referenced by issue #96728, axis constrain in local mode only works the first time
