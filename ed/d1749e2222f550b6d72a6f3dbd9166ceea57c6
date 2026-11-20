@@ -6,3 +6,4 @@ Referenced by issue #124255, Eevee: Shadow mode versioning node setup causes Cyc
 Referenced by issue #124241, Cycles: Light-linked objects render incorrectly in volumes
 Referenced by issue #124226, Geometry Nodes: Baking during render allows frame change
 Referenced by issue #124177, Node Tools: Default Attribute for node-group input is not considered in node tool interface
+Referenced by issue #124144, Regression: EEVEE shadow artifacts on some meshes
