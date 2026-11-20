@@ -47,3 +47,4 @@ Referenced by issue #90824, VSE: Handles covering ex. waveforms makes editing im
 Referenced by issue #90819, Curve extrude offset default value is 1 (instead of 0)
 Referenced by issue #90573, Line Art - Freestyle Edges disappear when boolean solver is set to 'Exact'
 Referenced by issue #90558, Changing output resolution produces gaps in VSE
+Referenced by issue #90497, I cannot open download button and import from blender file view
