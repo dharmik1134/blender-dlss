@@ -11,3 +11,4 @@ Referenced by issue #103139, Object saved as Shade Smooth in 3.3 was Shaded Flat
 Referenced by issue #103107, Filmic sRGB in material textures broken/wrong calculated with overdriven values
 Referenced by issue #103091, Crash Guide during render complete 2 December 9, 2022
 Referenced by issue #103067, Regression: Workbench render crash in 3.4
+Referenced by issue #103044, viewport shading shadow bug
