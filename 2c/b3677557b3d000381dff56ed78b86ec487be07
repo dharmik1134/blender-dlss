@@ -1,1 +1,2 @@
 Referenced by commit 6fc6bcdb826, Cleanup: Unused function
+Referenced by issue #136046, Fix: Geometry Nodes: Non-deterministic result of Scale Elements node
