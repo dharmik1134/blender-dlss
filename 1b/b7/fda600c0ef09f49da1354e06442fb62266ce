@@ -4,3 +4,4 @@ Referenced by issue #98052, GPU subdivision: Blender crashes in background mode 
 Referenced by issue #98054, New Hair Curves: Blender crash related to Interpolate Point Count setting
 Referenced by issue #98041, Weird "Green, Red, and Gray" Thing Appearing on Viewport
 Referenced by issue #98042, Objects on Viewport Appear Glitchy
+Referenced by issue #98045, Moving/tweaking multiple selected nodes my clicking and dragging only moves 'active' node
