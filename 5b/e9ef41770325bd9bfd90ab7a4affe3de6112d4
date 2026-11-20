@@ -29,3 +29,4 @@ Referenced by issue #86803, enum_items not working with dynamic EnumProperty
 Referenced by issue #86775, Bone name cannot begin with "cs"
 Referenced by issue #86522, Blender hair to unreal alembic crash caused by length vertex group
 Referenced by issue #86531, Resolution Preview U parameter cannot be given Driver
+Referenced by issue #86405, Add-ons not translated to English
