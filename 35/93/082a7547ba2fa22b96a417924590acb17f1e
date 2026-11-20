@@ -1,3 +1,4 @@
 Referenced by issue #45376, viewport doesn't refreshes animated colors in node groups
 Referenced by issue #44791, Unpaintable transparent triangles with texture paint
 Referenced by issue #44200, Node groups : group inputs have no effects inside group
+Referenced by issue #44127, Error: Not freed memory blocks
