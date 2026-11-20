@@ -5,3 +5,4 @@ Referenced by issue #41646, image crush in paint and material panel
 Referenced by issue #41650, image crush in paint and slot crash
 Referenced by issue #41652, Cannot change opacity value when keyframed
 Referenced by issue #41629, Won't open blend files with non-Latin charasters in the name
+Referenced by issue #34851, "UnitSettings.scale_length" not beeing calculated the same way for all objects *AFTER 2.67*
