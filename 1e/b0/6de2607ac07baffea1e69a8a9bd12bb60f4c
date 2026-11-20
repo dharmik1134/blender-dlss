@@ -16,3 +16,4 @@ Referenced by issue #91299, "Repeat" property of NLA action strips not updated w
 Referenced by issue #91247, Armature offsets when using bone constraint - Follow Path
 Referenced by issue #91224, Materials don't support more than 8 Attributes
 Referenced by issue #91227, Cloth cache bug
+Referenced by issue #91170, Rotate with "R" key ONLY from front and back cameras affects axis X and Z rotation with very small values.
