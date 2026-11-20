@@ -10,3 +10,4 @@ Referenced by issue #121400, Invisible & Crashing bone widgets with GPU Subdivis
 Referenced by issue #121343, Regression: EEVEE - Next Raytraced refraction doesn't work correctly
 Referenced by issue #121345, Regression: Viewlayer denoising versioning settings no longer apply correctly
 Referenced by issue #121304, Portal BSDF: Render Artifacts
+Referenced by issue #121296, GeoNodes/Hair: Surface Deform node-group not marked as modifier
