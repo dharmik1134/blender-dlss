@@ -3,3 +3,4 @@ Referenced by issue #85820, False Color not available in color management
 Referenced by issue #85609, Viewport "vibrates" when mouse input is active
 Referenced by issue #85549, GPencil's draw tool has its strokes offset after using fill tool
 Referenced by issue #85512, Denoise artifacts in Albdeo and Normal pass caused by material roughness
+Referenced by issue #85523, Dynamic Paint sub-steps doesn't work with particles
