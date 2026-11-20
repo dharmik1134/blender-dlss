@@ -81,3 +81,4 @@ Referenced by issue #138082, Opening a folder of heavy, Multi-layer EXRs in Blen
 Referenced by issue #138059, Crash when deleting annotations when Measure tool is not active.
 Referenced by issue #138064, Querying a `CollectionProperty` in poll-style methods attempts to create new `bpy_struct` instead of returning existing entry
 Referenced by issue #138046, blender no me sale que no se puede leer el archivo
+Referenced by issue #138039, Cycles artifacts with HIP/HIPRT
