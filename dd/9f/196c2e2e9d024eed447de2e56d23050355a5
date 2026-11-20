@@ -8,3 +8,4 @@ Referenced by issue #112346, Depth-picking and cycle-selection borked
 Referenced by issue #112284, Black faces in sculpt mode with Color Attribute shading
 Referenced by issue #112285, Sculpt Mode: Mask brush smoothing is broken
 Referenced by issue #112289, Armatures in In Front mode disappear on linux when no meshes are visible.
+Referenced by issue #111992, Hiding faces on a specific mesh causes random hidden edges to display in place of non-hidden ones
