@@ -28,3 +28,4 @@ Referenced by issue #67886, Filter icons missing in the outliner even when enabl
 Referenced by issue #67892, particle crash
 Referenced by issue #67879, "Outline selected" not working properly
 Referenced by issue #67866, Slow Subdivision performance in edit mode
+Referenced by issue #67873, View Selected in Graph Editor (Only Selected Curve Keyframes) takes hidden keys into account when calculating zoom
