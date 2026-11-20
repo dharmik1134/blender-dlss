@@ -62,3 +62,4 @@ Referenced by issue #116012, UVW mapping problem with mesh created by spin tool
 Referenced by issue #115996, Blender keep force close
 Referenced by issue #115997, Cycles: Certain Emission Sampling settings will render differently between Light Tree On vs Off
 Referenced by issue #115980, [Sculpt] cavity auto masking seemingly turned on at random during sculpt (but not actually enabled or changed?)
+Referenced by issue #115983, Crash with 'File Output' when exporting the 'Combined' output from this specific EXR image
