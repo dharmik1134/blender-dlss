@@ -1,3 +1,4 @@
 Referenced by issue #116232, EEVEE Final render compositor glare node glitching out
 Referenced by issue #110674, 3.6.1 cycles light tree will cause normal map looks not right
 Referenced by issue #110170, `use spatial splits` does not display point cloud correctly on video card.
+Referenced by issue #108665, Regression : 3D Cursor Geometry Surface Project stopped working in X-Ray mode
