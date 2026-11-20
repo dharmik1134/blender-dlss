@@ -3,3 +3,4 @@ Referenced by issue #139986, Cycles: Crashes When Unhiding Lights
 Referenced by issue #137804, Fix: Cycles adaptive kernel compilation
 Referenced by issue #102208, Odd texture mapping in Cycles viewport after viewing UV pass
 Referenced by issue #100626, Regression: Tiled rendering is not applied to texture baking in 3.x onwards, causing crash on large bakes
+Referenced by issue #94467, Cycles Baking: 3.x is much slower than 2.93
