@@ -3,3 +3,4 @@ Referenced by issue #102891, instance on points,when apply it,lost models
 Referenced by issue #102894, Eevee: Volume Sampling for Purely Emissive Shader Behaves Strangely
 Referenced by issue #102878, Regression: UI texpaintslot/color attributes/attributes name filtering broken
 Referenced by issue #102866, Cycles Metal GPU 'rendered 3Dview'render issue. --MacOS 13.0.1--
+Referenced by issue #102871, Hook modifier after Vertex Weight Mix modifier pulls incorrect vertices
