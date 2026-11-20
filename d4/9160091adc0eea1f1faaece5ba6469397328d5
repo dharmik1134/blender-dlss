@@ -1,2 +1,3 @@
 Referenced by issue #139901, Vulkan: Assert when opening image scopes
 Referenced by issue #139903, Dragging an editor into a new window has broken regions
+Referenced by issue #139898, Vulkan: ASAN stack-buffer-overflow when sampling color from the UI
