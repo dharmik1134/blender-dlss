@@ -1,2 +1,3 @@
 Referenced by issue #138354, UI elements can flicker while rendering
 Referenced by issue #137724, Compositor: Assert when updating node editor during rendering
+Referenced by issue #135783, "No OpenGL vendor detected." when submitting Compositor jobs to farm / command line
