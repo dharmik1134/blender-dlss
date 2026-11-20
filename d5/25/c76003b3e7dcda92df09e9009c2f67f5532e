@@ -9,3 +9,4 @@ Referenced by issue #65251, Can't box select keyframe handles
 Referenced by issue #65241,  missing information on screen when using Bevel tool and Loop cut tool
 Referenced by issue #65244, Can't add Emission shader in World shaders even though it is supported for Volumetrics
 Referenced by issue #65245, Weird ghosting with Volumetrics on in Eevee
+Referenced by issue #65231, Null audio device and AV Sync halts playback
