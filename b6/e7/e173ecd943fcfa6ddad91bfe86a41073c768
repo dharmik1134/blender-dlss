@@ -3,3 +3,4 @@ Referenced by issue #69656, Can't change property values in "Add new object" pop
 Referenced by issue #69591, Smooth modifier brakes the mesh when factor and repeat parameters exceed some values
 Referenced by issue #69557, Outliner toggle icons: "Viewport" and "Disable in Viewports" dimm only by itslef when disabled and don't affect any other toggle icon. Allso they behave identical, no matter what.
 Referenced by issue #69562, Manipulating saturation of colors (e.g via HSV or RGB curves, but also within color picker) shifts HUE
+Referenced by issue #69543, Sculpt mode new Stroke Spacing distance set to Scene causes immediate exit or crash
