@@ -2,3 +2,4 @@ Referenced by issue #160311, Lazy Node Evaluation for Shader Nodes
 Referenced by issue #159969, Displacement (Bump) Creates Artifacts EEVEE
 Referenced by issue #159752, In video editting mode, difficutlties to read and edit video files, 4K  (Codec: MPEG-H Part2/HEVC (H.265) (hvc1))
 Referenced by issue #159734, In-Between Tools for Objects: Shortcut assignments via RMB will be added to Pose category, should be Object category
+Referenced by issue #159731, Regression: Node: incorrect cursor insertion position when clicking number input fields
