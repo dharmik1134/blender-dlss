@@ -7,3 +7,4 @@ Referenced by issue #158103, Array: Per Curve off results in overlap on cyclic c
 Referenced by issue #158105, Array: Cyclic curves result in unstable orientation of instances
 Referenced by issue #158108, Inconsistent instanced geometry (fluid mesh vs domain bounds) after “Jump to Endpoint” in Simulation Nodes
 Referenced by issue #158090, Crash when adjusting grease pencil fill_id through Geometry nodes
+Referenced by issue #158085, Hang on opening large file in 5.2
