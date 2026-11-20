@@ -1,1 +1,2 @@
 Referenced by commit 2a3797b1091, Cleanup: remove NULL checks from object mode switching take #2
+Referenced by commit ff144edd8c2, Revert "Cleanup: remove redundant active object NULL check & poll"
