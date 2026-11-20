@@ -1,3 +1,4 @@
 Referenced by issue #118119, Blender randomly adds unwanted material nodes
 Referenced by issue #114435, EEVEE and EEVEE legacy | Subsurface Weight in Principled BSDF has no transition from 0 to 1
 Referenced by issue #114351, Cycles 4.0 about 25% slower than 3.6
+Referenced by issue #76704, 'Reset to Default Value' sets any property on a node to 0
