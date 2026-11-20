@@ -37,3 +37,4 @@ Referenced by issue #85977, NVidia: Random crashes in 'DrvPresentBuffers'
 Referenced by issue #85981, Undo on linked rig with overrides loses custom shapes
 Referenced by issue #85960, Legacy invalid utf-8 characters not checked at file opening
 Referenced by issue #85965, Time of undoing an object move increases based on number of faces in scene
+Referenced by issue #85951, Blender 2.91.2 VSE MPEG-4 video outputs are being rejected by YouTube
