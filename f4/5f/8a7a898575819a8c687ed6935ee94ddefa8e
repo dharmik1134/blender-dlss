@@ -5,3 +5,4 @@ Referenced by issue #79549, Blender is crashing opening files made in previous f
 Referenced by issue #79416, Impossible to create or visualize materials
 Referenced by issue #79419, Customshapes broken in Rigigy-Armatures
 Referenced by issue #79405, Grease Pencil fill escapes its enclosure when animated
+Referenced by issue #79278, Outliner: Filter for selected/active gets cluttered with instance and library links
