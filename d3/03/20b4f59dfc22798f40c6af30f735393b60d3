@@ -10,3 +10,4 @@ Referenced by issue #85462, Crash in render mode while removing instances
 Referenced by issue #85465, Eevee does not detect changes of a color attribute
 Referenced by issue #85454, Eevee: Second SSS shader does not work in Mix node
 Referenced by issue #85428, selecting, expanding/collapsing stops working in outliner
+Referenced by issue #85420, Moving handles via position parameter - attribute color ramp node
