@@ -37,3 +37,4 @@ Referenced by issue #165972, Sidebar Dimensions shows un-subdivided control cage
 Referenced by issue #165940, Blender crash with Remesh + Data Transfer:  Transfer UVs by using setting: Layer Mapping "UVMap" causes crash
 Referenced by issue #165907, Node tools in remote repositories always report invalid metadata
 Referenced by issue #165885, macOS Metal device check crashes Blender 4.5.15 and 5.2.3 during startup
+Referenced by issue #165886, Popup menus interfere inputs until they are closed
