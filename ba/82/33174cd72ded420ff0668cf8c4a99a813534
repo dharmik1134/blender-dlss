@@ -1,3 +1,4 @@
 Referenced by issue #81835, Blender crash with illegal instruction in »Collection/Exact« Boolean Modifier
 Referenced by issue #81791, Can`t start Blender (instacrash), 2.91
 Referenced by issue #81784, 2D Gizmo glitch when using glEnable/glDisable (Blender 2.91)
+Referenced by issue #81769, GPU hungs after start cycle rendering
