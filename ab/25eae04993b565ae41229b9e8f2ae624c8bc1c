@@ -34,3 +34,4 @@ Referenced by issue #147654, [4.5.3 LTS] Ambient Occlusion material node causing
 Referenced by issue #147142, Vulkan not being able to handle image mesh planes
 Referenced by issue #147108, Performance issues when sliding local network image sequence strip in Sequencer
 Referenced by issue #146897, Material only shows magenta on Linux. In Windows it's fine.
+Referenced by issue #146798, Shadow artifacts at high altitudes in Cycles
