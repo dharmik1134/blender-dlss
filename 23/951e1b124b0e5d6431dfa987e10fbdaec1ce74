@@ -5,3 +5,4 @@ Referenced by commit 12f4e170446, Sculpt: Assert when applying a translation tha
 Referenced by commit 44bfeb22147, Fix #140078: Sculpt Paint brushes can apply NaN
 Referenced by commit 11312546449, Fix #139969: Clay Strips brush can corrupt mesh
 Referenced by issue #141016, Compositor: Image + Scale + Displace + Field breaks result
+Referenced by issue #140485, Breakdown tool not working in newer 4.5.0 builds
