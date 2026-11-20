@@ -1,2 +1,3 @@
 Referenced by issue #157116, Exporting STL uses render modifier settings instead of viewport
 Referenced by issue #156506, Cycles texture cache causes much longer render times.
+Referenced by issue #156480, Play-head gets stuck in the video sequencer editor after undoing an action.
