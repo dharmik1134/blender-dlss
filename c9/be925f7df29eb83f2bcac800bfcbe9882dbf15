@@ -1,1 +1,2 @@
 Referenced by commit 61ee554e3f5, Fix #110333: Sound strip length not correct when opening old file
+Referenced by issue #110333, Regression: Loading a VSE .blend file created in older version into 3.6.0 loses information about video/audio clip cut lengths
