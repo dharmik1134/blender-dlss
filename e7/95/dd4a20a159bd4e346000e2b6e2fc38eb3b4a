@@ -1,3 +1,4 @@
 Referenced by issue #62623, Poly Build crashes on 3D Cursor use (2.80)
 Referenced by issue #62221, Grease pencil & unusual fill artifact
 Referenced by issue #62111, Blender hangs switching to Edit Mode with Material Panel visible
+Referenced by issue #62102, Extrude of predefined grease pencil line stroke delayed
