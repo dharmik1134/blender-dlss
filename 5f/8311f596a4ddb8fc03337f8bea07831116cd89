@@ -3,3 +3,4 @@ Referenced by commit 58920692962, Fix: Spacing doesn't work with non-default siz
 Referenced by commit 007c31ed4b6, Fix #145785: Snake Hook strength pressure curve is visible
 Referenced by issue #147774, Crashes when using a brush created in the same session
 Referenced by issue #146054, Fix: Spacing doesn't work with non-default size curve
+Referenced by issue #145816, Fix #145785: Snake Hook strength pressure curve is visible
