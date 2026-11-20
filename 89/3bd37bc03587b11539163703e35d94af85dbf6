@@ -1,2 +1,3 @@
 Referenced by issue #120231, Crash on `bpy.ops.uv.pack_islands` for certain geometry with `shape_method='CONVEX'`
 Referenced by issue #108120, Regression: User interface graphic artefacts during cycles render
+Referenced by issue #107845, Vertex paint mode breaks permanently under certain conditions (Global undo involved)
