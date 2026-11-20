@@ -23,3 +23,4 @@ Referenced by issue #156997, Clickable area for collapsing modifiers is inconsis
 Referenced by issue #156999, Disabling an Object in the viewport while in a mode does not throw you into Object Mode
 Referenced by issue #157000, Vertex Painting: Operations also affect hidden geometry
 Referenced by issue #157003, Sculpt Mode: Expand doesn't snap to all vertices on a face set
+Referenced by issue #157004, Sculpt Mode: Expanding a mask and snapping to a face set is sharp when in Multires
