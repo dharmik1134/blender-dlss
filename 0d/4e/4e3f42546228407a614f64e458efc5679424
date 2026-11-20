@@ -1,2 +1,3 @@
 Referenced by issue #124637, Regression: Some nodes has wider spacing between sockets.
 Referenced by issue #121682, Compositor: Hue Correct node spline goes crazy when out of hue range
+Referenced by issue #121687, Unable to reset or copy properties in right-click menu
