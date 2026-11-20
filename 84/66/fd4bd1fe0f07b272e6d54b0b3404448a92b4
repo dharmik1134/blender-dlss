@@ -1,1 +1,2 @@
 Referenced by issue #96931, Regression: Crash on load with library overrides + multiple cloth cache slots
+Referenced by issue #96933, Cryptomatte layers saved incorrectly with EXR DWA compression
