@@ -4,3 +4,4 @@ Referenced by issue #95809, Image editor no longer reflecting changes of the nod
 Referenced by issue #95800, Regression: Crash after discarding texture paint changes
 Referenced by issue #95784, Missing options to Show mesh indices
 Referenced by issue #95778, New blender 3.1 beta doesn't recognize my Metal GPU
+Referenced by issue #95759, Crash iterating over collection that (1) contains an object and (2) contains a child collection that also contains an object and setting "is_holdout"
