@@ -1,1 +1,2 @@
 Referenced by commit fe3a9fcce1e, Fix incorrect meta strip background color
+Referenced by issue #94857, Regression: 'Gizmo Operator' from python templates is spining in accumulative way, when dragged.
