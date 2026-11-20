@@ -1,3 +1,4 @@
 Referenced by issue #127734, Sculpt: Automasking mesh boundary on multires prevents some internal vertices from being affected
 Referenced by issue #127645, Grease Pencil objects get hidden when Overlay mode is off - Blender 4.2.2 RC v42.252cc7839f14
 Referenced by issue #127476, After adding volume to an object, I lose the world shader information
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
