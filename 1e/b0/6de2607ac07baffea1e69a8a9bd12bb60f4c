@@ -8,3 +8,4 @@ Referenced by issue #92385, Rendered Viewport does not update Scene Lights or Wo
 Referenced by issue #92331, Creating a detached window makes the main window irreversibly loose focus in 2.93.2 +
 Referenced by issue #92214, Move along normal doesn't work properly for multiple vertices
 Referenced by issue #91947, DWAA codec when exporting OpenEXR multilayer creates thousands of layer in photoshop
+Referenced by issue #91787, Simplify - texture limit do not respect libraries
