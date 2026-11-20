@@ -17,3 +17,4 @@ Referenced by issue #61781, Displacemap Node in cycles not work
 Referenced by issue #61782, Adjust Last Operation doubled Delimit label
 Referenced by issue #61786, Local view: objects are added to be visible in local view
 Referenced by issue #61788, Hidden objects reappear after rendering.
+Referenced by issue #61778, Crash when adding material slot to object
