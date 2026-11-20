@@ -1,2 +1,3 @@
 Referenced by issue #161472, Fast GI Approximation makes EEVEE raytracing dark
 Referenced by issue #157810, Fix #157416: Fast GI breaks when zoomed out
+Referenced by issue #157557, Fix #157416: Broken Fast GI when zoomed out
