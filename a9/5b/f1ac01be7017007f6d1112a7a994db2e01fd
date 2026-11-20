@@ -70,3 +70,4 @@ Referenced by issue #103552, Regression: Blender crashes when texture painting (
 Referenced by issue #103533, Edge Sliding with subdivision surface is extremely laggy (caused by "bad" UVs and UV Smoothing in the modifier)
 Referenced by issue #103507, Light Groups World Environment anomaly
 Referenced by issue #103428, Glitch on shaded view
+Referenced by issue #103413, Removal of an attribute with same name as Vertex Group removes the Vertex Group instead of the Attribute
