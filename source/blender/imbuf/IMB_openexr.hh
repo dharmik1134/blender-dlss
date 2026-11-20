@@ -70,7 +70,9 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
                        const double ppm[2],
                        int compress,
                        int quality,
-                       const StampData *stamp);
+                       const StampData *stamp,
+                       int frs_sec,
+                       float frs_sec_base);
 
 /** \} */
 

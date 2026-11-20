@@ -1042,7 +1042,9 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
                        const double ppm[2],
                        int compress,
                        int quality,
-                       const StampData *stamp)
+                       const StampData *stamp,
+                       int frs_sec,
+                       float frs_sec_base)
 {
   if (handle->channels.is_empty()) {
     CLOG_ERROR(&LOG, "Attempt to save MultiLayer without layers.");
@@ -1095,6 +1097,11 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
          * be bad to duplicate many times. */
         if (part_headers.is_empty()) {
           openexr_header_metadata_multi(handle, part_header, stamp);
+          const Imf::Rational fps = (frs_sec_base == 1.001f) ?
+                                        Imf::Rational(frs_sec * 1000, 1001) :
+                                        Imf::Rational(double(frs_sec) / double(frs_sec_base));
+
+          Imf::addFramesPerSecond(part_header, fps);
         }
 
         /* When writing multipart, set name, view, type and colorspace in each part.
