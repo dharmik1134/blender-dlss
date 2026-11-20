@@ -1,2 +1,3 @@
 Referenced by issue #149008, Node wrangler doesn't recognize texture files in 5 Beta
 Referenced by issue #148571, `layout.emboss='NONE'` doesn't work with `layout.popover` icons elements in 5.0
+Referenced by issue #148263, Sample UV Surface's cost timing is depending on sample uv's size?
