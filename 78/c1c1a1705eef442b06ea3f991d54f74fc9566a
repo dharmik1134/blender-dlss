@@ -1,0 +1,1 @@
+Referenced by issue #121819, OCIO error in gpu.shader when using a custom OCIO configuration that uses `ocio_profile_version: 2`
