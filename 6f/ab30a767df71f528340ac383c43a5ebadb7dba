@@ -1,2 +1,3 @@
 Referenced by issue #151629, VSE: Adjustment layer set to replace can lead to crash
 Referenced by issue #150341, UI: Can not select UIList item by clicking in readonly property element
+Referenced by issue #147776, Cropping misaligned when proxy_render_size is not 100%
