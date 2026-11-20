@@ -1,3 +1,4 @@
 Referenced by commit 264bb564446, Fix #150524: Metadata output for 'Peak Memory' doesn't print numeric value
 Referenced by issue #150524, Metadata output for "Peak Memory" displays "ddM" in Blender 5.0
 Referenced by issue #150525, Fix #150524: Metadata output for 'Peak Memory' doesn't print numeric value
+Referenced by issue #150174, Show currently rendered frame in background mode
