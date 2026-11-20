@@ -14,3 +14,4 @@ Referenced by issue #146268, 'Face Set from Edit Mode Selection' unreliable when
 Referenced by issue #145178, No Lights Working in Eevee when Shadow is On
 Referenced by issue #144901, Issue for node editor
 Referenced by issue #143885, Wrong generated coordinates on animated object with subdivision modifier
+Referenced by issue #142162, nodes and shader graph connections missing in blender 4.1 and some below please help
