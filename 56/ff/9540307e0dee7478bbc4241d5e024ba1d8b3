@@ -1,2 +1,3 @@
 Referenced by issue #94167, Capture Attribute doesn't output correct data
 Referenced by issue #94111, Align Rotation to Euler bug when toggling Edit Mode -> Object Mode
+Referenced by issue #93882, graph editor's only selected toggle doesn't work with geometry nodes
