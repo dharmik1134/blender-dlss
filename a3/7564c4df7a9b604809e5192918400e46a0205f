@@ -79,3 +79,4 @@ Referenced by issue #153298, No way to see Image Texture color space in Geo Node
 Referenced by issue #153224, VSE Move/Extend from Current Frame doesn't work
 Referenced by issue #153137, Odd lag with Grease Pencil Hook Modifier - dependency issue?
 Referenced by issue #153106, Outliner input “reverts”: scroll snaps back + expand collapses instantly (intermittent)
+Referenced by issue #153054, New Array Modifier "Endpoint" cannot be used past 180 degree rotation.
