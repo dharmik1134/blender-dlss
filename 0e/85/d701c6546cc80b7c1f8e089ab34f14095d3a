@@ -1,2 +1,3 @@
 Referenced by commit a1954e38073, Fix T86193: Bake Action, wrong rotation order for bones
 Referenced by issue #86193, Bake action result unexpected since 2.92
+Referenced by issue #84059, Crash when attempting to save stereoscopic render
