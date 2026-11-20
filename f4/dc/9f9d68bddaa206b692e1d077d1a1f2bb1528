@@ -52,3 +52,4 @@ Referenced by issue #66529, [Cycles] Motion Blur of fast rotating objects "rando
 Referenced by issue #66495, Blender interface is not displaying it's current state with the latest NVIDIA drivers.
 Referenced by issue #66469, OBJ exports incorrectly in 2.8
 Referenced by issue #66132, I can't rotate nor move bones of my rig in the viewport.
+Referenced by issue #65978, Cycles Ray Visibility trick for motion blur on objects with animated render-ability is no longer working
