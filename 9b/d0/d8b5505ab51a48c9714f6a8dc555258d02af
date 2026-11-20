@@ -4,3 +4,4 @@ Referenced by issue #71629, Measurements are being drawn weird if one end is off
 Referenced by issue #71579, Ramp Texture Dithering won't be post processed for the compositor view
 Referenced by issue #71584, Nodes changed after import in blender 2.81 (due to versioning code of blend mode refactor)
 Referenced by issue #71586, RGB values wrong calculated/displayed (ignoring Color Management)
+Referenced by issue #71568, Clear Custom Split Normals Data does not work on multiple objects
