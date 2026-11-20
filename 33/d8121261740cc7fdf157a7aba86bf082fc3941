@@ -33,3 +33,4 @@ Referenced by issue #132066, Blender crash when importing OpenTimelineIO Python 
 Referenced by issue #132055, Array not working with plane in z direction
 Referenced by issue #132042, "Critical data corruption" warning when closing file without saving after adding a image brush texture
 Referenced by issue #132043, Hitting video editing on the splash screen crashes blender
+Referenced by issue #132039, Shape keys mirror does not work well
