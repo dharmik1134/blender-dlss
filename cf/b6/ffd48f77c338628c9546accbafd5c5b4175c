@@ -1,3 +1,4 @@
 Referenced by issue #71076, Shadows in 2.81 EEVEE look worse then 2.80
 Referenced by issue #71058, moving the system console to the second monitor results in text being wiped when scrolling up and then back down.
 Referenced by issue #71046, make single user not working across scenes
+Referenced by issue #71031, box selecting small items in all draw modes (wireframe etc) from a distance where they're barely visible doesnt work anymore
