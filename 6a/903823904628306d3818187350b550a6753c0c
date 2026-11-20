@@ -1,2 +1,3 @@
 Referenced by commit 59a759b98d1, BLO: enable new file format by default
 Referenced by commit 703fce10f9e, Fix: Complier warning
+Referenced by issue #148395, WIP: Fix #148367: crash when dealing with large packed files
