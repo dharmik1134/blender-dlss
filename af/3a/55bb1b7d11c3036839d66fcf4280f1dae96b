@@ -3,3 +3,4 @@ Referenced by issue #76951, Particle system texture added via API not working ['
 Referenced by issue #76934, Cycles viewport render glitch with fullscreen window
 Referenced by issue #76932, Face centers (dots) are visible behind front part of mesh
 Referenced by issue #76933, "Align to transform Orientation" crashes blender for Custom transform orientations
+Referenced by issue #61928, Wireframe mode hair is displayed behind meshes.
