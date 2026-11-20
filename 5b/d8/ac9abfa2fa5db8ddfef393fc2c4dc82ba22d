@@ -97,3 +97,4 @@ Referenced by issue #53891, Performance issue: Active Object (with a group) drop
 Referenced by issue #53892, Vertex groups selection in Edit mode is not working as expected
 Referenced by issue #53872, Hair, Particle Edit automatically mirrors guide strands
 Referenced by issue #53873, Object moved after clear parent with keep transform
+Referenced by issue #53858, Cycles Crash when changing Transparency
