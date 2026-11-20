@@ -6,3 +6,4 @@ Referenced by issue #114240, Geometry Nodes: RGB Curve uninitialized alpha
 Referenced by issue #114241, Point/Spot Lights have Harsh Edges in Blender 4.0 (constant inside their radius)
 Referenced by issue #114229, Hydra crashes with only numbers in node name
 Referenced by issue #114220, Subsurface Weight socket always active if connected (Eevee)
+Referenced by issue #114223, Crash when undo in curves edit mode
