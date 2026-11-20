@@ -1,2 +1,3 @@
 Referenced by issue #129135, Sculpt: Automask topology option affecting outside vertices
 Referenced by issue #128820, Regression: Sculpt: Mask filters are bugged when used on partially hidden mesh
+Referenced by issue #126226, Regression: Crash after bake completed
