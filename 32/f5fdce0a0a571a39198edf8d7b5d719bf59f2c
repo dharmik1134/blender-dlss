@@ -81,3 +81,4 @@ Referenced by issue #137021, HI! i am new to reporting the bugs or issues, pleas
 Referenced by issue #136914, Sliding vertices overlay at wrong location when parented to an armature
 Referenced by issue #136868, Collection Line Art is distorted
 Referenced by issue #136835, Crazyspace Sculpting (with deform modifiers such as lattice, cast, curve, displace, ...) only considers the unmodified object
+Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when opening Material or Shading tabs
