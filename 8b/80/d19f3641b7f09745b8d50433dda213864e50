@@ -35,3 +35,4 @@ Referenced by issue #91082, Problem with Intel graphics card drivers and Blender
 Referenced by issue #91041, 2.93 Blender with AMD Radeon 21.6.1 (recommended) crashing when Rendering
 Referenced by issue #91047, "hide_render" property cannot be animated.
 Referenced by issue #91031, Eevee: objects using screenspace refaction are not visible in screenspace reflections (unless a reflection probe is used)
+Referenced by issue #91014, Extremely small size of Origins Transform manipulator/gizmo
