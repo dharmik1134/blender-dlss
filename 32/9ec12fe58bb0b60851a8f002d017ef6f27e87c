@@ -3,3 +3,4 @@ Referenced by commit 6df6d11ee63, Refactor: Mesh: Clarify and simplify mesh BMes
 Referenced by commit 970fbfe78e6, Fix: Crash transforming in edit mode with On Cage modifiers
 Referenced by issue #166638, Editing meshes with a smooth corrective modifier can cause a crash
 Referenced by issue #166185, Refactor: Mesh: Clarify and simplify mesh BMesh access
+Referenced by issue #166152, Refactor: Mesh: Clarify and simplify mesh BMesh access
