@@ -7,3 +7,4 @@ Referenced by issue #65839, CL_INVALID_KERNEL_NAME Error on Radeon VII
 Referenced by issue #65842, Hair particles disappear forever from viewport when its name is clicked at the list of particle systems.
 Referenced by issue #65826, Crash when switching to look dev mode (probably Intel HD Graphics related)
 Referenced by issue #65828, VSE Cache Sidebar panel is not right aligned
+Referenced by issue #65829, The width of the VSE Sidebar has become too narrow
