@@ -6,3 +6,4 @@ Referenced by issue #86996, Sculpt. Scale from cursor and view on masked works w
 Referenced by issue #86979, Viewport: Sculpt Vertex colors appear and disappear on objects with modifiers.
 Referenced by issue #86980, Sculpting: Multiresolution visual issue with smooth brush
 Referenced by issue #86973, Grease Pencil export SVG / PDF - can create Incorrect Strokes, Layer order and Error
+Referenced by issue #86974, Height and width without overlap (. . .)
