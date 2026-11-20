@@ -3,3 +3,4 @@ Referenced by issue #141228, Geometry nodes header menu does not add existing no
 Referenced by issue #140382, EXCEPTION_ACCESS_VIOLATION during mass material thumbnail generation (Vulkan, EEVEE)
 Referenced by issue #140384, Blender crashes at startup after switching ot Vulkan
 Referenced by issue #140336, 4.5 VSE - scene strips with sequence input not playing
+Referenced by issue #140303, Blender 4.5 with Vulcan active crashes during opening of the file with large number of Hi-res (2k) texture
