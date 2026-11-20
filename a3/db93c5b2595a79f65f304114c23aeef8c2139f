@@ -75,3 +75,4 @@ Referenced by issue #156068, Skin Modifier has different result in 5.1.0ff than 
 Referenced by issue #156004, Bug in theme customization in Blender 5.x.x
 Referenced by issue #155895, Splash Screen workspaces crashes blender (except the "General")
 Referenced by issue #155896, Erro no comando EDIT MODE
+Referenced by issue #155892, 3D viewport: Orbit with Alt key does not work until second mouse click (with Blender Keymap and with Emulate 3 Button Mouse)
