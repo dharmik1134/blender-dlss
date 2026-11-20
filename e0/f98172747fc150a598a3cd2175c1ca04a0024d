@@ -5,3 +5,4 @@ Referenced by issue #143455, Regression: Blender crashes when Modifier dependenc
 Referenced by issue #143334, Blender Crashes When Editing Hair Curves
 Referenced by issue #143323, Attribute node (Type: View Layer) is not updated during playback in EEVEE when nothing is animated
 Referenced by issue #143317, Vertex/Weight Paint Mask issues with subdivision
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
