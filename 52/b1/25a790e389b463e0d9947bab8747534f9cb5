@@ -4,3 +4,4 @@ Referenced by issue #78658, Bug Hair Dynamics, stiffness hair vanishes in fast a
 Referenced by issue #78636, [Bug] Keymap filter crashed Blender
 Referenced by issue #78570, Vert/Edge slide doesn't preserve UVs
 Referenced by issue #78555, GPencil: Bake mesh to GP operator loose frame setting
+Referenced by issue #78565, Graph editor's Noise modifier destructive behavior
