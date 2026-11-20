@@ -1,2 +1,3 @@
 Referenced by issue #158812, EEVEE plane probe - pink rendering glitch
 Referenced by issue #158540, Remote Assets: Deleting a remote asset library doesn't remove assets
+Referenced by issue #158386, Access violation if certain node groups are deleted after rendering
