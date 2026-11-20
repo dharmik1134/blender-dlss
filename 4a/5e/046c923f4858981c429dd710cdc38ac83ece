@@ -10,3 +10,4 @@ Referenced by issue #67175, physics bounce value doesnt work unless both collidi
 Referenced by issue #67156, For `Annotate Eraser` Tool, Mouse Cursor (e.g. Circle) Missing
 Referenced by issue #67160, Cycles renders non-isolated objects, Eevee doesn't
 Referenced by issue #67125, UI bug in filebrowser
+Referenced by issue #67127, Adding masks layers crashes blender
