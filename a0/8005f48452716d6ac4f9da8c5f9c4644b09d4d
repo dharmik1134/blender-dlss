@@ -1,3 +1,4 @@
 Referenced by issue #129334, Sculpt: Multires face material index is inconsistent across "sculpt" levels
 Referenced by issue #127093, Compositor: NaN in render highlights when adding kuwahara node in anisotropic mode CPU/GPU
 Referenced by issue #127023, error extracting alpha version of blender 4.3.0
+Referenced by issue #126990, Regression: A default tool isn't selected when changing editor
