@@ -488,24 +488,6 @@ struct BooleanData {
   Array<bool> is_segments_clipping;
   Array<int> dst_to_src_curves;
 
-  void append_data(const BooleanData &other_data, const int subj_first_curve)
-  {
-    if (other_data.segments.is_empty()) {
-      return;
-    }
-
-    for (const int i : other_data.segment_offsets.index_range().drop_front(1)) {
-      segment_offsets.append(other_data.segment_offsets[i] + segments.size());
-    }
-    cyclic.extend(other_data.cyclic);
-    segment_reversed.extend(other_data.segment_reversed);
-    subj_first_curves.append_n_times(subj_first_curve, other_data.cyclic.size());
-
-    for (const int i : other_data.segments.index_range()) {
-      segments.append(std::move(other_data.segments[i]));
-    }
-  }
-
   void join(const BooleanData &other_data)
   {
     if (other_data.segments.is_empty()) {
@@ -796,6 +778,8 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
                              data.segment_reversed,
                              data.cyclic);
 
+  data.subj_first_curves.append_n_times(shapes[subj_shape_id].first(), data.cyclic.size());
+
   return data;
 }
 
@@ -900,9 +884,7 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
                                                       clipping_shapes,
                                                       is_fill,
                                                       cyclic);
-
-      const int subj_first_curve = shapes[shape_i].first();
-      r_data.append_data(data, subj_first_curve);
+      r_data.join(data);
       return;
     }
 
@@ -924,9 +906,9 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
       data.segment_offsets.append(pos_j + 1);
       data.segment_reversed.append(false);
     }
+    data.subj_first_curves.append_n_times(shape.first(), data.cyclic.size());
 
-    const int subj_first_curve = shape.first();
-    r_data.append_data(data, subj_first_curve);
+    r_data.join(data);
   };
 
   const Vector<int> subject_shape_indices = subject_shapes.to_indices<int>();
