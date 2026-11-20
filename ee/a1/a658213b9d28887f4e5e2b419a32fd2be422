@@ -5,3 +5,4 @@ Referenced by issue #131757, Shader compilation error in relation with UDIM text
 Referenced by issue #131731, Strip length is not preserved correctly when changing content
 Referenced by issue #131732, Selecting in wireframe shading is broken
 Referenced by issue #131728, Going in and out of wireframe causes weird dark artefacts
+Referenced by issue #102922, Mesh flickers in edit mode if shapekey added
