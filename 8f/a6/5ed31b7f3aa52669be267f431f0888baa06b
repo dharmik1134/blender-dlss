@@ -7,3 +7,4 @@ Referenced by issue #65580, Current Grease Pencil Noise Modifier is broken, or d
 Referenced by issue #65584, OpenGL render bugs with JACK
 Referenced by issue #65575, Some functions not recognized as driver expression
 Referenced by issue #65565, Hair Particle system not behaving
+Referenced by issue #65553, Odd highlighting behavior when selecting multiple instances of the same collection
