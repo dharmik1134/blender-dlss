@@ -11,3 +11,4 @@ Referenced by issue #159887, Viewer nodes dynamic text updates only after click 
 Referenced by issue #159881, Regression: Auto Smooth operator broken
 Referenced by issue #159836, Python UI Layout textbox component appears with a single line instead of 3
 Referenced by issue #159827, Bug Report: Subdivide Face incorrectly executes Subdivide Vertex after using To Sphere
+Referenced by issue #159815, Menu switch boolean outputs hide inputs on downstream mix nodes
