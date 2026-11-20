@@ -7,3 +7,4 @@ Referenced by issue #84686, Regression: Adding a keyframe to the Mapping shader 
 Referenced by issue #78752, Proportional Editing: 'Connected Only' option can cause distortions depending on topology
 Referenced by issue #53602, Mesh - Proportional Editing (Connected) Bug
 Referenced by issue #43393, proportional editing issue with "connected" mode
+Referenced by issue #35590, Connected proportional editing gives unexpected results
