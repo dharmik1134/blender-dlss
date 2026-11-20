@@ -5,3 +5,4 @@ Referenced by issue #166586, Ray cast node artifacts. differs from 5.2
 Referenced by issue #164409, Hair Curves on edges resist grooming
 Referenced by issue #163253, Hair Slide tool seemingly inoperative in latest main
 Referenced by issue #162657, Fix: Windows builds with Cycles disabled
+Referenced by issue #162620, Fix missing sycl8.dll when compiling without Cycles on Windows
