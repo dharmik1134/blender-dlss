@@ -20,3 +20,4 @@ Referenced by issue #101509, NURBS Circle - Orientation Issue
 Referenced by issue #101396, Blender + AWS Deadline file output extension
 Referenced by issue #101102, Regression : Python command bpy.context.object.data.vertex_colors always returns an empty list
 Referenced by issue #101089, Denoising doesn't work when baking Ambient Occlusion to Image Texture
+Referenced by issue #100980, Geometry nodes tree still uses the animation of the original node tree where it was copied from
