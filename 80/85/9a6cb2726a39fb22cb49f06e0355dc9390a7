@@ -5,3 +5,4 @@ Referenced by issue #103903, Regression: Eevee render takes 3x longer in 3.4 tha
 Referenced by issue #102423, Regression: Screen Space Reflections on EEVEE render shaders with roughness a minimum regardless the value or map in the shader
 Referenced by issue #101175, Eevee displacement behavior changed
 Referenced by issue #100904, SSS effect disappears when Mix Shader Node includes Shader To RGB Node
+Referenced by issue #100649, Regression: Environment texture is stretched when added to mesh
