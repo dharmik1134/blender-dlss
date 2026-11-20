@@ -2,3 +2,4 @@ Referenced by issue #95834, SpaceView3D.draw_handler_add with PRE_VIEW draw type
 Referenced by issue #88566, Mantaflow inflow with shapekeys is not working anymore (regression)
 Referenced by issue #74633, Can't keyframe material attribute when image sequence involved
 Referenced by issue #74302, EEVEE scene with many instances opens with huge white glare, or black materials
+Referenced by issue #73725, Adaptive Subdivision + Deformation + Motion Blur causes Cycles render time to explode
