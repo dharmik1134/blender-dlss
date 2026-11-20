@@ -1,2 +1,3 @@
 Referenced by issue #113319, The program crashes when driving point cloud positions with curve coefficients.
 Referenced by issue #109674, Uv folllow active quad its not working
+Referenced by issue #108824, New snapping mode. Rotation snaps to unknown points.
