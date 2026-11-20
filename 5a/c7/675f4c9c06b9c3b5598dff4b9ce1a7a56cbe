@@ -1,2 +1,3 @@
 Referenced by issue #66127, Can't get sound factory from python
 Referenced by issue #63700, Can't rename collections via F2
+Referenced by issue #63692, Collada: Lost all instances of collections when exporting from .blend to .dae
