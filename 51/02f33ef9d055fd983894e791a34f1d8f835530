@@ -1,2 +1,3 @@
 Referenced by issue #138300, Fix #138149: Vulkan: Update descriptor pool sizes
 Referenced by issue #138149, Vulkan: Regression in playback speed.
+Referenced by issue #138032, Vulkan: Crash when opening files with minimized windows (NVIDIA Windows only)
