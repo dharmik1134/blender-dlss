@@ -69,3 +69,4 @@ Referenced by issue #127741, Attempting to render with eevee using AMD Radeon cr
 Referenced by issue #127653, Problems loading HDRi
 Referenced by issue #127416, bpy.types.ID.user_remap will set readonly attributes!
 Referenced by issue #127298, GP Legacy: Layer transforms not updating correctly
+Referenced by issue #126857, Bevel node not working when OSL is enabled in GPU mode with Optix
