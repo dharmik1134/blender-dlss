@@ -2,3 +2,4 @@ Referenced by issue #85782, Blurry Workbench AA
 Referenced by issue #85775, Workbench. Viewport anti-aliasing (AA) on solid surface became blurry
 Referenced by issue #85726, Orthographic view is blurry - rB36814ddc94b5 regression
 Referenced by issue #85708, White Noise Glitch using Value Attribute of Particle Instances
+Referenced by issue #85680, crash associated with UV editing
