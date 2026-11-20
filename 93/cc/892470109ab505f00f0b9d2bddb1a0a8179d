@@ -1,3 +1,4 @@
 Referenced by issue #96829, Cycles: modifying properties through the Python console does not trigger updates.
 Referenced by issue #96758, unable to rebuild combined image from passes if shadow catcher enabled because the shadow catcher data is missing from the alpha channel
 Referenced by issue #96385, opening a file with 'load ui' enabled makes addon panels grayed out if they weren't enabled when the file was saved (on another user's pc for example)
+Referenced by issue #96202, volumes behind transmission are lost when building the combined image from individual passes.  The volume data is not added to the transmission pass, and is not in it's own pass due to it being obscured by the transmission
