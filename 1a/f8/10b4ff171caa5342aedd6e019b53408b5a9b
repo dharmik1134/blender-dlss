@@ -6,3 +6,4 @@ Referenced by issue #61858, Custom object coordinate does not work on Eevee
 Referenced by issue #61842, Scaling: does not show actual scale factors when constrained.
 Referenced by issue #61843, The move/rotate/scale gizmos not representing the actual transform directions
 Referenced by issue #61824, Missing "Select With" and "Select All Toggles" shortcuts
+Referenced by issue #61814, Cube metaball are broken
