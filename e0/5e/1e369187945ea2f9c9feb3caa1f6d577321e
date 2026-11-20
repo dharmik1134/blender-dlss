@@ -59,3 +59,4 @@ Referenced by issue #99861, New reroutes nodes through cut are not set as active
 Referenced by issue #99843, Blender does not show Vertex Color Groups in viewport beyond group no. 8
 Referenced by issue #99828, Random crash with no error pop-up
 Referenced by issue #99818, Node Connections fade out in node editor
+Referenced by issue #99804, Materials add-on missing for adding image textures
