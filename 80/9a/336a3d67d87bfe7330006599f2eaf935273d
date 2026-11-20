@@ -7,3 +7,4 @@ Referenced by issue #105734, Regression: Driver edit panel resets on cursor move
 Referenced by issue #105721, Regression: Crash when changing driver variable name
 Referenced by issue #105681, Sculpt: trim generates new faces with smooth shading
 Referenced by issue #105557, Sculpt: issues with new menu operators
+Referenced by issue #105554, Optix fails when geometry nodes instance has animated translation and scale 0 and motion blur is on
