@@ -1,1 +1,2 @@
 Referenced by issue #87691, Apllying a modifier, while another modifer is highlighted
+Referenced by issue #87663, Custom key modifiers breaks after executing ctypes.windll.user32.keybd_event
