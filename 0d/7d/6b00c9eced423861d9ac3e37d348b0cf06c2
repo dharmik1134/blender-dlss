@@ -10,3 +10,4 @@ Referenced by issue #122615, Extension: Error when re-importing extension how ha
 Referenced by issue #122618, Gizmos behave weirdly/are broken
 Referenced by issue #122599, Registration/Unregistration All User freezes Blender
 Referenced by issue #122603, Cannot disable camera limits without disabling passepartout or manually disabling limits from camera settings.
+Referenced by issue #122590, Regression: Orbit Gizmo broken in 4.2
