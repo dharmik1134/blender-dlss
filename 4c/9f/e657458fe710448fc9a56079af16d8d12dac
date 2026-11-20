@@ -5,3 +5,4 @@ Referenced by issue #68602, Segmentation fault in search menu
 Referenced by issue #68480, Normalize All weights with lock Active bug.
 Referenced by issue #68481, Tooltip for Report a bug button has long python tooltip
 Referenced by issue #68483, Camera Gizmo - Turning off Focus Distance has no effect
+Referenced by issue #68457, OpenCL and Displacement-Node
