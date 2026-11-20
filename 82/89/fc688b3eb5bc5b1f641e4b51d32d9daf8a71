@@ -50,3 +50,4 @@ Referenced by issue #78629, Cycles DOF seems not correct in reflections
 Referenced by issue #78637, GPencil; Strokes disappear when new strokes are drawn
 Referenced by issue #78623, Rotating in Front or Back Orthographic also Moves In x and z axis
 Referenced by issue #78611, Making a "Full Copy" of a scene still links "object data properties" between scenes
+Referenced by issue #78597, Pop Up Windows Appear on the Wrong Screen
