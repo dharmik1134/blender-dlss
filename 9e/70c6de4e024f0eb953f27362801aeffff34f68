@@ -10,3 +10,4 @@ Referenced by issue #128644, File saved not confirmed in status bar via hotkey c
 Referenced by issue #128645, GPv3 : API error - Index out of range when checking point.select
 Referenced by issue #128646, GPv3 API : multiple problem using `stroke.select` when select mode is set to "point"
 Referenced by issue #128633, Using gizmo to adjust image empties does not immediately update the corresponding values in its properties
+Referenced by issue #128635, Snake Hook Brush doesn't take texture into consideration
