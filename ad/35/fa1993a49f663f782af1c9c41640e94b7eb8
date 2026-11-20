@@ -1,2 +1,3 @@
 Referenced by commit 9e736fc9848, Revert "Parenting: fix return value when parenting object to itself"
 Referenced by commit cc09c0d0484, Revert "Parenting: fix return value when parenting object to itself"
+Referenced by issue #82312, Parenting is broken
