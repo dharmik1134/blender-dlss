@@ -16,3 +16,4 @@ Referenced by issue #72763, Crash opening file using Clump Curves on Particle Ch
 Referenced by issue #72745, Sculpt Lag With Mirror Modifier On
 Referenced by issue #72524, Weight Painting intermittent issues with brush, not adding or subtracting weight, not influencing correct areas
 Referenced by issue #69259, Brick texture in Eeeve - crash when changing parameters
+Referenced by issue #68057, Wacom navigation is not working in Blender on macOS
