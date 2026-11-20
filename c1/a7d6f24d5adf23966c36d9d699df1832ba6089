@@ -5,3 +5,4 @@ Referenced by issue #148409, VSE does not advance frames with Sync to Audio
 Referenced by issue #148405, Window_manager progress bar not showing up
 Referenced by issue #148343, Enable Output node seems to disrupt Capture Attribute Reading
 Referenced by issue #148302, VSE Preview Channel not working
+Referenced by issue #148292, Regression: Snap Base rotates in opposite direction
