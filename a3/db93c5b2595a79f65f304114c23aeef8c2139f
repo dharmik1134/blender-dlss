@@ -94,3 +94,4 @@ Referenced by issue #155683, VSE: in-preview text editing buggy if repainting th
 Referenced by issue #155666, Regression: Migrating user preferences messes up Circle Select Tool behavior
 Referenced by issue #155671, Regions of the same color may have a 1% deviation after export
 Referenced by issue #155663, Dots Stroke Material is Immortal
+Referenced by issue #155652, Unable to Select Object via BEVEL | OBJECT on a Curve Object
