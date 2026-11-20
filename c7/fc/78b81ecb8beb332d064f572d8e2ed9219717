@@ -95,3 +95,4 @@ Referenced by issue #110571, String properties with TEXTEDIT_UPDATE option no lo
 Referenced by issue #110510, Edit mode overlays have incorrect depth and clipping issues.
 Referenced by issue #110515, Blender freezing after working perfect for weeks
 Referenced by issue #110497, Quick favorites can be duplicated
+Referenced by issue #110449, Clearcoat issue with transparent objects
