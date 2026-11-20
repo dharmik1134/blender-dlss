@@ -1,2 +1,3 @@
 Referenced by issue #156944, Assert when opening twice a file with Allow Scripts Execution in debug build
 Referenced by issue #156893, EEVEE: Assertion in eevee_closure_lib.glsl is triggered by wrong attribute name
+Referenced by issue #155533, 5.1: Candidates for corrective releases
