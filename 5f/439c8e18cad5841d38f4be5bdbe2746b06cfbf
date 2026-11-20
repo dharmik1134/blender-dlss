@@ -3,3 +3,4 @@ Referenced by issue #140559, blender crash
 Referenced by issue #140333, Blender crashes out of the blue
 Referenced by issue #140300, Blender 4.5 Crash When Double-Clicking to Select Poly Loop (Vulkan Mode + Emulate 3 Button Mouse)
 Referenced by issue #140289, Misleading Warnings Caused by Hidden Links from Auto-Hide
+Referenced by issue #140150, vulkan crashes on NVIDIA GeForce GTX 1060 3GB driver version 576.52 (latest)
