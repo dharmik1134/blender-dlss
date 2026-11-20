@@ -2,3 +2,4 @@ Referenced by issue #112309, python - max property precision is showing unused d
 Referenced by issue #112146, Access violation in `vk_icdNegotiateLoaderICDInterfaceVersion` when putting computer to sleep.
 Referenced by issue #112062, World aov output nodes dont work unless background node's colour is   >= 0.0001
 Referenced by issue #112043, Latest Blender 4.0 not opening
+Referenced by issue #112044, GP kills bloom
