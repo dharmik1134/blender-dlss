@@ -15,3 +15,4 @@ Referenced by issue #58833, Display modifier in edit mode. Works only with mater
 Referenced by issue #58804, Animated textures used in materials are not working correctly in EEVEE.
 Referenced by issue #58782, Onion Skin not working
 Referenced by issue #58789, Bevel modifier does not bevel: Edge Data - Mean Bevel Weight
+Referenced by issue #58265, Blender 2.8 Beta crashing in Sculpt Mode
