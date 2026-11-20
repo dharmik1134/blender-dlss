@@ -6,3 +6,4 @@ Referenced by issue #81654, Liquid motion blur with OpenVDB doesn't work
 Referenced by issue #81628, Moving python-made channels freezes Blender
 Referenced by issue #81615, Eevee screen space reflection artifacts (pattern of lines across surface)
 Referenced by issue #81619, Face Sets Boundary Automasking and Face Sets Automasking not working with Cloth Filter as expected
+Referenced by issue #81604, Middle mouse button does not work when Tablet API = WIndows Ink
