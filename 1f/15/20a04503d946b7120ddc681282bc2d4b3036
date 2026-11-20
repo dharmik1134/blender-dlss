@@ -2,3 +2,4 @@ Referenced by issue #76089, Viewport Overlays - Subdivisions greyed out.
 Referenced by issue #75920, Add object - Align to 3D cursor not working
 Referenced by issue #75893, Undo causes crash with "Load UI" disabled
 Referenced by issue #75895, LLVM ERROR: Error while trying to spill SGPR4_SGPR5 from class SReg_64: Cannot scavenge register without an emergency spill slot!
+Referenced by issue #75898, The UI text font in 2.90 with anti-aliasing off looks crooked and unreadable on smaller scales
