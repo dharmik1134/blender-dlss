@@ -10,3 +10,4 @@ Referenced by issue #151536, Fix #151488: another crash joining specific objects
 Referenced by issue #151488, Blender crashes when trying to merge object A (the troublemaker) with any other object
 Referenced by issue #151308, Fix #151267: Crash joining specific objects
 Referenced by issue #151267, Blender 5.0.0 crashed on CTR + J (join geometry)
+Referenced by issue #150530, Fix #150483: Joining mesh objects loses some data-block options
