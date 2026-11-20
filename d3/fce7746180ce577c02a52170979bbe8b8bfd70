@@ -1,2 +1,3 @@
 Referenced by commit 1f545b1432a, Fix #161882: New color attributes always have an alpha of 1
 Referenced by issue #161910, Fix #161882: New color attributes always have an alpha of 1
+Referenced by issue #161882, Blender doesn't create color attributes with alpha values other than 1
