@@ -6,3 +6,4 @@ Referenced by issue #85793, Transformation Constraint Bug, Target: local space, 
 Referenced by issue #85795, cycles: after changing active camera during viewport rendering, the renderer must be restarted for material changes to take effect.
 Referenced by issue #85776, Textures blur when moving objects or navigate in viewport
 Referenced by issue #85777, Viewport jittering in Eevee
+Referenced by issue #85778, Eevee Volume with Zero Density results in End distance distribution inconsistencies
