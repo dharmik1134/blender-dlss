@@ -1,2 +1,3 @@
 Referenced by issue #90728, Scale object with Transform Orientation - Cursor: inconsistent behavior in Edit and Object modes
 Referenced by issue #90696, Blender hangs when clicking on "Materials Properties" tab
+Referenced by issue #90697, Eevee crash when change hair length [resolved in 2.93.3]
