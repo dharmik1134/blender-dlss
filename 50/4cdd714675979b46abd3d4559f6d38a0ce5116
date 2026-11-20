@@ -4,3 +4,4 @@ Referenced by issue #150026, Blender 5.0.0 Beta - Rendering Freestyle Crash
 Referenced by issue #149965, Tangent problems in Blender 5.0
 Referenced by issue #149671, Curves resolution attribute causes trimming when changed via Python API
 Referenced by issue #149672, Grease Pencil: Joined fill objects break geometry (Ctrl+J creates split or distorted islands)
+Referenced by issue #149663, Modeling: Bug using snapping when there are other objects as instances in the scene
