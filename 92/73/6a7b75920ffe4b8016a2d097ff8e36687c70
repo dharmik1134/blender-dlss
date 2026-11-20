@@ -4,3 +4,4 @@ Referenced by issue #71368, Can't click-drag visibility when local collections e
 Referenced by issue #69858, Grease Pencil doesn't draw until stroke is finished
 Referenced by issue #69859, Crash when switching the 3D View to Rendered with EEVEE.
 Referenced by issue #69860, High poly meshes perform poorly with planer decimate
+Referenced by issue #69866, Blender Crashes while using Quadriflow while preserving curvature
