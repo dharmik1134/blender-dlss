@@ -1,3 +1,4 @@
 Referenced by commit 6951e8890ae, Mikktspace: Optimized port to C++
 Referenced by issue #101188, Regression: Fluid Physics not working
 Referenced by issue #101185, Regression: Certain mesh cause crash on render
+Referenced by issue #100870, Blender Eraser tool gives me black line screen tearing and turns off my screen.
