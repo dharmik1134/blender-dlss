@@ -43,3 +43,4 @@ Referenced by issue #64924, New object problem
 Referenced by issue #64927, Timeline number spacing not ideal on Retina display
 Referenced by issue #64930, FFmpeg Output- no color mode by default
 Referenced by issue #64931, Massive viewport performance difference when using Auto Depth Navigation
+Referenced by issue #64921, Image render doesn't match camera
