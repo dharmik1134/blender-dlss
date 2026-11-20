@@ -4,3 +4,4 @@ Referenced by issue #66345, Some data doesn't remove from scene.
 Referenced by issue #66254, NLA Strip's Extrapolation set to 'Hold' often reverts to 'Hold Forward'
 Referenced by issue #66183, Shading Artifacts Appear When Mirror Object is Used
 Referenced by issue #66149, Cycles semi transparent materials produce very noisy mist pass
+Referenced by issue #66131, Dope sheet: seconds/frame numbers at top intersect when zooming in and out with mouse wheel, making them hard to read
