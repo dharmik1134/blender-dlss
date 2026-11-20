@@ -5,3 +5,4 @@ Referenced by issue #112590, Regression: 'Split Edge' node can cause crash in bl
 Referenced by issue #112559, Texture Image node with "Extend" and Math "Wrap" creating artifacts.
 Referenced by issue #112448, Regression: Child hair particles set to "Interpolated" causes jittering when the based vertex changes position
 Referenced by issue #112123, Only some vertex weights can be modified via the UI panel
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
