@@ -6,3 +6,4 @@ Referenced by issue #90423, Cycles - Render Pass contains black pixels with no v
 Referenced by issue #89855, Geo-Nodes Atrribute fill destrois object info
 Referenced by issue #89708, Geometry Node "Attribute Transfer" UV Mapping problem
 Referenced by issue #89667, Very slow object transformation using in heavy scene (using dialog box)
+Referenced by issue #89652, 16k HDRI Crash
