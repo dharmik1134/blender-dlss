@@ -4,3 +4,4 @@ Referenced by issue #89831, When IME is On, passing key inputs excluding caret o
 Referenced by issue #89814, Cycles volume shader position vector bleeds from objects behind
 Referenced by issue #89806, Blender's window fullscreen toggle doesn't cover the taskbar anymore.
 Referenced by issue #89775, Immediate quit on started render with AO, Mist layers & denoising
+Referenced by issue #87821, Sculpt mode: annotation and unhide conflicts with Multiresolution modifier
