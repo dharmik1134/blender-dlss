@@ -3,3 +3,4 @@ Referenced by issue #160767, Crash expanding linked mesh with shape key in outli
 Referenced by issue #159015, Geometry Nodes: Simulation Zone cache invalidated if frames are skipped
 Referenced by issue #159001, Remote Asset Library duplicate assets after refresh
 Referenced by issue #158991, Crash opening old geometry nodes file
+Referenced by issue #158992, Crash when opening another blend file with "Current File" outliner
