@@ -91,3 +91,4 @@ Referenced by issue #81244, 3D Cursor Orientation modes don't work correctly
 Referenced by issue #81220, Linked object data doesn't link new vertex groups
 Referenced by issue #81187, Assigning more than one material messes object up
 Referenced by issue #81175, Blender Freezes when attempting to use Volume Absorption in Cycles
+Referenced by issue #81171, Status Bar - Crucial Updates Appear Offscreen
