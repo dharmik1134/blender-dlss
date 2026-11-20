@@ -6,3 +6,4 @@ Referenced by issue #66784, View port DOF picking not working
 Referenced by issue #66764, Modal keymap for snapping in the `Corner Pin` widget has no effect
 Referenced by issue #66765, Incorrect tooltip when hovering over the `Corner Pin` widget
 Referenced by issue #66739, CRASH when textures are applied in "Look Dev" with EEVEE
+Referenced by issue #66727, Corner Pin widget movement output value per mouse movement input is unusably large.
