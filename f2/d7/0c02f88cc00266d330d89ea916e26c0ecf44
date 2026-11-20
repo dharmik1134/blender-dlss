@@ -1,1 +1,2 @@
 Referenced by commit 7e678c30964, Fix T87165: Join geometry node doesn't copy instance IDs
+Referenced by issue #87771, Immediate Crash on "Edit Source" in Compositor
