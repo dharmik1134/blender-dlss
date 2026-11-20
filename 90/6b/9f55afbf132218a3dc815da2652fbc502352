@@ -5,3 +5,4 @@ Referenced by issue #98241, The image editor's render slots are shared across sc
 Referenced by issue #98153, Regression: fail to save image through python using bpy.ops.image.save()
 Referenced by issue #98142, Bevel modifier still pinching with arc miter
 Referenced by issue #98128, Regression: EEVEE: Default Cube is black on Intel
+Referenced by issue #98108, The alembic exporter does not export edges
