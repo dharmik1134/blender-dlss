@@ -9,3 +9,4 @@ Referenced by issue #140741, Jittery viewport performance when using Vulkan back
 Referenced by issue #140742, Linux: Adjusting fonts does not mark user preferences as dirty
 Referenced by issue #140748, In Front display interferes with Face Orientation overlay
 Referenced by issue #140749, Transforming Extruded Vertices with Mesh Symmetry moves incorrect vertices
+Referenced by issue #140731, Snap while Changing the Origins causes to crash
