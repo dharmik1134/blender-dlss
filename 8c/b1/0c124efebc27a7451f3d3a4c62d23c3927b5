@@ -3,3 +3,4 @@ Referenced by issue #75983, It seems, Blender recalculates all modifiers in the 
 Referenced by issue #75942, Auto perspective always returns to non-ortographic projection. Bug?
 Referenced by issue #75849, Faces flickering when zoom or pan
 Referenced by issue #75850, Liquid simulation, cache type "Replay", doesn't recognize objects created after Domain creation, doesn't update
+Referenced by issue #75851, Liquid simulation, cache type "Modular", forgets effectors after "Stop" and "Resume"
