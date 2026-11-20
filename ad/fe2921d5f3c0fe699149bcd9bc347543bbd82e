@@ -26,3 +26,4 @@ Referenced by issue #159122, Crash when using a collection in boolean modifier
 Referenced by issue #158990, outliner is being cut off when rescaling
 Referenced by issue #158999, Any viewport "Local camera" will override render and batch render camera, if the user's cursor is on that viewport, if local camera is toggle ON on that viewport.
 Referenced by issue #158943, Line art modifier does not produce fill in 5.1
+Referenced by issue #158927, Crash during rendering
