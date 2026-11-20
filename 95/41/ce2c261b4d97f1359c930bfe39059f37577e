@@ -4,3 +4,4 @@ Referenced by issue #61876, Objects not rendering with eevee
 Referenced by issue #61880, massively increased .blend load times
 Referenced by issue #61853, Crash on Eevee render (MacOS)
 Referenced by issue #61854, Blender 2.80 Grease Pencil surface offset by viewport distance instead of geometry surface
+Referenced by issue #61859, Workbench render - Hair distorts in random shapes
