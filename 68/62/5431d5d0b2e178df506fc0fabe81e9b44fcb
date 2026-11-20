@@ -2,3 +2,4 @@ Referenced by issue #104198, Tturning Sync with Outliner does not seemed to work
 Referenced by issue #104199, Turning off Sync with Outliner does not to work
 Referenced by issue #104033, Regression: UV faces not selecting correctly
 Referenced by issue #103019, Wayland: High GPU usage
+Referenced by issue #83453, Box Trim has no effect (operates on undeformed geometry)
