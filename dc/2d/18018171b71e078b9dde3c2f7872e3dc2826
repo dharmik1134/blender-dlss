@@ -86,3 +86,4 @@ Referenced by issue #96151, Slow Blender Startup (Not responding + grey screen)
 Referenced by issue #96154, Baking ignore selected image/uv and bakes to wrong one. Bug? Old behavior?
 Referenced by issue #96143, Rendering problem
 Referenced by issue #96125, Data Transfer for Normals inverts transferred normals where initial normals were inverted
+Referenced by issue #96126, Render closes randomly
