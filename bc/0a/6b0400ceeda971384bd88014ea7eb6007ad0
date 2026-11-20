@@ -1,3 +1,4 @@
 Referenced by issue #117417, Fix undo overreach in various paint modes for #69760 and related.
 Referenced by issue #90291, Undo, Sculpt mode options  reverts back with wrong order and simultaneously
 Referenced by issue #84553, Sculpt mode undoes texture color space when undoing stroke
+Referenced by issue #82805, Undo in Sculpt Mode
