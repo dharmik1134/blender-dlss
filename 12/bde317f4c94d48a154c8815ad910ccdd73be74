@@ -1,2 +1,3 @@
 Referenced by issue #99791, Regression: "Store Named Attribute" node affects all vertex groups after than the one specified.
 Referenced by issue #99172, Sculpt Paint Tool: Strength doesn't use unified paint settings
+Referenced by issue #99165, X-Ray mode shows flickering edges of planar mesh
