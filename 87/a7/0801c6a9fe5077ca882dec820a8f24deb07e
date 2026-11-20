@@ -1,2 +1,3 @@
 Referenced by commit ae58db91a2f, Fix T87799: Crash when switching to Info Editor
 Referenced by issue #87804, Compiling Cycles-X GIT branch on windows not working
+Referenced by issue #87799, Crash to desktop with switching to Info Editor
