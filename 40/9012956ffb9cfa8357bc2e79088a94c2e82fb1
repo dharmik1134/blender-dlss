@@ -2,3 +2,4 @@ Referenced by commit 16ef224abc4, Fix #159102: Pose bone selection cycling order
 Referenced by issue #159102, Pose bone selection cycling order dictated by creation order instead of view distance
 Referenced by issue #159103, Fix #159102: Pose bone selection cycling order wrong
 Referenced by issue #158055, Box selecting origin in pose mode selects first bone in armature
+Referenced by issue #148608, With Overlay-Next, opaque "in front" images hide edit mode geometry
