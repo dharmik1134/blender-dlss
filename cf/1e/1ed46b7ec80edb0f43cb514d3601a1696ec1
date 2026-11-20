@@ -21,3 +21,4 @@ Referenced by issue #121913, n.bl_rna.properties['distance'].is_hidden always Fa
 Referenced by issue #121809, Origin can't be changed for Empty with image
 Referenced by issue #121412, Proxy building fails for those videos which doesn't scale down to an even number width and/or height
 Referenced by issue #120943, When render animation from view can't set zoom size (looks like hanged window)
+Referenced by issue #120929, Blender not taking movie clip or image in camera background when rendering animation
