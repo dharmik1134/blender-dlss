@@ -1,2 +1,3 @@
 Referenced by commit 859b056add9, Fix: Vulkan: reported max batch indices is 1 on some devices
 Referenced by issue #165684, Fix: Vulkan: reported max batch indices is 1 on some devices
+Referenced by issue #162667, VSE: GPU compositor crash setting a strip with compositor as mask input of another strip with compositor
