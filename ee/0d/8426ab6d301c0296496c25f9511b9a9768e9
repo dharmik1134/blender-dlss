@@ -18,3 +18,4 @@ Referenced by issue #64377, Opening up a .blend file from windows explorer has u
 Referenced by issue #64333, Sculpt: mirror and other modifiers not visible in workbench sculpt mode
 Referenced by issue #64321, Undo changes the image texture of the active object
 Referenced by issue #64284, Mirroed Collection Intances have flipped normals/face orientation.
+Referenced by issue #64270, Stereoscopy always renders anaglyph, regardless of settings
