@@ -3,3 +3,4 @@ Referenced by issue #85688, ExportHelper: filename_ext change is appended to the
 Referenced by issue #85591, Particles not distributed properly in a mesh with shape keys or displacement modifier.
 Referenced by issue #85366, Grease Pencil stroke count increases lag when selected in an object interaction mode that isn't Draw
 Referenced by issue #85354, Color wheel disappears after adjusting the color despite the mouse is still within the color wheel region
+Referenced by issue #85230, Face set boundary automasking and dyntopo break brushes
