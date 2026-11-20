@@ -5,3 +5,4 @@ Referenced by issue #101766, Curves sculptmode: orbit around selection does not 
 Referenced by issue #101715, Blender 3.4.0 Alpha does not use Wayland under Linux yet...
 Referenced by issue #101716, Blender 3.4.0 Alpha does not use Wayland under Linux yet... Double entry
 Referenced by issue #101718, Crash when cavity automasking in enabled in sculpt/paint mode
+Referenced by issue #101721, Regression: Knife Project crashes Blender 3.4 and 3.3
