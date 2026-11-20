@@ -353,7 +353,7 @@ bool operator<(const ParsedRNAPath<N> &left, const ParsedRNAPath<M> &right)
   }
 
   /* The left path is a prefix of the right path, but the right path may still be longer. In that
-   * case, the left path short be sorted first. */
+   * case, the left path should be sorted first. */
   if (right_size > left.items.size()) {
     return true;
   }
