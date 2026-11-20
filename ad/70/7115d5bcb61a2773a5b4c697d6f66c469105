@@ -3,3 +3,4 @@ Referenced by issue #60730, Multi resolution modifier makes erratic geometry cha
 Referenced by issue #60669, Freestyle loading unneeded collections
 Referenced by issue #60646, Texture Coordinate node, From Instancer option do not work as expected in 2.8
 Referenced by issue #60619, Clicking away from colour picker wih hex value selected changes the colour
+Referenced by issue #60610, Vertex Snap not working with scale.
