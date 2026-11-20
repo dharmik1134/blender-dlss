@@ -9,3 +9,4 @@ Referenced by issue #84218, Scaling object with wrapping the mouse snaps object 
 Referenced by issue #84224, Sliding image transparency to 1 jumps it to 0
 Referenced by issue #84210, Outliner scrolling fails when doing a long scroll
 Referenced by issue #84164, Regression: Dragging  header with MMB and continous drag ends with header jumps
+Referenced by issue #84144, Viewport navigation fails with continuous grab
