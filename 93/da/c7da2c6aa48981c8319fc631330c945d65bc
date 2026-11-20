@@ -7,3 +7,4 @@ Referenced by issue #107668, shadow catcher data missing from diffuse passes whe
 Referenced by issue #107487, Motion tracking marker's search area is not expanding with tracker, requiring constant manual scaling up.
 Referenced by issue #107488, Crash on `dopesheet_view_all_exec` after motion tracking.
 Referenced by issue #107444, motion tracking delete markers is not undoable.
+Referenced by issue #107421, Auto-Save doesn't work in Edit Mode
