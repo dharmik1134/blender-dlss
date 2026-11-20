@@ -1,1 +1,2 @@
 Referenced by commit d0477ffe2dc, Fix: Incorrect use of StringRef in USD logging
+Referenced by issue #138009, extend bounds option on fast gaussian blur node not working
