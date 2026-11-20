@@ -22,3 +22,4 @@ Referenced by issue #60373, Particle edit lag when interpolated children display
 Referenced by issue #60362, When "Motion Blur" is turned on, materials look distorted in Viewport
 Referenced by issue #60363, project left in texture paint mode brings pink object after open
 Referenced by issue #60346, Grease Pencil : I got artifacts on some strokes
+Referenced by issue #60347, My custom workspace never shows up in the list of available workspaces
