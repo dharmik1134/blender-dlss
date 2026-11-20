@@ -7,3 +7,4 @@ Referenced by issue #104068, Regression: Trim Tools: "Use Cursor for Depth" uses
 Referenced by issue #104044, Regression: UVMap channels order breaks after scene reload
 Referenced by issue #104054, Armature Symmetrize silently does nothing when no bones are selected
 Referenced by issue #104028, 3.5.0 Alpha startup crash
+Referenced by issue #104008, Mesh selection in viewport broken with scenes using a high number of models (SHOWSTOPPER)
