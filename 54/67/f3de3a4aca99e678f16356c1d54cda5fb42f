@@ -1,0 +1,1 @@
+Referenced by issue #72556, Typing the letter "A" into the fields is the same as pressing Cmd + A. This command selects everything else that was typed.
