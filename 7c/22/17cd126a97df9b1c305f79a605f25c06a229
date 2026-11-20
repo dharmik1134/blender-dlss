@@ -1,1 +1,2 @@
 Referenced by issue #72453, Display as behaviour in rendered view inconsistent between Eevee and Cycles
+Referenced by issue #72272, Weight paint and vertex paint mode broken by a TypeError for some blend files
