@@ -1,1 +1,2 @@
 Referenced by issue #71055, Modifiers which deform spline points propagate across all users of the same data unexpectedly
+Referenced by issue #63869, Crash in new outliner show parenting hierarchy
