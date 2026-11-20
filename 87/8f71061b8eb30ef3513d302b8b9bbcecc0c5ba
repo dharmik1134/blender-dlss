@@ -8,3 +8,4 @@ Referenced by issue #133624, Edit mode highlights do not show up behind a transp
 Referenced by issue #131257, The Cycles engine does not render on the graphics card
 Referenced by issue #127903, Blender 4 working harder than 3 - performance issue
 Referenced by issue #126750, Blender closes after a few seconds of starting rendering
+Referenced by issue #126200, Render is empty at the last step - Caused by persitent data and VRAM?
