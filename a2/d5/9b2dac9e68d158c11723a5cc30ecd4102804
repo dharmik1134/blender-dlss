@@ -14,3 +14,4 @@ Referenced by issue #104773, Particles disappear, motion blur not showing proper
 Referenced by issue #103965, losing geometry after joining parts
 Referenced by issue #102875, Crash when Undo after Removing color attribute
 Referenced by issue #102596, Viewport display of multiple Dupli-Collections when different draw-types are used : wireframe might disappear (only selected are garuanteed to draw)
+Referenced by issue #102104, when i add a subdivision modifier in an obeject it disappears
