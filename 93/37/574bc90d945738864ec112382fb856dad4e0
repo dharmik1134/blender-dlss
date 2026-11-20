@@ -73,3 +73,4 @@ Referenced by issue #41513, Collada import: segfault
 Referenced by issue #41494, blender crashes when i enable dyntopo
 Referenced by issue #41492, Keyframes on nodes in group of group don't show in the graph editor and dope sheet
 Referenced by issue #41459, Delay when selecting object, hover menu, etc
+Referenced by issue #41452, Logic bricks, auto-connect Sensors to Actuators doens't work anymore latest build
