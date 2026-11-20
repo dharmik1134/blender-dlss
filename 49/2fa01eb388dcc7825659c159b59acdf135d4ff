@@ -1,2 +1,3 @@
 Referenced by issue #140574, Manifold boolean leaves redundant 2-edged vertices
 Referenced by issue #139773, Mesh to Grease Pencil object conversion does not handle vertex groups
+Referenced by issue #139750, Crash when open an old blend file with missing linked Geometry nodes group
