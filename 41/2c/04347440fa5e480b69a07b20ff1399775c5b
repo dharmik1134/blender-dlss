@@ -1,1 +1,2 @@
 Referenced by commit 379ff4befdc, Fix incorrect help text for the default for script auto-execution
+Referenced by issue #45699, Script autorun closes immediately on Windows
