@@ -3,3 +3,4 @@ Referenced by issue #77991, Load UI off makes Workspace tabs in new templates un
 Referenced by issue #77947, Armature in Edit mode - Duplicate - Adjust last operation panel. you canroportional editing
 Referenced by issue #77948, Operator macros [e.g. ARMATURE_OT_duplicate_move] have non-functional 'Proportional editing' option in Adjust Last Operation panel
 Referenced by issue #77900, Closing secondary full screen window destroys main Blender window too Part 2
+Referenced by issue #77893, Crash doing certain modeling operations [customdata_typemap_is_valid]
