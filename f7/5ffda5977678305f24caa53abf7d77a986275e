@@ -1,3 +1,4 @@
 Referenced by issue #165413, Segmentation Fault Crash on Snap Operators for Mesh to Curve to Mesh Geometry Nodes Objects
 Referenced by issue #165344, node editor theme 'window background' not displaying correct color.
 Referenced by issue #165331, Hair Particles Invisibile during Grooming
+Referenced by issue #165330, dyntopo in sculpt mode tends to not update newly added strokes in cycles viewport rendering
