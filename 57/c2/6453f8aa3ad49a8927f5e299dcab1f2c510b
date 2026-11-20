@@ -1,2 +1,3 @@
 Referenced by issue #66370, add_relation Message in Console with certain shaders
 Referenced by issue #66369, Excessive WARN messages in console when opening older files
+Referenced by issue #66295, Collection instance duplicates don't have selection outline
