@@ -2,3 +2,4 @@ Referenced by commit aa7ef44b153, Fix #157671: VSE: Camera View is Reset During 
 Referenced by issue #158040, Fix #157671: VSE: Camera View is Reset During Undo
 Referenced by issue #157720, blender incorrectly says `HDR display not supported` when backend is the cause
 Referenced by issue #157689, HIPRT renders certain volume scatter test incorrectly
+Referenced by issue #157671, VSE: Camera View is Reset During Undo
