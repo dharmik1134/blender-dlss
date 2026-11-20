@@ -3,3 +3,4 @@ Referenced by commit 0ddf51daa5d, Fix #148254: Broken negative scale instances
 Referenced by commit f8303efd573, Revert "Draw: Use ResourceHandleRange"
 Referenced by commit 18b7b64dd4d, Fix #145396: Selection doesn't consider viewport visibility
 Referenced by commit 928e654b9a3, Fix: Draw: Attribute Viewer doesn't work
+Referenced by issue #165027, Viewport: improve object visibility/selectability behavior
