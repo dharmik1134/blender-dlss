@@ -1,1 +1,2 @@
 Referenced by issue #136183, Blender 4.4.0: Performance Slowdown with Complex Geometry Nodes Setup
+Referenced by issue #135987, Using normal map in a material shader will silently crash blender when rendering from code.
