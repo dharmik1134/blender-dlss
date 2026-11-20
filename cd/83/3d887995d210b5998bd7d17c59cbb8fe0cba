@@ -3,3 +3,4 @@ Referenced by issue #76436, The camera moves the parent into camera view
 Referenced by issue #76345, Armature slowing down FPS
 Referenced by issue #76346, Local collection visibility doesn't update when an item is moved between collections
 Referenced by issue #76317, Reference Image glitches in Solid viewport shading when selected and X-Ray is enabled
+Referenced by issue #76291, 2.83 multires modify broken Bug
