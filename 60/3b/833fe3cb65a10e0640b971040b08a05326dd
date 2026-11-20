@@ -5,3 +5,4 @@ Referenced by issue #124160, Crash when replacing vdb on disk with a vdb with le
 Referenced by issue #124161, Crash when interacting with window while blender is starting
 Referenced by issue #124162, Crash when viewing properties space data in Data API
 Referenced by issue #124163, Crash when closing window whose data is visible in Data API
+Referenced by issue #124164, Regression: Playback of a VDB sequence uses a very large amount of memory
