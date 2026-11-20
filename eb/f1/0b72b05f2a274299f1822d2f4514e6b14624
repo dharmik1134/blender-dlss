@@ -3,3 +3,4 @@ Referenced by issue #80068, Weird Motion Blur render of object with skin + armat
 Referenced by issue #80041, Crash when switching the viewport shading mode to wireframe.
 Referenced by issue #80049, Multires cannot display texture in Sculpting
 Referenced by issue #80033, Crash when switching to other scene IF there are 2 view layers (2.91 Alpha regression, compared to the latest 2.90 Beta)
+Referenced by issue #80029, Crash on Preview as Backdrop in Video Sequencer
