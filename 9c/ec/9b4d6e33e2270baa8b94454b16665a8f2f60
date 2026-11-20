@@ -1,3 +1,4 @@
 Referenced by issue #93583, Mantaflow crash
 Referenced by issue #93568, Boolean modifier: Self Intersection fails when mesh object is same for both operand types
 Referenced by issue #93562, Crash when using OCIO v2
+Referenced by issue #93548, Assets: Appended (material) assets don't have a fake user
