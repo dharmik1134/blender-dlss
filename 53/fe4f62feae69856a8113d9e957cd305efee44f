@@ -1,1 +1,2 @@
 Referenced by issue #142176, Fix #128169: Memory leak in bpy.data.meshes.new_from_object
+Referenced by issue #95923, GPencil: Array modifier constant offset works even if disabled if object offset is enabled
