@@ -1,1 +1,2 @@
 Referenced by commit ea12df51b8d, Fix T86939: Cycles objects bounds not updated when transforming objects
+Referenced by issue #86939, Cycles rendered view refresh on GPU
