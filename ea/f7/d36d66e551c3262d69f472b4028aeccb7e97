@@ -1,3 +1,4 @@
 Referenced by issue #76862, Edge masking artefacts on higher subdiv levels when removing the mask from lower subdivs
 Referenced by issue #76842, Multires & Undo & Frame Change causes weird behaviour with shapekeys
 Referenced by issue #76845, Keyframes don't show up in timeline/dope sheet/graph editor
+Referenced by issue #76851, Grease Pencil Behavior changes Brush when going in and out of Drawing mode
