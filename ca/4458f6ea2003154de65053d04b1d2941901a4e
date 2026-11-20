@@ -1,2 +1,3 @@
 Referenced by commit 9183a22fa14, Fix: Cycles: Wrong handling of builtin sRGB colorspaces in standalone
 Referenced by commit 78b1605861d, Fix: Cycles standalone doesn't compile after recent colorspace changes
+Referenced by issue #153816, Fix: Cycles standalone doesn't compile after recent colorspace changes
