@@ -1,3 +1,4 @@
 Referenced by commit f78a5e15383, GreasePencil: Hide 'Duration' parameter from "Insert Blank Frame" operator.
 Referenced by commit 5036a6af7c4, GreasePencil: Re-enable `get_frame_duration_at` unittest.
 Referenced by commit e7fbfdf40cb, GreasePencil: Disable 'duration' and 'end frame' features, part II.
+Referenced by issue #166170, GreasePencil: Hide 'Duration' parameter from "Insert Blank Frame" operator.
