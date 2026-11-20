@@ -15,3 +15,4 @@ Referenced by issue #148206, Carver Addon crashes when trying to use it in Vulka
 Referenced by issue #148189, Linking broken in production files
 Referenced by issue #148190, Sometimes hair curves don't clump properly
 Referenced by issue #148196, Geometry Nodes: Resample Curve breaks attribute propagation
+Referenced by issue #148186, VSE: Scene Strip Range overlay is incorrectly drawn on reversed strip
