@@ -1,2 +1,3 @@
 Referenced by commit c9dd766ce9c, Fix #160479: String to Curves renders placeholder at control characters
 Referenced by issue #160520, Fix #160479: String to Curves renders placeholder at control characters
+Referenced by issue #160479, Regression: String to curve replaces new lines with placeholder characters
