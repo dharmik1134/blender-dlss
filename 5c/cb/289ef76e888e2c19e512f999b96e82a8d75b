@@ -3,3 +3,4 @@ Referenced by issue #113181, Broken encoding in system console
 Referenced by issue #113139, UV Packing rotate islands, when Rotate option is disabled
 Referenced by issue #113120, blender 4.0 beta, shader group, node wrangle can't work(ctrl +shift)
 Referenced by issue #113069, crash when moving objects to a new collection
+Referenced by issue #113043, 4.0 Regression - Apply Transforms to multiple objects doesn't work
