@@ -17,3 +17,4 @@ Referenced by issue #124075, Alembic point reader fails to read in velocity data
 Referenced by issue #124078, eevee next macOS freezing computer and bad viewport render
 Referenced by issue #124060, Eevee-next Intel Arc: SSR is broken on Windows
 Referenced by issue #124062, In the keymaps, there are too many of the same names, resulting in keyboard mapping failure.
+Referenced by issue #124065, Dyntopo Draw Face Set changes base mesh color on first stroke
