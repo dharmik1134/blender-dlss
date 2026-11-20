@@ -5,3 +5,4 @@ Referenced by issue #157109, Fix #157072: Renaming Keyframed Shapekey results in
 Referenced by issue #157072, Renaming Keyframed-Shapekey results in Apparently Frozen Animation
 Referenced by issue #154941, Tree View: Memory leak when cancelling rename
 Referenced by issue #151912, Regression: Can't copy paste names in shape keys panel
+Referenced by issue #140045, Fix: Value property in shape key tree rows
