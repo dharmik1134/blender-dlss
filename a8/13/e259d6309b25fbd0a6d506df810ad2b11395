@@ -15,3 +15,4 @@ Referenced by issue #63252, Bind in Mesh Deform Modifier fails
 Referenced by issue #63237, Camera Background Image disappears when using XRay
 Referenced by issue #63241, Instant crash upon parenting two separate armatures in the edit mode.
 Referenced by issue #63243, When I select a faces or vertices, the faces flash on the view. This error does not occur if I rotate the view
+Referenced by issue #63220, Cannot make object single user after Duplicate Scene with Link Object Data
