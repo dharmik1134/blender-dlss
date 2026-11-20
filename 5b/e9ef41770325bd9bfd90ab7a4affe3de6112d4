@@ -33,3 +33,4 @@ Referenced by issue #86405, Add-ons not translated to English
 Referenced by issue #86306, Can't unhide the selected (Alt H doesn't work)
 Referenced by issue #86108, Mesh Deform Modifier Missing / not visible
 Referenced by issue #86073, Ctrl clicking 3 times without selecting any of the verts in NurbsPath leads crash.
+Referenced by issue #85977, NVidia: Random crashes in 'DrvPresentBuffers'
