@@ -5,3 +5,4 @@ Referenced by issue #88030, Edge Slide additional options (error in idprops comm
 Referenced by issue #88018, 2.93 EEVEE ScreenSpace Reflections - Trace Precision Factor - Faded Reflections (Reflections Not Fully Reaching The Upper Surface of Objects ''
 Referenced by issue #88025, Random crash on picking an object
 Referenced by issue #87786, GeometryNodes, render engines does not properly reads "material_index" attribute in object mode
+Referenced by issue #87726, Split kernel error: failed to load kernel_lamp_emission on 2.93+
