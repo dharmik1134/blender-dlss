@@ -3,3 +3,4 @@ Referenced by issue #38843, Bone parallel to world z axis flicking when scale in
 Referenced by issue #38834, Knife tool "angle constrain" doesn't work properly after panning 3D view
 Referenced by issue #38805, Boolean Modifier does not use the object shading mode
 Referenced by issue #38806, Proxy file changes don't update until Blender's restart
+Referenced by issue #37719, NodeTrees lose users on undo
