@@ -2,3 +2,4 @@ Referenced by commit cdf59b7355c, Refactor: Move preview image runtime data to r
 Referenced by issue #161362, Crash when accessing ImagePreview.bl_rna.properties["image_preview"].is_overridable
 Referenced by issue #122042, Crash on load in preview image code
 Referenced by issue #122036, Blender 4.2 Crashes when opening the Asset Browser.
+Referenced by issue #122009, Refactor: Move preview image runtime data to runtime struct
