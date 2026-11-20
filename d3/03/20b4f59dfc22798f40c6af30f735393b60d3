@@ -7,3 +7,4 @@ Referenced by issue #85480, Inconsistent tool selection and tool settings for di
 Referenced by issue #85477, Mesh Deform Does not work on Edited mesh
 Referenced by issue #85461, Mesh. Skin modifier shows nothing in viewport, when mesh do not have root.
 Referenced by issue #85462, Crash in render mode while removing instances
+Referenced by issue #85465, Eevee does not detect changes of a color attribute
