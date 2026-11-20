@@ -1,1 +1,2 @@
 Referenced by issue #73796, Image Editor: Not freed memory blocks error on quit
+Referenced by issue #73774, Image Editor - AttributeError: 'NoneType' object has no attribute 'material_slots'
