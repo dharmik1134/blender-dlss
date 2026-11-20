@@ -3,3 +3,4 @@ Referenced by issue #84664, Crash/Assert with two modifiers that require normals
 Referenced by issue #74034, Transform object origins support for Proportional Editing
 Referenced by issue #74019, High Quality Normals causing pitch black faces
 Referenced by issue #74005, Keyboard input stops being registered after a few minutes
+Referenced by issue #74007, Windows: All themes, including Dark are very light.
