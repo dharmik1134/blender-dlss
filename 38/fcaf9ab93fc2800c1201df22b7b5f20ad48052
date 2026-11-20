@@ -10,3 +10,4 @@ Referenced by issue #121408, "Online Manual" button doesn't work with add-on pre
 Referenced by issue #121409, "Online Manual" button doesn't work well with add-ons hosted here on p.b.o.
 Referenced by issue #121400, Invisible & Crashing bone widgets with GPU Subdivision
 Referenced by issue #121388, EEVEE Next - Automatic Slope/normal bias issues.
+Referenced by issue #121341, Regression: Crash undo-redo sculpt with topology auto mask
