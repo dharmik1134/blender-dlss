@@ -1,0 +1,1 @@
+Referenced by issue #166244, Driver on custom property evaluates to stale value when the same object also has a transform driver
