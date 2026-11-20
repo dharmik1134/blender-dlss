@@ -1,2 +1,3 @@
 Referenced by issue #160033, Light Probe Resolution Glitches when changing Resolution
 Referenced by issue #160021, Clicking in a cleared/uninitialized Video Sequencer Editor with specific keymap causes crash
+Referenced by issue #160002, Intel Arc A750 Vulkan: EEVEE rendering artifacts at smaller viewport sizes
