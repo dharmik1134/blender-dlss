@@ -1,3 +1,4 @@
 Referenced by issue #88031, [ Geometry nodes ] Weld modifier erases material from instances
 Referenced by issue #87767, Spreadsheet editor not updating when changing texture parameters of Attribute Sample Texture node
 Referenced by issue #87771, Immediate Crash on "Edit Source" in Compositor
+Referenced by issue #87764, 100 to 300MB memory leak per frame during EEVEE viewport render animation with cryptomatte enabled.
