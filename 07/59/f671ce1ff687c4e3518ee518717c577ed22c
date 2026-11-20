@@ -28,3 +28,4 @@ Referenced by issue #102948, Bone Override Transform affects bone local axis dis
 Referenced by issue #102901, Blender loads ALL the textures for UDIMs even if only one is needed/visible
 Referenced by issue #102857, FBX exporting camera with 30FPS bug
 Referenced by issue #102844, Moving of Origin (Ctrl + . ) not working as expected
+Referenced by issue #102833, Skewed UV unwrap long scaled cilinder
