@@ -1,1 +1,2 @@
 Referenced by issue #166497, Hair particles with Display As "Rendered" are selected when far from cursor
+Referenced by issue #166210, Crash in DepsgraphNodeBuilder::build_materials on the preview job thread when the scene is mutated while asset_generate_preview() jobs are in flight
