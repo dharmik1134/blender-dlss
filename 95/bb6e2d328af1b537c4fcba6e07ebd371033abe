@@ -1,2 +1,3 @@
 Referenced by commit 4cd2145bb78, Fix: USD: Check primvars:normals attribute for time varying data
 Referenced by issue #164529, Fix: USD: A few minor fixes
+Referenced by issue #164259, Selecting an object doesn't deselect collection. This blocks moving into collection.
