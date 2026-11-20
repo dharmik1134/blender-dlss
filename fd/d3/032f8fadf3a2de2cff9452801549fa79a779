@@ -2,3 +2,4 @@ Referenced by issue #85448, Side panel on the right side of file browser always 
 Referenced by issue #85225, A.N.T. Landscape broken mesh generation
 Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
 Referenced by issue #84734, Denoising Data with large tiles causes instant crash and exit.
+Referenced by issue #84231, OptiX denosier with CPU rendering crashes
