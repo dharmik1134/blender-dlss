@@ -1,2 +1,3 @@
 Referenced by issue #101913, Regression: panels in the properties panel lose their place when scrolling one of the other property panels.
 Referenced by issue #101886, adding a second material to an imported usdc animation causes immediate crash of blender.
+Referenced by issue #101814, Can't use box select after calculating motion path
