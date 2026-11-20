@@ -1,1 +1,2 @@
 Referenced by commit ae0b4cdff9e, Fix #155963: Odd entries in the Keymap dropdown
+Referenced by commit febd162bb11, Fix (Hopefully) PY API docs building after changes in py templates paths.
