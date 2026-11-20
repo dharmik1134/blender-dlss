@@ -1,3 +1,4 @@
 Referenced by issue #150187, Selection Highlighting is Broken for Grease Pencil Strokes
 Referenced by issue #143856, Data Race condition: Editing selection of multiple curves provocate parallel depsgraph tag
 Referenced by issue #143844, Assert when loading an image in Image Editor (debug build)
+Referenced by issue #143847, Assert: Press Space key in curve edit mode
