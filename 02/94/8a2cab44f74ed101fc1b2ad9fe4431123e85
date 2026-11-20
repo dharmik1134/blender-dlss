@@ -11,3 +11,4 @@ Referenced by issue #95595, Create Eye Tracking error
 Referenced by issue #95567, Create Eye Tracking error
 Referenced by issue #95075, Switching between meshes in the scene collection when in edit mode doesn't allow you to edit the new mesh
 Referenced by issue #94713, Crashes playing Alembic with empty frames and velocities
+Referenced by issue #92551, Extra, doubled specular term in Specular shader
