@@ -4,3 +4,4 @@ Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
 Referenced by issue #122464, Color output of Ridged Multifractal Noise Texture appears pixelated.
 Referenced by issue #122335, Breakdown in Addons Functionalities
 Referenced by issue #122262, Shadows bug
+Referenced by issue #122108, EEVEE-Next: Area light only cast shadow within 90 degree cone
