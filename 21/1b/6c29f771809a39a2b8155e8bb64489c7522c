@@ -84,3 +84,4 @@ Referenced by issue #78182, Subdivision Behaves differently on rigged Mesh
 Referenced by issue #78165, Refracting objects in Eevee ignore background and base color
 Referenced by issue #78172, Crash When Undoing Library Override of Armature Data
 Referenced by issue #78153, GPencil: Anti-aliasing is not disabled for the "pixel" effect
+Referenced by issue #78154, Cycles animation crashes at specific frame.
