@@ -3,3 +3,4 @@ Referenced by issue #149154, Regression: muted nodegroup's output is wrong (and 
 Referenced by issue #146705, Blender crashes when running a large number of iterations in the Shader Repeat Zone.
 Referenced by issue #146587, Subdivision modifier cage applied on Undo in Sculpt Mode
 Referenced by issue #146560, Multires Crashes blender when the backend is set to vulkan
+Referenced by issue #146482, Rendering in EEVEE, StorageBuffer consumed a lot of RAM & SWAP and crashed whole system
