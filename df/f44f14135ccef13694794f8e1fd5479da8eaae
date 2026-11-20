@@ -5,3 +5,4 @@ Referenced by issue #141195, Vulkan AMD Windows: Unable to render implicit volum
 Referenced by issue #141198, AMD EEVEE OpenGL Linux: DOF is incorrect at low resolutions
 Referenced by issue #141187, Blender 4.5, latest Beta Release, Fails to start after install
 Referenced by issue #141173, Intel Arc OpenGL: GPU compositor infill is inconsistent
+Referenced by issue #141181, Linux Intel Arc Vulkan: First render of certain shaders is incorrect
