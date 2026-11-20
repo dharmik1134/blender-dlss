@@ -11,3 +11,4 @@ Referenced by issue #137000, Fix #136837: Mesh incorrectly renders smooth with G
 Referenced by issue #136837, Objects with a GPU subdivision surface modifier always render with smooth shading
 Referenced by issue #136670, UV: vertices selection not drawn in the UV Editor if "Sync" is off
 Referenced by issue #136625, Instant Crash when switching to Texture Paint
+Referenced by issue #136570, Refactor: Draw: Further changes to mesh buffer extraction
