@@ -7,3 +7,4 @@ Referenced by issue #135932, source clone 2D doesn't work
 Referenced by issue #135749, Values from Geometry nodes into shaders wont work when the shader output is set to Volume
 Referenced by issue #135401, Incorrect bitrate when opening a webm video
 Referenced by issue #134373, My Modifier Boolean Difference is not working?
+Referenced by issue #134320, Crashes when leaving camera view back to orthographic EEVEE
