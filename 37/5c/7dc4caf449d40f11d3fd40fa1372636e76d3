@@ -79,3 +79,4 @@ Referenced by issue #77093, Importing brushes does not always work
 Referenced by issue #77068, Proportional Edit "Connected Only" option, is having an unforseen effect on UV Editing while using "constrain to bounds"
 Referenced by issue #77070, Blender keeps crashing even with small projects and small tasks
 Referenced by issue #77056, MantaFlow Smoke Domains not longer work in Modular setting unless data is baked first
+Referenced by issue #77057, the call to update the Surface Deform modifier is not tied to a frame change
