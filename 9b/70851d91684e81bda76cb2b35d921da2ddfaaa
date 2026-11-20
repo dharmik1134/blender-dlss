@@ -4,3 +4,4 @@ Referenced by commit ec2cdce657e, Fix #136625: Crash switching to Texture Paint 
 Referenced by commit 9b1a5a1c43d, Refactor: Draw: Further changes to mesh buffer extraction
 Referenced by issue #166647, Blender crashes randomly during UV editing
 Referenced by issue #143967, Fix #143317: Broken paint mode face selection lines with GPU subdiv
+Referenced by issue #143317, Vertex/Weight Paint Mask issues with subdivision
