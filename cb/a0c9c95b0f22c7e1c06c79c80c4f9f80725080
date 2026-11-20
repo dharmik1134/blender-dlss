@@ -5,3 +5,4 @@ Referenced by commit 17531e9f222, Fix #153995: Transfer Mesh Data UVs broken in 
 Referenced by issue #166538, Fix: Data transfer overflow when color attributes differ in type
 Referenced by issue #165965, Fix #165940: Data transfer crash with out of range UV or color index
 Referenced by issue #154017, Fix: Transfer Mesh Data colors creates colors of wrong type
+Referenced by issue #153998, Fix #153995: Transfer Mesh Data UVs broken in operator/modifier
