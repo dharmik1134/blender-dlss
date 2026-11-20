@@ -1,2 +1,3 @@
 Referenced by issue #74494, Eevee Viewport and Render Blowouts/Glitches in Bloom pass
 Referenced by issue #74461, An important mistake in the Russian translation
+Referenced by issue #74423, CUDA 10.2 and GTX 1080 render artifacts with path tracing
