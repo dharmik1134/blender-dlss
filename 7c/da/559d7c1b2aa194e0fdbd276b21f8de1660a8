@@ -3,3 +3,4 @@ Referenced by issue #105995, Viewport Compositing - Lens Distortion Fit is not w
 Referenced by issue #105953, Regression: QuadriFlow Remesh Crash
 Referenced by issue #105926, Sharp edge attribute gets cleared if all edges of mesh are sharp
 Referenced by issue #105923, User Tooltips shortcuts don't show when spacebar action is set to "Search"
+Referenced by issue #105908, Knife Project is not working
