@@ -83,3 +83,4 @@ Referenced by issue #160781, Geometry Nodes Crash choosing which Instances to ge
 Referenced by issue #160745, Python: tessellate_polygon() returns wrong vertex indices
 Referenced by issue #160749, Transformation values in viewport do not update if scene is used in VSE
 Referenced by issue #160694, Blender crahsing when switching to viewport shading on vulkan
+Referenced by issue #160687, Grease Pencil sharp corner type becomes flat at sharp angles
