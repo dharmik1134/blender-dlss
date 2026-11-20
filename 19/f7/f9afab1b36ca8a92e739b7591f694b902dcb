@@ -11,3 +11,4 @@ Referenced by issue #39134, Sometimes "Freestyle" will be generate incorrect lin
 Referenced by issue #39135, Extruding makes reversed normals. Align/flip normals does not fix issue.
 Referenced by issue #39126, Convert To: Mesh from Curve/Meta/Surface does not respect "Keep Original"
 Referenced by issue #39127, Cycles volumetric
+Referenced by issue #39130, Bad mouse cursour while hover on vertical spacebar in Text Editor
