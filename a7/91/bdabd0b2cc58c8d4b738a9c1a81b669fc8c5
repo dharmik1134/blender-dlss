@@ -29,3 +29,4 @@ Referenced by issue #93224, Laggin Cycles when i'm turn on Optix denoiser
 Referenced by issue #93188, Python API : OBJECT_OT_convert can't be fully abstracted from context with override
 Referenced by issue #93101, Blender is continuously crashing
 Referenced by issue #93103, Crash on Changing Repeat value to -1 in Corrective Smooth modifier
+Referenced by issue #93096, Display Vertex Normals does not take weighted normals into account.
