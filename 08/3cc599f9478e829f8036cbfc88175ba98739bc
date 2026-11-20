@@ -15,3 +15,4 @@ Referenced by issue #147036, Shade Auto Smooth crashes Blender
 Referenced by issue #147042, Changing Object Dimensions in N-Panel Causes Blender Crash
 Referenced by issue #147032, Animation: Playback when scrubbing doesn't respect the set framerange.
 Referenced by issue #147021, Blender does not import preferences from older versions of Blender if there's a empty preferences folder between the current and previous version
+Referenced by issue #147014, Crash when manually typing object dimension
