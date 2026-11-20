@@ -27,3 +27,4 @@ Referenced by issue #40510, Grab brush is slowed in 2.71 testbuild2 than in 2.70
 Referenced by issue #40445, Disabled modifiers prevent cage edit mode
 Referenced by issue #40405, Blender crashes on FBX export instantly.
 Referenced by issue #40385, Cuda Kernel Lib 5.0 Rendering in Blender Testbuild 2.71 is two times slower than Cuda 5.0 Rendering in Blender 2.70 why?
+Referenced by issue #40371, Video editor: effect strip between two strips does not work if it is on same channel...
