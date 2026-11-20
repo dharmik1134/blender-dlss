@@ -55,3 +55,4 @@ Referenced by issue #108844, VSE: Drastic decrease in render speed playhead afte
 Referenced by issue #108812, Asset shows up in it's respective user library, but not under "All"
 Referenced by issue #108664, OSL doesn't take suggested metadata into account
 Referenced by issue #108645, Can not undo Node Editor operators in Edit Mode
+Referenced by issue #108644, Proportional editing icon is not on when switching from edit mode to object mode
