@@ -5,3 +5,4 @@ Referenced by issue #126297, Regression: GPU Compositor animation jittering
 Referenced by issue #126286, Regression: Crashes on opening blend file with legacy particle system
 Referenced by issue #126269, eevee preview mode flicker
 Referenced by issue #126272, VSE: Retiming issues on scene framerate change
+Referenced by issue #126273, VSE: Retiming key interaction issues
