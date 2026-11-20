@@ -3,3 +3,4 @@ Referenced by issue #138180, VSE: Horizontal zoom with mouse wheel scroll has le
 Referenced by issue #138174, OSL Camera does not work on GPU.
 Referenced by issue #138159, Geometry Nodes / Eevee - crash when rendering points with volume shader and no geometry
 Referenced by issue #138160, Manifold Boolean solver Bug
+Referenced by issue #135860, 4.4: Candidates for corrective releases
