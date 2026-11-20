@@ -1,3 +1,4 @@
 Referenced by commit 38fe3d70182, Fix #156286: Error filling extruded text
 Referenced by issue #158689, Backport for 5.1: Fix #156286: Error filling extruded text
 Referenced by issue #156286, Altering a text object to include some extrusion results in filled-in holes
+Referenced by issue #155533, 5.1: Candidates for corrective releases
