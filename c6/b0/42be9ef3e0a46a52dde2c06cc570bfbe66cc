@@ -24,3 +24,4 @@ Referenced by issue #45381, Crash Blender 2.75 in Win7x64amd card
 Referenced by issue #45358, Diffuse color picker not working for a second object.  Have to turn off node editor in cycles to work
 Referenced by issue #45361, Camera does not rotate in walk mode (Shift - F)
 Referenced by issue #45365, Hitting 'Escape' while editing a shortcut enters that key on Windows, while on linux it cancels edition
+Referenced by issue #45354, Errors on opening blender 2.75
