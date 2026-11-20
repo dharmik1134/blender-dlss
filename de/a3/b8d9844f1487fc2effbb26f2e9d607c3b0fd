@@ -1,2 +1,3 @@
 Referenced by issue #81962, Library Override crash: make armature local
 Referenced by issue #81963, Random rare crashes in override code - reported by studio
+Referenced by issue #81967, Crash when using extrude on a text object
