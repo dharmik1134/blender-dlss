@@ -5,3 +5,4 @@ Referenced by issue #148169, Geometry nodes: Sample curve tangent/normal inconsi
 Referenced by issue #147795, don't find the selection node in geometry nodes
 Referenced by issue #147735, Cursor position inconsitencies with Wayland
 Referenced by issue #147724, Vulkan+Qualcomm: Crease weight crash
+Referenced by issue #147686, Asset Browser source list doesn't remember sub-catagory expansion state when switching workspaces
