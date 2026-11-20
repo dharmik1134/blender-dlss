@@ -4,3 +4,4 @@ Referenced by issue #129334, Sculpt: Multires face material index is inconsisten
 Referenced by issue #128859, Sculpting on a mesh with a deform modifier & shape key cannot be undone under certain circumstances
 Referenced by issue #128200, Crash when duplicating essential brush asset
 Referenced by issue #128126, Nodes: Hidden Node Groups Not Searchable In Add Node Menu
+Referenced by issue #128131, Pointer stays locked in "Move" mode even when showing the "Select" box.
