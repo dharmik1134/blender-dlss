@@ -8,3 +8,4 @@ Referenced by issue #92647, Some sculpting brushes work incorrectly on the Greas
 Referenced by issue #92648, Click  Fill Caps  in geometry node - blender crush
 Referenced by issue #92649, Spreadsheet evaluation state and solidify modifier change viewport results
 Referenced by issue #92653, Geometry nodes doesn't instancing sub collections as individual instances
+Referenced by issue #92655, 3.0b crash after splitting area
