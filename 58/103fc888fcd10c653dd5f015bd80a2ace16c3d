@@ -1,1 +1,2 @@
 Referenced by commit 9c5bf7b4934, Fix: Empty bone name could still crash Blender on file load
+Referenced by issue #162304, Fix: Empty bone name could still crash Blender on file load
