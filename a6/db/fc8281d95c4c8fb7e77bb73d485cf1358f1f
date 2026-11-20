@@ -1,0 +1,1 @@
+Referenced by issue #118686, Appending all objects with `bpy.data.libraries.load` triggers assertion with debug build configuration
