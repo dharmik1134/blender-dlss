@@ -1,1 +1,2 @@
 Referenced by commit 8d139ddc8e7, Fix #157653: Incorrect rotation with spin + extrude
+Referenced by issue #157653, Spin-tool not working correctly when spinning a face around a particular axis with the rotation point set as 3D cursor.
