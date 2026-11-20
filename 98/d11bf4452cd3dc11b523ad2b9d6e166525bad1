@@ -1,2 +1,3 @@
 Referenced by issue #141118, The cylinder will collapse when cut in the middle ring
 Referenced by issue #141119, Cube ring cutting causes Blender to crash
+Referenced by issue #140852, Vulkan: Resizing window can cause driver resets (NVIDIA+Wayland)
