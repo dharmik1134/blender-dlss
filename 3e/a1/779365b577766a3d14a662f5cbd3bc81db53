@@ -12,3 +12,4 @@ Referenced by issue #86871, Crash with to_mesh() on tapered bezier curve
 Referenced by issue #86874, Geometry node Plane primitive does not show wireframe in viewport
 Referenced by issue #86875, Crash with "Show on Cage" for geometry nodes mesh primitives
 Referenced by issue #86876, Geometry node group "float" inputs are not modifiable through python
+Referenced by issue #86877, Blender crashes when trying to open the "Spring" and "Barbershop" demos on a 2013 Mac Pro with D700 graphics
