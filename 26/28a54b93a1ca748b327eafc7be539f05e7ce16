@@ -6,3 +6,4 @@ Referenced by issue #153993, Blender crashes when pressing F (Frame)
 Referenced by issue #153990, very Slow Performance with rigs in Vulkan
 Referenced by issue #153956, Add Cube snap not set to Default. In Edit Mode, I have snap to closest > grid turned on but the Add Cube isn't snapping to the grid at all until "Snap to:" is set to Default or Geometry.
 Referenced by issue #153959, Eevee: Holdout object and collection setting results in black objects when material "Render Method" is set to "Blended"
+Referenced by issue #153942, Blender alpha will consistently crash when trying to rename the selecte object using F2
