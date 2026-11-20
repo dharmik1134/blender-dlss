@@ -2,3 +2,4 @@ Referenced by issue #123413, EEVEE-Next: Complex files with many lights crash wh
 Referenced by issue #123195, EEVEE-Next crash when duplicating many lights
 Referenced by issue #123102, Blender 4.2 builds not starting using EXE
 Referenced by issue #121815, EEVEE 4.2 incorrects shadows
+Referenced by issue #121728, Crash when use "copy to selected" on some rigify type options
