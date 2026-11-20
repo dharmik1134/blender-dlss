@@ -1,2 +1,3 @@
 Referenced by issue #88058, Editing a value with hover+return does not accept 0 as input
 Referenced by issue #88029, Alembic export of shrinkwrap modifier evaluation has mesh artifacts
+Referenced by issue #87316, No undo push for selecting item in attribute search
