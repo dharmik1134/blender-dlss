@@ -5,3 +5,4 @@ Referenced by issue #102555, Regression: Node editor Add menu - nodes gets creat
 Referenced by issue #102520, Regerssion: Search menu not working correctly in node editors
 Referenced by issue #101711, Regression: Geometry Node: Delete points created from curve will broken radius attribute
 Referenced by issue #101424, Regression: Node search menu exposes an empty node group
+Referenced by issue #101341, Node editor: Add driver to socket slots list?
