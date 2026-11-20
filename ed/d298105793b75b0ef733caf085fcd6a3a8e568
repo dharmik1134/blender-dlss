@@ -6,3 +6,4 @@ Referenced by issue #146281, Repeatedly toggling Paint Mask in Weight Paint, Ver
 Referenced by issue #146284, No Navigation Bar on some UserPref editors
 Referenced by issue #146288, Crash when open old video edit workspace
 Referenced by issue #146252, 4.5.3 Convert Text to Grease Pencil with Keep Original produce a crash
+Referenced by issue #146244, Severe bug: Blender freezes on cancelling a Terminal invoked animation render.
