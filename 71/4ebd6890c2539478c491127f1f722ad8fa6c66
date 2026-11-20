@@ -4,3 +4,4 @@ Referenced by issue #120489, 3D connexion error
 Referenced by issue #119843, Failed to write to attribute "nurbs_order" with domain "Spline"
 Referenced by issue #119748, Blender closes when the computer hibernates
 Referenced by issue #119715, Curve sculpt puff brush causes hairs to move erratically
+Referenced by issue #119703, Geometry Nodes: Quaternion to Axis Angle: There is always shift on 90 degree
