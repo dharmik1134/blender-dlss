@@ -2,3 +2,4 @@ Referenced by issue #144508, The operation of adjusting the position of the shad
 Referenced by issue #141802, Subdiv UI drawing spams terminal with "RNA_pointer_get: Scene.cycles not found"
 Referenced by issue #141764, Rapidly hitting undo after pasting keyframes causes crash
 Referenced by issue #141725, EEVEE View Layers Functionality Broken
+Referenced by issue #141719, No Radial Symmetry support for Expand
