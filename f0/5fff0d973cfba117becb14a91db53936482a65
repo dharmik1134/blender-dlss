@@ -1,0 +1,1 @@
+Referenced by issue #136421, Fix #136420: Null check `description` in `file_execute_get_description`
