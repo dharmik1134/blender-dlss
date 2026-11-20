@@ -1,1 +1,2 @@
 Referenced by commit b4b1d010fb2, Fix: DRW: Asan crash because of use after free
+Referenced by issue #140490, EEVEE: Broken hair motion vectors
