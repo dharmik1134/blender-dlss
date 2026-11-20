@@ -3,3 +3,4 @@ Referenced by issue #67049, Wind force field: maximum is not work as limit and a
 Referenced by issue #67050, Regression: appearance of tube limit for wind force field is not dashed as in 2.79
 Referenced by issue #67043, can't add more then 4 custom keymap
 Referenced by issue #67010, Crashes when attempting to Render, most of the time.
+Referenced by issue #67001, Studio and Flat lightning in single color do not respect clipping region.
