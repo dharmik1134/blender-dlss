@@ -8,3 +8,4 @@ Referenced by issue #63865, Animated Influence slider of NLA Strip doesn't updat
 Referenced by issue #63795, data path for custom prop  is wrong for info menu
 Referenced by issue #63799, Crash deleting a face
 Referenced by issue #63802, IES lights not working if Open Shading Language is enabled.
+Referenced by issue #63793, When set value of  "custom property" by python , driver not up-date correctly
