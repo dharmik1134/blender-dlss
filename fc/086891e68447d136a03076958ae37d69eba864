@@ -1,3 +1,4 @@
 Referenced by issue #163869, Freeze with 3D texture painting on certain mesh
 Referenced by issue #158864, Select-Hierarchy command failure
 Referenced by issue #158790, Explorer.exe crashes when generating thumbnails of shortcuts
+Referenced by issue #158765, `move_to_meta` doesn't update sequence editor render correctly
