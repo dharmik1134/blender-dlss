@@ -96,3 +96,4 @@ Referenced by issue #160582, VSE Text gets cut off when anchoring to the left or
 Referenced by issue #160571, Inputs disconnecting when changing the input type of compare node
 Referenced by issue #160551, Seam's on the edge of height map
 Referenced by issue #160475, Walk navigation height is scaled incorrectly with scene unit size
+Referenced by issue #160456, Crash when opening snap menu (shift+s) and select cursor to selection in a  Lattice in Edit Mode with Simple Deform modifier
