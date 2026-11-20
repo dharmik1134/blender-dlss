@@ -2,3 +2,4 @@ Referenced by issue #75214, Transform parent only option is ignored when enterin
 Referenced by issue #75202, viewport rendering lights update when moving camera view but not when moving perpective view (non camera)
 Referenced by issue #75106, Can't see wireframe (vertex, selected components) through semi-transparent object
 Referenced by issue #75031, Smooth face sets - missing feature
+Referenced by issue #75015, blender crash opening .blend file
