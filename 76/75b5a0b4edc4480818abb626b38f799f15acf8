@@ -1,1 +1,2 @@
 Referenced by issue #127327, Overlay next crashes blender
+Referenced by issue #127085, Crash with "Extrude Mesh" geometry node on from_pydata edge only mesh
