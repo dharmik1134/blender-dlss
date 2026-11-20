@@ -44,13 +44,12 @@ struct Batch {
    * Meshlets covering #batch_. Empty until a mesh carries more than one, in which case this
    * spans them and #whole_mesh_ is unused. Reserved for meshlet splitting.
    *
-   * The span is borrowed: the draw-batch never owns, allocates, or frees the pointed-to data.
+   * The span is borrowed, and owned by the object draw cache.
    */
   Span<DrawMeshlet> meshlets_;
   /**
-   * The manager #sync_counter_ of the sync in which #meshlets() was last registered; 0 = never
-   * registered. Per-manager stamping keeps a mesh registered once per manager, even when several
-   * managers (viewports) draw it.
+   * The manager #sync_counter_ of the sync in which #meshlets() was last registered.
+   * 0 means never registered.
    */
   uint meshlet_registered_sync_ = 0;
   /**
@@ -64,11 +63,7 @@ struct Batch {
 
   /**
    * Wraps #batch. Takes ownership by default; pass owns_batch = false for batches owned by
-   * other data (motion paths) that must outlive every command referencing them.
-   *
-   * Prefills #whole_mesh_ from the batch's draw parameters. #whole_mesh_.packed_bounds is the
-   * full-span placeholder #DRW_MESHLET_BOUNDS_FULL: the meshlet spans the whole object, and the
-   * visibility pass decodes it against the resource's own bounds.
+   * other data that must outlive every command referencing them.
    */
   Batch(gpu::Batch *batch, bool owns_batch = true);
   /**
@@ -77,11 +72,7 @@ struct Batch {
    * The underlying batch is resolved from the active GPU context on access (see #gpu_batch()), so
    * the same draw-batch can be safely shared across threads and contexts.
    *
-   * The procedural batch is a per-context dummy whose draw count is supplied per call, not by
-   * the batch, so #whole_mesh_ is left empty.
-   *
-   * \a batch_prim must not be #GPU_PRIM_NONE, which is reserved as the sentinel for regular
-   * (non-procedural) draw-batches.
+   * \a batch_prim must not be #GPU_PRIM_NONE, which is reserved for regular draw-batches.
    */
   explicit Batch(GPUPrimType batch_prim);
 
@@ -113,9 +104,6 @@ struct Batch {
 
   /**
    * Fill #whole_mesh_ from #gpu_batch()'s draw parameters.
-   *
-   * The batch may be in the #DRW_batch_request state (no geometry yet); the meshlet is then
-   * left empty. #Manager::meshlet_register refills it once the batch carries geometry.
    */
   void meshlet_resync();
 

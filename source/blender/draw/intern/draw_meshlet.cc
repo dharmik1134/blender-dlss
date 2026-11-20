@@ -40,8 +40,6 @@ Batch::Batch(gpu::Batch *batch, bool owns_batch) : gpu_batch_(batch), owns_batch
 Batch::Batch(GPUPrimType batch_prim) : batch_prim_(batch_prim)
 {
   BLI_assert(batch_prim != GPU_PRIM_NONE);
-  /* The procedural batch is a per-context dummy: the draw count is supplied per call, not by
-   * the batch, so the meshlet is left empty. */
   whole_mesh_ = DrawMeshlet();
 }
 
@@ -72,8 +70,6 @@ void Batch::meshlet_resync()
   whole_mesh_.vertex_start = vertex_first;
   whole_mesh_.vertex_count = vertex_count;
   whole_mesh_.base_index = base_index;
-  /* The meshlet spans the whole object; the full-span placeholder decodes against the
-   * resource's own bounds in the visibility pass. */
   whole_mesh_.packed_bounds = DRW_MESHLET_BOUNDS_FULL;
 }
 

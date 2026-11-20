@@ -100,13 +100,11 @@ class Manager {
   SwapChain<ObjectInfosBuf, 2> infos_buf;
 
   /**
-   * All meshlets, indexed by #MeshletID. Append-only and dense: every distinct meshlet of
-   * every drawn mesh, copied once regardless of how many resources draw it.
+   * All meshlets, indexed by #MeshletID.
    */
   SwapChain<MeshletBuf, 2> meshlet_buf;
   /**
-   * One MeshletInstance per (resource, meshlet) pair, appended at registration; the unit of
-   * per-meshlet visibility, one bit each in the view's MeshletVisibilityBuf.
+   * One MeshletInstance per (resource, meshlet) pair (the unit of per meshlet visibility).
    */
   SwapChain<MeshletInstanceBuf, 2> meshlet_instance_buf;
 
@@ -158,9 +156,7 @@ class Manager {
   /* Number of #MeshletInstance registered; the visibility pass's instance grid. */
   uint meshlet_instance_len_ = 0;
   /*
-   * (batch, resource) → first #MeshletInstance index, for the current sync only (cleared in
-   * #begin_sync): a pair is appended exactly once even when several passes draw it, so the
-   * instance list stays the scene's unique (mesh, object) set instead of growing per pass.
+   * (batch, resource) first #MeshletInstance index, for the current sync only.
    */
   Map<std::pair<const Batch *, uint>, MeshletID> meshlet_instance_map_;
 
@@ -394,8 +390,7 @@ class Manager {
 
  private:
   void sync_layer_attributes();
-  /* Register every (mesh, resource) draw pair recorded in #pass, and upload
-   *  the meshlet buffers if anything was registered. */
+  /* Register and upload every (mesh, resource) draw pair recorded in #pass. */
   void meshlets_register_pass(PassSimple &pass);
   void meshlets_register_pass(PassMain &pass);
   /*
@@ -406,8 +401,9 @@ class Manager {
   bool meshlets_register_commands(detail::PassBase<command::DrawCommandBuf> &pass_base);
 
   /* Fingerprint of the manager in a certain state: sync event, resource count, max meshlet
-   * count and instance count (one field each). Not reliable enough for general update
-   * detection. Only to be used for debugging assertion. */
+   * count and instance count (one field each).
+   *
+   * Not reliable enough for general update detection. Only to be used for debugging assertion. */
   uint4 fingerprint_get();
 };
 

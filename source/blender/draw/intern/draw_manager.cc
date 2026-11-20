@@ -232,13 +232,8 @@ void Manager::resource_bind()
 
 uint4 Manager::fingerprint_get()
 {
-  /* One field per state the visibility pass and the command generation depend on.
-   * (sync_counter_ + 1) / 2 is a dense sync index (the counter steps by 2), so a fresh,
-   * unsynced manager still yields a non-zero fingerprint. The meshlet count and the instance
-   * count change within a sync as passes register; a view must redispatch when they grow, or
-   * its per-instance bits stay stale and out of range. */
-  return uint4(
-      (sync_counter_ + 1u) / 2u, resource_len_, meshlet_count_max_, meshlet_instance_len_);
+  /* Covers new sync cycle, added resources and different #Manager. */
+  return uint4(sync_counter_, resource_len_, meshlet_count_max_, meshlet_instance_len_);
 }
 
 ResourceHandleRange Manager::unique_handle_for_sculpt(const ObjectRef &ref)
@@ -266,8 +261,8 @@ void Manager::compute_visibility(View &view)
 
   view.manager_fingerprint_ = this->fingerprint_get();
 
-  /* Trim once per sync, like the manager's buffers in begin_sync, to the previous sync's
-   * usage; within the sync the buffer only grows (see View::meshlet_visibility_setup). */
+  /* Trim once per sync, similar to the manager's buffers in begin_sync. Within the sync the buffer
+   * only grows (see #View::meshlet_visibility_setup). */
   if (view.meshlet_visibility_trimmed_sync_ != sync_counter_) {
     view.meshlet_visibility_trim();
     view.meshlet_visibility_trimmed_sync_ = sync_counter_;
@@ -396,7 +391,6 @@ void Manager::submit(PassMain &pass, View &view)
     return;
   }
 
-  /* Register the pass meshes before compute_visibility reads the meshlet buffers. */
   meshlets_register_pass(pass);
 
   if (view.manager_fingerprint_ != this->fingerprint_get()) {
@@ -471,9 +465,8 @@ Manager::SubmitDebugOutput Manager::submit_debug(PassSimple &pass, View &view)
   Manager::SubmitDebugOutput output;
   output.resource_id = {pass.draw_commands_buf_.resource_id_buf_.data(),
                         pass.draw_commands_buf_.resource_id_count_};
-  /* There is no command data for PassSimple. */
+  /* There is no command or visibility data for PassSimple. */
   output.commands = {nullptr, 0};
-  /* There is no visibility data for PassSimple. */
   output.visibility = {static_cast<uint *>(view.get_visibility_buffer().data()), 0};
   return output;
 }
