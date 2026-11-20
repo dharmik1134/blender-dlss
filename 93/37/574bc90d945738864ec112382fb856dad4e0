@@ -14,3 +14,4 @@ Referenced by issue #42854, Strange vertex paint behavior
 Referenced by issue #42448, Material ID pass from Cycles contains wrong samples (pixels)
 Referenced by issue #42356, Changing vertex color alpha has no effect on transparency when using GLSL shading
 Referenced by issue #42318, 2.72(a) crash on unwrap of subdivided mesh
+Referenced by issue #42253, Ghosting is one frame short
