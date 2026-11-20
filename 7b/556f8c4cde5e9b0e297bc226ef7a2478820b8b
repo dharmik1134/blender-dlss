@@ -1,3 +1,4 @@
 Referenced by commit ecf38b6c312, Fix #161550: Crash displaying file info with an incorrect modified date
 Referenced by issue #161553, Fix #161550: Crash displaying file info with an incorrect modified date
 Referenced by issue #159476, UI: File/Asset Browser refreshes when tweaking header color
+Referenced by issue #158067, Unable to switch certain enum properties in UI
