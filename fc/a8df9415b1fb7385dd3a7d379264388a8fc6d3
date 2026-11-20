@@ -27,3 +27,4 @@ Referenced by issue #112448, Regression: Child hair particles set to "Interpolat
 Referenced by issue #112439, Nodes: Reroute node disappear when pressing `Ctrl H`
 Referenced by issue #112441, Restore Key Map Item does not restore the `active` property.
 Referenced by issue #112442, sharp_edge attribute doesn't work for GN-created geometry in 4.0
+Referenced by issue #112374, Loading reference/background images hides movies in filebrowser
