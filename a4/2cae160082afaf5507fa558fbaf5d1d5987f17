@@ -6,3 +6,4 @@ Referenced by issue #66603, Can't increase the number of loop cuts on macOS in B
 Referenced by issue #66584, Collada: Preview on Mac shows issues with transparency
 Referenced by issue #66588, Scaling Components Not Snapping to Other Components
 Referenced by issue #66590, Problems mixing textures on Mac OS
+Referenced by issue #57489, Texture coordinate object reference not interactively updating in Eevee
