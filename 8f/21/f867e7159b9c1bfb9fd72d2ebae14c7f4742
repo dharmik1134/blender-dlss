@@ -6,3 +6,4 @@ Referenced by issue #76984, Normal Node not drawing properly in compositor
 Referenced by issue #76970, Cycles viewport unneccessary update calls
 Referenced by issue #76957, Rigid body "Animated" text cutoff.
 Referenced by issue #76959, Blender 2.9 scripts missing (requires some script header example)
+Referenced by issue #76947, Optix realtime denoiser progressively reduces brightness of very bright objects.
