@@ -7,3 +7,4 @@ Referenced by issue #111781, VSE Continuous Grab not working when transforming c
 Referenced by issue #109758, blender crash when applying simple procedural shader editor in evee when display in material or render preview
 Referenced by issue #108336, Node Editor: Make Links operator links sockets connected to muted links
 Referenced by issue #105866, UV passed as AOV does not match the actual UV AOV created by Cycles
+Referenced by issue #102946, Undo History shortcut via Edit menù not assignable
