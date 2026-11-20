@@ -4,3 +4,4 @@ Referenced by issue #148985, Blender 5.0 crashes after adding a new Strip to Seq
 Referenced by issue #148979, Grease Pencil: Reproject Strokes doesn't respect thickness
 Referenced by issue #148955, Node tool imported multiple times when using a node tool with multiple image inputs
 Referenced by issue #148956, [4.5 LTS ONLY] Manifold union inverting normals on sub-item, crashes on when shifting boolean around
+Referenced by issue #148915, Sculpt Mode - Brush assets and custom settings cause crashes.
