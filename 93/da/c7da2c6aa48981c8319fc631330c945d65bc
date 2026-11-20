@@ -3,3 +3,4 @@ Referenced by issue #107955, bake operator reports uninitialised image that isn'
 Referenced by issue #107917, motion tracking detect feature threshold can't set to 0, forcing it to still detect features when you just want them evenly spread.
 Referenced by issue #107751, cycles viewport rendering gets stuck on loading kernels if more than one instance of portable blender is open
 Referenced by issue #107690, non stop cpu usage after motion tracking.
+Referenced by issue #107668, shadow catcher data missing from diffuse passes when transparency is disabled, and shadow catcher object is masking environment when transparency is enabled (can't recombine moving scene envronment)
