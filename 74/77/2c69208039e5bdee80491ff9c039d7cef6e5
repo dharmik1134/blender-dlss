@@ -1,2 +1,3 @@
 Referenced by commit 113004687da, Refactor: Mesh Merge By Distance
 Referenced by issue #109836, Refactor: Mesh Merge: deduplicate code, no interpolation for edges
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
