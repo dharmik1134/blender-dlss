@@ -3,3 +3,4 @@ Referenced by issue #163722, Crash rendering scene
 Referenced by issue #163032, In Storyboard Mode, a strip cannot be extended beyond 48 frames.
 Referenced by issue #161878, Material Crashing
 Referenced by issue #161699, Disabling Custom Normals Seemingly Not Working
+Referenced by issue #161461, AO distance option in Fast GI Approximation affects AO render pass even when turned off
