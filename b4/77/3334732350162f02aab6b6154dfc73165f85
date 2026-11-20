@@ -6,3 +6,4 @@ Referenced by issue #90880, EDIT_MESH object invisible to scene.raycast in Blend
 Referenced by issue #90854, Normal maps broken in master... again
 Referenced by issue #90862, Outliner: Wrong icon for non-py file-types
 Referenced by issue #90840, Can't duplicate or copy (Ctrl-C) object from linked file
+Referenced by issue #90745, Error when rendering animation
