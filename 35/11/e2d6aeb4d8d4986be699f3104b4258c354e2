@@ -1,1 +1,2 @@
 Referenced by issue #44893, 'Shadow Color' does not influence the Shadow output when I open 'Lamp Data' in Node Editor.
+Referenced by issue #44881, Indication of particles does not change even if I change Emit From of Particles system under the new dependence graph.
