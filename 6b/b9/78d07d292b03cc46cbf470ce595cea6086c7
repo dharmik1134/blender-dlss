@@ -4,3 +4,4 @@ Referenced by issue #123462, Geometry Nodes: Viewer can not display instances at
 Referenced by issue #123430, Animated character exports incorrectly (Alembic/USD)
 Referenced by issue #123434, EEVEE next has wrong with the alpha mix of glass IOR & shadow
 Referenced by issue #123417, blender scuplt mode Mask -->Mask Slice to New Object movement bug
+Referenced by issue #123169, blender sculpt mode toggle inverse visible faceset  bug
