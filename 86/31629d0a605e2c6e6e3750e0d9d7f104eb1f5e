@@ -1,2 +1,3 @@
 Referenced by commit c0bdb9509d2, Fix #155021: attributes.new() can create attributes with empty name
 Referenced by issue #155108, Fix #155021: attributes.new() can create attributes with empty name
+Referenced by issue #155021, Empty attribute names crash blender entering Edit mode (e.g. from importing with legacy FBX importer)
