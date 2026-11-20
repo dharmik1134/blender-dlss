@@ -1,3 +1,4 @@
 Referenced by commit 9df3ce09f86, Fix 152056: Performance regression Vulkan
 Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #152408, Fix 152056: Performance regression Vulkan
+Referenced by issue #152056, Vulkan: Performance regression since swapchain latency commit
