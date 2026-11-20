@@ -31,3 +31,4 @@ Referenced by issue #156994, "Local Collections" toggle makes it impossible to h
 Referenced by issue #156977, Regression: Repeat Last fails to repeat edge loop transform after selecting a new edge loop
 Referenced by issue #156981, Action Slots: When duplicating multiple objects that share an Action, each Slot is assigned a new duplicate Action
 Referenced by issue #156983, Grease Pencil: Very hard to select armatures through GP objects
+Referenced by issue #156975, Menu Switch node value can be copied as a Driver but not assigned a driver
