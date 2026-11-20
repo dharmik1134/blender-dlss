@@ -78,3 +78,4 @@ Referenced by issue #127805, The Spin operator slowing down to extreme to re-adj
 Referenced by issue #127790, Statistics overlay not synchronised when adding modifiers in scene
 Referenced by issue #127747, Import .SVG to rigidbody not working properly
 Referenced by issue #127707, Incorrect parameters sent to from_socket in socket interfaces in custom nodes
+Referenced by issue #127692, Black rectangle artifact in mask feather
