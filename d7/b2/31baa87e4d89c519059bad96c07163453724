@@ -6,3 +6,4 @@ Referenced by issue #92514, Bone snapping to cursor in edit mode snaps to middle
 Referenced by issue #92449, Blender UI broken after changing many time the areas.
 Referenced by issue #92372, Sculpt mode: hide masked do not work when modifier enabled, but hidden part works with modifier.
 Referenced by issue #92355, Remesh-bug.crash
+Referenced by issue #92363, OptiX kernels fail to load when Ambient Occlusion node is used
