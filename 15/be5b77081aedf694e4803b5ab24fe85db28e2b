@@ -4,3 +4,4 @@ Referenced by issue #129275, Regression: extrude to verts from a single point no
 Referenced by issue #129283, Face Orientation Overlay artifacts on high density meshes with older Intel GPUs
 Referenced by issue #129254, GPv3: LineArt not recognized by GreasePencil and GeoNodes setup
 Referenced by issue #129255, GPv3: Hue/saturation  modifier makes fill black
+Referenced by issue #129258, Weight paint no blur while holding shift.
