@@ -1,3 +1,4 @@
 Referenced by issue #72149, curve geometry extrude does not respect scale.
 Referenced by issue #72103, Optix Viewport Render cancels when deleting an object
 Referenced by issue #72058, Error at "Building OptiX acceleration structure"
+Referenced by issue #72049, 2.8.2 Console Ctrl + Space shortcut for autocomplete missing.
