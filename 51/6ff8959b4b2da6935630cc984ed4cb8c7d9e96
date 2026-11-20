@@ -1,1 +1,2 @@
 Referenced by issue #155821, Regression: Grouping and Ungrouping is changing links_mute states
+Referenced by issue #155524, Nodes: Grouping operator does not preserve multi-input order on re-connection
