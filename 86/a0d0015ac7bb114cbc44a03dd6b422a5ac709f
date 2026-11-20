@@ -11,3 +11,4 @@ Referenced by issue #112989, View3D Zoom Modal Lag in 4.0 alpha
 Referenced by issue #112991, Crash when switching renderer from Hydra Storm
 Referenced by issue #112963, EEVEE: Specular and coat abnormally rising in strength the lower the roughness
 Referenced by issue #112958, SSS broken in EEVEE Next
+Referenced by issue #108043, VSE: cursor for retiming stuck with undo/redo
