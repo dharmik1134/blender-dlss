@@ -2,3 +2,4 @@ Referenced by issue #142374, When adding Sub Division Modifier Blender keeps cra
 Referenced by issue #141810, Crash when using cryptomatte node with image sequence having different sizes
 Referenced by issue #141753, Sculpting "Surface Smooth" causes decimation of Geometry
 Referenced by issue #141736, Cycles GPU denoising shows artifacts in viewport when Vulkan is enabled (dual GPU)
+Referenced by issue #139829, cryptomatte not working and crashing with image sequence
