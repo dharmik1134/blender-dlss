@@ -2,3 +2,4 @@ Referenced by commit 3693e1d8e80, Revert commits to increase button flag bitfiel
 Referenced by issue #100632, Regression: Node border snap guide line not drawing properly
 Referenced by issue #100321, Regression: Extrude Tool XYZ Handles overlap on orthographic view and small world scale
 Referenced by issue #99204, Texture baking results are different (and worse) from previous versions of Blender.
+Referenced by issue #98081, color management override isn't working
