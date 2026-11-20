@@ -1,2 +1,3 @@
 Referenced by issue #49549, Crash when importing python modules on MacOS
 Referenced by issue #49404, Compositer, Image Node, noodles are disconnected when opening new image in some cases
+Referenced by issue #49388, Mesh Deform bind locks Mesh Deform target object
