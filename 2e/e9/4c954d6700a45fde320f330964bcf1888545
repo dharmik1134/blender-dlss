@@ -12,3 +12,4 @@ Referenced by issue #77190, cloth object connected to 2 rigid bodies does not an
 Referenced by issue #77192, Crash when opening bunny.blend file
 Referenced by issue #77194, Force global orientation on select constraint (Shift MMB) not working
 Referenced by issue #77195, Crash with Viewport measurements turned on
+Referenced by issue #77180, Clipping region makes Blender crash (2.83 and 2.90)
