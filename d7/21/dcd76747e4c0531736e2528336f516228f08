@@ -1,2 +1,3 @@
 Referenced by issue #117106, 'Right to left' languages not formatted correctly.
 Referenced by issue #116998, Assign a material causes crashes Blender.
+Referenced by issue #116866, Regression: Crash when volume object is added
