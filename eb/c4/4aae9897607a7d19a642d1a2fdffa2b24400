@@ -5,3 +5,4 @@ Referenced by issue #64625, Eevee dark edges on 8bit sRGB textures
 Referenced by issue #64608, DOF Focus object, not linked to new copy, Scen "full_copy"
 Referenced by issue #64565, Drag in empty space to box select does not work in animation editors
 Referenced by issue #64566, Blender 2.8 crash
+Referenced by issue #64555, Problem with the mask
