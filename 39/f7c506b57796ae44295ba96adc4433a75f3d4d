@@ -2,3 +2,4 @@ Referenced by commit a4bfa399e98, Fix #132631: Sculpt multires drawing performan
 Referenced by commit c3d7cd04240, Fix #132651: Multires sculpt drawing crash with color attribute overlay
 Referenced by issue #132721, Grease Pencil locked material can still have their colour changed
 Referenced by issue #132716, Regression: Cycles bake from selected not working
+Referenced by issue #132692, Grease Pencil 3 API - Stroke Points' select attribute not set correctly
