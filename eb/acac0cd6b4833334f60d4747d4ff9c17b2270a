@@ -1,0 +1,1 @@
+Referenced by issue #165570, Cycles Metal: intermittent SIGABRT in `ccl::path_cache_get` while ShaderCache threads load kernels at the first render
