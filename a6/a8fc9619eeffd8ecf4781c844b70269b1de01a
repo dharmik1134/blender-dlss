@@ -3,3 +3,4 @@ Referenced by issue #151628, blender-softwaregl does not work
 Referenced by issue #149008, Node wrangler doesn't recognize texture files in 5 Beta
 Referenced by issue #148571, `layout.emboss='NONE'` doesn't work with `layout.popover` icons elements in 5.0
 Referenced by issue #148129, Bone Collections "Select" button doesn't work in Pose Mode (Blender 5 beta)
+Referenced by issue #147772, Blender 5.0 beta is not bundled with GPU kernels
