@@ -6,3 +6,4 @@ Referenced by issue #158726, Geometry Nodes: Assert due to attempt to mix string
 Referenced by issue #158713, shortcut conflict with text prompt in VSE
 Referenced by issue #158714, Brush category residue
 Referenced by issue #158715, Areas can overlap in specific editor layout
+Referenced by issue #158716, Crash in Weight Paint when Clean → Deform Pose Bones
