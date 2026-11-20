@@ -32,3 +32,4 @@ Referenced by issue #123970, Rotating with Mouse Wheel Stopped working
 Referenced by issue #123963, Armature bones with Selectability disabled prevent click selection through them
 Referenced by issue #123953, Odd Rotation when Dragging and Dropping Objects from Outliner or Asset Browser
 Referenced by issue #123944, Blender adds frame number suffix to image files not rendered during animation.
+Referenced by issue #123927, blender can't handle big numbers in geometry nodes
