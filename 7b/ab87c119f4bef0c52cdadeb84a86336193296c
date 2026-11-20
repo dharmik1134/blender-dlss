@@ -5,3 +5,4 @@ Referenced by issue #82905, Multires Subdivide Randomly Creates Spikes
 Referenced by issue #82461, Crash when importing numpy.
 Referenced by issue #81193, EEVEE crash when keyframing integer properties on modifiers with motion blur enabled
 Referenced by issue #78812, Eevee - multiple noise texture/bump nodes look wrong
+Referenced by issue #78161, Workbench refactor causes significant performance regression with workbench shadows
