@@ -17,3 +17,4 @@ Referenced by issue #72152, DRW_debug_sphere Not Working After Overlay Refactor
 Referenced by issue #72124, Lookdev Spheres render black on latest master with Overlay refactor commit
 Referenced by issue #72111, Visual Stripe in the middle of the Viewport in LOCAL VIEW
 Referenced by issue #72114, Curves are not drawing anymore (objectmode)
+Referenced by issue #72071, Blender crashes upon moving extruded vertices/edges with edge snapping enabled
