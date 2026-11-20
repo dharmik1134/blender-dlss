@@ -1,3 +1,4 @@
 Referenced by issue #82444, Object created in "Modeling" Tab in Object mode turns to edit mode when go to "Shading" Tab and turn back to "Modeling" Tab
 Referenced by issue #82312, Parenting is broken
 Referenced by issue #82295, Preferences window size changes to near full screen during render
+Referenced by issue #82277, Poor Boolean Performance 2.91 Beta
