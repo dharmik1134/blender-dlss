@@ -28,3 +28,4 @@ Referenced by issue #85331, Cancelling Move or Rotate in Pose Mode does not retu
 Referenced by issue #85287, Generated Grid image textures deadlock background Cycles renders.
 Referenced by issue #85247, Blender Keeps Freezing And Crashing Without Useful Output, Cycles Render Completely Broken. (2.90.1 Linux)
 Referenced by issue #85214, Mantaflow liquid collisions not working properly
+Referenced by issue #85158, i cant select anything
