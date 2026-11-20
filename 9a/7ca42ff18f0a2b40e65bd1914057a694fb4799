@@ -1,1 +1,2 @@
 Referenced by issue #130277, "Screens" are not freed up from workspaces after detaching an area into a new window
+Referenced by issue #130227, Eevee: Artifacts on transparent materials
