@@ -3,3 +3,4 @@ Referenced by issue #73285, Mantaflow - strange shadows (?) from domain objects 
 Referenced by issue #73232,  Mantaflow: Adaptive Domain breaks Dissolve if 'slow' is checked
 Referenced by issue #73155, Current Mantaflow build hideously unstable when baking gas sim with adaptive domain
 Referenced by issue #73043, Principled BSDF denoising albedo not working well for sheen and metal
+Referenced by issue #70088, Failed GPU render using 2.81.12
