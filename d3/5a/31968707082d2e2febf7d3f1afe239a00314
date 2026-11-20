@@ -1,3 +1,4 @@
 Referenced by issue #72791, Cycles, mixing two Random Walk SSS nodes causes energy loss (normal pathtracing only)
 Referenced by issue #72733, Issue with shared meshes overwriting modifiers
 Referenced by issue #72738, Cycles GPU Compute fails on AMD Vega 64 ROCm with kernel compilation errors
+Referenced by issue #72741, Conflict in shortcuts in Mesh  & 3D View (Global) toggle select
