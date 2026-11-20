@@ -1,3 +1,4 @@
 Referenced by commit 5767da3b493, Fix #144758: Python: Inversed unicode comparison in GPUFramebuffer
 Referenced by commit 6960d05df8a, Fix: exception showing touch-pad preferences
 Referenced by commit f60f2b769b1, Unbreak building with Python 3.12
+Referenced by issue #144908, Fix #144758: Python: Incorrect unicode comparison in GPUFramebuffer
