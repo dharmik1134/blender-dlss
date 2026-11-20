@@ -36,3 +36,4 @@ Referenced by issue #64951, Grease Pencil: Blender crashes immediately after inv
 Referenced by issue #64933, "Dots" in node editor can no longer be selected by just clicking on them
 Referenced by issue #64937, Blender 2.8 - In Motion Tracking 3D object are not rendered
 Referenced by issue #64939, Nodes can't resize, anymore. Only move.
+Referenced by issue #64940, Glitches in LookDev Mode disappear after checking and then unchecking "Screen Space Reflection"
