@@ -6,3 +6,4 @@ Referenced by issue #155196, Fix #155119: UI: Inconsistent multi-value slider ve
 Referenced by issue #155119, macOS: Inconsistent multi-value drag behavior
 Referenced by issue #149071, Fix: macOS: Continuous grabbing window bounds related issues
 Referenced by issue #149009, Fix #148980: macOS: Continuous grab wrapping fails when no custom bounds are provided
+Referenced by issue #148980, macOS: Value slider gets stuck while dragging
