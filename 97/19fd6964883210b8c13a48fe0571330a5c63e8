@@ -20,3 +20,4 @@ Referenced by issue #102986, Linking/Moving collection to another scene messes w
 Referenced by issue #102969, Sculpt Mode - Face Set FK, mirror X is wrong when Scale/Translate using Pose brush with Lock Rotation When Scaling
 Referenced by issue #102951, Sculpting brush - Multiplane Scrape - Plane Angle do not invert
 Referenced by issue #102940, Regression: Blender 3.4.0 Release Candidate crash on 'Mask by Color'
+Referenced by issue #102944, Cycles Viewport broken on 3.5.0 Alpha Master since 2022-12-01 build (MacBook Pro 15.4 Intel)
