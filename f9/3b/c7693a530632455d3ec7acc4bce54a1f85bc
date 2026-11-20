@@ -36,3 +36,4 @@ Referenced by issue #40741, Object Group Reorder
 Referenced by issue #40730, Branched Path Tracing crashes openGL driver
 Referenced by issue #40739, Importing Collada DAE file crashes Blender
 Referenced by issue #40723, undo broken in node editor
+Referenced by issue #40695, World surface shader visible when world volume shader is applied
