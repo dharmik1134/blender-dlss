@@ -1,1 +1,2 @@
 Referenced by issue #95951, MISS SHIFT + V (Vertex Crease)
+Referenced by issue #85709, Offscreen rendering with bgl.glEnable(bgl.GL_DEPTH_TEST) results in black images (affects Windows only)
