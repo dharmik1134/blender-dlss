@@ -10,3 +10,4 @@ Referenced by issue #39152, Blender crash when duplicate mesh with hooks and lap
 Referenced by issue #39134, Sometimes "Freestyle" will be generate incorrect line.
 Referenced by issue #39135, Extruding makes reversed normals. Align/flip normals does not fix issue.
 Referenced by issue #39126, Convert To: Mesh from Curve/Meta/Surface does not respect "Keep Original"
+Referenced by issue #39127, Cycles volumetric
