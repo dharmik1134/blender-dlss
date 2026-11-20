@@ -3,3 +3,4 @@ Referenced by issue #73199, Editing an object that is referenced in a disabled m
 Referenced by issue #73202, Edit-Mesh "Select Next Active" doesn't handle a wire edge loop (vertex mode)
 Referenced by issue #73203, Sculpt: mask cut and fill can`t hold tubes
 Referenced by issue #73175, draw freehand spline mouse cursor stays pen icon when switching to select tool with W shortcut
+Referenced by issue #73155, Current Mantaflow build hideously unstable when baking gas sim with adaptive domain
