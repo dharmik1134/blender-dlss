@@ -1,3 +1,4 @@
 Referenced by issue #133524, Opening a file that localized the missing group node causes Crash
 Referenced by issue #133492, GP: Brush Random Radius, Strength, Rotation weaker than in 4.2
 Referenced by issue #133454, Grease Pencil - Drawing primitive shapes selection
+Referenced by issue #133458, Regression: Add tool doesn't work when editing Particle System-hair
