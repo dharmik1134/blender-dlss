@@ -68,3 +68,4 @@ Referenced by issue #67095, Particles animation dont show
 Referenced by issue #67081, Backface Culling missing from LookDev
 Referenced by issue #67086, Context Material crashes
 Referenced by issue #67066, Failed to open a new window
+Referenced by issue #67069, Hair particle  disconnect and then reconnect results in mess in children hairs
