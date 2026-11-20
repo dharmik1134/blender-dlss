@@ -50,3 +50,4 @@ Referenced by issue #158242, Regression: Geometry nodes - grease pencil - on exp
 Referenced by issue #158245, Asset feature of blender cannot be used anymore.
 Referenced by issue #158247, Node editors have two "exit group" buttons that behave differently
 Referenced by issue #158227, Blender File View freezes regularly
+Referenced by issue #158213, Snap to grid with pivot set to Active Elements not using the origin of active object as snapping point
