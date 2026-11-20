@@ -3,3 +3,4 @@ Referenced by issue #106792, Regression: Invert Visible from Pie menu is waiting
 Referenced by issue #105926, Sharp edge attribute gets cleared if all edges of mesh are sharp
 Referenced by issue #105766, Regression: Rigify Generation causes Segfault
 Referenced by issue #105726, Regression: Driver editing popover menu closes while still hovered
+Referenced by issue #105734, Regression: Driver edit panel resets on cursor movement
