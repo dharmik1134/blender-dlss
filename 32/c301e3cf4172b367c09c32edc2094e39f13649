@@ -17,3 +17,4 @@ Referenced by issue #147340, Blender crashes when using a volume shader as a inp
 Referenced by issue #146983, Fix #146409: nested shader node outputs are ignored
 Referenced by issue #146409, CYCLES - Shader AOV output nodes no longer write to AOV's when inside a group
 Referenced by issue #146068, WIP: EEVEE: support repeat zones natively
+Referenced by issue #146020, Compositor: Assert after link drag search
