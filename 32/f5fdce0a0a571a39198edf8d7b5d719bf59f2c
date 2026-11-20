@@ -23,3 +23,4 @@ Referenced by issue #144177, Please do not retire the export Collada Dae
 Referenced by issue #144079, Grease Pencil objects have incorrect shortcut keys in edit mode and sculpt mode under industry compatible keymaps
 Referenced by issue #143969, Moving issue
 Referenced by issue #143674, Pose bone transform has much worse CPU performance compared to older versions
+Referenced by issue #143390, mathutils.geometry.box_fit_2d produces incorrect results for certain coordinates
