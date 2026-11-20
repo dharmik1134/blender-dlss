@@ -4,3 +4,4 @@ Referenced by issue #154164, Fix #150273: Center the viewport orbit on the world
 Referenced by issue #154168, Geometry Node socket not updating when modified via Python
 Referenced by issue #154109, MacOs: Latest 5.1 Beta does not resize correctly on external monitor
 Referenced by issue #151972, Vulkan: Uninitialized variable in texture loader causes intermittent driver timeout on Polaris/Vega
+Referenced by issue #144931, 5.1: Crash on Undo Object Deletion if object was referenced by PointerProperty
