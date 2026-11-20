@@ -3,3 +3,4 @@ Referenced by issue #144900, Assert when changing the GP eraser
 Referenced by issue #144879, Icon Viewer broken after activating text filter
 Referenced by issue #144758, Constructing bpy.types.GPUFrameBuffer with GPUTexture as value in dict produces type error.
 Referenced by issue #144711, Unbiased null scattering renders with errors
+Referenced by issue #144714, Dope Sheet Action Editor Crash 5.0.0a 8.18.2025 `35d84e3336b1`
