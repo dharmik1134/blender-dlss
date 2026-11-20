@@ -3,3 +3,4 @@ Referenced by issue #100428, Overriding an armature whose custom property is ref
 Referenced by issue #100368, Outliner : Use absolute hierarchy when no selection active
 Referenced by issue #100285, Regression: EEVEE: Mix Shader node always receives 0.0 value from Value node
 Referenced by issue #100260, Active selection not updated when selecting from outline
+Referenced by issue #100246, Ambient Occlusion crashes CUDA
