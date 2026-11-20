@@ -2,3 +2,4 @@ Referenced by issue #71988, 2.82 - Weird bulge with new bevel in simple cases.
 Referenced by issue #71408, There is a problem with color space conversion in compositor
 Referenced by issue #71334, Changing Render Slots Breaks Render View Window
 Referenced by issue #71336, GPencil: Wrong mouse cursor
+Referenced by issue #71314, Cycles viewport render issue
