@@ -12,3 +12,4 @@ Referenced by issue #74740, Geometry disappearing in sculpt mode after some use.
 Referenced by issue #74719, blender quit when try to add HDRI (clicking Environment Texture)
 Referenced by issue #74694, Vertex and weight paint mode broken after using sculpt mode mask tools
 Referenced by issue #74696, Crash: Grease pencil noise modifier vertex group selection crashes Blender
+Referenced by issue #74682, Ungroup Node Groups doesn't update its user count
