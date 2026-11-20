@@ -14,3 +14,4 @@ Referenced by issue #78349, OpenImageDenoise in viewport drastically reduces ren
 Referenced by issue #78350, "OptiX backed does no support 'Ambient Occlusion' and 'Bevel" shader nodes yet" error occurs even when using OptiX denoiser only
 Referenced by issue #78352, Proportional edit mode stucks from edit mode to object mode and force it to be turned on always (fresh regression)
 Referenced by issue #78331, NLA [Channels] colors black and broken
+Referenced by issue #78341, Regression - Merge by distance causes edges to sharpen
