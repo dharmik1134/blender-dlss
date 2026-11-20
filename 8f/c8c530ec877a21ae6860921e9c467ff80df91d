@@ -3,3 +3,4 @@ Referenced by issue #165011, Cycles: Performance regressions and GPU timeouts in
 Referenced by issue #164989, Cycles regression: Inconsistent or poor oneAPI performance on Intel Arc A750
 Referenced by issue #164975, Cycles: Crash rendering certain volumes on Linux with oneAPI on Intel Alchemist
 Referenced by issue #164924, Assets: Cannot download asset with 2.38GB
+Referenced by issue #164919, Significant Viewport Denoising Performance Regression in 5.3 on Metal
