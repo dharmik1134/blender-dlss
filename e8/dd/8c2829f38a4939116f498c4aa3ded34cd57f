@@ -4,3 +4,4 @@ Referenced by issue #77021, Export animated mesh to alembic fail when there are 
 Referenced by issue #77004, Adjust Last Operation will change selection after running operator from console
 Referenced by issue #76990, Blender crashes: shortest path selection with «face stepping» when there no faces
 Referenced by issue #76991, Grease Pencil, Draw mode, Inconsistent shortcuts
+Referenced by issue #76995, GPencil: Noise Modifier does not work on straight line along axis.
