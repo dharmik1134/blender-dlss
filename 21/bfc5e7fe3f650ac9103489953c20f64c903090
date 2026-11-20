@@ -45,3 +45,4 @@ Referenced by issue #113691, Interpolate Curves node crashes blender when zero i
 Referenced by issue #113664, N-panel tabs scrolling
 Referenced by issue #113657, Some vertices seemingly randomly stop reacting to sculpting
 Referenced by issue #113606, Sequencer does not respect View layer animation of a scene strip
+Referenced by issue #113611, Convert Attribute Mode does not have "UVMap" in Blender ver.3.6.4. (also ver.3.5.1)
