@@ -1,2 +1,3 @@
 Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
 Referenced by issue #100750, Bevel Modifier: Odd amount of segments causes UV propagation issues at seams
+Referenced by issue #96933, Cryptomatte layers saved incorrectly with EXR DWA compression
