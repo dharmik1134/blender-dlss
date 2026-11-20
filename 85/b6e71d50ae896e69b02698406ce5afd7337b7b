@@ -1,3 +1,4 @@
 Referenced by commit 2c194d04a35, Fix: Missing doxygen section for navigate operator
 Referenced by issue #160131, Up/Down keys do not work for navigating the Bone Collections list
 Referenced by issue #159098, Fix: Missing doxygen section for navigate operator
+Referenced by issue #151417, UI: Add keyboard navigation support for TreeView
