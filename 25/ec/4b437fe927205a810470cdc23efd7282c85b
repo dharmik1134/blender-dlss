@@ -1,2 +1,3 @@
 Referenced by issue #63155, Blender crash when i try to separate text object in animation node.
 Referenced by issue #63157, bpy.msgbus.subscribe_rna prints messages
+Referenced by issue #63133, Blender exits when I go to the Shading tab
