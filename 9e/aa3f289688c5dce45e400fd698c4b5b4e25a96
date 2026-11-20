@@ -3,3 +3,4 @@ Referenced by issue #166208, Displaying attribute text on dense meshes consumes 
 Referenced by issue #166087, Crash when Delete Hierarchy on a Collection referenced by Geometry Nodes Bake
 Referenced by issue #166045, Integer Socket in Shader Node Group input passes along a float value
 Referenced by issue #165915, Image editor's viewer mode no longer updates during animation rendering
+Referenced by issue #165909, constant crashes linked to vulkan ,, on 5.2.3.  and 5.3.0 Beta
