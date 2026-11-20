@@ -58,3 +58,4 @@ Referenced by issue #80083, Ambient Occlusion shader Max samples value can be se
 Referenced by issue #80064, Mask Editing: Adding mask curve points (CTRL+LMB) doesn't work around certain points
 Referenced by issue #80066, Dyntopo menu disappears after using "box hide" brush in sculpt mode (fixed in 2.90 and 2.91 - request to backport to LTS)
 Referenced by issue #80069, crashing and lagging
+Referenced by issue #80056, Crashes when saving any kind of files (.blender files, texture paint images)
