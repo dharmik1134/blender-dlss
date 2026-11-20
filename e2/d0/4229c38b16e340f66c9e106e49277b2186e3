@@ -2,3 +2,4 @@ Referenced by issue #64423, Blender crashes when linking data from 2.79
 Referenced by issue #64397, ERROR in console, when applying array mod with driver
 Referenced by issue #64379, Crash when Opening Files with Armatures with Custom Shapes
 Referenced by issue #64382, show_ortho_grid not working in orthographic top and bottom view
+Referenced by issue #64368, Blender 2.8 crashes when I click UV Editing or Texture Paint tabs
