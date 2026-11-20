@@ -80,3 +80,4 @@ Referenced by issue #141894, icon missing in taskbar (Microsoft Store)
 Referenced by issue #141878, Bendybone segment number influences octahedral rigging
 Referenced by issue #141845, Bevel modifier produces incorrect results at small scales
 Referenced by issue #141840, Track to constraint latency while scrubbing/teleporting through timeline
+Referenced by issue #141841, Problem when Deleting and Readding bone with Bone Constraint that has a Driver
