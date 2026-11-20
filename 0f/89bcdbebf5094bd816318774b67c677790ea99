@@ -12,3 +12,4 @@ Referenced by issue #96054, newly selected vertex group with lattices don't disp
 Referenced by issue #95997, [3.1] Crash when entering edit mode
 Referenced by issue #95571, Crashes in edit mode
 Referenced by issue #95467, Textures disappear when going to Edit Mesh on Solid Texture mode.
+Referenced by issue #95356, Blender crashes when renaming bone in Edit Mode, Saving, and than selecting/deselecting.
