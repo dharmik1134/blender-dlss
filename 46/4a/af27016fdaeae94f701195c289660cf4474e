@@ -13,3 +13,4 @@ Referenced by issue #78632, Order of array modifier and particle system
 Referenced by issue #78637, GPencil; Strokes disappear when new strokes are drawn
 Referenced by issue #78624, Crash when baking particles using python
 Referenced by issue #78627, Surface smooth brush produces artifacts when set to high strength on dense mesh
+Referenced by issue #78603, GPencil: No vertex group filtering for noise modifier?
