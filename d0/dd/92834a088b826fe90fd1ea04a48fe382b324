@@ -89,3 +89,4 @@ Referenced by issue #115752, Canceling and continuing render  with persistant da
 Referenced by issue #115737, Can't sign in to Blender Community or DevTalk
 Referenced by issue #115741, Blender Crash
 Referenced by issue #115724, Blender 4.0.1 uses 100% CPU just by switching to Edit mode (or when moving vertex/faces)
+Referenced by issue #115726, Mac M1 Blender Hangs after trying to resize application window with maximized area
