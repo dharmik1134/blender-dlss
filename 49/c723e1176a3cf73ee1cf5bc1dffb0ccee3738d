@@ -1,1 +1,2 @@
 Referenced by issue #119360, Cycled animation in NLA randomly sets animated property to incorrect value on certain frames
+Referenced by issue #119142, Able to link an external collection inside another linked collection, causes data loss
