@@ -1,3 +1,4 @@
 Referenced by issue #79989, File Browser: `Return` shortcut does not work for opening folders
 Referenced by issue #79786, Renaming custom property doesn't update its animation data
 Referenced by issue #79749, Crash when Z - Wireframe
+Referenced by issue #79756, Mix Shader Acts Differently in Cycles and Eevee
