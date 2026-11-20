@@ -8,3 +8,4 @@ Referenced by issue #103202, Missing UVW Islands in UV Editor in Blender 3.4
 Referenced by issue #103190, Geometry options in Curve preferences don't take applied scale into account!
 Referenced by issue #103151, Group nodes starting with "." is no longer hidden from search
 Referenced by issue #103139, Object saved as Shade Smooth in 3.3 was Shaded Flat in 3.4 render
+Referenced by issue #103107, Filmic sRGB in material textures broken/wrong calculated with overdriven values
