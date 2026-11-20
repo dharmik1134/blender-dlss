@@ -3,3 +3,4 @@ Referenced by issue #79694, mantaflow modular bake flickers using gas fire and f
 Referenced by issue #79696, NLM denoiser doesn't like negative light values
 Referenced by issue #79692, Full copy of scene makes Blender freeze if there is content directly in the master collection
 Referenced by issue #79693, Switched off mirror modifier still recalculates, if targeted to empty.
+Referenced by issue #79681, Eevee Film always opaque
