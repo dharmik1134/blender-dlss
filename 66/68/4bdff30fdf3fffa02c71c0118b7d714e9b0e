@@ -8,3 +8,4 @@ Referenced by issue #66515, Loaded OpenEXR file is displayed all black in 2.80. 
 Referenced by issue #66480, OSL Attribute "geom:generated" only working when Texture Coordinate Node exists in Node Graph
 Referenced by issue #66481, Apply transfor is breaking Normals on object
 Referenced by issue #66472, Grid Fill- Span and offset can't be adjusted independently anymore
+Referenced by issue #66475, Spin Modifier - Merge Vert Makes mesh disappear
