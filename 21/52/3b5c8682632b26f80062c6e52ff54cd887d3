@@ -1,2 +1,3 @@
 Referenced by issue #59355, Redo Panel of the Rotate operator ignores individual origins orientation
 Referenced by issue #59286, Cycles GPU Compute baking often fails
+Referenced by issue #59275, Eevee - Generated coordinates don't follow mesh deformation
