@@ -46,3 +46,4 @@ Referenced by issue #165831, Crash in seq::cache_settings_changed when setting S
 Referenced by issue #165768, Blender titlebar sometimes overlaps menubar
 Referenced by issue #165753, Blender crashes on macOS when starting in background mode during Metal detection
 Referenced by issue #165758, Cycles: access violation in texture tile loading with Texture Cache enabled (OptiX)
+Referenced by issue #165718, Compositor: animation renders recreate the compositor, and everything it caches, on every frame
