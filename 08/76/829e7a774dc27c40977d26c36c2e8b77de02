@@ -2,3 +2,4 @@ Referenced by issue #87390, Regression: Quad View Gizmo Tooltips at wrong positi
 Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
 Referenced by issue #84818, No Annotations in texture editor
 Referenced by issue #84714, No export image after render image (F12)
+Referenced by issue #84701, Popup closes when dragging and letting RMB go while mouse is still moved
