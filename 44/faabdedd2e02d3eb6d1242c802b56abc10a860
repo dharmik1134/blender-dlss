@@ -2,3 +2,4 @@ Referenced by issue #142023, Crash opening material preview
 Referenced by issue #141835, Blender 4.5 crash w procedural bark material and lights
 Referenced by issue #141825, Blender 4.5 LTS RC Vulkan crash when switch to X-Ray mode
 Referenced by issue #141821, Crash
+Referenced by issue #141823, Grease Pencil: Using Interpolate Sequence on cyclic stroke causes positional change in intermediate frames
