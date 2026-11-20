@@ -15,3 +15,4 @@ Referenced by issue #99606, Regression: Texture Coordinate node still losing pre
 Referenced by issue #99212, Inconsistent Behavior with Material Shader Node Tree between different versions of Blender
 Referenced by issue #99138, Regression: Principled volume in world shader density with texture does not work anymore since 3.2 (Eevee)
 Referenced by issue #99120, Regression: Crash due to high memory usage when compiling Eevee shaders on AMD GPUs
+Referenced by issue #99104, Shader Light output of mesh object leads to crash with Eevee
