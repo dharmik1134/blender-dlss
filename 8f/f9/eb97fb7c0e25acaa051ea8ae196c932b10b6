@@ -3,3 +3,4 @@ Referenced by issue #71625, Text object - Unreliable text_insert hotkey for utf8
 Referenced by issue #71613, Can't successfully select multiple objects between two outliners
 Referenced by issue #71578, Knife tool: some future points are drawn incorrectly
 Referenced by issue #71572, Sidebar, Annotations panel - Add Grease Pencil ...
+Referenced by issue #71552, Material view and Eevee Rendered View display glitch when scene contains hair particle systems with high amount of instances
