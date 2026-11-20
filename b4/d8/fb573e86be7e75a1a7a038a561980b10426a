@@ -22,3 +22,4 @@ Referenced by issue #43385, Driver script which executes bpy.context.scene.updat
 Referenced by issue #43337, Group objects disappear after appending
 Referenced by issue #43338, Cuda error with file from 2.71
 Referenced by issue #43322, Crash
+Referenced by issue #43323, Moving bone tail with snapping on results in undesired positioning
