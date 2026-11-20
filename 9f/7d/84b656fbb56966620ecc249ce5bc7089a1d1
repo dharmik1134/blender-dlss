@@ -12,3 +12,4 @@ Referenced by issue #77760, After Saving a Screenshot the Viewport Reloads
 Referenced by issue #77750, Glitch with several loose edges when changing Mask Modifier threshold
 Referenced by issue #77737, Objects offset after opening a project
 Referenced by issue #77710, NaN pixels in Normal Pass
+Referenced by issue #77693, Crash trying to open file [corrupt mesh]
