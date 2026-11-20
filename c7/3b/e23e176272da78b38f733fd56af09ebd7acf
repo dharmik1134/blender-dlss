@@ -4,3 +4,4 @@ Referenced by issue #89302, Curve profile is broken after converting mesh to cur
 Referenced by issue #89259, Grease Pencil: Duplicate point doesn't work for last point in stroke
 Referenced by issue #89244, Image Editor displays stretched pixels on large images since 2.91
 Referenced by issue #89250, Resample Curve node not behaving as expected
+Referenced by issue #89234, Grease Pencil: Layer Settings does not copy on "Separate Selected Points"
