@@ -9,3 +9,4 @@ Referenced by issue #114744, OPTIX Viewport denoiser does not work after switchi
 Referenced by issue #114073, Rotation of mirrored bones is wrapped to 180 degrees during transformation
 Referenced by issue #114046, Regression: Crash if turn on socket 'enable' for `GeometryNodeSwitch`
 Referenced by issue #113967, Good morning, is there an easy way to add an "infinite" rotation to an object?
+Referenced by issue #112928, Blender taking wrong background color for View - > Viewport Render Image
