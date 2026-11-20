@@ -1,2 +1,3 @@
 Referenced by issue #164315, Crash selecting points in edit mode with a specific geometry node modifier
 Referenced by issue #164300, Strip snaps to current frame incorrectly
+Referenced by issue #164022, Ghost curve drawing is zoom dependent
