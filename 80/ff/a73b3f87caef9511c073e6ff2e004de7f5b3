@@ -3,3 +3,4 @@ Referenced by issue #60530, 3Dc (ATI2 / DXN BC5) DDS normal maps not loading or 
 Referenced by issue #60430, LookDev HDRI map is deleted from disk when removed in Preferences
 Referenced by issue #60432, Blender crashes when dragging objects from appended scene
 Referenced by issue #60419, Delete Hierarchy - To delete a hierarchy takes very long
+Referenced by issue #60410, Crash when adjusting torus when edit mode is enabled for new objects
