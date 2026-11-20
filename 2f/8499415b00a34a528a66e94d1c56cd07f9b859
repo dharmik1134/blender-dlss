@@ -1,2 +1,3 @@
 Referenced by issue #130463, VSE: Wrong font used when pre-fetching is active
 Referenced by issue #114592, VSE text strips can attempt to load fonts from threaded context, which is not allowed.
+Referenced by issue #114571, Regression: Retopology overlay color only visible with face selection
