@@ -7,3 +7,4 @@ Referenced by issue #74694, Vertex and weight paint mode broken after using scul
 Referenced by issue #74692, Sculpt Mode significantly laggy after the addition of Face Sets?
 Referenced by issue #74263, Viewport Display check-boxes  disable modifier in an old .blend file.
 Referenced by issue #74127, Surface deform modifier doesn't behave properly with force field
+Referenced by issue #74129, modifier wont be removed from the tap
