@@ -1,1 +1,2 @@
 Referenced by commit 17f5c826bb2, Fix: Incorrect UnifiedPaintSettings compatibility writing
+Referenced by commit 66f08a2e869, Fix #139913: Brush size doubles each time you draw
