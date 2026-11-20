@@ -13,3 +13,4 @@ Referenced by issue #64914, Action Constraint misinterpreting y rotation of acti
 Referenced by issue #64904, Segfault on Bake Indirect Lighting with corrupt shader node
 Referenced by issue #64907, Object texture coordinates not updating in EEVEE
 Referenced by issue #64896, Switching Grease Pencil material slot link to Object and back to Data corrupts material
+Referenced by issue #64898, The program being crashed after clicking on the "Material" tag
