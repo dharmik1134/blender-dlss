@@ -1,1 +1,2 @@
 Referenced by commit 4ce4df4d2a5, Fix: Normal pass is corrupt if used in Denoise node
+Referenced by issue #157778, VSE: after deleting a strip modifier, no other modifier gets active
