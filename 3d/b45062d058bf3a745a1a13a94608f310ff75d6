@@ -2,3 +2,4 @@ Referenced by issue #166018, Text value highlight on first click not visible
 Referenced by issue #165755, Greasepencil wires do not display properly in wireframe view without X ray
 Referenced by issue #165693, Light Accumulation: nodes upstream of Shader to RGB is only evaluated for a single light
 Referenced by issue #165521, shift + space bar shortcut not working in drawing area of grease pencil
+Referenced by issue #165476, EEVEE: Shader to RGB before Light Accumulation + Mix/Add Shader with any other closure causes shader compile error in (undeclared identifier) 5.3 beta
