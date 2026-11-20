@@ -4,3 +4,4 @@ Referenced by issue #160453, Undo/Redo while scaling an object with 0 thickness 
 Referenced by issue #160299, Crash after unlinking sound in VSE
 Referenced by issue #160117, Geonodes Mesh Bevel Deletes UV Maps
 Referenced by issue #160104, `bl_versions` schema in Remote Asset Library listing is inconsistent (`from`/`min`/`until`/`max`)
+Referenced by issue #160072, Import USD file issue (Missing Attributes)
