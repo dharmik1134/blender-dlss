@@ -13,3 +13,4 @@ Referenced by issue #62131, Painting mode stencil doesn`t move until Alt+RMB
 Referenced by issue #62137, Grease Pencil InFront display not working
 Referenced by issue #62140, line segment disappears when using extrude of predefined grease pencil line stroke
 Referenced by issue #62123, Normals make consistent do not work proper way with flat polys
+Referenced by issue #62125, snapping not working if invisible object is between you and the target
