@@ -69,3 +69,4 @@ Referenced by issue #164964, Regression: Node Tool Options shows for Legacy Curv
 Referenced by issue #164969, Cycles: crash in OpenImageIO read_tiles (ImageCache::load_tile) when Texture Cache is enabled
 Referenced by issue #164927, screen.frame_offset (alt+wheel up/down) is not respected to the default of 1 on kubuntu 26lts
 Referenced by issue #164899, Export Grease Pencil as SVG has wrong colors
+Referenced by issue #164884, Misaligned normals on Curves with Bevel (+ Workaround solution)
