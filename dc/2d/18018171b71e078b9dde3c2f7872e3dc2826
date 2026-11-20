@@ -87,3 +87,4 @@ Referenced by issue #96154, Baking ignore selected image/uv and bakes to wrong o
 Referenced by issue #96143, Rendering problem
 Referenced by issue #96125, Data Transfer for Normals inverts transferred normals where initial normals were inverted
 Referenced by issue #96126, Render closes randomly
+Referenced by issue #96131, Unable to Pan with Middle mouse button
