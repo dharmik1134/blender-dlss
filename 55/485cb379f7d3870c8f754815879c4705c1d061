@@ -32,3 +32,4 @@ Referenced by issue #108317, Transform Bug: 'Align Selected to Active'
 Referenced by issue #108313, Cannot add driver to 'Animated Strip Time'
 Referenced by issue #108040, Array modifier: Count value doesn't increase over 1000 when using arrow icons.
 Referenced by issue #107722, Pose breakdowner negative overshoot
+Referenced by issue #107687, New glTf exporter. B3.4 Vertex colors messed during export.
