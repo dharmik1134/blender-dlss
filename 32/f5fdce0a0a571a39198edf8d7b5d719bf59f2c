@@ -55,3 +55,4 @@ Referenced by issue #138965, FunctionNodeSeparateTransform nodes does not suppor
 Referenced by issue #138913, Inconsistency in Light Sample Spread Timing
 Referenced by issue #138741, Show Navigation Guide Missing
 Referenced by issue #138690, Scaling a vertex along an axis to zero does not correctly scale its position along the axis
+Referenced by issue #138527, Industry-compatible keymap error in Grease Pencil object's edit mode
