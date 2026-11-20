@@ -5,3 +5,4 @@ Referenced by issue #158100, Fix #151152: Nodes: Insert now shifts separate node
 Referenced by issue #151152, Regression: Node insert now shifts separate nodes inside frame instead shifting whole frame
 Referenced by issue #139330, Geometry Nodes: Frame layout causes big offset inside new node group
 Referenced by issue #139306, Fix #139114: Node insert auto offset broken with frames
+Referenced by issue #139114, Regression: Auto-offset Not working in a case where the node is inside a Frame
