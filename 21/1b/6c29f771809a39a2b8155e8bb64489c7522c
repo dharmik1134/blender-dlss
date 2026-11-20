@@ -87,3 +87,4 @@ Referenced by issue #78153, GPencil: Anti-aliasing is not disabled for the "pixe
 Referenced by issue #78154, Cycles animation crashes at specific frame.
 Referenced by issue #78155, GPencil: Wrong tool selection when exiting Edit mode.
 Referenced by issue #78156, Possible bug when removing a child object still appearing as a child of the father
+Referenced by issue #78157, Scrolling in any windows or panel using the right side slider crashes Blender
