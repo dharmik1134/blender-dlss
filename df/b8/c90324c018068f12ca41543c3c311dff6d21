@@ -2,3 +2,4 @@ Referenced by issue #98956, Geometry Nodes crash when using "Store Named Attribu
 Referenced by issue #98920, Collada import/export: transparent textures don't work
 Referenced by issue #98910, Python: bizarre behavior of mesh.normals_split_custom_set for vectors with length < 1
 Referenced by issue #98322, Map Range node in the compositor has max values = 0
+Referenced by issue #98305, Regression: Calling save on image fails due to file path options not being correctly applied
