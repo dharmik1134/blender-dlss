@@ -54,3 +54,4 @@ Referenced by issue #129913, Texture Paint: drawn pixel has one unit offset to t
 Referenced by issue #129868, Pointer dims when using Blender
 Referenced by issue #129853, Calculate brush spacing relative to the scene makes blender stop working using drawing tablet with size pressure.
 Referenced by issue #129658, VERTEX - RIP VERTEX AND FILL not working correctly
+Referenced by issue #129630, Markers selection seems inconsistent
