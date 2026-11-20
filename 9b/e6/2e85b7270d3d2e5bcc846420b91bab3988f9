@@ -81,3 +81,4 @@ Referenced by issue #120488, Importing a .ply file crashes Blender 4.0
 Referenced by issue #120405, Viewport Compositor: Image Repeat Tiling in viewport got broken (but in rendering works in both EEVEE and CYCLES, CPU and GPU)
 Referenced by issue #120377, I can't render with texture
 Referenced by issue #120346, Blender Asset Library
+Referenced by issue #120354, Image not tiling in viewport compositor using translate node set to wrap both axes
