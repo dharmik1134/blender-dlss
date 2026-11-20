@@ -1,1 +1,2 @@
 Referenced by issue #165407, Cycles: Number of concurrent states is not recalculated when viewport render features change
+Referenced by issue #165035, Compositor: Crash when creating node tree interface item of type bool
