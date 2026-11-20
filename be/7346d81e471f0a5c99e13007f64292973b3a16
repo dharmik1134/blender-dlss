@@ -1,3 +1,4 @@
 Referenced by issue #154218, All Textures and footage are randomly loosing link to file.
 Referenced by issue #154195, Extensions: Drag&Drop non-latest version of Extension not working
 Referenced by issue #154164, Fix #150273: Center the viewport orbit on the world origin and remove tilt in default startup file
+Referenced by issue #154168, Geometry Node socket not updating when modified via Python
