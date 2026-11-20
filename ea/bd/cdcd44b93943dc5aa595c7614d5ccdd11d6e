@@ -5,3 +5,4 @@ Referenced by issue #96255, Node socket click detection is broken in some cases
 Referenced by issue #96213, Crash when texture painting across multiple materials
 Referenced by issue #96141, daily build Realize instances legacy ？？？？
 Referenced by issue #94936, GPU subdivision option with subdivision surface modifier collapses geometry (AMD GPU)
+Referenced by issue #81809, Compositor sometimes fails to composite (Image Editor involved)
