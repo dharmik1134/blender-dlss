@@ -1,2 +1,3 @@
 Referenced by issue #85474, Physics menu - Dynamic Paint breaks the menu layout
 Referenced by issue #85461, Mesh. Skin modifier shows nothing in viewport, when mesh do not have root.
+Referenced by issue #85451, free style does not work if there are nested collections
