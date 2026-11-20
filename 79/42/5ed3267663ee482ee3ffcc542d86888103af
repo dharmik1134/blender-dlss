@@ -8,3 +8,4 @@ Referenced by issue #92132, Sequencer Preview - hotkey conflict between sequence
 Referenced by issue #92133, Geometry Nodes Vertex Color "Col" is not showing on show vertex color anymore
 Referenced by issue #92118, GN: Crash on undo whenever a Group Input is present.
 Referenced by issue #92120, Bone custom curve shape makes it invisible
+Referenced by issue #92121, Error in VSE keymap with context toggle shift alt z - invalid keymap entry
