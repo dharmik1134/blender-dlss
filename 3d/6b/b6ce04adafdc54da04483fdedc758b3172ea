@@ -1,2 +1,3 @@
 Referenced by commit 93e47ad9a8c, Fix #120744: Shrink/Fatten Even with Alt not working
 Referenced by issue #119014, Crash while editing keymap entry (MacOS only)
+Referenced by issue #118996, Cycles: Crash when switching to GPU OSL
