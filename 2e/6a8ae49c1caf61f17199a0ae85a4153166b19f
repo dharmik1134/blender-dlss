@@ -2,3 +2,4 @@ Referenced by issue #120071, Blender 4.1.0 takes a very long time loading a geom
 Referenced by issue #119578, Node tool crash if first output is not geometry
 Referenced by issue #119565, Eevee-Next Shadow Artifact
 Referenced by issue #119548, Visual Geometry to mesh destroys UVs
+Referenced by issue #119523, Missing driver bone target doesn't mark driver as invalid
