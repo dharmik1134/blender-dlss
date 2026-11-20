@@ -48,3 +48,4 @@ Referenced by issue #79023, black screen/artifacts/AO only - OpenCL rendering
 Referenced by issue #79004, Volume Absorption Renders Differently in Cycles when using CPU vs GPU
 Referenced by issue #78993, Adding Camera freezes Blender
 Referenced by issue #78996, Metaballs particles with drag force disapearing
+Referenced by issue #78998, Cycles slow rendering with multiview
