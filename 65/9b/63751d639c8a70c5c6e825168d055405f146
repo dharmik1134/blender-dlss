@@ -1,3 +1,4 @@
 Referenced by issue #114141, Crash when extrude with E key
 Referenced by issue #102409, blender not open
 Referenced by issue #100846, Problems with materials nodes in Alpha Trees
+Referenced by issue #100421, OBJ importer in 3.3 does not keep the vertex order
