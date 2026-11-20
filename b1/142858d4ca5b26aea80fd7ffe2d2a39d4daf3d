@@ -16,3 +16,4 @@ Referenced by issue #85811, Display Error in Material Properties Tab
 Referenced by issue #85813, Graphic tablet lasso selection incorrect
 Referenced by issue #85817, Undo queue in Multires Sculpt jumbled
 Referenced by issue #85289, Crash when opening a blend file that links a collection which also links a collection
+Referenced by issue #84869, Expanded enums now always draw center aligned (was left aligned)
