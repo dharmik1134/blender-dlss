@@ -760,7 +760,6 @@ static void block_colorpicker(const bContext * /*C*/,
         colorspace_tip_func,
         const_cast<char *>(IMB_colormanagement_role_colorspace_name_get(COLOR_ROLE_COLOR_PICKING)),
         nullptr);
-
     bt->custom_data = cpicker;
     left_column.separator();
   }
@@ -811,94 +810,34 @@ static void block_colorpicker(const bContext * /*C*/,
                                                               PICKER_SPACE_PERCEPTUAL :
                                                               ePickerSpace(g_color_picker_space);
 
-  /* RGB values */
-  const auto add_rgb_perceptual_slider = [&](const char *str, const char *tip, const int index) {
-    if (index != 3 && !(type == PICKER_TYPE_RGB && space == PICKER_SPACE_LINEAR)) {
-      return;
-    }
-    bt = uiDefButR_prop(block,
-                        ButtonType::NumSlider,
-                        str,
-                        0,
-                        0,
-                        picker_width,
-                        UI_UNIT_Y,
-                        ptr,
-                        prop,
-                        index,
-                        0.0,
-                        0.0,
-                        tip);
-    button_number_slider_step_size_set(bt, 10);
-    button_number_slider_precision_set(bt, 3);
-    button_func_set(bt, colorpicker_rgba_update_cb, bt, bt);
-    bt->custom_data = cpicker;
-  };
-
-  add_rgb_perceptual_slider(IFACE_("Red:"), TIP_("Red"), 0);
-  add_rgb_perceptual_slider(IFACE_("Green:"), TIP_("Green"), 1);
-  add_rgb_perceptual_slider(IFACE_("Blue:"), TIP_("Blue"), 2);
-
-  /* HSV values */
-  const auto add_hsv_perceptual_slider =
-      [&](const char *str, const char *tip, const int index, const bool linear) {
-        if (!linear && !(type == PICKER_TYPE_HSV && space == PICKER_SPACE_PERCEPTUAL)) {
-          return;
-        }
-        if (linear && !(type == PICKER_TYPE_HSV && space == PICKER_SPACE_LINEAR)) {
-          return;
-        }
-        float *hsv_values = linear ? cpicker->hsv_linear_slider : cpicker->hsv_perceptual_slider;
-        bt = uiDefButV(block,
-                       ButtonType::NumSlider,
-                       str,
-                       0,
-                       0,
-                       picker_width,
-                       UI_UNIT_Y,
-                       hsv_values + index,
-                       0.0,
-                       1.0,
-                       tip);
-        if (index == 2) {
-          bt->hardmax = hardmax; /* Not common but RGB may be over 1.0. */
-        }
-        button_number_slider_step_size_set(bt, 10);
-        button_number_slider_precision_set(bt, 3);
-        button_flag_disable(bt, BUT_UNDO);
-        button_func_set(bt,
-                        linear ? colorpicker_hsv_linear_slider_update_cb :
-                                 colorpicker_hsv_perceptual_slider_update_cb,
-                        bt,
-                        from_but);
-        bt->custom_data = cpicker;
-      };
-
-  add_hsv_perceptual_slider(IFACE_("Hue:"), TIP_("Hue"), 0, !block->is_color_gamma_picker);
-  add_hsv_perceptual_slider(
-      IFACE_("Saturation:"), TIP_("Saturation"), 1, !block->is_color_gamma_picker);
-  if (U.color_picker_type == USER_CP_CIRCLE_HSL) {
-    add_hsv_perceptual_slider(
-        IFACE_("Lightness:"), TIP_("Lightness"), 2, !block->is_color_gamma_picker);
+  if (type == PICKER_TYPE_RGB && space == PICKER_SPACE_LINEAR) {
+    /* RGB values */
+    const auto add_rgb_linear_slider = [&](const char *str, const char *tip, const int index) {
+      bt = uiDefButR_prop(block,
+                          ButtonType::NumSlider,
+                          str,
+                          0,
+                          0,
+                          picker_width,
+                          UI_UNIT_Y,
+                          ptr,
+                          prop,
+                          index,
+                          0.0,
+                          0.0,
+                          tip);
+      button_number_slider_step_size_set(bt, 10);
+      button_number_slider_precision_set(bt, 3);
+      button_func_set(bt, colorpicker_rgba_update_cb, bt, bt);
+      bt->custom_data = cpicker;
+    };
+    add_rgb_linear_slider(IFACE_("Red:"), TIP_("Red"), 0);
+    add_rgb_linear_slider(IFACE_("Green:"), TIP_("Green"), 1);
+    add_rgb_linear_slider(IFACE_("Blue:"), TIP_("Blue"), 2);
   }
-  else {
-    add_hsv_perceptual_slider(CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value:"),
-                              CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Value"),
-                              2,
-                              !block->is_color_gamma_picker);
-  }
-
-  /* Could use:
-   * col->prop(ptr, prop, -1, 0,ui::ITEM_R_EXPAND |ui::ITEM_R_SLIDER, "", ICON_NONE);
-   * but need to use button_func_set for updating other fake buttons */
-
-  if (!block->is_color_gamma_picker) {
-
+  else if (type == PICKER_TYPE_RGB && space == PICKER_SPACE_PERCEPTUAL) {
     /* Display RGB values */
     const auto add_rgb_perceptual_slider = [&](const char *str, const char *tip, const int index) {
-      if (!(type == PICKER_TYPE_RGB && space == PICKER_SPACE_PERCEPTUAL)) {
-        return;
-      }
       bt = uiDefButV(block,
                      ButtonType::NumSlider,
                      str,
@@ -918,22 +857,50 @@ static void block_colorpicker(const bContext * /*C*/,
       button_func_set(bt, colorpicker_rgb_perceptual_slider_update_cb, bt, from_but);
       bt->custom_data = cpicker;
     };
-
     add_rgb_perceptual_slider(IFACE_("Red:"), TIP_("Red"), 0);
     add_rgb_perceptual_slider(IFACE_("Green:"), TIP_("Green"), 1);
     add_rgb_perceptual_slider(IFACE_("Blue:"), TIP_("Blue"), 2);
-
-    add_hsv_perceptual_slider(IFACE_("Hue:"), TIP_("Hue"), 0, false);
-    add_hsv_perceptual_slider(IFACE_("Saturation:"), TIP_("Saturation"), 1, false);
+  }
+  else {
+    /* HSV values */
+    const auto add_hsv_perceptual_slider =
+        [&](const char *str, const char *tip, const int index, const bool linear) {
+          float *hsv_values = linear ? cpicker->hsv_linear_slider : cpicker->hsv_perceptual_slider;
+          bt = uiDefButV(block,
+                         ButtonType::NumSlider,
+                         str,
+                         0,
+                         0,
+                         picker_width,
+                         UI_UNIT_Y,
+                         hsv_values + index,
+                         0.0,
+                         1.0,
+                         tip);
+          if (index == 2) {
+            bt->hardmax = hardmax; /* Not common but RGB may be over 1.0. */
+          }
+          button_number_slider_step_size_set(bt, 10);
+          button_number_slider_precision_set(bt, 3);
+          button_flag_disable(bt, BUT_UNDO);
+          button_func_set(bt,
+                          linear ? colorpicker_hsv_linear_slider_update_cb :
+                                   colorpicker_hsv_perceptual_slider_update_cb,
+                          bt,
+                          from_but);
+          bt->custom_data = cpicker;
+        };
+    const bool linear = space == PICKER_SPACE_LINEAR;
+    add_hsv_perceptual_slider(IFACE_("Hue:"), TIP_("Hue"), 0, linear);
+    add_hsv_perceptual_slider(IFACE_("Saturation:"), TIP_("Saturation"), 1, linear);
     if (U.color_picker_type == USER_CP_CIRCLE_HSL) {
-      add_hsv_perceptual_slider(IFACE_("Lightness:"), TIP_("Lightness"), 2, false);
+      add_hsv_perceptual_slider(IFACE_("Lightness:"), TIP_("Lightness"), 2, linear);
     }
     else {
       add_hsv_perceptual_slider(CTX_IFACE_(BLT_I18NCONTEXT_COLOR, "Value:"),
                                 CTX_TIP_(BLT_I18NCONTEXT_COLOR, "Value"),
                                 2,
-
-                                false);
+                                linear);
     }
   }
 
