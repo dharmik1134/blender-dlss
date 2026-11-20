@@ -1,2 +1,3 @@
 Referenced by issue #161258, Performance drop with Voronoi Texture set in 4D with Smooth F1
 Referenced by issue #159291, Joining GP strokes also moves strokes to selected layer, leading to strange behavior
+Referenced by issue #159292, Crash while joining strokes (backport request)
