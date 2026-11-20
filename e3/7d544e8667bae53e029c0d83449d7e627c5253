@@ -5,3 +5,4 @@ Referenced by issue #141238, Vulkan: Crash with 9 lvl of multiresolution on defa
 Referenced by issue #141137, Geometry node particles point cloud motion blur not working when they start dying
 Referenced by issue #141140, Broken Glasss ( transmission ) and SSS on Point Clouds ( Cycles )
 Referenced by issue #141005, The Viewport Render feature in Cycles rendering mode does not work.
+Referenced by issue #140995, Blender edit mode: vertex slide with proportional edit crash in 4.5 beta
