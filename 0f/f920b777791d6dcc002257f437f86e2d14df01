@@ -6,3 +6,4 @@ Referenced by issue #100856, Regression: Creating a new shape keys creates from 
 Referenced by issue #100862, Regression: Weight Painting doesn't work with Mirror and Armature modifier
 Referenced by issue #100841, Regression: Nodes: Create new frame on selected other frame but no sort this nodes
 Referenced by issue #100846, Problems with materials nodes in Alpha Trees
+Referenced by issue #100823, Crash on selecting interface font
