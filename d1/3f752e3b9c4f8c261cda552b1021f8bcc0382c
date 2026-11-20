@@ -81,3 +81,4 @@ Referenced by issue #164812, Vertex (Triangle) parenting doesn't use the selecte
 Referenced by issue #164816, Cycles: instanced objects vanish with BVH2 (CUDA, CPU debug BVH2) when Blender is built with GCC 14 on aarch64
 Referenced by issue #164817, Auto masking cavity Not working.
 Referenced by issue #164807, Vulkan crash while editing image
+Referenced by issue #164752, Texture Paint: Crash after painting a stroke with symmetry
