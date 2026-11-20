@@ -17,3 +17,4 @@ Referenced by issue #60926, outer 1 pixel corner of the image editor affects unw
 Referenced by issue #60907, grease pencil and odd layer interactions
 Referenced by issue #60892, Corrective Shape Key on Mesh Deform
 Referenced by issue #60868, Adjust Last Operation Panel Disappears After Convert Curve To Mesh > Keep Original
+Referenced by issue #60870, Overlay mismatch
