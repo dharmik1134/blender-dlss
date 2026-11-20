@@ -2,3 +2,4 @@ Referenced by issue #65261, Blender starts dragging file with no reason when ope
 Referenced by issue #63468, Volumetrics broken in current compiled version
 Referenced by issue #63377, "Principled Volume" node not working anymore in EEVEE.
 Referenced by issue #63307, Linked Editors (Properites and Shader)
+Referenced by issue #62942, Blender crashes when trying to change the path of alambic file
