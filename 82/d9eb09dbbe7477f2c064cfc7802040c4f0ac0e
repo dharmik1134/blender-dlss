@@ -1,1 +1,2 @@
 Referenced by issue #115906, Regression: Freeze bug when changing a frame attribute in the geo node editor
+Referenced by issue #115782, Regression: Crash connecting repeat input to join geometry
