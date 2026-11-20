@@ -5,3 +5,4 @@ Referenced by issue #134810, Grease Pencil - Keyframing Layer "Hide" option does
 Referenced by issue #134618, Crash, if... i don't know.
 Referenced by issue #134592, Crash when merging a region with an unregistered tree type.
 Referenced by issue #134416, Write `kmi. =` after write `keyconfig.preferences. =` deletes all contents of keymap.
+Referenced by issue #134402, Weight paint sampling fails with certain modifiers
