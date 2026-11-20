@@ -82,3 +82,4 @@ Referenced by issue #128014, Library override Render with a mask (only on viewpo
 Referenced by issue #127987, EEVEE some times turn the principled BSDF shaders in black
 Referenced by issue #127975, Asset browser append is broken
 Referenced by issue #127978, GPU Memory Issue
+Referenced by issue #127981, Legacy 'Install from disk' button difficult to find due to unclear buttons
