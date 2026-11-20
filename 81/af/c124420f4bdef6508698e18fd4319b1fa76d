@@ -1,2 +1,3 @@
 Referenced by issue #40521, Empty space in modifier stack
 Referenced by issue #40522, Viewport layer name is not redrawed
+Referenced by issue #40529, Euler Rotation F-Curve Handlers wrong behaviour on moving keyframes.
