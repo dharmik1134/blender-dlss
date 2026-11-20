@@ -1,0 +1,1 @@
+Referenced by commit 7abdd82dfda, Fix T94338: bpy.data.libraries.load does not return the right thing.
