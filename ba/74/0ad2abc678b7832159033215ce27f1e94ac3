@@ -4,3 +4,4 @@ Referenced by issue #84325, Keyframing the colour stop postion of Color Ramp not
 Referenced by issue #84273, Wireframe view is incomplete
 Referenced by issue #83529, Horizontal stripe artifacts in image editor
 Referenced by issue #83518, Bug? Texture cordinates inside collection instance still use original`s position, not instanced.
+Referenced by issue #83519, Sculpt, Line project tool, late responce for side switch
