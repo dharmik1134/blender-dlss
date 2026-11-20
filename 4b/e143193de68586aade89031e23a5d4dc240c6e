@@ -1,1 +1,2 @@
 Referenced by issue #109543, Eevee: Occasional render glitches when using attribute node
+Referenced by issue #109048, RE_layer_load_from_file don't support EXR multilayer format
