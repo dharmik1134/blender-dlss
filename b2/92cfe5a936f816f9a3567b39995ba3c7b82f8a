@@ -33,3 +33,4 @@ Referenced by issue #104060, "Edit Driver" window, can't select object with the 
 Referenced by issue #103828, I can't put texture in environment by nodes (doesn't work texture in shader nodes from world)
 Referenced by issue #103707, UV Select Overlap incorrectly detects some faces as overlaps
 Referenced by issue #103581, llegal address in CuDA queue copy_from device (integrator_shade_volume integrator queued paths array)
+Referenced by issue #103527, Asset Browser appending disfunctional file
