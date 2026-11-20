@@ -31,3 +31,4 @@ Referenced by issue #67866, Slow Subdivision performance in edit mode
 Referenced by issue #67873, View Selected in Graph Editor (Only Selected Curve Keyframes) takes hidden keys into account when calculating zoom
 Referenced by issue #67856, [Bug/Suggestion] Ctrl+Tab in Edit mode does not give us 'Mesh Select Mode' for default 'Blender Keymap Preset'
 Referenced by issue #67860, 3D cursor doesn't change position automatically in Texture Paint mode (Clone brush) when selecting cloning source with Ctrl+LMB
+Referenced by issue #67861, Bug? No snapping pie menu for Grease Pencil Edit Mode
