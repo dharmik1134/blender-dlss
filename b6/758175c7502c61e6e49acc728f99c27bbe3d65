@@ -2,3 +2,4 @@ Referenced by commit 6f303eecb99, Fix: Curves Knots Mode attribute validator dis
 Referenced by issue #166144, Backport several fixes in Curves & Grease Pencil code.
 Referenced by issue #166147, Backport several fixes in Curves & Grease Pencil code.
 Referenced by issue #166132, Fix: Curves: Renaming attribute bypasses builtin attribute validation
+Referenced by issue #166130, Fix: Curves: Out of bounds read writing NURBS attributes with custom knots
