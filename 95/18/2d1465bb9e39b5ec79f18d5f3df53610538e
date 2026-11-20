@@ -36,3 +36,4 @@ Referenced by issue #42206, Weird Crash.
 Referenced by issue #42209, Changing Node Editor header color also changes wire color
 Referenced by issue #42212, Probable bug in (regular) Path tracing method
 Referenced by issue #42197, Collada import and export wrongly handle skin morphs.
+Referenced by issue #42199, Proportional edit mode didnt work when scaling or rotating. (Mac OSX 10.8.2)
