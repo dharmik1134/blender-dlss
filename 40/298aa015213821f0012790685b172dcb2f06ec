@@ -10,3 +10,4 @@ Referenced by issue #154075, Instances of active sculpt object are invisible
 Referenced by issue #154076, Blender is Deleting Compositor Scenes/NodeGroups after closing project.
 Referenced by issue #154077, String to Curves: Word output increments incorrectly with Text Box
 Referenced by issue #154063, Texture Paint Crash When Ctrl+Z
+Referenced by issue #154069, Error rendering file, kernel won't compile
