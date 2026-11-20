@@ -4,3 +4,4 @@ Referenced by issue #161468, B 5.2.0 LTS - VSE regression - color strips are wid
 Referenced by issue #160604, Crash when frame_change_pre handler reads bpy.context.scene after opening file with Online Access enabled
 Referenced by issue #160591, Grease Pencil doesn't maintain chosen colours for materials
 Referenced by issue #160577, Attributes: invalid string attribute can be created on geometry
+Referenced by issue #160539, Regression: NVIDIA CUDA and OptiX renders do not produce the same results
