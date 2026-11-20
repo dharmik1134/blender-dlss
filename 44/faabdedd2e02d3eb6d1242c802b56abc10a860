@@ -6,3 +6,4 @@ Referenced by issue #141823, Grease Pencil: Using Interpolate Sequence on cyclic
 Referenced by issue #141805, Vulkan: Control points do not show up on Bézier curve profile
 Referenced by issue #141806, NVIDIA Vulkan: Blender 4.5 crash on startup with MSI Afterburner/RivaTuner Statistic Server
 Referenced by issue #141810, Crash when using cryptomatte node with image sequence having different sizes
+Referenced by issue #141795, broken view
