@@ -1,2 +1,3 @@
 Referenced by commit a8c54e38fc6, Fix #161754: Grease Pencil Erase Lasso/Box dont respect locked material
 Referenced by commit 012afaf3189, Fix: Remove unused parameter from skip_strokes_with_locked_material
+Referenced by issue #161849, Fix #161754: Grease Pencil Erase Lasso/Box dont respect locked material
