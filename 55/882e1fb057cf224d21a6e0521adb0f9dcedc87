@@ -6,3 +6,4 @@ Referenced by issue #118141, Hard rebooting PC when cashing a big mkv files in V
 Referenced by issue #118129, Asset Browser: Catalogs missing
 Referenced by issue #118131, Wrong indentation on Group Interface tree-view items
 Referenced by issue #118104, Geometry nodes Menu type: Menu Switch output shows up as input suggestion to Menu type sockets
+Referenced by issue #118102, Viewer Node on Curve and Rotation causes immediate Crash
