@@ -15,3 +15,4 @@ Referenced by issue #80603, Inverted alpha when rendering in workbench
 Referenced by issue #80586, File Browser unable to rename with Upper/Lower case
 Referenced by issue #80542, Rabbit mesh spontaneously disappears and reappears.
 Referenced by issue #80545, Disappearing mesh in Rigify (follow up report)
+Referenced by issue #80506, Crash Upon Creation of Hair Particles
