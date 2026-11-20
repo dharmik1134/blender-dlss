@@ -2,3 +2,4 @@ Referenced by commit f491d8d7d19, Fix #158345: Alt-click to select bone fails in
 Referenced by commit 14d09358f51, Fix #158045: can't select bones in weight paint mode
 Referenced by issue #158517, Fix #158345: Alt-clicking to select bone in weight paint mode no longer works
 Referenced by issue #158345, Grease Pencil - Alt-clicking to select bone in weight paint mode no longer works.
+Referenced by issue #158121, Fix #158045: 5.2 daily: can't select bones in weight paint mode
