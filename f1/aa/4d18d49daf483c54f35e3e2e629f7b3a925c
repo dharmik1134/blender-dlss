@@ -42,3 +42,4 @@ Referenced by issue #74072, Having Global Undo enabled causes freezes while edit
 Referenced by issue #74014, Bake artifacts with multimaterial in object
 Referenced by issue #73958, Jagged Wireframes in 2.82
 Referenced by issue #73933, Unexpected Translation from the Copy Location Constraint with differing coordinate spaces in 2.82
+Referenced by issue #73923, Freestyle > "Render Animation" uses only the widest keyframed focal length for all the frames
