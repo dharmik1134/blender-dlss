@@ -3,3 +3,4 @@ Referenced by issue #98429, VSE autokeying transforms in preview only creates ke
 Referenced by issue #98430, VSE autokeying transforms in preview only creates keyframes if there is an FCurve already
 Referenced by issue #98431, VSE autokeying transforms in preview does not work during animation playback
 Referenced by issue #98432, VSE unkeyed transforms in preview persist in cache
+Referenced by issue #98433, VSE keyframed transforms in preview persist in cache after keyframes have been cleared
