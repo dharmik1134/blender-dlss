@@ -2,3 +2,4 @@ Referenced by commit 3ae90ba40e6, Fix #158092: UV Edges are not shown in default
 Referenced by commit 8f7f7ebb43a, Fix #158092: UV Edges are not shown in default Texture Paint workspace
 Referenced by issue #158711, Display UVs overlay in Image Editor missing
 Referenced by issue #158159, Fix #158092: UV Edges are not shown in default Texture Paint workspace
+Referenced by issue #158092, UV layout is hidden in texture paint workspace in default startup
