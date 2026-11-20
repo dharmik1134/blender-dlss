@@ -2,3 +2,4 @@ Referenced by commit d37db8cbae1, Fix: GPU: Shader Tool: Nameless forward declar
 Referenced by commit 4f2b3f2c479, Fix: GPU: Shader Tool: Virtual call check skipped for inlined calls
 Referenced by commit d82e7728c09, Fix: GPU: Shader Tool: Crash on template function without a body
 Referenced by commit 01049b8d6f8, Fix: GPU: Shader Tool: Pure virtual call gives a backend link error
+Referenced by commit 692ae0f40e3, Fix: GPU: Shader Tool: Virtual overrides linked to the wrong function
