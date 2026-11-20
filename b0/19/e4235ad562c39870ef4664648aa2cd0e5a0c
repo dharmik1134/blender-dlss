@@ -2,3 +2,4 @@ Referenced by issue #129678, Vulkan: Synchronization corruption in viewport tool
 Referenced by issue #127151, Material/Render Modes are much slower at saving the project than Solid/Wired Edges Modes
 Referenced by issue #126990, Regression: A default tool isn't selected when changing editor
 Referenced by issue #126982, UI/UX: Node selection on Mouse-Up requires clicking node, releasing, then clicking again
+Referenced by issue #126983, Regression: Custom nodes icon missing
