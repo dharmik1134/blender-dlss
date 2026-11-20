@@ -1,2 +1,3 @@
 Referenced by issue #82758, Convert Proxy to Override: Local constraints aren't saved
 Referenced by issue #82473, Blender 2.92 Alpha – Hybrid Rendering using Adaptive Sampling will cause broken CPU tiles when GPU is finished
+Referenced by issue #82474, Blender 2.92 Alpha – Hybrid Rendering using Adaptive Sampling will cause broken CPU tiles when GPU is finished
