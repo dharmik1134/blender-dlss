@@ -6,3 +6,4 @@ Referenced by issue #89029, Baking to Vertex colors causes Blender shutdown/cras
 Referenced by issue #89021, Focus to main window does not occur after pressing it while render window is visible
 Referenced by issue #89001, Blender 3.0 alpha : At some point Search in shader editor stops working
 Referenced by issue #88981, Hook on curve glitch
+Referenced by issue #88985, Reveal Hidden operator doesn't work when used as a hotkey in edit mode 2.93 LTS
