@@ -3,3 +3,4 @@ Referenced by commit 131dc37fed7, Fix: Attribute type for edge select attribute
 Referenced by commit 7b3737f1e98, Fix: Mesh: Wrong corner edge indices in result of edge generation
 Referenced by commit 2deba209121, Fix: Mesh boolean redundant transfer of edge attributes
 Referenced by commit bfb0d2ad20a, Fix #144846: Mesh triangulation can generate duplicate faces and edges
+Referenced by issue #158307, I/O: Harden geometry import for invalid data
