@@ -13,3 +13,4 @@ Referenced by issue #65083, Lights in EEVEE cast "black light"
 Referenced by issue #65068, Object renders in pink color on Evee and LookDev mode
 Referenced by issue #65073, find_node_operation: Failed for (VIEW_LAYER_EVAL, '') crash when trying to render
 Referenced by issue #65075, blender interface background of menus and every element in ui flickers (transparent and not)
+Referenced by issue #65077, Select loose geometry not working.
