@@ -66,3 +66,4 @@ Referenced by issue #149765, VSE: Preview doesn’t update when editing "Frame N
 Referenced by issue #149750, Armature animation/pose location not adjusted after applying object scale
 Referenced by issue #149739, Volume textures turn transparent when increasing emission of separate object or changing texture nodes.
 Referenced by issue #149700, Wacom ProPen2 eraser button works fine in Blender 3.4 but stopped to work in Blender 4.5
+Referenced by issue #149702, scene and data rendertime missmatch with python
