@@ -10,3 +10,4 @@ Referenced by issue #81198, Action constraint evaluation time option crash
 Referenced by issue #81199, Effects [bloom, smoke, fire, ..] don't save in image formats that don't support pre-multiplied alpha (like PNG)
 Referenced by issue #81205, Grease pencil material slots don't auto-erase void slots above the first material
 Referenced by issue #81195, Face orientation doesn't show in some Blender themes
+Referenced by issue #81093, texure paint with shapekeys on will crash
