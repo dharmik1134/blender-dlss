@@ -8,3 +8,4 @@ Referenced by issue #68855, Texture on active object is not visible in solid vie
 Referenced by issue #68857, Crash on Remesh modifier with 'Display in Edit Mode'
 Referenced by issue #68849, Blender 2.8 Sudden Crashing with this file - iMacPro w/ osx 10.14.6
 Referenced by issue #68851, Wireframe Random color  not work when it's only edges
+Referenced by issue #68837, "GPU failed to find function math_max" - related to eevee and material's blend_method setting
