@@ -4,3 +4,4 @@ Referenced by issue #121039, Pose Brush with Face Sets FK rotation origins doesn
 Referenced by issue #118538, Smooth Mask doesn't work when we have multires modifier in sculpt mode
 Referenced by issue #116734, Measure Tool Undo crash
 Referenced by issue #116721, Lineart missing, Grease Pencil modifiers missing in 4.1 alpha
+Referenced by issue #116709, Eevee Next: Default Scene not Rendering Properly with Dithered Render Method
