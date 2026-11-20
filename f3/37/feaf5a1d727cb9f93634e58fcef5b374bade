@@ -96,3 +96,4 @@ Referenced by issue #47331, 3D view Display - bug with AO
 Referenced by issue #47320, Cycles baking: Some operations do not "take" until edit mode is exited
 Referenced by issue #47330, problem when 2 gamepads use in same time logitech  (button dont work but axix work) logic editor
 Referenced by issue #47314, Misaligned DataBlock Previews for groups with custom center coordinates
+Referenced by issue #47318, Seed option does not work for interpolated children on particle hair systems without "Random" checked
