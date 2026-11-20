@@ -8,3 +8,4 @@ Referenced by issue #66754, macOS missing shortcuts and menu entries with 2.80 R
 Referenced by issue #66757, CUDA error: Misaligned address in cuCtxSynchronize(), line 1800
 Referenced by issue #66740, Cannot edit operator execution properties
 Referenced by issue #66742, Frame selected last weightpaint/vertexpaint stroke not working
+Referenced by issue #66743, Particle Systems keep reacting to a Force Field even though the Force Field's already been deleted
