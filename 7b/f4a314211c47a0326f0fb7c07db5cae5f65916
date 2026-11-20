@@ -1,2 +1,3 @@
 Referenced by issue #163829, Cycles: Crash rendering a certain material with bump mapping
 Referenced by issue #162036, Some characters are misplaced in 5.2 LTS
+Referenced by issue #160980, Area light using texture for color does not project texture.
