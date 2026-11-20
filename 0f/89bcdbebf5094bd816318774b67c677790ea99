@@ -7,3 +7,4 @@ Referenced by commit 974981a6370, Fix T95222: Crash selecting vertices with modi
 Referenced by issue #140290, Fix #140130: Crash with shared edit mode mesh with subdivision modifier
 Referenced by issue #140130, Editing shared mesh with subdivision modifier crashes on assertion
 Referenced by issue #102221, Regression: Entering editmode will invalidate the driver associated with that mesh
+Referenced by issue #99141, Regression: "Copy Location" constraint doesn't work if the control object is a vertex and we're in edit mode.
