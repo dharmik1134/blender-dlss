@@ -2,3 +2,4 @@ Referenced by commit 84b4b90e08c, Fix #112208: Vertex parenting index wrong with
 Referenced by issue #112222, Fix #112208: Vertex parenting index wrong with multiple splines
 Referenced by issue #112208, Vertex parenting broken on Curve object with multiple splines
 Referenced by issue #80321, Cropped output with Viewport Render Animation
+Referenced by issue #80274, Visibility not correctly synced between Sculpt & Edit Mode
