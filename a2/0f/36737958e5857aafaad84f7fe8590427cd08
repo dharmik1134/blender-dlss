@@ -9,3 +9,4 @@ Referenced by issue #141082, Crash During Overlap Check
 Referenced by issue #141067, EEVEE: Mising UDIM texture Crash the EEVEE
 Referenced by issue #141070, Geometry node preview on/off shortcut fails to reload mesh in viewport.
 Referenced by issue #141026, Degenerate Dissolve crashes Blender
+Referenced by issue #96531, Slow EEVEE timeline scrubbing when using Scene World material
