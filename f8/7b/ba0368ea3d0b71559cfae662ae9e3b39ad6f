@@ -4,3 +4,4 @@ Referenced by issue #65407, Compass/ Gimbal not working with a pen in sculpting 
 Referenced by issue #65367, Box Select Tool (B): Unchecking "Wait for Input" prevents from deselecting with Middle mouse click
 Referenced by issue #65372, Can't turn off Freestyle line anti-aliasing in Eevee
 Referenced by issue #65374, Disabling "Show Emitter," still displays emitter object in render preview (Cycles & Eevee)
+Referenced by issue #65364, Corrupted mesh display on macOS
