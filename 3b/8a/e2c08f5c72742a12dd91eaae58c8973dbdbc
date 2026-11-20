@@ -6,3 +6,4 @@ Referenced by issue #64791, Use aliased names for file versioning checks
 Referenced by issue #64792, OBJ export fail on latest Blender 2.80 builds
 Referenced by issue #64794, since the recent depsgraph changes, applying array mods using new_from_object() clears vertex groups
 Referenced by issue #64800, Vertex selection does not work unless x-ray mode is enabled
+Referenced by issue #51111, Using an added Cube in combination with Particles > Volume > Grid results in missing particles.
