@@ -4,3 +4,4 @@ Referenced by issue #64086, Reset to Default Value Doesn't Work with Material Pr
 Referenced by issue #64046, "Convert to Geometry" option is not present in latest Blender 2.8 for Mac OSX
 Referenced by issue #63788, Blender crashes when the particle system is turned off in particle editing mode
 Referenced by issue #63781, Alt-M for merging vertices bail out
+Referenced by issue #63698, Selecting Materials after creating a new file throws EXCEPTION_ACCESS_VIOLATION
