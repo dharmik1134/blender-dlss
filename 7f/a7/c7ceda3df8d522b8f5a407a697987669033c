@@ -5,3 +5,4 @@ Referenced by issue #101416, After activating the real-time composer Blender clo
 Referenced by issue #101419, Materials Malfunction
 Referenced by issue #101393, Regression: Vertex Crease operator does not create vertex crease layer
 Referenced by issue #101398, Geometry Nodes : Add Attribute > "Unknown" : GeometryNodeAttributeTransfer undefined
+Referenced by issue #101390, SV nodes inside GN workspace.
