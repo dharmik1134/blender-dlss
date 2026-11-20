@@ -1,2 +1,3 @@
 Referenced by issue #68640, Text
 Referenced by issue #65298, Eevee - Principled BSDF doesn't use specular value in metallic mode.
+Referenced by issue #65225, Mesh analysis is shaded incorrectly in the viewport if some amount of x-ray is also used
