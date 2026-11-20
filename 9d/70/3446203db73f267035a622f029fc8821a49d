@@ -2,3 +2,4 @@ Referenced by issue #49495, Broken armature proxy when appending scene
 Referenced by issue #49486, Rendering camera location shifts "x+"-wised drastically when switched to Stereo 3D
 Referenced by issue #49471, Vertex Connect
 Referenced by issue #49465, Cycles OpenCL throws CL_INVALID_BUILD_OPTIONS on AMD R9 280x on Linux
+Referenced by issue #49443, Undo in 2.78_rc2 not working in object mode
