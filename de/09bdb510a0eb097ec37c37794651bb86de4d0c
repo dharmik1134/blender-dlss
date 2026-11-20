@@ -1,0 +1,1 @@
+Referenced by issue #112461, Regression: bpy.utils.register_class() "can't run in readonly state" error when run from Text Editor
