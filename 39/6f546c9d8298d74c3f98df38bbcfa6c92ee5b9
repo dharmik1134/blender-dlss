@@ -26,3 +26,4 @@ Referenced by issue #130592, Keyboard Bug - Keyboard Works in EEdit Mode but not
 Referenced by issue #130087, Attempts to snap 3D cursor to mesh vertices goes to original position, not `On cage` edit mode position
 Referenced by issue #129533, Severe Banding or Noise on Eevee Shadows
 Referenced by issue #129459, Motion Blur causes Render Errors on Metal
+Referenced by issue #129440, Blender Crashing when using EEVEE rendered or material preview mode
