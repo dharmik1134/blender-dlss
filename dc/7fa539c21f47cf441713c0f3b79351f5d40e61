@@ -9,3 +9,4 @@ Referenced by issue #148517, Bundle data not synced when passing through Menu Sw
 Referenced by issue #148501, Temporary pop-up interface menus do not automatically close when the cursor moves outside of it
 Referenced by issue #148503, Color values change incorrectly when adjusting shader parameters.
 Referenced by issue #148492, Audio desync when overlapping video clips with Crossfade on the same channel
+Referenced by issue #148493, Node outline theme color is hardcoded
