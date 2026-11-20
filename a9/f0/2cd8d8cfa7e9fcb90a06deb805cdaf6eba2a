@@ -1,3 +1,4 @@
 Referenced by issue #109642, Regression: Solidify crash when selecting in x-ray mode
 Referenced by issue #109461, Regression: Rest Position option cause missing selection for modified mesh
 Referenced by issue #107381, Regression: Geometry Nodes: Fill Volume input disappeared from the Mesh to Volume node
+Referenced by issue #107340, Geometry Nodes: UV Unwrap Node Wiki entry is partly outdated
