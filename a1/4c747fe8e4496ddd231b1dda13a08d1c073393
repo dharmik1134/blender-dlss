@@ -5,3 +5,4 @@ Referenced by issue #110852, Improve support for Rotate and Pinch trackpad gestu
 Referenced by issue #110853, Allow changing Color Picker value with the trackpad
 Referenced by issue #110848, Fly Navigation using the trackpad is broken
 Referenced by issue #110849, UV Stitch and Minimize Stretch do not support the trackpad
+Referenced by issue #110766, Zoom to mousepos makes 2D Views pan after zoom limits are reached
