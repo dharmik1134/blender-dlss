@@ -17,3 +17,4 @@ Referenced by issue #98405, False color look gives incorrect values
 Referenced by issue #98255, import fbx file very slow
 Referenced by issue #98238, Icons at the top overlapping
 Referenced by issue #97773, Inconsistent behavior of the Subdivide Edge Ring and Subdivide actions on meshes with shape keys
+Referenced by issue #97627, Regression: BLI_findstring encountering segfault when script calls bpy.ops.wm.save_as_mainfile
