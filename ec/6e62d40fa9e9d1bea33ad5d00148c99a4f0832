@@ -90,3 +90,4 @@ Referenced by issue #160646, Problema con el modo esculpir
 Referenced by issue #160652, Crash switching to Wireframe with imported mesh
 Referenced by issue #160612, GeometryNodes: List of materials not properly propagated (was : Set Material breaks at rendering)
 Referenced by issue #160602, Missing Vertex Group
+Referenced by issue #160587, Closing geometry nodes panels is registered as Unknown Action
