@@ -6,3 +6,4 @@ Referenced by issue #137044, Coordinates are evaluated after Displacement or Vec
 Referenced by issue #137040, Blender crashing on startup: Blender 4.5.0 Alpha, Commit date: 2025-04-04 20:58, hash: `40cbc09d567c`
 Referenced by issue #137024, Blender 4.5 Alpha crashes on start after "importing" prefs from 4.4
 Referenced by issue #137023, Crash while starting
+Referenced by issue #136787, Default EEVEE renderer crashes-to-desktop when opening Material or Shading tabs
