@@ -6,3 +6,4 @@ Referenced by issue #76705, Ctrl-G creates Collection, but not linked to scene. 
 Referenced by issue #76707, Sculpt mask invisible if some physics mode on
 Referenced by issue #76691, [Mantaflow] the number of particles increases over time
 Referenced by issue #76320, Video Editor: seq_prefetch_cache_is_full while undoing
+Referenced by issue #76274, Program crashes when editing a video file, corrupted it.
