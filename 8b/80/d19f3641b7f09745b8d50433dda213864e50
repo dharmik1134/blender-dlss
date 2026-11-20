@@ -62,3 +62,4 @@ Referenced by issue #90888, PulseAudio noise
 Referenced by issue #90894, Crash with Russian system locale
 Referenced by issue #90877, UV Snap - Increment: 3d cursor snap shifted from real grid by first click
 Referenced by issue #90865, Eevee crash when change viewport size (MacOS/Intel)
+Referenced by issue #90860, Crashes and now cannot open file
