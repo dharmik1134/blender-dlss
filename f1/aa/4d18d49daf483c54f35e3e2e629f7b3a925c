@@ -61,3 +61,4 @@ Referenced by issue #73685, Can't modify segments on created object
 Referenced by issue #73671, Collection instances controlled by proxy armatures sometimes have the instancing empties transformation applied
 Referenced by issue #73673, Outliner: No way to delete hierarchy for selected objects
 Referenced by issue #73662, Outliner filtering by selected - unselected parented objects are visible
+Referenced by issue #73668, "Show menu" isn't respected on save as default
