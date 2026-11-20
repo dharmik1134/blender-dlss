@@ -1,2 +1,3 @@
 Referenced by issue #74286, Viewport anti-aliasing outline for selected objects not working
 Referenced by issue #72454, Time Remapping is not working correctely and not animatable
+Referenced by issue #72384, Visibility flags cannot be used as driver variables
