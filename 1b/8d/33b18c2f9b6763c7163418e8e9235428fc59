@@ -12,3 +12,4 @@ Referenced by issue #92981, Optix GPU Memory Leak
 Referenced by issue #92695, Too easily crash Blender: Duplicate a Math Multiply and insert can be Big x Big easily causes not-responding crash
 Referenced by issue #92294, Problem With My Files In Blender
 Referenced by issue #92244, Segmentation fault if drag PNG image to Video Sequensor Time Line
+Referenced by issue #91950, Invalid triangulation with "shortest Diagonal Modifer Method"
