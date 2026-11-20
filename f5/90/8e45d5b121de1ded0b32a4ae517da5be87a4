@@ -1,1 +1,2 @@
 Referenced by issue #98618, Drivers don't automatically update when changing active camera
+Referenced by issue #64336, Switching to a Camera which is hidden, does not evaluate the animation data.
