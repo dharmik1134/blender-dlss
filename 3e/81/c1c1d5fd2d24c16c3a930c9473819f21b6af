@@ -3,3 +3,4 @@ Referenced by issue #70452, Crash when clicking "Solve Camera Motion" in Motion 
 Referenced by issue #70225, Color socket complete resets if you leave a black color.
 Referenced by issue #70223, Mix Shader Mixing Bug
 Referenced by issue #69824, Slow work modeling 2.81
+Referenced by issue #69770, Denoising Albedo gives wrong results
