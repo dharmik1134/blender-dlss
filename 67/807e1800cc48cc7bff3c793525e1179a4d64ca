@@ -91,3 +91,4 @@ Referenced by issue #148627, Blender crashes on mouse-over of certain things whe
 Referenced by issue #148614, blender 4.5.3 unexpected crash.
 Referenced by issue #148601, Blender generated an illegal memory access when accessing memory. The module that encountered the error is the Intel TBB memory allocation library, tbbmalloc.dll
 Referenced by issue #148608, With Overlay-Next, opaque "in front" images hide edit mode geometry
+Referenced by issue #148591, Blender 4.5.3 Random crashes without warning in a VERY simple scene
