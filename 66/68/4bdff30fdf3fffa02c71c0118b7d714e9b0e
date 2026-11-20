@@ -12,3 +12,4 @@ Referenced by issue #66475, Spin Modifier - Merge Vert Makes mesh disappear
 Referenced by issue #66476, Global Scale of rotated object in object mode is wierd.
 Referenced by issue #66479, Stroke overlay when erasing
 Referenced by issue #66464, OBJ file from Blender causes hang when Reimported
+Referenced by issue #61388, Custom gizmo created with new_custom_shape are difficul to select.
