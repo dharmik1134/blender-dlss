@@ -26,3 +26,4 @@ Referenced by issue #100770, Crash when creating Geometry Nodes group input with
 Referenced by issue #100773, Splash screen arrow keys move in the opposite direction and incorrectly mapped
 Referenced by issue #100746, Blender closes while rendering animation
 Referenced by issue #100720, Bake action not working as intended.
+Referenced by issue #100730, Shortcut assign Right Alt is interpreted as Ctrl + Alt not Right Alt
