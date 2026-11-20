@@ -8,3 +8,4 @@ Referenced by issue #140812, [Instant Crash] - Most Snapping Modes crash Blender
 Referenced by issue #140813, Scene crashes when Mirror and Bevel modifiers are used in tandem
 Referenced by issue #140816, Creating edge loops with CTL-R crashes blender
 Referenced by issue #140818, Crash while moving object with snapping on
+Referenced by issue #140820, 4.5 Beta crashes on opening my scene from 4.4
