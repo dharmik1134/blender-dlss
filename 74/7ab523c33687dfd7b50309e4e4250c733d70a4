@@ -1,1 +1,2 @@
 Referenced by commit f62422884bf, Fix: correction to recent WM_cursor_time fix
+Referenced by issue #143011, 4.2 backport: Fix: crash displaying negative numbers in WM_cursor_time
