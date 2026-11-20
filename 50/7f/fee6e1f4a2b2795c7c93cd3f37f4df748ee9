@@ -13,3 +13,4 @@ Referenced by issue #68122, Settings for Select root and Select tip in particle 
 Referenced by issue #67963, selection of overlaping vertices impossible
 Referenced by issue #67937, Subdividing surface mismatch
 Referenced by issue #67939, Grease Pencil Noise modifier step is ignored in render
+Referenced by issue #67940, RC3 - after `bpy.ops.script.reload()` icon interface in 3D view looks bugged
