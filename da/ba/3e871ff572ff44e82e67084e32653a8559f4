@@ -16,3 +16,4 @@ Referenced by issue #68969, current value '0' matches no enum in 'ToolSettings',
 Referenced by issue #68971, problem saving/loading driver on shader node
 Referenced by issue #68954, Auto Smooth option conflicts with uvs
 Referenced by issue #68955, b2.81 3d cursor wrong alignment by normal
+Referenced by issue #68944, When I connect the new Denoise Node it appears in Black
