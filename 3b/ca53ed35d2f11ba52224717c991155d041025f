@@ -1,3 +1,4 @@
 Referenced by issue #159660, Compositor: Crashes when previewing
 Referenced by issue #158995, H265 and AV1 Perceptually Lossless is losing too much detail
 Referenced by issue #158592, Dissolve reroute node cause crash
+Referenced by issue #158577, Recursion closure will cause blender to crash
