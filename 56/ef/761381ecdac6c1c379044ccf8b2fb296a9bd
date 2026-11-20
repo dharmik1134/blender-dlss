@@ -12,3 +12,4 @@ Referenced by issue #72824, In 2.82 version edges disappear when enable "in fron
 Referenced by issue #72826, Auto Merge > Split Edges & Faces: Doesn't split faces
 Referenced by issue #72830, Blender Crashes With Every Mask-Slice Operators
 Referenced by issue #68638, Cycles fails to render Motion Tracking scene on OpenCL GPU Compute
+Referenced by issue #66704, Blender 2.8 crashing on 16bit 16K PNG textures
