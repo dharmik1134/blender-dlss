@@ -2,3 +2,4 @@ Referenced by issue #66598, Region tabs clipping/mouse "click and drag" goes ove
 Referenced by issue #66591, Grease Pencil layer visibility control via driver(using distance between two objects)
 Referenced by issue #66582, Floaty disconnected bones appearing on complex rigs
 Referenced by issue #66564, NDOF Limited to one axis movement at a time
+Referenced by issue #66551, Planar scale handles of scale gizmo are extremely sensitive
