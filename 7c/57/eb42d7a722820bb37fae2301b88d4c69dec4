@@ -4,3 +4,4 @@ Referenced by issue #112761, Regression: Box select no longer works with tweak t
 Referenced by issue #111763, Crash when save file after appending (Interpolate Hair Curves) from Asset Browser
 Referenced by issue #111768, Brush tool menus use tickbox icons, but are not multiple choice
 Referenced by issue #111769, Curves Sculpt Tool menu appears in UV Sculpt Brush Specials menu after entering Curves Sculpt mode for the first time
+Referenced by issue #111770, Tool 'builtin_brush.Grab/Relax/Pinch' not found for space 'IMAGE_EDITOR'
