@@ -1,3 +1,4 @@
 Referenced by issue #74749, Vertex Paint not visible in Render Preview or Materiel Preview modes.
 Referenced by issue #73046, [Workbench] Wireframe rendering error (overlapping parts of wireframes don't render at all)
 Referenced by issue #72445, Instant crash with Cycle, Displacement and open shading language
+Referenced by issue #72031, crash when exporting or importing hotkeys
