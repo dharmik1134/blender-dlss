@@ -27,3 +27,4 @@ Referenced by issue #39019, "Multi-Number Button Editing" not working in "Dimens
 Referenced by issue #39020, Undo/Redo/History buttons missing in "Edit mode"
 Referenced by issue #39026, 2.7 BGE: No collisions detected with parented rigid body object
 Referenced by issue #39027, Click and dag "synchronized editing" on "Transform>Dimensions" parameter on 3D view properties shelf has strange behavior
+Referenced by issue #39006, Rendering an image on 2.70RC1 only shows a black image (Blender Internal)
