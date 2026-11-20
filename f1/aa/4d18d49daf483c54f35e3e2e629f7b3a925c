@@ -86,3 +86,4 @@ Referenced by issue #73449, Object Wireframe Display And Object Selection Proble
 Referenced by issue #73444, RX 580 Start Crashing on GPU Compute Cycles
 Referenced by issue #73424, 3D and 2D views have subtle noise or grain.
 Referenced by issue #73431, Undo Crashes Blender
+Referenced by issue #73417, Cycles GPU/CPU render difference with more than 64 transparent bounces and coplanar faces
