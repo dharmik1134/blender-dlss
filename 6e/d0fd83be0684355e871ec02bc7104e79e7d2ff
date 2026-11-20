@@ -2,3 +2,4 @@ Referenced by issue #149257, Unexplained error when running Connect Vertex Path 
 Referenced by issue #148983, Compositor: File Output Node with custom variables causes freeze in Chinese language environment
 Referenced by issue #148926, Sculpt Mode: Paint brush is resulting in linear gradients
 Referenced by issue #148916, Vulkan: Freeze when rendering Cycles
+Referenced by issue #148888, NLA Editor filters do not work
