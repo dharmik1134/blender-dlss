@@ -4,3 +4,4 @@ Referenced by issue #70343, Object mode - Affect Only Origins checkbox is doing 
 Referenced by issue #70325, sudden significant performance drop with Eevee and parallax node tree
 Referenced by issue #70171, running a script label doesn't appear in search bar
 Referenced by issue #70139, New 2.81 Denoising Feature causes Bluescreen
+Referenced by issue #70130, Rendered view gets stuck on "Initializing" when using double monitors on Mac.
