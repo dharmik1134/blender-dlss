@@ -37,3 +37,4 @@ Referenced by issue #158602, Crash when changing Stroke Type of Grease Pencil co
 Referenced by issue #158563, Crash when previewing
 Referenced by issue #158521, Grease Pencil Line Art fails to render Freestyle Edges on file load
 Referenced by issue #158519, Grease Pencil Line Art fails to render Freestyle Edges on file load
+Referenced by issue #158462, `glTF` export `WARNING: Cube: Could not calculate tangents. Please try to triangulate the mesh first.`
