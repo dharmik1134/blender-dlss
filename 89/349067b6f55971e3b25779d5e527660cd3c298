@@ -1,2 +1,3 @@
 Referenced by issue #107473, Regression: Nodes: Selection of node affected on sorting -> correctness validation of links
 Referenced by issue #106602, Regression: Geometry Nodes: Crash
+Referenced by issue #104376, Regression: Incorrect wireframe overlay with subdivision surface modifier
