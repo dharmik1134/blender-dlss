@@ -32,3 +32,4 @@ Referenced by issue #64947, OpenGL Viewport Render transparent alpha artifacts
 Referenced by issue #64948, alpha difference between viewport and render (Cycles)
 Referenced by issue #64949, Can't Select any objects in pose mode
 Referenced by issue #64950, Error render whith GPU NVIDIA
+Referenced by issue #64951, Grease Pencil: Blender crashes immediately after invoking frame interpolation.
