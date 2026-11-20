@@ -1,1 +1,2 @@
 Referenced by issue #80224, Crash after duplicating and hiding vertices while using X Axis Mirror
+Referenced by issue #80125, Constraint missing after save and reopen the blend file (fixed in 2.90 - request to backport to LTS)
