@@ -91,3 +91,4 @@ Referenced by issue #136543, Report message from previous run persists in succes
 Referenced by issue #136525, Intel iGPU - Blender freeze when switching to Material Preview in viewport
 Referenced by issue #136514, Alembic attribute not read in Blender 4.3 / 4.4
 Referenced by issue #136456, Sculpt mode not always working
+Referenced by issue #136332, Curves (Hair) and Grease Pencil issue with selection and missing Transform UI in Panel
