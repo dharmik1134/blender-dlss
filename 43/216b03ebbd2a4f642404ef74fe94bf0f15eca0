@@ -5,3 +5,4 @@ Referenced by issue #140630, 5.0 - New Eevee view layer overrides - Not in Eevee
 Referenced by issue #140604, Leaks importing SVG as Grease Pencil
 Referenced by issue #140608, gpencil crash
 Referenced by issue #140579, Blender 5A crashing when I use Grease Pencil
+Referenced by issue #140562, crashes when switching render-modes in viewport while using custom camera in 4.5
