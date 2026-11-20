@@ -1,1 +1,2 @@
 Referenced by issue #157210, Blender 5.1.0 Hangs or crashes while rendering (stuck on "compositing" or "finishing") using denoise nodes on some render passes in the compositor.
+Referenced by issue #154367, Intel Arc Vulkan Linux fails EEVEE camera bokeh test
