@@ -3,3 +3,4 @@ Referenced by issue #75578, Graph editor f-curves bad visibility
 Referenced by issue #75583, Cannot navigate in Sculpt mode with Wacom Intuos Pro
 Referenced by issue #75562, Changing the Dimension value after rotation apply in a plane generates unexpected results
 Referenced by issue #75478, Boolean Difference doesn't work if the object to be cut has unconnected geometry that are too close
+Referenced by issue #75465, Bendy Bones: Bone Size / Envelope Reversed
