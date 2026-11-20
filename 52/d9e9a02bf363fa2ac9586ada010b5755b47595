@@ -1,2 +1,3 @@
 Referenced by commit ac41621a892, Fix: Texture Paint: New Python test not added to test suite
 Referenced by issue #166279, Stack buffer overflow in Blender's XR runtime name getter
+Referenced by issue #166004, Fix: Texture Paint: New Python test not added to test suite
