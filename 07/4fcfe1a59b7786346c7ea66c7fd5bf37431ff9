@@ -8,3 +8,4 @@ Referenced by issue #140431, Crash when changing material node values
 Referenced by issue #140432, All bpy color space conversions return (0, 0, 0) for Palette colours
 Referenced by issue #140422, Can't zoom in UV editor when the image is only 1x1
 Referenced by issue #140427, 4.5 VSE - scene strips with sequencer input crash Blender when prefetch frames option is on
+Referenced by issue #140430, Geometry node group doesn't strip panel name prefix from sockets when displayed in the modifier stack
