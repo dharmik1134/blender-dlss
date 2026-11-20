@@ -13,3 +13,4 @@ Referenced by issue #63263, Box selecting ".." in the file browser makes "Parent
 Referenced by issue #63244, object.to_mesh ignores object.update_from_editmode
 Referenced by issue #63252, Bind in Mesh Deform Modifier fails
 Referenced by issue #63237, Camera Background Image disappears when using XRay
+Referenced by issue #63241, Instant crash upon parenting two separate armatures in the edit mode.
