@@ -73,3 +73,4 @@ Referenced by issue #99645, Blender Shuts down automatically
 Referenced by issue #99647, mouse events from ui gets to running modal operator when should not
 Referenced by issue #99633, Moving the camera does not trigger an update of Shader Node 'Vector Transform' with Camera Space, causing incorrect results
 Referenced by issue #99622, Bug about the viewport shading
+Referenced by issue #99628, Dirty Vertex Colors affects wrong layer/channel
