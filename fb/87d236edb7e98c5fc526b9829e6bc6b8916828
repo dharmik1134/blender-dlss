@@ -1,2 +1,3 @@
 Referenced by commit 145270d8d7c, Fix T90427: Center View to Mouse broken
 Referenced by issue #90433, Booleans causing shadow artifacts in solid render mode
+Referenced by issue #90421, Crash in Edit Mode with non-manifold meshes when autosmooth is enabled and set to exactly 180º
