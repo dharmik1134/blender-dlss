@@ -5,6 +5,7 @@
 #include "BLI_bounds.hh"
 #include "BLI_delaunay_2d.hh"
 #include "BLI_index_mask.hh"
+#include "BLI_math_geom.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_ordered_edge.hh"
 
@@ -27,6 +28,31 @@
 #include <queue>
 
 namespace blender::nodes::node_geo_delaunay_fill_cc {
+
+enum class ProjectionMode : int8_t {
+  Front = 0,
+  Side = 1,
+  Top = 2,
+  Camera = 3,
+  Direction = 4,
+};
+
+static const EnumPropertyItem projection_items[] = {
+    {int(ProjectionMode::Front), "FRONT", 0, N_("Front"), N_("Project points on to the XZ plane")},
+    {int(ProjectionMode::Side), "SIDE", 0, N_("Side"), N_("Project points on to the YZ plane")},
+    {int(ProjectionMode::Top), "TOP", 0, N_("Top"), N_("Project points on to the XY plane")},
+    {int(ProjectionMode::Camera),
+     "CAMERA",
+     0,
+     N_("Camera"),
+     N_("Project points on to the camera's view plane")},
+    {int(ProjectionMode::Direction),
+     "DIRECTION",
+     0,
+     N_("Direction"),
+     N_("Project points on to the plane formed by the direction")},
+    {0, nullptr, 0, nullptr, nullptr},
+};
 
 enum Side : uint8_t { Start = 0, End = 1 };
 
@@ -400,6 +426,24 @@ static void node_declare(NodeDeclarationBuilder &b)
       .hide_value()
       .description("TODO");
 
+  b.add_input<decl::Menu>("Projection"_ustr)
+      .static_items(projection_items)
+      .default_value(MenuValue(ProjectionMode::Front))
+      .optional_label();
+  b.add_input<decl::Vector>("Direction"_ustr)
+      .default_value({0.0f, 0.0f, -1.0f})
+      .structure_type(StructureType::Single)
+      .usage_inference(
+          [](const socket_usage_inference::SocketUsageParams &params) -> std::optional<bool> {
+            return params.menu_input_may_be("Projection"_ustr, int(ProjectionMode::Direction));
+          });
+  b.add_input<decl::Object>("Camera"_ustr)
+      .optional_label()
+      .usage_inference(
+          [](const socket_usage_inference::SocketUsageParams &params) -> std::optional<bool> {
+            return params.menu_input_may_be("Projection"_ustr, int(ProjectionMode::Camera));
+          });
+
   b.add_output<decl::Geometry>("Geometry"_ustr).propagate_all_geometry();
 }
 
@@ -408,6 +452,67 @@ static void node_geo_exec(GeoNodeExecParams params)
   GeometrySet geometry = params.extract_input<GeometrySet>("Geometry"_ustr);
   Field<int> group_index = params.extract_input<Field<int>>("Group ID"_ustr);
   Field<bool> is_hint = params.extract_input<Field<bool>>("Is Hint"_ustr);
+
+  const ProjectionMode projection_mode = params.extract_input<ProjectionMode>("Projection"_ustr);
+  const Object *camera_obj = params.extract_input<Object *>("Camera"_ustr);
+  float3 direction_vector = params.extract_input<float3>("Direction"_ustr);
+
+  float4x4 viewinv = float4x4::identity();
+  switch (projection_mode) {
+    case ProjectionMode::Front:
+      viewinv = float4x4({1.0f, 0.0f, 0.0f, 0.0f},
+                         {0.0f, 0.0f, 1.0f, 0.0f},
+                         {0.0f, 1.0f, 0.0f, 0.0f},
+                         {0.0f, 0.0f, 0.0f, 1.0f});
+      break;
+    case ProjectionMode::Side:
+      viewinv = float4x4({0.0f, 0.0f, 1.0f, 0.0f},
+                         {0.0f, 1.0f, 0.0f, 0.0f},
+                         {1.0f, 0.0f, 0.0f, 0.0f},
+                         {0.0f, 0.0f, 0.0f, 1.0f});
+      break;
+    case ProjectionMode::Top:
+      viewinv = float4x4::identity();
+      break;
+    case ProjectionMode::Direction: {
+      if (math::length(direction_vector) < 1e-6f) {
+        direction_vector = float3(0.0f, 0.0f, -1.0f);
+      }
+      direction_vector = math::normalize(direction_vector);
+
+      viewinv = float4x4(math::axis_dominant_to_m3(direction_vector));
+      break;
+    }
+    case ProjectionMode::Camera:
+      if (!camera_obj) {
+        params.set_default_remaining_outputs();
+        return;
+      }
+
+      if (camera_obj->type != OB_CAMERA) {
+        params.error_message_add(NodeWarningType::Error, TIP_("Object is not a camera"));
+        params.set_default_remaining_outputs();
+        return;
+      }
+
+      /* TODO. */
+      viewinv = camera_obj->world_to_object();
+      viewinv.location() = float3(0.0f);
+      break;
+    default:
+      BLI_assert_unreachable();
+      break;
+  }
+
+  const float4x4 view = math::invert(viewinv);
+
+  auto projection_func = [&](const float3 position) {
+    return float2(math::transform_point(viewinv, position));
+  };
+
+  auto reprojection_func = [&](const float2 position) {
+    return math::transform_point(view, float3(position, 0.0f));
+  };
 
   geometry::foreach_real_geometry(geometry, [&](GeometrySet &geometry) {
     if (GreasePencil *grease_pencil = geometry.get_grease_pencil_for_write()) {
@@ -452,7 +557,7 @@ static void node_geo_exec(GeoNodeExecParams params)
           hints_points.append({});
           for (const int point_i : points) {
             const float3 position_i = positions[point_i];
-            hints_points.last().append(float2(position_i));
+            hints_points.last().append(projection_func(position_i));
           }
         });
 
@@ -464,7 +569,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
           for (const int point_i : points) {
             const float3 position_i = positions[point_i];
-            r_cdt_verts.append(double2(position_i));
+            r_cdt_verts.append(double2(projection_func(position_i)));
           }
 
           for (const int i : points.index_range().drop_back(1)) {
@@ -689,7 +794,7 @@ static void node_geo_exec(GeoNodeExecParams params)
                     const int vert_id = reversed ? edge[1] : edge[0];
 
                     const float2 pos_2d = float2(result.vert[vert_id]);
-                    positions[src_num_points + point_i] = float3(pos_2d, 0.0f);
+                    positions[src_num_points + point_i] = reprojection_func(pos_2d);
                   }
                 }
               });
