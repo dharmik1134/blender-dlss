@@ -2,3 +2,4 @@ Referenced by issue #115527, Crash when duplicating object
 Referenced by issue #115433, Regression: Shader Normals not updating
 Referenced by issue #115410, Softbody with Skin modifier crashes Blender when Pull is 0.999
 Referenced by issue #115411, Left click to select an object doesn't work when Blender starts, works after the first Box Select
+Referenced by issue #115402, The middle mouse button scroll wheel will fail when leaving the camera view, which occurs very frequently.
