@@ -59,3 +59,4 @@ Referenced by issue #73625, Array offset with multiple shapes
 Referenced by issue #73620, The hair properties "Radius Root" and "Radius Tip" should actually be named "Diameter Root" and "Diameter Tip"
 Referenced by issue #73057, Cloth Simulation Rig behaves like jelly/jello in 2.8 and behaves gently in 2.79
 Referenced by issue #73027, Point Density texture works wrong
+Referenced by issue #72990, Endless loopcut operation
