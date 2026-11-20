@@ -6,3 +6,4 @@ Referenced by issue #66174, Blender crashing tweaking shaders
 Referenced by issue #66132, I can't rotate nor move bones of my rig in the viewport.
 Referenced by issue #66085, Keyframed properties not binded to the strip
 Referenced by issue #66064, Select Linked Is Not Working for Textures
+Referenced by issue #66040, Make Data Transfer' Mix Factor multiply with vgroup weights when given, instead of ignoring it (warning, will need doversion!)
