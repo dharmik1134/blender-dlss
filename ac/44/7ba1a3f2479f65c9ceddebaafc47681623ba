@@ -1,2 +1,3 @@
 Referenced by issue #93624, Color management affects passes such as glossdir, normal, AO, etc. This makes us unable to get an exact composition.
 Referenced by issue #93603, timing overlays hiding the frame headers.
+Referenced by issue #93561, Single image is not autosaved, while image sequence can be autosaved. They should be unified!!
