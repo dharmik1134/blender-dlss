@@ -1,1 +1,2 @@
 Referenced by commit 4372775a18e, Fix missing libraries reported as older than 2.50 data, take II.
+Referenced by issue #146916, False Warning of Loaded a pre-2.50 blend file if a file is PACKed
