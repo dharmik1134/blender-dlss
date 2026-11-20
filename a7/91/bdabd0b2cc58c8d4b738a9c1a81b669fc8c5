@@ -71,3 +71,4 @@ Referenced by issue #92671, Wrong CPU Features Detection (AVX)
 Referenced by issue #92675, Why are angle measurements so different?
 Referenced by issue #92676, Menus and tool settings overlap
 Referenced by issue #92657, GPU support
+Referenced by issue #92658, VSE image file dialog: unwanted scrolling in file list when selecting ALL, plus ctrl+a doesn't work
