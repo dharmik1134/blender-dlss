@@ -1,1 +1,2 @@
 Referenced by issue #159628, Crash when decoding video
+Referenced by issue #159532, No update of Cycles ongoing Metal render (with iterations of sample counts) until render is finished
