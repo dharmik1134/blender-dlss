@@ -6,3 +6,4 @@ Referenced by issue #78127, Disabling the physics emiting object in the viewport
 Referenced by issue #78101, Angle based UV-unwrap: distorted UV island with even angles on geometry
 Referenced by issue #78074, Optix Denoiser Glitches on the new Sky Texture when pointing camera directly to the sun
 Referenced by issue #78080, Nodegroups: Wrong input socket color
+Referenced by issue #78043, VR not working with Steam anymore because no supported swapchain formats found
