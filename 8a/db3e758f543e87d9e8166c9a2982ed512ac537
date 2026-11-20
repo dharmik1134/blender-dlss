@@ -9,3 +9,4 @@ Referenced by issue #149139, Fix #149095: Instanced GP objects rendered in wrong
 Referenced by issue #148411, Fix #148254: Broken negative scale instances
 Referenced by issue #148253, Collection Instance shows inverted Cavity when Instance Empty is scaled negatively in Solid Shading
 Referenced by issue #148254, Collection Instance shows inverted Faces when Instance Empty is scaled negatively and Backface Culling is disabled in Solid Shading
+Referenced by issue #145758, Regression: EEVEE: Volume is just white bounding box
