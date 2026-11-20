@@ -1,2 +1,3 @@
 Referenced by issue #65983, eevee renders visibility don't work
 Referenced by issue #65951, Saving project right before rendering (Cycles) causes empty render-preview
+Referenced by issue #65957, swapping texture co-ordinate causes Blender to crash
