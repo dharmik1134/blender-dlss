@@ -7,3 +7,4 @@ Referenced by issue #93715, Geometry nodes attribute output depends on order of 
 Referenced by issue #93717, When Blender Automaticly Disconnect a Geometry Node, the Input Of the Other Node is not Exposed
 Referenced by issue #93710, Renderings vom 2.9 LTS produce different results than 3.0
 Referenced by issue #93691, Crash when trying to load custom preview in asset browser with user library selected
+Referenced by issue #93649, Blender freezes when saving with active VR session
