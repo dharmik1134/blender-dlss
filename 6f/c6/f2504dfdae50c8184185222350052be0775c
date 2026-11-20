@@ -1,1 +1,2 @@
 Referenced by issue #69581, Error popups spawned from new FileBrowser are "swallowed" (e.g. Addon import/export errors)
+Referenced by issue #69582, Empties no longer support Rigid Body Constraints
