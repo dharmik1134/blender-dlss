@@ -24,3 +24,4 @@ Referenced by issue #150386, Everything that ive made pre-5.0 now crashes once M
 Referenced by issue #150389, GLTF exporter error when "Export Deformation Bones Only" and "Remove Armature Object" are both toggled
 Referenced by issue #150344, Face Selection doesn't work properly when mesh is displayed as wire in Solid mode - Vulkan older AMD GPU - 4.5
 Referenced by issue #150310, Blender 4.5.4 and 5.0 cant render using cycles with ROCM. Crashing with segmentation fault
+Referenced by issue #150293, Blender5.0.0 randomly crashes or restarts when using PieMenu.
