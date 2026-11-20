@@ -94,3 +94,4 @@ Referenced by issue #141710, Knife tool behavior is different in Vulkan vs. Open
 Referenced by issue #141694, Hook Modifier is broken in versions higher than 3.6
 Referenced by issue #141659, Setting sequence channel to a negative index causes crash in 4.2 LTS
 Referenced by issue #141583, Geometry Nodes Bake Node can't read what it cached
+Referenced by issue #141584, hair curves select issue in wire+x-ray
