@@ -72,3 +72,4 @@ Referenced by issue #144983, Geometry nodes triangulate and armature modifier on
 Referenced by issue #144973, Random pixels are not affected by texture painting
 Referenced by issue #144975, Text outline cropped in VSE
 Referenced by issue #144957, STMAP EXR channels are not recognized correctly
+Referenced by issue #144958, Python: Modifying Workspaces via Python and 'Reporting an Error' Crashes Blender
