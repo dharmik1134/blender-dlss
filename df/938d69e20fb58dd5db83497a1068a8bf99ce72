@@ -6,3 +6,4 @@ Referenced by issue #155766, Blender crashes when rendering
 Referenced by issue #155764, Regression: CPU Subdivision Surface mangles color attributes
 Referenced by issue #155745, Node Wrangler: "Reset Nodes" reorders links to multi-input sockets
 Referenced by issue #155747, Node Wrangler: "Reset Nodes" unmutes muted links
+Referenced by issue #155744, ParticleSystem Hair Crash with a Mask Modifier on Vulkan
