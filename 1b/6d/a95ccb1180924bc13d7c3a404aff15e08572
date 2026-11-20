@@ -3,3 +3,4 @@ Referenced by issue #60967, Grease Pencil pressure sensitivity issue with Adesso
 Referenced by issue #60902, Eevee - Environment texture partially visible on transparent render
 Referenced by issue #60887, Object Mode - Object Menu - Delete and Delete Global menu items doesn't show hotkey
 Referenced by issue #60888, UI Italian translation applied in Preferences freezes Blender 2.8b on quit or discard changes
+Referenced by issue #60893, Handler frame_change_post not working properly
