@@ -7,3 +7,4 @@ Referenced by issue #156653, Edit Mode crazyspace transform issue with modifiers
 Referenced by issue #155665, [Cycles][oneAPI] Intel Arc Pro B50 Graphics not detected on Linux with Blender 4.5.5 LTS
 Referenced by issue #155673, Blender Crash 4.5.5
 Referenced by issue #154160, Big problem when attempting to animate bones with constraints.
+Referenced by issue #153643, Library Override: Unexpected duplication and undeletable .001 objects after making linked objects local
