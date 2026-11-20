@@ -66,3 +66,4 @@ Referenced by issue #100139, increases sound by 100% when entering blender
 Referenced by issue #100142, Regression: Clear Render Slot not working for first slot
 Referenced by issue #100124, Surface Subdivision problem
 Referenced by issue #100125, shader to RGB node doesn't work correctly in blender3.2
+Referenced by issue #100131, Bug? Overriden collections become non-editable
