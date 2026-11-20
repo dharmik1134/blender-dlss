@@ -5,3 +5,4 @@ Referenced by issue #134778, Compositor - "File Output"  node doesn't work while
 Referenced by issue #134372, Menu Bar disappeared under Wayland environment
 Referenced by issue #134350, Blender intersection select mode only considers mesh visible on screen (if in xray mode)
 Referenced by issue #134334, Cycles viewport updates are slow due to unused packed textures in the Material.
+Referenced by issue #134261, Shader node color wheel does not reset color wheel properly: magic number and just saturation resetting
