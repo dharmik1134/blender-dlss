@@ -4,3 +4,4 @@ Referenced by issue #101414, Regression: Smart UV Project is broken on 3.4
 Referenced by issue #101416, After activating the real-time composer Blender closes 😟
 Referenced by issue #101419, Materials Malfunction
 Referenced by issue #101393, Regression: Vertex Crease operator does not create vertex crease layer
+Referenced by issue #101398, Geometry Nodes : Add Attribute > "Unknown" : GeometryNodeAttributeTransfer undefined
