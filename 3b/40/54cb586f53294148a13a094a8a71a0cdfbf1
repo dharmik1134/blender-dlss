@@ -12,3 +12,4 @@ Referenced by issue #66657, Seperate crashes with Zero Faces.
 Referenced by issue #66643, Collada (.dae) miss preview July 8, 2019 Part 2
 Referenced by issue #66647, Going into edit-mode vanishes the geometry from view, return to object-mode to see it again.
 Referenced by issue #66638, Вылет блендера при работе с системами частиц.
+Referenced by issue #66584, Collada: Preview on Mac shows issues with transparency
