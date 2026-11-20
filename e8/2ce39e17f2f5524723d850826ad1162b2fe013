@@ -37,3 +37,4 @@ Referenced by issue #128656, Undo either stops working or causes ghastly bugs wh
 Referenced by issue #128649, Regression: Tool icon in toolbar shrinked down
 Referenced by issue #128624, Vulkan: Auto depth doesn't work properly
 Referenced by issue #128614, GPv3: Grease Pencil texture brushes don't show up when appended
+Referenced by issue #128574, "Snap during transformation" UI not updating while moving a object
