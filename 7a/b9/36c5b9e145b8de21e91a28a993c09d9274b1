@@ -1,2 +1,3 @@
 Referenced by issue #70187, Segmentation fault with edit mode operation
 Referenced by issue #69653, Freestyle modifiers "Distance from ..." python error
+Referenced by issue #69640, make update fails on MacOS since  rBb6114c38496a
