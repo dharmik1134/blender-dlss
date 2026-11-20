@@ -38,3 +38,4 @@ Referenced by issue #128917, Sculpt: Crash or artifacts when using Scale Tool wi
 Referenced by issue #128905, Volume shadows tooltip incorrect
 Referenced by issue #128908, Eevee Denoise "Spatial Reuse" serves no purpose
 Referenced by issue #128883, export 3mf
+Referenced by issue #128804, visual bug for shadows in Eevee
