@@ -5,3 +5,4 @@ Referenced by issue #81511, Overlays broken on Curve Modifier (crazyspace with "
 Referenced by issue #80922, Cuda device not found starting blender 2.82, cycle completely disabled
 Referenced by issue #80167, Viewport: checkered graphics glitch
 Referenced by issue #80112, Blender does not respond during rendering
+Referenced by issue #79296, Sculpting: + becomes - while using inflate/deflate
