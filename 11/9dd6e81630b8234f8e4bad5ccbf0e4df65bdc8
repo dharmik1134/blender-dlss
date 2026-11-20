@@ -1,3 +1,4 @@
 Referenced by commit 4b6f6ef39d2, Fix: EEVEE: Wrong Light Path in probes
 Referenced by commit b444b9f44d9, Fix: EEVEE: Broken AO compilation
 Referenced by issue #160812, Fix: EEVEE: Wrong Light Path in probes
+Referenced by issue #158320, Fix: EEVEE: Broken AO compilation
