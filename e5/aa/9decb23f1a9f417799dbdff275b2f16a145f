@@ -4,3 +4,4 @@ Referenced by issue #81445, Subsurface scattering radius input does not work pro
 Referenced by issue #81389, The 'Vector Rotate' node's 'Angle' input is displayed in degrees but uses radians when something is plugged into it.
 Referenced by issue #81364, Edge Slide operator destroys entire UV map
 Referenced by issue #81327, Poly Build tool not creating expected geo
+Referenced by issue #81334, viewport drawing with gpu module
