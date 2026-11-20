@@ -3,3 +3,4 @@ Referenced by issue #63273, Mode hotkeys - different hotkeyset for grease pencil
 Referenced by issue #63180, Broken translation of duplicated object, parented to something.
 Referenced by issue #63122, UV Sculpt doesn't work - Pinch Relax and Grab disfunctional
 Referenced by issue #63074, Strange behavior of viewport
+Referenced by issue #63076, Viewport update with Lasso selection in edit mode
