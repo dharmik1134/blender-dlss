@@ -2,3 +2,4 @@ Referenced by issue #104045, Geometry Node: Strange overhead on access to curve 
 Referenced by issue #102110, Baad smoothing artifacts using bump
 Referenced by issue #102114, Startup EXCEPTION_ACCESS_VIOLATION crash on Windows 10 with newer NVidia drivers
 Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
+Referenced by issue #99997, Walk mode: when you press space button too fast, gravity disables
