@@ -10,3 +10,4 @@ Referenced by issue #75886, Blender Crash when open file from 2.82a
 Referenced by issue #75856, Backface culling viewport setting doesn't update right away
 Referenced by issue #75796, The keymap of the quit dialog is misaligned
 Referenced by issue #75800, glitchy rendering of plane in eevee material preview
+Referenced by issue #75786, Rigged and latticed grease pencil, linked and 'static overrided'. Odd lattice behaviour
