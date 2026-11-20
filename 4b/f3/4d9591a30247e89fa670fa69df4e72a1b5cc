@@ -9,3 +9,4 @@ Referenced by issue #139114, Regression: Auto-offset Not working in a case where
 Referenced by issue #138252, Fix #138206: Pasting nodes is ignoring offset for frame children
 Referenced by issue #138206, Frames break copy/pasting in Shading nodes
 Referenced by issue #135643, Geometry Nodes: ungrouped node tree is stretched out in space due to frame layout
+Referenced by issue #72904, When changing the width of frame, it also changes frame location.
