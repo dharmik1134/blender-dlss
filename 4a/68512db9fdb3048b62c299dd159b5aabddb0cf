@@ -9,3 +9,4 @@ Referenced by issue #141755, Manifold Boolean error
 Referenced by issue #141746, AMD Vulkan: Crash switching to material preview in select scenes
 Referenced by issue #141750, Input image is scaled down in compositor in Blender 4.4 (fixed in 4.5 Vulkan)
 Referenced by issue #141751, trying to load 4.2LtS file that contained Kitbash3D contents
+Referenced by issue #141734, Lag in Viewport Responsiveness with Vulkan
