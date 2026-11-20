@@ -1,2 +1,3 @@
 Referenced by commit 2e41df6847b, Fix T48695: Slowdown w/ edit-mesh & shrinkwrap
 Referenced by commit e9363483caa, Fix possible uninitialized variable in snapping
+Referenced by commit 3ed5da04791, Fix T48547: Shrinkwrap fails w/ auxiliary target
