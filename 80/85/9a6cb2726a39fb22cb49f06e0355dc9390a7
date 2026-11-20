@@ -12,3 +12,4 @@ Referenced by issue #100166, Diffuse Light pass not working as expected in 3.2 E
 Referenced by issue #100163, Regression: Eevee: Displacement maps affected by the object's rotation.
 Referenced by issue #100125, shader to RGB node doesn't work correctly in blender3.2
 Referenced by issue #99606, Regression: Texture Coordinate node still losing precision when camera moves away from origin of scene.
+Referenced by issue #99212, Inconsistent Behavior with Material Shader Node Tree between different versions of Blender
