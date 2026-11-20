@@ -1,2 +1,3 @@
 Referenced by issue #77953, Crash when switching to Wireframe
 Referenced by issue #77958, Inconsistencies between 3D Viewport and Viewport Render Image using the GPU Shader Module
+Referenced by issue #77923, Freeze after 5~20 seconds, then graphical glitches and system freeze
