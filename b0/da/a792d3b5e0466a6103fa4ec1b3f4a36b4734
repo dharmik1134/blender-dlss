@@ -3,3 +3,4 @@ Referenced by issue #124217, Blender crash when importing EXR from other DDC (e.
 Referenced by issue #121265, Normals of faceless vertices are not displayed anymore
 Referenced by issue #119326, Drag-and-drop install of an extension without a manifest fails silently
 Referenced by issue #119108, [Cycles] Shadow Caustics breaking when there's a volume in the material
+Referenced by issue #119014, Crash while editing keymap entry (MacOS only)
