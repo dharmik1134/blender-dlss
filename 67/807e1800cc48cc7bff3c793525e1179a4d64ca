@@ -14,3 +14,4 @@ Referenced by issue #151470, Unable to start/use Blender
 Referenced by issue #151475, my scene animation renders alright in the render shader, and crashes during rendering
 Referenced by issue #151089, In windows, change language，but workspaces never change
 Referenced by issue #151001, Grid Fill Incorrectly Reports Overlapping Edges
+Referenced by issue #150968, Poly build tool can add or delete faces that are occluded
