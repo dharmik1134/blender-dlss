@@ -15,3 +15,4 @@ Referenced by issue #67937, Subdividing surface mismatch
 Referenced by issue #67939, Grease Pencil Noise modifier step is ignored in render
 Referenced by issue #67940, RC3 - after `bpy.ops.script.reload()` icon interface in 3D view looks bugged
 Referenced by issue #67927, Instancing frames and group does not work on Blender 2.80 RC3
+Referenced by issue #67936, scale node not working in compositor with render size over 100%
