@@ -3,3 +3,4 @@ Referenced by issue #149417, VSE Compositor: Extension modes (Repeat and Extend)
 Referenced by issue #149278, Compositor Tree will not refer to its View Layer
 Referenced by issue #149226, Geometry Nodes: String Socket Reset to Default Value Working for Modifier but not Node Group
 Referenced by issue #149210, Asset Library Tree View is not collapsable
+Referenced by issue #149178, Regression: Nested catalogs are not collapsible in the Asset browser and Asset shelf
