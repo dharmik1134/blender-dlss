@@ -1,3 +1,4 @@
 Referenced by commit 0b9b8fa0736, Tests: UI: Add more UI tests for stacked fullscreens
 Referenced by issue #71389, Lookdev HDRIs are interpreted incorrectly when using different colour spaces
 Referenced by issue #71398, EEVEE: long background render times create sluggish viewport
+Referenced by issue #71193, Save after Render: 'nested' full screen windows don't close properly
