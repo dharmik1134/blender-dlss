@@ -86,3 +86,4 @@ Referenced by issue #160694, Blender crahsing when switching to viewport shading
 Referenced by issue #160687, Grease Pencil sharp corner type becomes flat at sharp angles
 Referenced by issue #160692, Crash when creating NodeGroup including a Viewer node linked to an Input node.
 Referenced by issue #160693, crashing
+Referenced by issue #160646, Problema con el modo esculpir
