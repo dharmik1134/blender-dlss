@@ -4,3 +4,4 @@ Referenced by issue #85582,  temporary visual UI glitch when Having two monitors
 Referenced by issue #85550, Bake to Vertex Colors causes Blender to crash (app completely disappears)
 Referenced by issue #85543, Mesh Object Types Visibility not working right
 Referenced by issue #85508, UV editor "Select Overlap" doesn't select identical faces
+Referenced by issue #84939, Blender Crashes when select Quick Fur or any hair related function
