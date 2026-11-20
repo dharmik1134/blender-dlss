@@ -1,2 +1,3 @@
 Referenced by issue #86498, Crashes and bugs in Geometry Nodes:  Boolean node
 Referenced by issue #86473, Screen Space Reflections artifacts (most noticable when using half res trace)
+Referenced by issue #86477, Recent Eevee modifications give very bright spots near the edges of objects
