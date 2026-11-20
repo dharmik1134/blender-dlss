@@ -4,3 +4,4 @@ Referenced by issue #158566, Crash w/ Vertex Slide + Proportional Editing if mul
 Referenced by issue #158255, Blender 5.1.1 - Cast Shadow issue with node-based lights using textures in Emission Color
 Referenced by issue #157838, Crash when using the "Curve" stroke method for 2D sculpting. (Grease Pencil)
 Referenced by issue #157766, Texture Paint: Line Stroke with ALT keybind does not work correctly
+Referenced by issue #157592, Regression: Mesh generated from Geometry nodes do not display texture in Solid Mode
