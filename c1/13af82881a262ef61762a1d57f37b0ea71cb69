@@ -69,3 +69,4 @@ Referenced by issue #79662, Subdivision Surface High usage of RAM
 Referenced by issue #79665, Blender crashes when enabling "Donut" Collection
 Referenced by issue #79668, Color Space Selection UI not scrollable
 Referenced by issue #79649, Blender causing multiple fatal system errors
+Referenced by issue #79642, Cryptomattes with volumetric on scene arent fully opaque
