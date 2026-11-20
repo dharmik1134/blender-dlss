@@ -1,1 +1,2 @@
 Referenced by issue #76898, Render baking panel disappears when GPU rendering and OptiX are enabled.
+Referenced by issue #76890, Performace regression in Blender 2.83 and Blender 2.90 compared with Blender 2.82a
