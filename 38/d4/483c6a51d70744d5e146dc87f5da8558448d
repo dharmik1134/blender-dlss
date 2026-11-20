@@ -3,3 +3,4 @@ Referenced by issue #70121, Segfault with Grease Pencil and camera on a path
 Referenced by issue #69604, Adding vertex group to modifier using Python API is not following normal api behaviour?
 Referenced by issue #69281, Blender Crashing
 Referenced by issue #69032, automatically closing
+Referenced by issue #68529, Frequent crashes
