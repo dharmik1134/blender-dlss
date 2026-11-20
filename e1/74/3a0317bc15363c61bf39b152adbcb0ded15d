@@ -52,3 +52,4 @@ Referenced by issue #130238, Viewport Shading - HDRI Environment becomes gray wh
 Referenced by issue #129927, Cycles: Material preview still uses CPU when GPU is enabled
 Referenced by issue #129913, Texture Paint: drawn pixel has one unit offset to the left and bottom of target pixel in texture
 Referenced by issue #129868, Pointer dims when using Blender
+Referenced by issue #129853, Calculate brush spacing relative to the scene makes blender stop working using drawing tablet with size pressure.
