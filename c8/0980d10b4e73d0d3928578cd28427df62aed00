@@ -1,2 +1,3 @@
 Referenced by issue #134937, Fix: Blender as Python Module shared library directory wrong
 Referenced by issue #134630, Multi-type editors do not switch the first time
+Referenced by issue #134443, WIP: Fix #125376: Standalone bpy module crashes Python on exit
