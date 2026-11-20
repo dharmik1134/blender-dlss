@@ -1,2 +1,3 @@
 Referenced by issue #156269, 5.2: The types for "Start Cap" and "End Cap" in the "Curve Data" panel are not translated for Grease Pencil objects.
 Referenced by issue #156218, Emission shader not working correctly
+Referenced by issue #156212, Empty compositor's backdrop in shader and world editors
