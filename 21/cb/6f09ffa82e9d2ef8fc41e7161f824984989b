@@ -13,3 +13,4 @@ Referenced by issue #80258, Crash on choosing Lattice in panel property
 Referenced by issue #80236, UV islands sticking together even with Sticky Selection Mode disabled
 Referenced by issue #80239, Clay brushes "Front Faces Only" still affecting backfaces
 Referenced by issue #80211, Adding subdivision surface modifier freezes (or takes incredibly long) with a certain mesh
+Referenced by issue #80217, Crash when appending object using operator called from template icon view, followed by undo
