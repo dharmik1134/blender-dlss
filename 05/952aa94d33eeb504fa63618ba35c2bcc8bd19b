@@ -1,2 +1,3 @@
 Referenced by commit 453724894ea, Fix T103704: Particle hair doesn't fall back to active UV
 Referenced by commit 87cf495860a, Fix cloth regression after removing mvert pointers in Mesh.
+Referenced by commit 9f575ece39e, Fix T103307: Crash reading particle hair key.co
