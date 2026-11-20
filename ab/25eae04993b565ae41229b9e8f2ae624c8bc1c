@@ -58,3 +58,4 @@ Referenced by issue #145961, Vulkan: Render Preview Error with Multiple 3D Viewp
 Referenced by issue #145953, The caustics in 4.5 looks wired...  (some wired  black pieces in the cuastics), but what  in 4.2 which is smooth grandient.
 Referenced by issue #145958, Grease Pencil does not support a Geometry Nodes + Mirror modifier.
 Referenced by issue #145942, Can't Pack .exr Textures and Blender Doesn't Remember .exr File Locations for Custom Sculpting Brushes
+Referenced by issue #145932, Face Set Brush - Relax rips apart mesh at 1.0 Strength
