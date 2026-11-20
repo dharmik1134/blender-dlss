@@ -53,3 +53,4 @@ Referenced by issue #43708, Wrong manipulator behaviour in individual origin.
 Referenced by issue #43712, Crash on Kubuntu, caused by locale setting
 Referenced by issue #43715, Error on stretched Pole Target IK
 Referenced by issue #43717, Cloth sim don't work
+Referenced by issue #43706, Creating a directory in the file browser (by typing it in the file path) crashes Blender
