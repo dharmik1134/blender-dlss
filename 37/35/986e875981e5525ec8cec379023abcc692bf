@@ -1,3 +1,4 @@
 Referenced by issue #88454, Blender Collapses with Geometry Nodes Applied To Second Object
 Referenced by issue #87716, Particle System using Distribution - Grid and Texture Influence ignores UV Coordinates
 Referenced by issue #87686, Persitent Data option does not update hair particles on animated objects
+Referenced by issue #87677, "Add Cone, UV Sphere, Cylinder, Ico Sphere" tools produces wrong sized objects after changing Radius in "Adjust Last Operation"
