@@ -1,3 +1,4 @@
 Referenced by issue #92884, Background flickers and UI redraws
 Referenced by issue #92888, Alembic with hair and motion blur flickers on render
 Referenced by issue #92857, Crash/deadlock with animation playback
+Referenced by issue #92835, Presence of node socket in the context is unstable (layout context pointer lost on OK button of invoke_props_dialog)
