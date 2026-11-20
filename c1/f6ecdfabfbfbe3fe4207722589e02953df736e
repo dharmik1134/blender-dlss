@@ -1,3 +1,4 @@
 Referenced by issue #59582, orthographic front view crash
 Referenced by issue #59324, Blender is closing while in weight paint mode when I press left click
 Referenced by issue #59192, Armature Wireframe display doesn't work
+Referenced by issue #59048, Reflection Plane Probe: Unexpected smearing/offset using SSR
