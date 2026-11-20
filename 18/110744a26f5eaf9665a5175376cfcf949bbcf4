@@ -3,3 +3,4 @@ Referenced by commit 6d1c30fad7c, Fix: VSE preview wrong ImBuf variable used
 Referenced by commit 47925fcb694, Cleanup: VSE scopes drawing number typo
 Referenced by commit cd70b9d7308, Fix #138637: EXR Sequencer preview is broken
 Referenced by issue #147892, Fix #147381: VSE preview shows incorrect transparency for masks
+Referenced by issue #143775, Cryptomatte: Precision issues with matte output
