@@ -16,3 +16,4 @@ Referenced by issue #101575, viewer node overlay doesn't save with saved file
 Referenced by issue #101536, BLI_assert failed: Delete somethink in outliner
 Referenced by issue #101491, Geometry Nodes: 3D Viewport Overlay Statistics don't respect Viewer Node
 Referenced by issue #101473, Cutter in Stroke Draw Mode Does not cut off part of the stroke
+Referenced by issue #101478, Regression: Crash when Sculpt Mode is selected.
