@@ -1,2 +1,3 @@
 Referenced by issue #70401, Calling invoke_props_dialog with None argument crashes Blender
 Referenced by issue #70245, Blender crash when removing edge loop with two mirror
+Referenced by issue #70231, GPencil: Moving very fast tablet pen gets ugly stroke ends
