@@ -28,3 +28,4 @@ Referenced by issue #159117, Lack of precision when dragging a material on an me
 Referenced by issue #158971, Undo Removes Material Slot Prematurely
 Referenced by issue #158954, "Knife project" create entirely unpredictable cut at wrong places
 Referenced by issue #158898, Benchmark: Vulkan device selection
+Referenced by issue #158790, Explorer.exe crashes when generating thumbnails of shortcuts
