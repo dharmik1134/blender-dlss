@@ -9,3 +9,4 @@ Referenced by issue #139642, 对集合实例进行实例化后再镜像时的异
 Referenced by issue #139643, Cycles: Koro benchmark slowdown with SDK 6.4
 Referenced by issue #139645, Asset Browser: Incorrect rendering of preview if it is made with Capture Screenshot Preview
 Referenced by issue #139646, gpu.state.scissor_test_set does not work properly
+Referenced by issue #139648, Crash when capturing screenshot preview with selection over window edges
