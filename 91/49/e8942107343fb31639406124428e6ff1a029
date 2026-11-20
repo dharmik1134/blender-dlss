@@ -16,3 +16,4 @@ Referenced by issue #59508, Object invisible when adding screw modifier to singl
 Referenced by issue #59510, Crash when rendering in EEVEE
 Referenced by issue #59498, Tool button layout not saved
 Referenced by issue #59500, Weight Smoothing Not Working in 2.80
+Referenced by issue #59501, Eevee doesn't use integer node sockets
