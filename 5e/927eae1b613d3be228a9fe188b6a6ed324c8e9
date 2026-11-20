@@ -5,3 +5,4 @@ Referenced by issue #142296, Severe Performance Issues in Blender 4.5.0 LTS duri
 Referenced by issue #142009, Preferences - Extensions/Addon Tags - Not showing as property is not found
 Referenced by issue #141764, Rapidly hitting undo after pasting keyframes causes crash
 Referenced by issue #141772, Fix: Grease Pencil: Problem removing last layer with attributes
+Referenced by issue #141568, Compositor Levels Node Bug
