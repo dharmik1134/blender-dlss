@@ -1,2 +1,3 @@
 Referenced by issue #144017, Crashed while switching modes
 Referenced by issue #140576, Blender 5 Keyframe Problem in Grease Pencil
+Referenced by issue #140394, Grease Pencil: converting Catmull-Rom to Poly curves creates negative vertex weights
