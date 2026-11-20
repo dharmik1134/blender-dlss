@@ -5,3 +5,4 @@ Referenced by issue #62708, Glitch effect on geometry intersection when you put 
 Referenced by issue #62685, Blender 2.8. Interface misleading. After adding 'Only origins' to Quick favorite manu it chanhed it's name to 'Align'.
 Referenced by issue #62677, Blender 2.8. REPEAT LAST action doesn't work properly for editing mode [FOR EXTRUSION]
 Referenced by issue #62664, Exporting Metaballs as Alembic crashes Blender
+Referenced by issue #62669, (2.8) Hook modifier causing crash and corrupting save file
