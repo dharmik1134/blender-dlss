@@ -5,3 +5,4 @@ Referenced by issue #115234, Fix #109670: attribute shared between geometries ev
 Referenced by issue #114173, Cannot undo python opeartor that writes to curve attribute - if
 Referenced by issue #113621, Regression: Can no longer set evaluated data in python for attributes
 Referenced by issue #112306, Cycles: Use Blender headers to access geometry data, avoid copy
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
