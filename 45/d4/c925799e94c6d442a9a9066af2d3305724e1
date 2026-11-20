@@ -2,3 +2,4 @@ Referenced by issue #71479, Blender 2.81/2.82 - OpenCL - Significan slow render 
 Referenced by issue #69561, Undo moving of armature in object mode undo half of different action from edit mode
 Referenced by issue #69509, Quick Smoke is Broken
 Referenced by issue #69502, Eevee Volume Shaders not correct rendered with modifiers
+Referenced by issue #69457, New File Browser no longer automatically appends file extensions
