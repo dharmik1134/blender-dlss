@@ -1,3 +1,4 @@
 Referenced by issue #99204, Texture baking results are different (and worse) from previous versions of Blender.
 Referenced by issue #98588, close blender when use subdivizion surface
 Referenced by issue #98004, Blender crash when switching to Material Preview in viewport
+Referenced by issue #98009, Nodes: Link breaking incorretly if operation on vecmath node is changed and the following node is a vecmath node returning a float
