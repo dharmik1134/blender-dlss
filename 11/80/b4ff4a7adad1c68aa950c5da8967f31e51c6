@@ -1,1 +1,2 @@
 Referenced by issue #93039, Memory leak while rotating the viewport (default cube)
+Referenced by issue #92978, "Make Single User" does not unlink object from other scenes when creating Scene using "Linked Copy"
