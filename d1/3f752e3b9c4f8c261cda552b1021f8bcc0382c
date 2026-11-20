@@ -66,3 +66,4 @@ Referenced by issue #164991, [EEVEE] Crashes with no crash log when render scene
 Referenced by issue #165000, Blender randomly slows down entire laptop for no apparent reason, especially on grease pencil
 Referenced by issue #164985, [Regression] "In-Betweens" tools fail to insert keyframes for unchanged channels (properties with identical start/end values)
 Referenced by issue #164964, Regression: Node Tool Options shows for Legacy Curve in Object Mode Regardless while it's not working
+Referenced by issue #164969, Cycles: crash in OpenImageIO read_tiles (ImageCache::load_tile) when Texture Cache is enabled
