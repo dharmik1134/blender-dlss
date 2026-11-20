@@ -1,3 +1,4 @@
 Referenced by issue #84324, Blender crashes during composited scenes rendering
 Referenced by issue #84326, Geometry Nodes: Apparently No Frame-to-Frame Linkage Between Instanced Objects and Point Cloud Elements - Shader Node Object Info Becomes Unreliable
 Referenced by issue #84315, Asset Browser - Scene Asset is not working
+Referenced by issue #84029, Geometry Nodes: Crash using Poisson Disk Point Distribution on mesh with no faces
