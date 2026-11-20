@@ -82,3 +82,4 @@ Referenced by issue #89968, Regression: Strange crease when using proportional e
 Referenced by issue #89939, Space bar not working in Outliner if Shift key is pressed
 Referenced by issue #89918, Alembic crashes Blender at export on Mac
 Referenced by issue #89885, Blender crashes when using detail flood fill (dyntopo)
+Referenced by issue #89863, Pressure Sensitivity Not Working in Blender 2.93 LTS
