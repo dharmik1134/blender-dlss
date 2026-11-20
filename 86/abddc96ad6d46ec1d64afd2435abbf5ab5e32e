@@ -1,1 +1,2 @@
 Referenced by commit e0e7d94f79a, Fix error introduced by removing faces before executing bridge
+Referenced by issue #137068, Bridge edge loops not working as expected
