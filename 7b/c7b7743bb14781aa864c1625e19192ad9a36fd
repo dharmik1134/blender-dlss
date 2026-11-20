@@ -7,3 +7,4 @@ Referenced by issue #150754, Fix #150733: Node wrangler does not find Relative P
 Referenced by issue #149566, Regression: Brushes can't load textures while texture path is set to relative path
 Referenced by issue #149277, Fix #149008: Node wrangler does not find images using Relative Path
 Referenced by issue #149008, Node wrangler doesn't recognize texture files in 5 Beta
+Referenced by issue #148533, Fix #148481: UDIM detection doesn't work with relative paths in Blender 5.0
