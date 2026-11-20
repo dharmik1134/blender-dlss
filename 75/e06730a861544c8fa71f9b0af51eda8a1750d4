@@ -7,3 +7,4 @@ Referenced by issue #148274, Regression, Wayland: Window decorations are broken 
 Referenced by issue #148231, Selection of curve object with Geometry Nodes limited to original curve bounds
 Referenced by issue #148233, Blender 5.0's New Viewer Node doesn't work with Multiple Sockets.
 Referenced by issue #148156, Collection icons have now a permanent border
+Referenced by issue #148143, Curvemapping points are too small
