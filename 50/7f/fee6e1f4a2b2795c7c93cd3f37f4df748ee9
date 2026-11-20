@@ -69,3 +69,4 @@ Referenced by issue #67714, UV EDITOR can not select Edge, Vertex, Poly & crash 
 Referenced by issue #67693, alpha blend bug
 Referenced by issue #67694, VSE - arrows in a cut clip change size depending on how zoomed in or out it is
 Referenced by issue #67697, 3dview header fails to update in second main window showing linked scene
+Referenced by issue #67698, Scene Full/Link Copy Fails
