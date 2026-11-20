@@ -3,3 +3,4 @@ Referenced by commit b7b90053d8c, Fix: Outliner content filters have no effect w
 Referenced by commit 3d827fc97a7, Fix: Remove duplcate outliner filter check for animdata
 Referenced by issue #163560, Fix: Outliner content filters have no effect with All View Layers on
 Referenced by issue #163508, Fix: Outliner object data filter also hides materials and instances
+Referenced by issue #163507, Fix: Remove duplcate outliner filter check for animdata
