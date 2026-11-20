@@ -5,3 +5,4 @@ Referenced by issue #150796, Nodes: Boolean sockets can have is_panel_toggle ena
 Referenced by issue #150803, UI: Tree View: multi-selection state does not refresh automatically
 Referenced by issue #150746, Blender 5.1 crashes randomly
 Referenced by issue #150705, Switching Multires levels not possible if the object is not selected
+Referenced by issue #150712, UI: Tree View: select state disappear
