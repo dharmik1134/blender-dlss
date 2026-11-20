@@ -2,3 +2,4 @@ Referenced by issue #82401, Properties now always revert to the "Object properti
 Referenced by issue #82393, Volume to Mesh modifier on vdb sequence fails when rendering (F12 or animation ctrl-F12)
 Referenced by issue #82382, Wacom tablet not working
 Referenced by issue #82352, Annotation: Custom default color is ignored
+Referenced by issue #82355, Wacom problem on 2.92 since the 1 november build
