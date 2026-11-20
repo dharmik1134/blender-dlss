@@ -89,3 +89,4 @@ Referenced by issue #77012, Eevee reflection plane glitching
 Referenced by issue #77014, Computer crash when discovering huge image sequence starting at frame 1001
 Referenced by issue #77019, smoke cache path can not contain umlauts or similar language-specific characters (äöüßé)
 Referenced by issue #77002, Graphics Bug
+Referenced by issue #76998, Not obeying my cuts
