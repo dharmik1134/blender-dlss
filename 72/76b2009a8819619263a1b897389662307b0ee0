@@ -2,3 +2,4 @@ Referenced by commit 85df16286f7, Fix #154935: Crash due to missing handling of 
 Referenced by commit d989117f09e, Fix: correct RNA property access in Rigify
 Referenced by commit 1ea87081538, Fix (unreported) wrong handling of system-defined IDProperties in RNA.
 Referenced by commit 23e03be72d3, Fix #143600: Library overrides on custom properties are broken.
+Referenced by commit d15e7b17aa4, Fix #142009: Extensions/Addon Tags not showing (property not found)
