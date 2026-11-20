@@ -10,3 +10,4 @@ Referenced by issue #110716, Attribute name `temperature` returns incorrect valu
 Referenced by issue #110704, Can not open documentation URL
 Referenced by issue #110645, High memory usage after startup, no response from software
 Referenced by issue #110648, Geometry node dependency: The vertex group fails the modifier
+Referenced by issue #110617, Blender crashes on material preview or render preview (Apple M1)
