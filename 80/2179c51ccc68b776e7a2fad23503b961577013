@@ -38,3 +38,4 @@ Referenced by issue #145031, Workbench render with matcap lighting becomes white
 Referenced by issue #144990, Correct face attribute distorts uv badly on given simple example
 Referenced by issue #144966, Set Attribute mesh operator is missing essential UX
 Referenced by issue #144948, Addon > Location description,  not showing since extension platform
+Referenced by issue #144785, Vertex Paint with Blending Mode set to Subtract affects unwanted Color Channels
