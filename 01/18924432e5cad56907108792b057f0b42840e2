@@ -4,3 +4,4 @@ Referenced by issue #162582, Crash rendering at very small resolution using Cycl
 Referenced by issue #162455, Linked geometry nodes modifiers ignore "Default Attribute"
 Referenced by issue #162462, STL export is extremely slow in complex scenes in Blender 5.2
 Referenced by issue #162036, Some characters are misplaced in 5.2 LTS
+Referenced by issue #161954, Blender crash when painting (clone tool)
