@@ -10,3 +10,4 @@ Referenced by issue #71809, Alt_gr(Ctrl+Alt) is not working in the Text Editor
 Referenced by issue #71817, Preferences tag dirty with Enabled Add-ons Only property
 Referenced by issue #68920, Cycles: improve shadow terminator handling
 Referenced by issue #63367, Undo of operations on modifiers is inconsistent when object is in edit mode
+Referenced by issue #37814, Artifacts in Cycles render for lowpoly models.
