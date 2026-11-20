@@ -12,3 +12,4 @@ Referenced by issue #92886, Curve to Mesh node causes other objects to edge spli
 Referenced by issue #92890, The display will be damaged when the node editor in Fullscreen Area mode (ctrl alt spacebar)
 Referenced by issue #92872, contradictory numbers of vertecies in geometry nodes
 Referenced by issue #92876, Principled Volume's Absorption Color input produces different results in 3.0 (Cycles)
+Referenced by issue #92877, massive gaps in template_icon_view layouts
