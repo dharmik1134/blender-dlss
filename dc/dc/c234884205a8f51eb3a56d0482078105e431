@@ -9,3 +9,4 @@ Referenced by issue #74550, node editors are not remembering their own position
 Referenced by issue #74554, Rendering an animation overwrites existing files
 Referenced by issue #74547, Image texture with this specific configuration cause a crash in EEVEE or material preview
 Referenced by issue #74530, Which render result slot is visible is not local to a single image editor
+Referenced by issue #74531, File Browser not show image preview when set Display As `thumbnail` untill file browser window is resized
