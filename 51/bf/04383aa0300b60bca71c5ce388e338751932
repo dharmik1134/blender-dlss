@@ -3,3 +3,4 @@ Referenced by issue #78188, Sculpt mask painting provides heavy shading glitches
 Referenced by issue #78170, Mantaflow Crash | Whitewater Particles Baking
 Referenced by issue #78171, Adjust Last Operation: Other changes outside that panel are reverted back automatically
 Referenced by issue #78155, GPencil: Wrong tool selection when exiting Edit mode.
+Referenced by issue #78157, Scrolling in any windows or panel using the right side slider crashes Blender
