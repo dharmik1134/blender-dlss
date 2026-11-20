@@ -16,3 +16,4 @@ Referenced by issue #69984, Sculpt Mode: Display ➔ Curve Alpha doesn't display
 Referenced by issue #69969, Eevee Shadow under the default point light is different from a new point light in same place same settings
 Referenced by issue #69971, Bump does not work using a UVMap node as input
 Referenced by issue #69972, [OpenGL Driver Bug] X-ray causes viewport artifacts in Edit Mode when using Solid rendering
+Referenced by issue #69974, faulty .blend file causes crash when creating new scene, reverting, opening file and even closing Blender
