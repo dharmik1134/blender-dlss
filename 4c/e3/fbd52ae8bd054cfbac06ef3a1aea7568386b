@@ -15,3 +15,4 @@ Referenced by issue #69760, Undo/Adjust Last Operation: Weight Paint operators/s
 Referenced by issue #69747,  Texture Paint: alpha not used in gradient
 Referenced by issue #69752, Texture paint bug 2.81- Eyedropper always samples merged down in 3D view
 Referenced by issue #69753, Instanced Metaballs not rendering but showing up in Viewport
+Referenced by issue #69736, File Browser: Flipping Toolbar Region to the right side makes it disappear.
