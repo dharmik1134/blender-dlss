@@ -13,3 +13,4 @@ Referenced by issue #65231, Null audio device and AV Sync halts playback
 Referenced by issue #65239, 'Display In front' aka X Ray is missing from Blender 2.8 LookDev (Material View), only available in solid view
 Referenced by issue #65221, armature selection bug
 Referenced by issue #65222, proportional editing causing program to freeze while in edit mode
+Referenced by issue #65211, Keyframes that won't deselect or delete.
