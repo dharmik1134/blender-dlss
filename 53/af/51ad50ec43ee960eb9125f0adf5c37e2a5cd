@@ -5,3 +5,4 @@ Referenced by issue #92255, Christensen-Burley rendering differences on scaled o
 Referenced by issue #92235, Object Mode Transfer not working for Duplicated collection bones in Pose Mode
 Referenced by issue #92220, Geometry Nodes: Curve to Mesh tilt is 180 degrees off
 Referenced by issue #92199, Crash during eevee render animation
+Referenced by issue #92184, Manipulating area light size with widget is not working
