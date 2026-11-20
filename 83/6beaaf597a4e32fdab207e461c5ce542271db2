@@ -2,3 +2,4 @@ Referenced by issue #166821, Not realized instances duplicate the face overlays 
 Referenced by issue #161302, Cycles: Textures shifted to host memory to make room for temporary buffers do not get transferred back to the GPU when those buffers are freed
 Referenced by issue #158506, Modifiers preceding Geometry Nodes are disabled on the first frame when Simulation Zone attributes are accessed in Shader Editor
 Referenced by issue #158131, Shader to RGB output results in black when connected to Mix Shader
+Referenced by issue #158101, Inverted Face Normals in `Teaspoon` from `Extra Mesh Objects` Extension
