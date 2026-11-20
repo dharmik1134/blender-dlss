@@ -1,2 +1,3 @@
 Referenced by commit 4384ece4e4c, Fix #162909: Missing Viewer Image when adding Viewer node
 Referenced by commit 103d910943b, Refactor: Clear now-unused viewer node ID member
+Referenced by issue #162927, Fix #162909: Missing Viewer Image when adding Viewer node
