@@ -4,3 +4,4 @@ Referenced by issue #96860, Compositor: Missing output UI for Normal node
 Referenced by issue #93862, Modifiers - Smooth Corrective modifier is labeled CorrectiveSmooth
 Referenced by issue #93757, When linking a blend file into another one selecting a collection, it also imports objects from other collections
 Referenced by issue #93715, Geometry nodes attribute output depends on order of outputs
+Referenced by issue #93717, When Blender Automaticly Disconnect a Geometry Node, the Input Of the Other Node is not Exposed
