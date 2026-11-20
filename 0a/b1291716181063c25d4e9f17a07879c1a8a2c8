@@ -1,3 +1,4 @@
 Referenced by issue #123287, 2 actions not being registered to the undo/redo history
 Referenced by issue #123272, Simulation Zone Range being Restricted to Final Project Frame Range and Disregards the Preview Range
 Referenced by issue #123205, Click MATERIAL on 3D Viewport gives "Shadow buffer full 1065353216 / 2048"
+Referenced by issue #123207, Viewport Motion Blur bugs while camera switching and when Temporal Reprojection is activated
