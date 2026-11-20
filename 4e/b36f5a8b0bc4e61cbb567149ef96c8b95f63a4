@@ -1,2 +1,3 @@
 Referenced by issue #159362, Regression: Viewport texture limit reduces render image resolution
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
+Referenced by issue #151972, Vulkan: Uninitialized variable in texture loader causes intermittent driver timeout on Polaris/Vega
