@@ -1,1 +1,2 @@
 Referenced by issue #166389, "Select Mirror" in pose mode is mirroring some properties when it should only affect selection
+Referenced by issue #166344, UI: `wm.properties_context_change()` throws error when `show_properties_physics=False`
