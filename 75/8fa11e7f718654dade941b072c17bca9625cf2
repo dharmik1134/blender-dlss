@@ -1,2 +1,3 @@
 Referenced by issue #155497, Viewport: Orthographic view grid fades incorrectly
 Referenced by issue #155486, Unable to toggle HIP RT on compatible hardware (RX 9070 XT) on Linux Bazzite (Fedora 43)
+Referenced by issue #155487, Memory leak with opensubdiv+rendered viewport manipulation
