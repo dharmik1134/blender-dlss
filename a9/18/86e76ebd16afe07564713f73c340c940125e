@@ -14,3 +14,4 @@ Referenced by issue #59664, Crash deleting selected objects last material in Tex
 Referenced by issue #59665, Crash while changing material BlendMode in EEVEE-Rendered mode
 Referenced by issue #59671, Solidify Modifier
 Referenced by issue #59651, Shading Error
+Referenced by issue #59656, When I try to change color, change to wire mode
