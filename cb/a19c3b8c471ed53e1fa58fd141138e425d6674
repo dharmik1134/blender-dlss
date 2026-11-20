@@ -1,1 +1,2 @@
 Referenced by issue #153822, FileHandler drag'n'drop produces incorrect paths in Blender 4.5.6–4.5.7
+Referenced by issue #153737, Backport: Fix #141496: discard relative path prefix while writing to collection properties
