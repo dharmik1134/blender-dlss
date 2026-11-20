@@ -1,3 +1,4 @@
 Referenced by issue #144253, Blender crashes when adding a new material on macOS
 Referenced by issue #143785, Shading issue when model zoomed out.
 Referenced by issue #141004, Eevee principled volume shader breaks in render under specific conditions like alpha blended clipping or too many objects/lights
+Referenced by issue #140885, VSE: Swapping cross dissolve sources via Python causes crash
