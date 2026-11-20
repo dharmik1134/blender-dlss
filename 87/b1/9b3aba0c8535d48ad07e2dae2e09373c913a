@@ -1,3 +1,4 @@
 Referenced by commit 5d8ad130c9b, Fix: memory leak in BLI_getenv on WIN32
 Referenced by commit 0dbbcaf1e6b, Fix: Fix potential memory leak in BLI_getenv
 Referenced by issue #162170, Fix: memory leak in every BLI_getenv call on WIN32
+Referenced by issue #74510, Various Addons using filesystem properties (PROP_FILEPATH etc): UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0 in position 24: invalid continuation byte
