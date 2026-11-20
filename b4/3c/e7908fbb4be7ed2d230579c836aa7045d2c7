@@ -1,2 +1,3 @@
 Referenced by issue #59767, Cycles Compute Device: No compatible GPUs found
 Referenced by issue #57740, Crush on Grease Pencil draw mode
+Referenced by issue #57716, "Vector Transform" node does not work in eevee when it combines the camera and object spaces.
