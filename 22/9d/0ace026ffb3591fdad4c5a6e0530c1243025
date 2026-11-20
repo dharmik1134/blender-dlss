@@ -8,3 +8,4 @@ Referenced by issue #95611, Regression: Capture Attribute in Face Corner mode pr
 Referenced by issue #95612, Realize Instances crashes Blender (3.1, 3.2 is fine)
 Referenced by issue #95613, Converting object with GN modifier containing Capture Attribute node to mesh creates anonymous attributes
 Referenced by issue #95614, Converting to mesh or applying GN modifier destroys UVMap face corner attribute if GN references external object with UVMap of the same name
+Referenced by issue #95532, merge by distance node deletes everything when selection is all false
