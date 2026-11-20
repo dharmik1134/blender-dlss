@@ -2,3 +2,4 @@ Referenced by commit b02c83386bc, Fix #136061: Modeling: Always update status ba
 Referenced by issue #136063, Fix #136061: Modeling: Always update status bar on shear/edge slide.
 Referenced by issue #136061, UI: Edge slide and Mesh Shear Status Bars Incorrectly Overridden
 Referenced by issue #129571, EEVEE Lights Disappear with Shadows on Apple Silicon M1/macOS 13
+Referenced by issue #128719, Grainy shadows with the EEVEE engine starting in 4.2, with AMD Integrated Graphics
