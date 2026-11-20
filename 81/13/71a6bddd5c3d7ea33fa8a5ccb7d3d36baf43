@@ -1,2 +1,3 @@
 Referenced by issue #129962, Baking: Normal map margin generation not working properly for adjacent faces
 Referenced by issue #99230, No margin type option for Normal and UV bakes
+Referenced by issue #96977, TODO: set the default margin generation back to extend for the baking of normals in tangent space.
