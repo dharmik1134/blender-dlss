@@ -1,2 +1,3 @@
 Referenced by issue #77348, Blender LTS: Maintenance Task 2.83
 Referenced by issue #77247, extrude dissolve and intersect is leaving behind verts on ngons.
+Referenced by issue #76793, undo causes crash and/or corrupts text editor when running script
