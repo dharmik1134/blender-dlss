@@ -1,1 +1,2 @@
 Referenced by commit 05043d9fbce, Fix: PyDoc lists excluded properties as inherited properties
+Referenced by issue #165252, Cycles OptiX + OSL: OPTIX_ERROR_PIPELINE_LINK_ERROR in optixPipelineCreate (5.3 beta, RTX 40 and 50 series)
