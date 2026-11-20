@@ -17,3 +17,4 @@ Referenced by issue #58519, Cycle render crashes when using multiview
 Referenced by issue #58526, Subdivision modifier (simple mode) breaks UV map
 Referenced by issue #58506, Cycles: Viewport playback flickers to black
 Referenced by issue #58512, Outline Width
+Referenced by issue #58514, Selection in XRAY mode is broken
