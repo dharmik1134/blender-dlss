@@ -1,2 +1,3 @@
 Referenced by commit 4bec9d0d716, Fix #114282: Extrude to Cursor tool no longer tweaks on drag
 Referenced by commit 4c3e91e5f56, Fix T96520 Node editor: Tweak fails with unselected nodes
+Referenced by commit 048c769774a, Fix T97277: Tweak drag transforming is broken for masks (RMB select)
