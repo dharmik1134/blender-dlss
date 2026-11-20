@@ -1,1 +1,2 @@
 Referenced by issue #90807, (Fields branch) Align rotation to vector node can cause a crash
+Referenced by issue #90732, crash when alt+LMB  to change custom properties of different bones
