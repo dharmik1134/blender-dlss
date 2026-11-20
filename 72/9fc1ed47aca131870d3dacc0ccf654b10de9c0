@@ -7,3 +7,4 @@ Referenced by issue #141558, bug
 Referenced by issue #141550, Editor outline blurry at normal DPI
 Referenced by issue #141523, GP layer opacity doesn't work against an Empty object image
 Referenced by issue #141501, Transparency of Marker/Scrubbing regions - unexpected behaviour
+Referenced by issue #141477, Crash/AssertFail when adding objects to Cryptomatte using picker, when an object has high number of material slots
