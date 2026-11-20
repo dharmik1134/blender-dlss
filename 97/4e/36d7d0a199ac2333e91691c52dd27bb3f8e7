@@ -1,3 +1,4 @@
 Referenced by issue #79859, MacOS EEVEE 2.90 crash on second render
 Referenced by issue #79015, UV Edition mesh did not show
 Referenced by issue #79018, Vertex, edge and face select inoperative in edit mode
+Referenced by issue #79008, Selecting in Edit mode is broken if X-Ray is off.
