@@ -64,3 +64,4 @@ Referenced by issue #106594, Node frame grid alignment issue
 Referenced by issue #106548, Repeat Last operator doesn't work properly for extrusion axis
 Referenced by issue #106512, Blender crashes after rendering a few frames of an animation
 Referenced by issue #106464, Blender 3.5 crashes upon selecting material shader or material tab.
+Referenced by issue #106394, Strange shading when motion blur is on (fixed in 3.6, request for backport)
