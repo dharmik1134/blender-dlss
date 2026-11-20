@@ -1,3 +1,4 @@
 Referenced by issue #130467, Regression: Overlay Next: Selection overlay missing GP vertex paint mode
 Referenced by issue #130327, EEVEE + Overlay: Strong aliasing with an object in front of a reference image
 Referenced by issue #130316, Grease Pencil: Holding `Ctrl` will not use the assigned Eraser brush
+Referenced by issue #130302, Flickering in 3D view when there are transparent or "In Front" objects
