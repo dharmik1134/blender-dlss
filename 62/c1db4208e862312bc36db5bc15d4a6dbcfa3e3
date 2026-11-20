@@ -5,3 +5,4 @@ Referenced by issue #165007, 4.5 LTS: crash when a scene is removed in the Pytho
 Referenced by issue #164863, 4.5/5.2/5.3 regression: Linked objects without overrides can be keyframed, leading to crashes
 Referenced by issue #164739, Pawns Bakey Addon Crashes
 Referenced by issue #164385, Blender lags when copying object data path
+Referenced by issue #164113, Measure Tool: crash when the active tool/mode changes while a ruler tweak is running
