@@ -1,2 +1,3 @@
 Referenced by issue #40379, Cycles : CUDA Rendering : Environment with MIS uses double memory usage
 Referenced by issue #40328, Object Mode Undo and change object settings stopped working
+Referenced by issue #40312, UX issue - Unit transformations do not follow default scale
