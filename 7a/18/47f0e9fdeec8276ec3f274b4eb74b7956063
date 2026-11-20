@@ -1,2 +1,3 @@
 Referenced by issue #70670, Hidden collections are still rendered by Cycles in the Viewport
 Referenced by issue #70606, 3D cursor with orientation by geometry projects on object displays as bounds box / wire
+Referenced by issue #70585, 'View Navigation (Walk/Fly)' inserts Location only keyframes instead of the selected keying set.
