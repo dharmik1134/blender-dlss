@@ -21,3 +21,4 @@ Referenced by issue #92682, Eevee Motion Blur crash
 Referenced by issue #92120, Bone custom curve shape makes it invisible
 Referenced by issue #92079, Text selection regression (difficult to see) since 2.93
 Referenced by issue #91734, Crash snapping mesh if a beveled curve is present
+Referenced by issue #91445, Convert curve object data to mesh does not work when curve does not evaluate to mesh
