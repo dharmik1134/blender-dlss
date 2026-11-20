@@ -5,3 +5,4 @@ Referenced by issue #148606, Compositor still uses alpha channel to add transpar
 Referenced by issue #148164, toggle pole on rigify doesn't work as it should
 Referenced by issue #148114, Double clicking node group anywhere goes inside group
 Referenced by issue #148095, Different parts of the dope sheet editor disappear when there's not enough space
+Referenced by issue #148037, Missing Search Bar for Shape Keys
