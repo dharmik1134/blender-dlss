@@ -1,3 +1,4 @@
 Referenced by commit 525c2db5aa1, Fix #160919: Multi-part EXR broken when written from file output node
 Referenced by commit 9be3a1dcec4, Fix #156694: Rendering Anamorph with Mulit-Layer EXR cannot save file
 Referenced by commit a78585b00d9, Fix #155982: Cycles denoise animation operator fails for multi-part EXR
+Referenced by issue #161050, Fix #160919: Multi-part EXR broken when written from file output node
