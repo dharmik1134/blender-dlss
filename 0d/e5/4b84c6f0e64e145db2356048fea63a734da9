@@ -4,3 +4,4 @@ Referenced by issue #112477, Reading an attribute from `Capture Attribute` after
 Referenced by issue #112381, Blender deleted my entire projects folder
 Referenced by issue #108878, Annonymous Attributes and Simulation Nodes - propagation issue
 Referenced by issue #108120, Regression: User interface graphic artefacts during cycles render
+Referenced by issue #107826, Regression: Volumes not rendering (EEVEE & Cycles)
