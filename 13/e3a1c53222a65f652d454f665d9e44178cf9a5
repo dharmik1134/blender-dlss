@@ -8,3 +8,4 @@ Referenced by issue #76070, Anti-Aliasing possibly making viewport buggy
 Referenced by issue #75995, Cycles Artifacts with Overlapping / Intersecting Volumes
 Referenced by issue #75996, Eevee volume ghosting on animation playback
 Referenced by issue #75991, Blender crashes when opening file with RigidBodyConstraints from pre-2.83
+Referenced by issue #75969, New View layers don't render in Cycles (passes get turned off)
