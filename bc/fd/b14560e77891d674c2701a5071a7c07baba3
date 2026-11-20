@@ -84,3 +84,4 @@ Referenced by issue #100599, Reselect the same parent type'object' from Object p
 Referenced by issue #100600, Crashing when using snapping with Ctrl
 Referenced by issue #100583, Library Override breaks materials dependent on armature
 Referenced by issue #100574, Adding keyframes to Quaternions in NLA's full stack tweak mode
+Referenced by issue #100575, no local transform in just this one file
