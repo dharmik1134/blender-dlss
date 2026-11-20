@@ -1,2 +1,3 @@
 Referenced by issue #154941, Tree View: Memory leak when cancelling rename
 Referenced by issue #140367, Materials with special characters in their name don't work with EEVEE
+Referenced by issue #140120, Multiplane Scrape sculpting messes up mesh surface
