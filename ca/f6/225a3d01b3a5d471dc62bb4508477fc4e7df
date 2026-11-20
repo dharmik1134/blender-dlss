@@ -5,3 +5,4 @@ Referenced by issue #103027, Weight Paint gradient tool doesn't work with Paint 
 Referenced by issue #101864, Regression: Crash when lasso masking in sculpt mode
 Referenced by issue #101180, console HOME key invalid
 Referenced by issue #101018, Blender hair curve sculpt mode is not honoring Orbit around selection settings
+Referenced by issue #101001, Regression: Crash when left click on Point Density node
