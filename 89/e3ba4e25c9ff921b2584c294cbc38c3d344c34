@@ -12,3 +12,4 @@ Referenced by issue #118118, Smooth By Angle (Node Group 4.1) Does not work in o
 Referenced by issue #117603, Replacing auto smooth with node group is not done on appending from old files into 4.1
 Referenced by issue #116922, Workflow Regression: Autosmooth 4.1
 Referenced by issue #116307, Regression: Crash with data transfer modifier in 4.0
+Referenced by issue #116069, Data Transfer's modifier Face Corner Custom Normals Tranfer don't work as expected
