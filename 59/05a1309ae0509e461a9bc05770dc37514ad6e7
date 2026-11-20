@@ -2,3 +2,4 @@ Referenced by commit 16e5ebc47d3, Fix #159605: Proportional connected edit misse
 Referenced by issue #161705, Proportional editing. Connected only. Some vertices are moving beyond the chosen influence
 Referenced by issue #159822, Fix #159605: Proportional connected edit misses vertices on some topology
 Referenced by issue #159605, Proportional editing does not influence some vertices within range depending on mesh
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
