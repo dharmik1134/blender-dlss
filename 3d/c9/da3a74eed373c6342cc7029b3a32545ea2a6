@@ -35,3 +35,4 @@ Referenced by issue #64318, Update of material icons during animation 2x perform
 Referenced by issue #64320, Joining objects with facemaps
 Referenced by issue #64322, Window operator options cant be dragged
 Referenced by issue #64304, Objects in appended scene disappear after saving
+Referenced by issue #64307, ERROR: Attempt to unbind (Surface Deform) from inactive dependency graph, when using *Redo Last*
