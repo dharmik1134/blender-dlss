@@ -3,3 +3,4 @@ Referenced by issue #78289, Trash in the blender file
 Referenced by issue #78285, If object is reference for 2 shrinkwraps, entering it`s edit mode crashes Blender.
 Referenced by issue #78149, Animation render seemingly not freeing up memory (2.90.0 Regression)
 Referenced by issue #77996, Edges, generated with Triangulate modifier looks different and doesn't disappear with hiding.
+Referenced by issue #77999, Bake from multires gives wrong result
