@@ -21,3 +21,4 @@ Referenced by issue #60522, Eevee - ambient occlusion flickers with thin objects
 Referenced by issue #60524, Parametric coordinates and subdivision modifier different in 2.80 as in 2.79
 Referenced by issue #60525, Transmission Roughness in Principled isn't working in EEVEE
 Referenced by issue #60429, Crash with Grease pencil
+Referenced by issue #59650, Default color not saving/applying correctly (Texture Slots)
