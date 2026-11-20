@@ -6,3 +6,4 @@ Referenced by issue #78605, Some kind of reflections in view port when selecting
 Referenced by issue #78588, Material preview not visible in selection list
 Referenced by issue #78590, "Debug Sample Count" values are clamped in Image Editor
 Referenced by issue #78579, VSE: Proxy smaller than 100% produces wrong sizes in the preview window when using Offset or Crop for movie/image strips
+Referenced by issue #78581, Mac crash with cycles and any mesh
