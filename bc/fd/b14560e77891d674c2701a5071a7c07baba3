@@ -50,3 +50,4 @@ Referenced by issue #100766, blender is very laggy and slow, basically unusable
 Referenced by issue #100748, Material can be assigned to overridden linked object but doesn't save with file
 Referenced by issue #100752, blender still Same bug from 2.91 it did not resolve because i did not report it .
 Referenced by issue #100741, UI Crash when opening a folder containing a .webm with dynamic A/R
+Referenced by issue #100728, 3.2 in eevee the roughness disappears
