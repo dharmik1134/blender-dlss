@@ -3,3 +3,4 @@ Referenced by issue #119643, Blender crashes when adding geo node group asset
 Referenced by issue #119350, Viewport: Attribute Text shifts
 Referenced by issue #119316, Regression: Geometry Nodes: Instancing lamps not working
 Referenced by issue #119321, Regression: Cannot insert keyframe in tweak mode if object was assigned an "active" action before entering tweak mode
+Referenced by issue #119206, SpaceMouse buttons ignored (NDOF)
