@@ -2,3 +2,4 @@ Referenced by issue #76277, Enabling Viewer Border in Compositor Crashes Blender
 Referenced by issue #76233, Vertex merging: topology editing, x mirror, extrude, automerge off
 Referenced by issue #76170, Snapping: locking axes not work, when Project individual enabled
 Referenced by issue #76157, Intel Open Image Denoise artifact through 99%+ transparent area
+Referenced by issue #76168, Workbench shadows behind a culled backface are inverted.
