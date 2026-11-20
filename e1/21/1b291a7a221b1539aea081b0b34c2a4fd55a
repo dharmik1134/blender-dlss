@@ -5,3 +5,4 @@ Referenced by issue #122161, Metal: EEVEE-Next Significant shadow artifacts
 Referenced by issue #122121, Geometry Nodes bug only on Mac
 Referenced by issue #122125, Using a dynamic enum property in Operator crashes Blender
 Referenced by issue #122109, Crash opening toolbar and moving mouser down
+Referenced by issue #122090, X11: Fly Navigation shortcut fails using `¬` character on UK layout
