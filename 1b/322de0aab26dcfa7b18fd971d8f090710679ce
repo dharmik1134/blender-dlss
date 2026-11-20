@@ -1,1 +1,2 @@
 Referenced by issue #132900, Blender error after editing a brush asset
+Referenced by issue #132902, Asset Shelf: heap-use-after-free crash when undo'ing in pose mode
