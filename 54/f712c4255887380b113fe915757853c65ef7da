@@ -6,3 +6,4 @@ Referenced by issue #148748, MeasureIt add-on does not work in Blender 5.0 due A
 Referenced by issue #148710, Multires "Sculpt Base Mesh" doesn't take Shape Keys into account
 Referenced by issue #148700, Cannot assign shortcut to brush asset in the Image Editor
 Referenced by issue #148701, Image Editor: First paint stroke after Undo wobbles pixels
+Referenced by issue #148707, Inconsistent Shape Keys selection when creation new Shape Keys
