@@ -3,3 +3,4 @@ Referenced by issue #143016, Backface Culling Snapping Option Not Working
 Referenced by issue #135115, Deliberate Bugs in the Software to slow/prevent progress.
 Referenced by issue #130757, Problems with texture paint and color attribute
 Referenced by issue #129997, problems with eel mesh when wanting to animate.
+Referenced by issue #123976, Compositing node "Crop" creates an empty image
