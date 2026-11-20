@@ -4,3 +4,4 @@ Referenced by issue #135497, "Center View to Mouse" Operation takes Retopology s
 Referenced by issue #132905, High idle CPU usage with PulseAudio in Linux is back
 Referenced by issue #132007, Sculpt Mode: Mask overlay flashes when using 'Center View to Mouse' with a pen
 Referenced by issue #131861, Fix: ED_view3d_depth_override cannot disable overlays
+Referenced by issue #131350, When you press x and add objects, the pop-up window appears in a completely different place!!! and 2) are these new menus?
