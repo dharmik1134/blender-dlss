@@ -1,2 +1,3 @@
 Referenced by commit 5c06bf43610, Fix #159340: Cycles hair not following deforming mesh in viewport
 Referenced by issue #159540, Fix #159340: Cycles hair not following deforming mesh in viewport
+Referenced by issue #159340, Cycles: Hair particles artifact and mesh deformation during animation playback
