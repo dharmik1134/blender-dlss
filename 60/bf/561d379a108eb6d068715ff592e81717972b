@@ -1,2 +1,3 @@
 Referenced by commit f0fa90e1562, GPencil: Fix crash when using time offset modifier
 Referenced by issue #99020, greasepencil mirror modifier suddenly lag(or increase point) when disable layer
+Referenced by issue #98853, Regression: Blender crashes when moving grease pencil object has any invisible layers
