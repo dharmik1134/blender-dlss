@@ -1,1 +1,2 @@
 Referenced by issue #59694, Bake All Dynamics is only baking the last few seconds, and its wrong.
+Referenced by issue #59699, The curves have disappeared in object mode
