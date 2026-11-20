@@ -2027,33 +2027,35 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_fill_advanced(View3DPanel, Panel):
             row.prop(brush, "use_locked_size", expand=True)
             col.separator()
 
-        row = col.row(align=True)
-        row.prop(gp_settings, "fill_draw_mode", text="Boundary", text_ctxt=i18n_contexts.id_gpencil)
-        row.prop(
-            gp_settings,
-            "show_fill_boundary",
-            icon='HIDE_OFF' if gp_settings.show_fill_boundary else 'HIDE_ON',
-            text="",
-        )
+        if gp_settings.fill_solver in ['PIXEL', 'DELAUNAY']:
+            row = col.row(align=True)
+            row.prop(gp_settings, "fill_draw_mode", text="Boundary", text_ctxt=i18n_contexts.id_gpencil)
+            row.prop(
+                gp_settings,
+                "show_fill_boundary",
+                icon='HIDE_OFF' if gp_settings.show_fill_boundary else 'HIDE_ON',
+                text="",
+            )
 
-        col.separator()
-        row = col.row(align=True)
-        row.prop(gp_settings, "fill_layer_mode", text="Layers")
+            col.separator()
+            row = col.row(align=True)
+            row.prop(gp_settings, "fill_layer_mode", text="Layers")
 
         if gp_settings.fill_solver == 'PIXEL':
             col.separator()
             col.prop(gp_settings, "fill_simplify_level", text="Simplify")
-        if gp_settings.fill_draw_mode != 'STROKE':
-            col = layout.column(align=False, heading="Ignore Transparent")
-            col.use_property_decorate = False
-            row = col.row(align=True)
-            sub = row.row(align=True)
-            sub.prop(gp_settings, "show_fill", text="")
-            sub = sub.row(align=True)
-            sub.active = gp_settings.show_fill
-            sub.prop(gp_settings, "fill_threshold", text="")
+        if gp_settings.fill_solver in ['PIXEL', 'DELAUNAY']:
+            if gp_settings.fill_draw_mode != 'STROKE':
+                col = layout.column(align=False, heading="Ignore Transparent")
+                col.use_property_decorate = False
+                row = col.row(align=True)
+                sub = row.row(align=True)
+                sub.prop(gp_settings, "show_fill", text="")
+                sub = sub.row(align=True)
+                sub.active = gp_settings.show_fill
+                sub.prop(gp_settings, "fill_threshold", text="")
 
-        col.separator()
+            col.separator()
         if gp_settings.fill_solver == 'PIXEL':
             row = col.row(align=True)
             row.prop(gp_settings, "use_fill_limit")
