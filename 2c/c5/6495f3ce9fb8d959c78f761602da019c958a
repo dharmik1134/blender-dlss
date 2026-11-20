@@ -3,3 +3,4 @@ Referenced by issue #93384, Regression: objects with Constraints to curves have 
 Referenced by issue #93357, Crash at attempting to open Search menu
 Referenced by issue #93360, Regresion: Shift+t aiming with light source do not work over empty background
 Referenced by issue #93362, Crash When Capturing Attribute after Fillet Curve Node
+Referenced by issue #93365, F3 crashes Blender
