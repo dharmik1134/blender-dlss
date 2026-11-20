@@ -56,3 +56,4 @@ Referenced by issue #128309, emission particles - lifetime stays at original aut
 Referenced by issue #128293, Sub Panel has the wrong offset in the N Panel
 Referenced by issue #128294, Modifing Some Keymaps in Phyton will not save even after saving prefrences
 Referenced by issue #128296, Disabling object on view layer still evaluates the modifier
+Referenced by issue #128284, Pivot point is offset on objects with some types of constraints
