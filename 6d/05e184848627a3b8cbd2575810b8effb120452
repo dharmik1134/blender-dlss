@@ -1,2 +1,3 @@
 Referenced by commit 95ffe4e5973, Fix #159759: broken thumbnails generation for temporary images
 Referenced by issue #159912, Fix #159759: broken thumbnails generation for temporary images
+Referenced by issue #159759, Python API: bpy.utils.previews.load(..., 'IMAGE') no longer populates preview in Blender 5.2
