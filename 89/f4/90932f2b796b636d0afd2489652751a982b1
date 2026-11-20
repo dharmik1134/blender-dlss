@@ -1,1 +1,2 @@
 Referenced by issue #84673, Skin resize operator is always using object origin as pivot point
+Referenced by issue #82765, Support for exposing object socket to the modifier
