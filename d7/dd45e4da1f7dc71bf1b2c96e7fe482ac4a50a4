@@ -1,2 +1,3 @@
 Referenced by issue #141472, weight paint mode crashes
 Referenced by issue #141398, Metaballs: viewport selection of non-primary ball impossible
+Referenced by issue #141400, Blender becomes unresponsive when adding a metaball under specific conditions
