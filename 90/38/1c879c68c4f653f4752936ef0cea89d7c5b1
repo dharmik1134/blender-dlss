@@ -1,0 +1,1 @@
+Referenced by issue #101076, Clearing a CollectionProperty of ID pointers will dereference duplicate IDs below zero
