@@ -2,3 +2,4 @@ Referenced by issue #154020, Renaming a UV Map loses its active state in the UV 
 Referenced by issue #153927, Blender alpha seems to be randomly crashing under load.
 Referenced by issue #153859, EEVEE produces a black reflection at 1 sample
 Referenced by issue #153862, Error traces on shutdown (Win32 Error# (5): Access is denied.)
+Referenced by issue #153796, Wayland: Fullscreen startup files start in the wrong position with the wrong size on dual monitor setups.
