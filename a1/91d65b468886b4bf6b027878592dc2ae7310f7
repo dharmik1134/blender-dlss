@@ -1,2 +1,3 @@
 Referenced by commit 7a41ebfa66e, Cleanup: quiet "unused variable" warning
 Referenced by issue #157060, Cleanup: quiet "unused variable" warning
+Referenced by issue #154881, Manifold boolean kills edge sharpness on intersected edges.
