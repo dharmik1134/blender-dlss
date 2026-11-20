@@ -12,3 +12,4 @@ Referenced by issue #147616, Menu Switch + Index Switch will disrupt Grid Socket
 Referenced by issue #147600, Geometry Nodes: Warning pass-through hinders usage inference
 Referenced by issue #147602, Compositor: retriving the wrong frame from the other Scene if retimed
 Referenced by issue #146115, Blender won't recognise oneAPI when using Intel ARC GPU on Fedora Linux.
+Referenced by issue #143895, Copying keyframe doesn't paste position data
