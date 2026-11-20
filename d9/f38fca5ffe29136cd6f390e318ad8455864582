@@ -6,3 +6,4 @@ Referenced by issue #144758, Constructing bpy.types.GPUFrameBuffer with GPUTextu
 Referenced by issue #139023, 4.2LTS: PyAPI: support Python 3.13
 Referenced by issue #129207, GPv3: Linked GPv2 objects disappear when reopening file
 Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
+Referenced by issue #123800, _PyLong_AsInt became PyLong_AsInt in Python 3.13
