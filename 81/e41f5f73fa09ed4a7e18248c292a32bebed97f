@@ -1,3 +1,4 @@
 Referenced by commit cb619bf3ce5, Fix #155549: Unable to change 'Add Primitive' options in Sculpt Mode
 Referenced by issue #156285, Unused node will cause menu switch don't hide parameters
 Referenced by issue #155607, Point Clouds Wireframe is not influenced by Opacity option
+Referenced by issue #155549, Sculpt: Add Primitive tool Extra Options broken
