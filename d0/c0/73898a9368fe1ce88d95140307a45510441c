@@ -4,3 +4,4 @@ Referenced by issue #115298, Sculpt mask gets removed with undo involving mode c
 Referenced by issue #115279, FModifier.type enum 'NULL' item was renamed to 'nullptr'
 Referenced by issue #115007, VSE: blender crashes when adding speed transition to last retiming key
 Referenced by issue #114999, VSE Preview doesn't update when snapping Images to playhead with a video overlaid
+Referenced by issue #114992, Add > Group in Node editors can be empty, but has no placeholder when empty
