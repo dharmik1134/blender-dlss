@@ -1,3 +1,4 @@
 Referenced by commit 34feb2cefd6, Fix #145770: UV sync select hides unselected faces
 Referenced by commit 1789a7c3d10, Fix #145600: UV Editor crash with Text objects
 Referenced by issue #145951, Fix #144035: Image Editor ignores face selection
+Referenced by issue #145833, Fix #145770: UVs hide when deslecting UVs in UV Editor or faces in edit mode with uv sync active
