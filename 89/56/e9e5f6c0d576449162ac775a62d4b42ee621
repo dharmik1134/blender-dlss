@@ -3,3 +3,4 @@ Referenced by issue #76812, [Mantaflow] Inflow particles not continuous
 Referenced by issue #76814, [Mantaflow] Surface Tension always works
 Referenced by issue #76774, VSE crash when moving playhead into a "sequence" scene
 Referenced by issue #76761, VSE crashes while adding a scene
+Referenced by issue #76703, GPencil: Parenting doesn't synchronize in a viewport in some cases
