@@ -4,3 +4,4 @@ Referenced by issue #147820, In Group Node, Arrows in Number field are not exclu
 Referenced by issue #147810, Theme setting for Nodes outline color and visibility is missing
 Referenced by issue #147771, Noisy volumetrics
 Referenced by issue #147729, Crash scrubbing with seconds snapping if FPS is smaller than 1/2
+Referenced by issue #147701, VSE: Can not select marker on Sequencer timeline when the main Scene is different
