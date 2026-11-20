@@ -1,3 +1,4 @@
 Referenced by issue #64332, Armature display can't be set in solid or textured mode
 Referenced by issue #64244, Mixing subsurface scattering shaders in EEVEE is broken.
 Referenced by issue #64228, insert_keyframe and bpy.ops from bpy.app.timers, now causes Blender to crash
+Referenced by issue #64151, Blender compositor infinite "Cancelling..." Loop
