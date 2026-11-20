@@ -96,3 +96,4 @@ Referenced by issue #50117, Hard crash when adding texture input node to composi
 Referenced by issue #50109, Blender crash when a  "Render Result" as a Texture
 Referenced by issue #50094, crash when viewport rendering point density texture
 Referenced by issue #50096, Maybe grease pencil's bug I guess?
+Referenced by issue #50072, Vertex hooked between 2 locators gets incorrect location
