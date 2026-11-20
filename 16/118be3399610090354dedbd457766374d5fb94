@@ -10,3 +10,4 @@ Referenced by issue #146655, UV Brushes cause deprecation warnings to be printed
 Referenced by issue #146661, Error in node editor when when using ctrl+shift+LMB to invoke viewer node.
 Referenced by issue #146640, Linux: Freeze when force cancelling a CLI render
 Referenced by issue #146641, Linux: Cycles error about driver deinitialization when force closing CLI rendering
+Referenced by issue #146642, Warnings about freeing memory after the leak detecter has run when cancelling a CLI render
