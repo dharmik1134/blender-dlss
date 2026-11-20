@@ -3,3 +3,4 @@ Referenced by issue #84789, Crash when switching away from Blender and back agai
 Referenced by issue #84796, Particle Edit Comb Box Select tool wrongly show Comb tool settings
 Referenced by issue #84786, Startup.blend not having a Collection crashes Blender when trying to add any new objects.
 Referenced by issue #84773, gITF 2.0 Import error "could not link (...) Master collection overridden"
+Referenced by issue #84758, Blender considers all materials to be overridden
