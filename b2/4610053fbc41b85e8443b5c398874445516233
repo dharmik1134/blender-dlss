@@ -6,3 +6,4 @@ Referenced by issue #115350, Text width need to fix everything without miss.
 Referenced by issue #115352, EEVEE -VS- EEVEE (Legacy)
 Referenced by issue #115288, EEVEE Next: SSGI illuminates occluded space
 Referenced by issue #115276, UI code error spam: space_view3d_toolbar line 678
+Referenced by issue #115239, Fix: Build warning: Unused variable
