@@ -5,3 +5,4 @@ Referenced by issue #166130, Fix: Curves: Out of bounds read writing NURBS attri
 Referenced by issue #143753, Grease Pencil: Assert when opening 4.5 blend file in 5.0
 Referenced by issue #143720, Blender Project Instant Crash Upon Opening
 Referenced by issue #142327, Fix #141887: Crash/assert hit after reading Grease Pencil
+Referenced by issue #141772, Fix: Grease Pencil: Problem removing last layer with attributes
