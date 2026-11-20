@@ -5,3 +5,4 @@ Referenced by issue #93500, sequence.fps returns 0.0 when proxy is used
 Referenced by issue #93487, Geometry nodes: Empty frame node
 Referenced by issue #93493, Geometry Switch not linking
 Referenced by issue #93454, blender 3.0 Line art rendering is very slow.
+Referenced by issue #93449, blender-3.0. beta  can't  setting  Cycles Render devices
