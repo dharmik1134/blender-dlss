@@ -17,3 +17,4 @@ Referenced by issue #166256, Crash (ACCESS_VIOLATION in GLSharedOrphanLists::Orp
 Referenced by issue #166259, Blender 5.2.3 crashes during animation rendering in GUI, but background rendering succeeds
 Referenced by issue #166261, Floating point imprecision on cursor move to selection
 Referenced by issue #166262, N-pannel menus get affected without actually clicking on them (semi-related to Rigify)
+Referenced by issue #166229, Raycasting with Mix Shader Node between transmissive and non-transmissive Material only works in one direction (Cycles)
