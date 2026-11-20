@@ -1,3 +1,4 @@
 Referenced by issue #68849, Blender 2.8 Sudden Crashing with this file - iMacPro w/ osx 10.14.6
 Referenced by issue #67542, Denoiser produces artifacts while handling the negative float values
 Referenced by issue #66372, Convert to mesh with subdivision breaks topology
+Referenced by issue #65881, Can't scrobble playhead during playback in animation editors if FPS is slow
