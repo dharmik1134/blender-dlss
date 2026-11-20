@@ -55,3 +55,4 @@ Referenced by issue #96518, GPencil: Fill freezes when use invert and click insi
 Referenced by issue #96521, Volume shading incorrect when using Random per Island node, UV's or Vertex Colors
 Referenced by issue #96525, Collision life
 Referenced by issue #96496, Adding shortcut to node doesn't bring up the node in the shader editor
+Referenced by issue #96500, VSE Sidebar Glitch
