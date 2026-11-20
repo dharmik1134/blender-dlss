@@ -14,3 +14,4 @@ Referenced by issue #82856, After updating the video card drivers to 20.11.2, in
 Referenced by issue #82776, Sequencer: Driver on any strip property does not invalidate its cache [prefetch frames]
 Referenced by issue #82780, Blender crash when I use AMD 5700XT opencl render victor test.
 Referenced by issue #82740, Drivers on movie clip datablock crash on file open
+Referenced by issue #82744, UV unwrap margins with «smart uv project» are not even.
