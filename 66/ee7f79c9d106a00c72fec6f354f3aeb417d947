@@ -10,3 +10,4 @@ Referenced by issue #160126, Fix #160071: Select linked doesn't work on curves
 Referenced by issue #160076, GP: New Deselect Linked missing from the menus
 Referenced by issue #160071, Select linked doesn't work on curves
 Referenced by issue #157647, Unfortunate cyclic dependency
+Referenced by issue #157627, Right mouse drag keybindings no longer work in the node editors
