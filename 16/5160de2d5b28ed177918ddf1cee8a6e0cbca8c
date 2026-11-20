@@ -13,3 +13,4 @@ Referenced by issue #163178, Fix #162957: Grease pencil missing in displayed ren
 Referenced by issue #162957, Regression: Grease Pencil not rendering
 Referenced by issue #160617, Fix #160588: EEVEE sampling does not converge with missing image texture
 Referenced by issue #160588, EEVEE: Volumes samples accumulation never stops in mr Elephant
+Referenced by issue #160394, ImBuf: Memory leak on image_mapping_udim.blend test
