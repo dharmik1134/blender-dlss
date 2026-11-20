@@ -1,2 +1,3 @@
 Referenced by issue #60050, Alembic sequence import crash
 Referenced by issue #59366, Erase cursor fixed
+Referenced by issue #59357, bmesh boolean solver doesn't match carve behavior with open plane
