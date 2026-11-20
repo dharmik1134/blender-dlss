@@ -9,3 +9,4 @@ Referenced by issue #65766, User Preferences: Script custom filepath doesn't wor
 Referenced by issue #65767, Application Template: custom useprefs are not read/written correctly
 Referenced by issue #65770, Filebrowser is missing the view Sidebar option in the View Menu.
 Referenced by issue #65753, Blender Crashes on material Tab
+Referenced by issue #65759, Crashes with Principled BSDF in Prerrendering  View
