@@ -4,3 +4,4 @@ Referenced by issue #122194, tissue add-on
 Referenced by issue #122156, in the color picker, i can type numeric values for alpha, but not for value
 Referenced by issue #122123, Fix #122110: Remove text selection flickering completely
 Referenced by issue #122101, Marker renaming is not working and crashing on typing
+Referenced by issue #122108, EEVEE-Next: Area light only cast shadow within 90 degree cone
