@@ -8,3 +8,4 @@ Referenced by issue #86980, Sculpting: Multiresolution visual issue with smooth 
 Referenced by issue #86973, Grease Pencil export SVG / PDF - can create Incorrect Strokes, Layer order and Error
 Referenced by issue #86974, Height and width without overlap (. . .)
 Referenced by issue #86975, GPencil: Interpolate wrong stroke order
+Referenced by issue #86952, Heap Buffer Overflow when viewing dds thumbnails in the file browser.
