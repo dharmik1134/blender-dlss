@@ -1,2 +1,3 @@
 Referenced by commit 17e92711d3b, UI: Refactor path dropping so logic doesn't depend on icons
 Referenced by issue #93762, Running multiple instances of Cycles HIP ends in segfault
+Referenced by issue #93605, Cycles crash when setting Threads Mode to Auto-Detect
