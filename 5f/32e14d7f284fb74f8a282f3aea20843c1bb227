@@ -1,2 +1,3 @@
 Referenced by commit cab24d57857, Fix: Failing test_workspace.sanity_check_storyboarding
 Referenced by issue #149745, Panel Toggle Names Extend Beyond Node
+Referenced by issue #149709, Fix: `test_workspace.sanity_check_storyboarding`
