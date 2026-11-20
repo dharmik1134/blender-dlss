@@ -1,2 +1,3 @@
 Referenced by commit f1729847f95, Cleanup: BLF custom FT_Library code path was never used, remove
 Referenced by issue #151988, Cleanup: BLF custom FT_Library code path was never used, remove
+Referenced by issue #103108, Regression: NODE_OT_add_search ignores NodeItems entries
