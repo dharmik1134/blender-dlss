@@ -13,3 +13,4 @@ Referenced by issue #133084, Z-Axis Overlay Disappears In The Viewport
 Referenced by issue #132830, Regresion: Mouse cursor updated to default in gemetry node input
 Referenced by issue #130960, Overlay Next: Curve control points are missing
 Referenced by issue #130950, Crash: Hiding/deleting an object parented to an armature.
+Referenced by issue #130940, Overlay Next: Crash when deleting light
