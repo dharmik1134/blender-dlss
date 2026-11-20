@@ -1,2 +1,3 @@
 Referenced by issue #73774, Image Editor - AttributeError: 'NoneType' object has no attribute 'material_slots'
 Referenced by issue #73688, Tool shelf state cannot longer be stored in Factory Settings
+Referenced by issue #73669, macOS: Catalina's zoom accessibility feature crashes Blender 2.8
