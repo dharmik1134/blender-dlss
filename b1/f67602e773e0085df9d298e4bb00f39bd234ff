@@ -1,0 +1,1 @@
+Referenced by issue #157280, Calling `b.node_or_null()` when declaring shader node changes the closure weight in EEVEE
