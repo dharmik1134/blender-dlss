@@ -2,3 +2,4 @@ Referenced by issue #135633, Freezing Crash with using a GN modifier tree
 Referenced by issue #133525, Grease Pencil: bezier handles (vector/auto/[align] type) cannot be moved
 Referenced by issue #133407, Grease Pencil: Line tools don't work with automerge.
 Referenced by issue #133376, (Windows) Application repeatedly keeps opening and closing, crash logs are not generated
+Referenced by issue #133356, Compositor: Crash when using RGBA (Legacy) node
