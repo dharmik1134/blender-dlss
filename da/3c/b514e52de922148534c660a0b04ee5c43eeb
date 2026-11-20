@@ -2,3 +2,4 @@ Referenced by issue #76559, Crash after deleting material leaves invalid pointer
 Referenced by issue #75401, Grease pencil object in some cases look like low poly.
 Referenced by issue #75369, Text Editor: line number color used for text
 Referenced by issue #75348, AO node creates problems
+Referenced by issue #75309, Inaccurate selection when using "Select Loops" operator in face select mode
