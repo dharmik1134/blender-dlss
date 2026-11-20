@@ -2,3 +2,4 @@ Referenced by issue #71213, Issue trying to weight paint if object has mirror+ar
 Referenced by issue #69365, Problem with dynamic paint with a particle setting
 Referenced by issue #69295, If I execute Destructive extrude (sometimes twice in quick succession), Blender crashes
 Referenced by issue #69284, Bevel on mesh ( CTRL + B) not working as expected
+Referenced by issue #69257, Crash when adding hook to curve with vertex parenting
