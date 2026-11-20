@@ -2,3 +2,4 @@ Referenced by issue #86537, geometry nodes lose textures after apply curve modif
 Referenced by issue #86510, Starting blender with redirection arguments is interpreted internally by blender as well
 Referenced by issue #86506, Object Info node not update if delete object from viewport
 Referenced by issue #86487, Collection icon scaling is proken only white is ok
+Referenced by issue #86488, Color Ramp Controlers fliker in scale
