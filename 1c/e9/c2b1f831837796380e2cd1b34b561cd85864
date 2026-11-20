@@ -4,3 +4,4 @@ Referenced by issue #111688, Overlays do not work properly
 Referenced by issue #111479, Geometry Nodes: Weird RayCast Accuracy
 Referenced by issue #111408, Cycles GPU Compute 5000 x 5000 pixels render F12 crashes
 Referenced by issue #111317, problem Blender 4.0 in a mac mini
+Referenced by issue #111319, Wired Index Integer Capture Results in Geometry Nodes
