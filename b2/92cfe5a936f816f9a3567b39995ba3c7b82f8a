@@ -68,3 +68,4 @@ Referenced by issue #102988, Force fields no longer work correctly with ridged b
 Referenced by issue #102989, Blender crashes when opening the file
 Referenced by issue #102975, I joined too many objects into one and now it crashes when I go into edit mode (some objects are a bit high poly)
 Referenced by issue #102976, OptiX denoiser creates dark artifacts in viewport when used with 2 GPUs
+Referenced by issue #102977, Extruding Vertices won't drag down on the z-axis
