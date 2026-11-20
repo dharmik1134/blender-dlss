@@ -62,3 +62,4 @@ Referenced by issue #163835, Glare from compositor is missing from an image with
 Referenced by issue #163820, Cycles: Objects may render incorrectly after changing motion blur settings with persistent data enabled
 Referenced by issue #163821, Burned-in text in the text editor while scrolling and having text selection on Gnome
 Referenced by issue #163808, Video sequencer should lock in with scene change
+Referenced by issue #163811, Crash on the next XR event after Global Undo rebuilds Main
