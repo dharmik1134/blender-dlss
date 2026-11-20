@@ -1,2 +1,3 @@
 Referenced by issue #150444, Fix #150435: 3D Viewport visual corruption when painting on 32bit image
 Referenced by issue #150435, Texture Paint - 3D Viewport visual corruption on 32bit image
+Referenced by issue #150050, EEVEE "Render animation" will render materials/lights differently on some frames
