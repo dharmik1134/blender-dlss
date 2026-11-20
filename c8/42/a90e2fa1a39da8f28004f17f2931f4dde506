@@ -22,3 +22,4 @@ Referenced by issue #93529, Sculpting tool not working
 Referenced by issue #93510, Baking a material does not compute the ambient occlusion node in the node tree..
 Referenced by issue #93511, Unable to undo subdivision with Multiresolution modifier
 Referenced by issue #93517, Lags when opening files with procedural geometry
+Referenced by issue #93502, SVG import and as Grease pencil is stacked in a strange manner
