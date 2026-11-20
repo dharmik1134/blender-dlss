@@ -3,3 +3,4 @@ Referenced by issue #144280, Viewport Doesn't Update when Applying Pose Asset of
 Referenced by issue #144288, Poselib Blend Pose Operator Errant Behavior when Dealing with Custom Prop Float Keys
 Referenced by issue #144270, Edge slide misbehaves when sliding towards triangle
 Referenced by issue #144276, Console Verbosity: "FCurve ... was not created ..."
+Referenced by issue #144266, Playing audio, switching scenes, and pausing does not pause audio playback.
