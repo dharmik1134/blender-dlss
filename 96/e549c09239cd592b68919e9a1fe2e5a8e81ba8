@@ -5,3 +5,4 @@ Referenced by commit b4725708751, Fix #140998: Grease Pencil stroke-level color 
 Referenced by commit d23e3b38635, Fix invalid blend-file writing logic in "Add color jitter support"
 Referenced by issue #148664, Compositor: Grouping a node with animation data (and removing sockets) leaves values without animation
 Referenced by issue #143972, Fix #143399: Vertex Paint subtract blend mode can cause artifacts
+Referenced by issue #143507, WIP: Fix #143399: Vertex Paint subtract mode causes artifacts
