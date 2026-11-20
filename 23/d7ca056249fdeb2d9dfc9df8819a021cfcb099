@@ -1,1 +1,2 @@
 Referenced by issue #161206, Frame handlers do not work if compositor has no Render Layers nodes
+Referenced by issue #161151, Crash switching tabs
