@@ -1,3 +1,4 @@
 Referenced by issue #99933, Wrong result mixing 2 nodes of an image texture
 Referenced by issue #69106, White outline around alpha in texture paint (when using multiple layers)
 Referenced by issue #65067, Missing refresh when changing color space from image node
+Referenced by issue #64625, Eevee dark edges on 8bit sRGB textures
