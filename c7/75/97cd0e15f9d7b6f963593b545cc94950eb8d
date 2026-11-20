@@ -42,3 +42,4 @@ Referenced by issue #97926, RigidBody simulation creates ERRATIC motion between 
 Referenced by issue #97880, On Windows, the preview thumbnail of the Blender file renders the background transparent
 Referenced by issue #97741, Blender 3.2.0 make crash April 30, 2022
 Referenced by issue #97718, Regression: Crash Using Text on Curve
+Referenced by issue #97695, Blocky artifacts in Cycles, when rendering thin VDB data
