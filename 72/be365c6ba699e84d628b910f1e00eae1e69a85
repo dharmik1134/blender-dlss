@@ -7,3 +7,4 @@ Referenced by issue #129051, GPv3: Applying TextureMapping modifier affects UV o
 Referenced by issue #129024, GPv3 : renaming a vertex group lose the group assignation
 Referenced by issue #129029, Somes Preferences for built-in themes not greyed out
 Referenced by issue #129015, Blender freezes when selecting objects
+Referenced by issue #129016, Random UV crashes, hard to pin down
