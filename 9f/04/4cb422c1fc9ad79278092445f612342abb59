@@ -1,2 +1,3 @@
 Referenced by commit 6757ca8b40b, NDOF: clean up after MinGW removal
 Referenced by issue #51648, Edge collapse makes planar faces non-planar
+Referenced by issue #51651, Individual origins and translate works incorrectly
