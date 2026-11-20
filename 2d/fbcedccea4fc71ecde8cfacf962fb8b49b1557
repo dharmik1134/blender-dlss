@@ -1,1 +1,2 @@
 Referenced by commit 9a73228a165, Fix: XR: Possible crash due to C++ XR operators accessing non-XR event data
+Referenced by issue #154861, Fix: XR: Possible crash due to C++ XR operators accessing non-XR event data
