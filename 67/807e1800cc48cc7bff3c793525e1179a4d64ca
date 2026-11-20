@@ -7,3 +7,4 @@ Referenced by issue #154393, Crashes when rotating a bone with no rotation mode
 Referenced by issue #153734, materials properties preview tab not working
 Referenced by issue #153694, Damped track bug
 Referenced by issue #152099, LTS: Video editor crash with 1055 png sequence
+Referenced by issue #152059, Draw UI List elements do not scale proportionally when panel width is adjusted
