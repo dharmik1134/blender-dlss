@@ -12,3 +12,4 @@ Referenced by issue #145607, "2D Stabilization" Dont Work  in Compositor Nodes.
 Referenced by issue #145588, AMD Linux OpenGL: Specific shader setup renders with artifacts
 Referenced by issue #145566, `EXCEPTION_ACCESS_VIOLATION` Error when running in background on Windows & AMD with OpenGL
 Referenced by issue #145552, Windows: Restore after crash loses relative path references
+Referenced by issue #144887, Vulkan: Crash exporting large UV layout
