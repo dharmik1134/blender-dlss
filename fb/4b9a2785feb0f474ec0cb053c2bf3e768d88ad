@@ -3,3 +3,4 @@ Referenced by issue #138720, Problem with Cycles engine Tiling
 Referenced by issue #138301, Intel OpenGL: Crash on startup
 Referenced by issue #138244, Crash report dialog can pop multiple times because underlying code reports a crash for each thread
 Referenced by issue #138213, art-up crash with vulkan
+Referenced by issue #138188, Cycles OSL camera: camera_shader_random_sample returns zero if DOF is off
