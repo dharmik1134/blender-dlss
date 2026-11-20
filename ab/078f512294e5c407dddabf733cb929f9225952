@@ -2,3 +2,4 @@ Referenced by issue #145566, `EXCEPTION_ACCESS_VIOLATION` Error when running in 
 Referenced by issue #145418, Rendering volume with GPU, blender freezes (Cycles, Volume)
 Referenced by issue #145401, New Curves will lose some of the original material upon join geometry
 Referenced by issue #145402, Cyclic New Curve type is rendered Non-Cyclic in Cycle
+Referenced by issue #145388, Pose Library Add-on (Built-in): Cannot browse directories when opening a new file with Armature object selected
