@@ -33,3 +33,4 @@ Referenced by issue #93437, Slow startup during "register_class(...):"
 Referenced by issue #93424, Image & node lines not showing
 Referenced by issue #93426, Crash while clicking on rendering
 Referenced by issue #93427, I can not see my files
+Referenced by issue #93428, Kill Particles does not make them really dead
