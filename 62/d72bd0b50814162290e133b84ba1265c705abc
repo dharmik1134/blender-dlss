@@ -8,3 +8,4 @@ Referenced by issue #164586, Fix #164323:  UV Editor: Edge Ring Select (Ctrl+Alt
 Referenced by issue #164323, UV Editor: Edge Ring Select (Ctrl+Alt+Click) freezes Blender with UV Sync Selection in vertex select mode
 Referenced by issue #156888, "UV Island Selection Mode (4) is hidden when Sync Selection is enabled."
 Referenced by issue #153492, Slow UV Box Selection in Edge Island Mode
+Referenced by issue #147649, dynamic enum with matcap previews no longer works
