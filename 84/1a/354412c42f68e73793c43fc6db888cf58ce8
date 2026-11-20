@@ -1,3 +1,4 @@
 Referenced by issue #99089, Script execution inserts before script editing in Undo stack.
 Referenced by issue #98405, False color look gives incorrect values
 Referenced by issue #98412, The links between nodes at the Compositing tab disappears suddenly
+Referenced by issue #98385, EEVEE: Color attributes not working with GPU subdivision
