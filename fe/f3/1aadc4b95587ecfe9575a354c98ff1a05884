@@ -1,1 +1,2 @@
 Referenced by issue #45904, cycles bug
+Referenced by issue #45745, regression with transparent shadows and OpenCL split kernel
