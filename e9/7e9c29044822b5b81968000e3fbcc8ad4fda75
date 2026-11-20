@@ -5,3 +5,4 @@ Referenced by issue #139273, Crash during rendering in Grease Pencil
 Referenced by issue #139030, it occured in sculpt mode while adding geometry with the subdivision surface modifier
 Referenced by issue #139032, bug during fluid simulation (while playback in solid mode)
 Referenced by issue #139033, Crash during fluid simulation
+Referenced by issue #138953, Smoke simulation appearing in domain while emitter is in different scene
