@@ -12,3 +12,4 @@ Referenced by issue #79410, Mesh symmetrize isn't working right.
 Referenced by issue #79381, Mouse lags accross viewport screen 2.83.2
 Referenced by issue #79359, Crash on CPU render when "Open Shading Language" is deselected in render settings.
 Referenced by issue #79360, Baking diffuse map generates black image if the UV is not on UDIM tile 1001
+Referenced by issue #79367, Blender mouse lags
