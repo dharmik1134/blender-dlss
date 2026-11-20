@@ -3,3 +3,4 @@ Referenced by commit 2c0c4313996, Fix T102221: Entering editmode invalidates the
 Referenced by commit 629f22f161a, Fix T95997: Crash when entering edit mode
 Referenced by commit 6bbf63f2519, Fix T96054: Switching vertex group does not update display
 Referenced by commit 6f9828289f3, Fix T95356: Crash in armature edit mode and certain condition
+Referenced by commit 974981a6370, Fix T95222: Crash selecting vertices with modifier applied on cage
