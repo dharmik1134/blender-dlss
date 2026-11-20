@@ -5,3 +5,4 @@ Referenced by issue #145740, Blender hangs when quitting from GPU compositor
 Referenced by issue #145732, Selection Outline disappears in Xray shading
 Referenced by issue #145733, Sculpt: undo doesn't work with multires modifier
 Referenced by issue #145735, Blender freezes when trying to render with Vulkan on a Qualcomm device
+Referenced by issue #145736, GP3 - Moving to layer tool doesnt work if the the target layer is locked
