@@ -3,3 +3,4 @@ Referenced by issue #161732, Blender 5.2 Mesh Level Exact Boolean Difference cau
 Referenced by issue #161363, Crash when switching to Weight Paint on a mesh with a geometry nodes modifier
 Referenced by issue #161335, Crash running `blender --gpu-device help`
 Referenced by issue #160894, EEVEE Temporal Reprojection no longer affects volume during NDOF navigation
+Referenced by issue #160879, Grease Pencil: Crash when moving multiframe strokes to new layer
