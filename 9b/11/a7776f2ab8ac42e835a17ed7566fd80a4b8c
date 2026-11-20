@@ -1,2 +1,3 @@
 Referenced by issue #83657, Pose Mode: Clearing transform doesn't respect Mirror X
 Referenced by issue #83659, Sculpt mode. Vertex paint. New layer copies previous one instead creating empty.
+Referenced by issue #83642, Generated cordinates from instancer
