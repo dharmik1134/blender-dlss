@@ -7,3 +7,4 @@ Referenced by issue #116413, EEVEE-Next: Crashes/freezes when enabling HDRI Prev
 Referenced by issue #116361, Crash on window resize
 Referenced by issue #115779, Compositor Split node factor 0 still shows the other image
 Referenced by issue #115780, Regression: Compositor Split node with only colors does not work (in 3DView, compositor backdrop is fine)
+Referenced by issue #115670, Selecting HIP causes a complete hanging of Blender 4.0
