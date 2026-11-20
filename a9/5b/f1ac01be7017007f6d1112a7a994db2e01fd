@@ -40,3 +40,4 @@ Referenced by issue #104466, Viewport AA is broken, setting has no effect, both 
 Referenced by issue #104397, Item artifacts after being too small and too far away from the origin.
 Referenced by issue #104351, Cancelling transform of IK target bone does not revert to the original armature position.
 Referenced by issue #104320, Alpha looks different
+Referenced by issue #104321, Collection bug
