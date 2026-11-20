@@ -41,3 +41,4 @@ Referenced by issue #156770, Fix #156748: Geometry Nodes modifiers lose pointer 
 Referenced by issue #156748, Regression: Geometry Nodes modifiers lose pointer property on save/reload
 Referenced by issue #156706, VSE: Expose compositor node group inputs to strip modifier UI
 Referenced by issue #156686, Crash on add-on registration
+Referenced by issue #155807, String to Curves Font users forever increasing
