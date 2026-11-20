@@ -2,3 +2,4 @@ Referenced by issue #69413, Scroll bar in maximized view invisible
 Referenced by issue #69379, Pressing F3 does not trigger search menu, but 3D viewport shows the clipboard content (text or graphic, depending on the case)
 Referenced by issue #69363, Blender crash when using Edit mode for Ocean
 Referenced by issue #69364, GPencil: Array Modifiers causes crash
+Referenced by issue #69366, switching from EEVEE to Cycles freezes blender and requires blender to be closed from the task bar.
