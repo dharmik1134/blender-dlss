@@ -42,3 +42,4 @@ Referenced by issue #140332, Blender crashes running certain python code in back
 Referenced by issue #139982, Bézier Curve Tilt values not interpolated when using "Segments > Subdivide"
 Referenced by issue #139829, cryptomatte not working and crashing with image sequence
 Referenced by issue #139808, Image node doesn't show image preview unless viewer node is connected to it and backdrop is enabled
+Referenced by issue #139776, Crash when using Fillet Curve node on Grease Pencil converted to curves in Geometry Nodes
