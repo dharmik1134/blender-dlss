@@ -16,3 +16,4 @@ Referenced by issue #62982, Blender 2D draw mode shows as corrupted screen
 Referenced by issue #62948, Entering particle edit after baking hair dynamics causes crash
 Referenced by issue #62953, Selecting Collections and moving objects between collections using shortcuts
 Referenced by issue #62955, Rigid Body World settings missing in Scene tab
+Referenced by issue #62956, Snap of object vertex to other of the same object don't work if proportional editing is on
