@@ -3,3 +3,4 @@ Referenced by issue #80874, Actions inside NLA Strips are not copied to buffer/a
 Referenced by issue #80128, GPencil. Boundary strokes are visible in renders
 Referenced by issue #80039, Blender crashes when in the Multresolution modifier we increase the number of subdivisions
 Referenced by issue #80005, Eevee shading modes crash Blender
+Referenced by issue #79950, Some texts exists in the 'blender.pot' and are translated but did not appear in GUI
