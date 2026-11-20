@@ -6,3 +6,4 @@ Referenced by issue #92628, File explorer thumbnail renders as a black image whe
 Referenced by issue #92632, Linked Scenes disappear from the listing
 Referenced by issue #92618, No anti-aliasing if the object is in front of an image
 Referenced by issue #92598, Cycles Strange Light Falloff Behavior in CPU Viewport
+Referenced by issue #92552, Geometry Nodes: Curve Primitive Circle zero radius crash
