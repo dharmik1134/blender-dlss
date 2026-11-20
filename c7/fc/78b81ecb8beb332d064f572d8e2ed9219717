@@ -4,3 +4,4 @@ Referenced by issue #128300, Regression: Exporting .STL file of a high mesh mode
 Referenced by issue #120897, Jump to Keyframe not working in Graph Editor when default hotkeys are changed.
 Referenced by issue #120110, it keeps glitching here and there also im not able to save my rendered image
 Referenced by issue #116700, EEVEE: Material index changes between edit and object mode
+Referenced by issue #116524, Blender crashed
