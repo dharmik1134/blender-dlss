@@ -29,3 +29,4 @@ Referenced by issue #110008, Vertex Paint mode draw brush implicitly changes Alp
 Referenced by issue #110014, Paint > Set Vertex color sets the Alpha component of RGBA attribute to '1'
 Referenced by issue #109988, Blender freezes after scrubbing timeline or changing keyframe value
 Referenced by issue #109822, Regression: Average Brush in Vertex Paint Mode is broken
+Referenced by issue #109811, AMD HIP with 7900XTX crashes using Cycles in Blender 3.6
