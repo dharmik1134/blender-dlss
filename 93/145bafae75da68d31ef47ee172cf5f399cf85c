@@ -3,3 +3,4 @@ Referenced by issue #164058, Modifier Gizmos fight with active tool gizmos
 Referenced by issue #164060, Renaming a brush asset and making it active in a second Blender session causes crash
 Referenced by issue #164053, Fillet curve in Geometry Nodes has changed
 Referenced by issue #164054, Selecing objects in the 3D Viewport does not deselect Collections
+Referenced by issue #164056, Curve Sculpt Mode: Density brush overlay is broken (HDR)
