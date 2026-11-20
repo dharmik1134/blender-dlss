@@ -1,3 +1,4 @@
 Referenced by issue #144667, Error loading .whl file only on a particular (Linux) device
 Referenced by issue #144645, Vulkan beckend crashes on save
 Referenced by issue #144639, Cycles Rendered viewport will not visually reflect Sun intensity changes after setting it to 0
+Referenced by issue #144625, Vulkan: NVIDIA driver 580.76.05 on Wayland freezes at startup
