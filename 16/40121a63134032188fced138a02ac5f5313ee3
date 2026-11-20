@@ -2,3 +2,4 @@ Referenced by issue #120071, Blender 4.1.0 takes a very long time loading a geom
 Referenced by issue #119685, VSE Preview area without alpha channel causes artifacts
 Referenced by issue #119639, Drag collapse layout panel has too much offset
 Referenced by issue #119644, Overriding a child of collection doesn't define additional necessary collection overrides until after reload
+Referenced by issue #119609, Dragging linked collection from outliner into geonodes input field fails in some cases
