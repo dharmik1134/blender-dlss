@@ -4,3 +4,4 @@ Referenced by issue #92645, OSL: Blender crashes when activating object with OSL
 Referenced by issue #92561, Mesh Sequence Cache (ABC) an hair interpolated children distribution issue (triangulate modifier seem to fix it)
 Referenced by issue #92514, Bone snapping to cursor in edit mode snaps to middle of the bone instead of the head (regression)
 Referenced by issue #92449, Blender UI broken after changing many time the areas.
+Referenced by issue #92372, Sculpt mode: hide masked do not work when modifier enabled, but hidden part works with modifier.
