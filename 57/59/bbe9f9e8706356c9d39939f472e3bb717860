@@ -4,3 +4,4 @@ Referenced by issue #89471, Any modifier on object that has GN network with poin
 Referenced by issue #89473, Creation of GN modifiers clutters scene with unused datablocks
 Referenced by issue #89462, Reroute node can not be moved with mouse after creation
 Referenced by issue #89465, Mouse loose control after switching window. Windows Ink
+Referenced by issue #89470, Any GN node after Point Instance destroys UVs on all GN geometry
