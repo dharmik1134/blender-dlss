@@ -1,3 +1,4 @@
 Referenced by issue #71326, Select Box doesn't change the object shown in the properties panel
 Referenced by issue #71072, File browser - Filter Blender IDs
 Referenced by issue #71073, Can't limit scaling to global axys of a randomly rotated object in object mode.
+Referenced by issue #71061, outliner doesn't move objects after "select hierarchy"
