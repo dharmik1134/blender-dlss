@@ -70,3 +70,4 @@ Referenced by issue #67501, Problem with knife tool
 Referenced by issue #67502, Edit preferences windows does not remember size
 Referenced by issue #67503, Crash in sculpt mode with dyntopo
 Referenced by issue #67504, Outliner empty !! more 3D objects !!
+Referenced by issue #67490, Subdividing a cube 3x, sculpting, then pressing Tab to go to Edit Mode. Blender Crashes.
