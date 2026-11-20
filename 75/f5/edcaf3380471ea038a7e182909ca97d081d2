@@ -12,3 +12,4 @@ Referenced by issue #92819, Boolean fail code Blender 3.0 September 20, 2021 Par
 Referenced by issue #92824, Knife project stopped working altogether recently, always incorrectly reports no boundary edges to use for cutting.
 Referenced by issue #92791, Collapsed nodes are not scaling correctly.
 Referenced by issue #92750, Regression: Sculpt Vertex Colors shown as black
+Referenced by issue #92751, Grease Pencil: Eraser Brush ends on maximum radius
