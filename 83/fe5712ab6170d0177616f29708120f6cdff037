@@ -2,3 +2,4 @@ Referenced by commit 22397ad819a, Fix #128012: disabling "Load UI" makes nodes u
 Referenced by commit de7fced7eb8, Fix #126990: Changing editors doesn't set the default tool
 Referenced by issue #140339, Crash with "Spin" tool in "Edit Mode" Toggle Maximize Area
 Referenced by issue #128012, Uncheck "Load UI" causes failure in direct manipulation of nodes with certain files
+Referenced by issue #126990, Regression: A default tool isn't selected when changing editor
