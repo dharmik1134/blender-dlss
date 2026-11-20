@@ -2,3 +2,4 @@ Referenced by issue #92954, Loop Cut Tool: Yellow preview line visible during op
 Referenced by issue #91834, Appending objects with shape keys into new file is broken.
 Referenced by issue #91533, Regression: Visual bug when using the object gizmos
 Referenced by issue #91445, Convert curve object data to mesh does not work when curve does not evaluate to mesh
+Referenced by issue #89045, VSE playback periodically refuses to work (Pulseaudio, OpenAL seems fine)
