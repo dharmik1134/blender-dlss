@@ -29,3 +29,4 @@ Referenced by issue #146671, Weight painting can easily create NaN
 Referenced by issue #146555, Issue with rendering image
 Referenced by issue #146522, When I use Blender’s annotation tool for some time (mainly for manual retopology line planning, with a relatively large number of strokes), the program inevitably crashes and becomes unresponsive. It prompts me to close or restart.
 Referenced by issue #146495, Anaglyph rendering only with red cyan
+Referenced by issue #146484, VSE layer order crash
