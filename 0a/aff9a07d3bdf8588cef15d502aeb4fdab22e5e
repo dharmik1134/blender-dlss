@@ -4,3 +4,4 @@ Referenced by issue #103880, Regression: Grease Pencil : multiple Line Art modif
 Referenced by issue #100476, Shift click to create overrides on objects not working
 Referenced by issue #100479, Regression: Expand operator on open boundaries causes crash
 Referenced by issue #100480, Regression: Hiding face sets in sculpt mode doesn't work with modifiers
+Referenced by issue #100482, Regression: Face Set visibility is reset after saving
