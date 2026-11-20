@@ -19,3 +19,4 @@ Referenced by issue #108096, Geometry Nodes: Copy-Paste for vector affects sourc
 Referenced by issue #108064, Blender crash
 Referenced by issue #108065, auto select problem
 Referenced by issue #108020, Filter color bug
+Referenced by issue #108006, In Edit Mode, curve options in the "Geometry" category do not work with undo/redo
