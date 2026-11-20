@@ -1,2 +1,3 @@
 Referenced by commit 731aca0f41d, Fix #155318: Assert in array_utils::gather after recent refactor
 Referenced by commit 3cd44308327, Fix: Mask ignored in array_utils::gather function after refactor
+Referenced by issue #155318, Geonodes: Crash on assert in evaluation, when opening 4.2 splashscreen blendfile
