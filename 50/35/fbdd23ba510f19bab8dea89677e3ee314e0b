@@ -4,3 +4,4 @@ Referenced by issue #97449, GPU subdivision: Crash on adding subdivision surface
 Referenced by issue #96633, Toggle Preserve State in Sculpt Mode is broken
 Referenced by issue #96597, Render Result moving with MMB broken
 Referenced by issue #96584, Quick Setup window displays English text even when a translation is available
+Referenced by issue #96592, Images don't move in image editor using middle mouse click
