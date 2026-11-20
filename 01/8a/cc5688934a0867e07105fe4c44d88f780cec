@@ -4,3 +4,4 @@ Referenced by issue #98175, Tangent space normal mapped normals change inappropr
 Referenced by issue #98152, Named Attribute Node Changes Data Type When Calling an Non-Existent Attribute
 Referenced by issue #98135, Blender 3.2 beta crash when adding material slot on certain files/objects
 Referenced by issue #98119, Color attributes difference between vertexpaint and sculpt modes
+Referenced by issue #98121, VDB Intersection will cause a blocky (voxel) result when setting the VDB object to indirect
