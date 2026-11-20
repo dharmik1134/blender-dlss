@@ -6,3 +6,4 @@ Referenced by issue #118219, Viewport Compositor does not tile images after Tran
 Referenced by issue #118204, Cycles: Different denoise time between compute methods
 Referenced by issue #118209, UV Editor mass selection stopped working
 Referenced by issue #118211, UILayout.panel adds extra bottom padding causing non-vertical centering with boxes
+Referenced by issue #118203, Node Tools lose performance when loaded from library.
