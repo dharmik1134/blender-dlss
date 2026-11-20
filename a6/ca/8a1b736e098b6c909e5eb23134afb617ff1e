@@ -1,2 +1,3 @@
 Referenced by issue #51338, Instant crash when trying to subdivide nut from BoltFactory
 Referenced by issue #50125, Shortcut keys missing in menus for Clear Location, Rotation, and Scale
+Referenced by issue #49139, Memory leak in UV image editor related to Undo (and possibly Waveform and Vectorscope)
