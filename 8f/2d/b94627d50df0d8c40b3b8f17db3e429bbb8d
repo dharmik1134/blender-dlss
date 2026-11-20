@@ -3,3 +3,4 @@ Referenced by issue #93382, Subsurface passes incorrectly created in .blend file
 Referenced by issue #93384, Regression: objects with Constraints to curves have wrong locations on file load (curve boundingbox problem)
 Referenced by issue #93367, Geometry Nodes in recent builds scramble meshes in various cases
 Referenced by issue #93368, File Browser drag and drop not working (when dragging with Display as Thumbnails)
+Referenced by issue #93357, Crash at attempting to open Search menu
