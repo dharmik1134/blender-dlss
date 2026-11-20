@@ -7,3 +7,4 @@ Referenced by issue #121248, Geometry Tools: Crash when pressing  shift + ]
 Referenced by issue #121251, Node Tools are not loaded into the interface when a blend file is loaded
 Referenced by issue #121257, Auto keying not working properly with "Only Insert Available" setting in the VSE
 Referenced by issue #121241, Missing titlebar under Wayland
+Referenced by issue #121247, Geometry Tools: Copying and pasting a node tool loses all the inputs.
