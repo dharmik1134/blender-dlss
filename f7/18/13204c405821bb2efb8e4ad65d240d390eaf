@@ -1,2 +1,3 @@
 Referenced by issue #93429, Cannot render GeoNodes instanced collection without having original collection also rendered
 Referenced by issue #93245, Creating over 2047 instances overrides object color viewport display
+Referenced by issue #93190, Appending grease pencil brushes creates "fake user" unintentionally
