@@ -47,3 +47,4 @@ Referenced by issue #110113, liboverride_troubleshoot_operation() can only be ca
 Referenced by issue #110077, Camera
 Referenced by issue #109989, Viewport fps tanks when application is full screened on macOS
 Referenced by issue #109986, Regression: Using Grease Pencil Sculpt Grab Tool on a Stroke affected by Subdivide Modifier will Crash Blender
+Referenced by issue #109887, Using python to add a driver to rigid body properties causes a crash
