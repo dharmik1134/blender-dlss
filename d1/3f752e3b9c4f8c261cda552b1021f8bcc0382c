@@ -62,3 +62,4 @@ Referenced by issue #165022, Geometry Nodes - Collection Info select a collectio
 Referenced by issue #165016, dimesional inaccuraties and denomination
 Referenced by issue #165006, Subdivision Surface: UV maps of the result differ from evaluation to evaluation (data race when UVs at a vertex are nearly, but not exactly, equal)
 Referenced by issue #165009, Crash when changing a node group's socket name to an empty string
+Referenced by issue #164991, [EEVEE] Crashes with no crash log when render scene with semi-transparent surface and many instances
