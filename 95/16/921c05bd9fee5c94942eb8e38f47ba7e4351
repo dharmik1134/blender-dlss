@@ -11,3 +11,4 @@ Referenced by issue #73406, Navigating 3D Viewport while Armature is selected, c
 Referenced by issue #72957, Crash using Eye dropper in Edit mode with X-ray
 Referenced by issue #72871, Overlay: 'Show Cone' for Spotlights is much smaller than before
 Referenced by issue #72574, Overlay: 'Show Cone' for Spotlights not working anymore
+Referenced by issue #72490, Collections: Exclude From View toggle causes segment violation.
