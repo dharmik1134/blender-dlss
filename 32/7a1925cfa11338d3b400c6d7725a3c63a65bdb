@@ -1,3 +1,4 @@
 Referenced by commit 0a72429ea8d, UV Sculpt: Rename `strength_curve` and `curve_preset`
 Referenced by commit c94e1bf73d4, Fix: Python errors in brush falloff panel
 Referenced by issue #147071, UV Sculpt: Rename `strength_curve` and `curve_preset`
+Referenced by issue #146830, Fix: Python errors in brush falloff panel
