@@ -18,3 +18,4 @@ Referenced by issue #92051, Coloured pixelated artifacts when using refraction i
 Referenced by issue #92013, Error
 Referenced by issue #91759, The colors of the vertices do not correspond to the values in which I paint them with vertex paint.
 Referenced by issue #91588, Custom Property altered by script doesn't effect Attribute Shader Node
+Referenced by issue #91582, Issues when using the Symmetrize tool
