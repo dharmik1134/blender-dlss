@@ -1,2 +1,3 @@
 Referenced by issue #71137, off-by-one bug in spline interpolation produces wrong geometry
 Referenced by issue #70966, N panel allows selection of the background
+Referenced by issue #70863, gltf import error (2.81, 2.82)
