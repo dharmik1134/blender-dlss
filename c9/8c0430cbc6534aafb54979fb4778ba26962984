@@ -5,3 +5,4 @@ Referenced by issue #150483, Joining objects doesn't propagate all of active mes
 Referenced by issue #150335, False Selections with Grease Pencil Pen Tool
 Referenced by issue #150323, Blender fails on rendeing a scene with HIP-RT enabled
 Referenced by issue #150301, Vertex Groups: Auto-Normalize (edit mode) doesn't respect locked vertex groups.
+Referenced by issue #150294, VSE: proxy render size (below 100) causes glitch frames when preview rendering
