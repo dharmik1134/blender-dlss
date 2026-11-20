@@ -1,3 +1,4 @@
 Referenced by commit 760a16b88b5, Fix for 3D view transform: flipped rotation direction for numeric input
 Referenced by issue #85433, keyframe interpolation "Elastic" always starts down on the Y-Axis
 Referenced by issue #85392, Movie clip editor theme color unclear for 'Path Before/After'
+Referenced by issue #85388, Blender 2.92 - Theme - Movie clip editor region transparency
