@@ -22,3 +22,4 @@ Referenced by issue #161753, Fix #161697: Crash when texture painting mesh with 
 Referenced by issue #161697, Crash when trying to paint a texture
 Referenced by issue #160059, Assert from array size mismatch in paint.vert_reveal
 Referenced by issue #160029, Crash when lightmap unpack adds a UV layer after converting attributes
+Referenced by issue #157350, Freestyle Python API: NotUP1D(pyNatureUP1D(Nature.EDGE_MARK)) causes empty strokes error
