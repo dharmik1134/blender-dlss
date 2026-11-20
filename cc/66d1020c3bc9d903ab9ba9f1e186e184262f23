@@ -92,3 +92,4 @@ Referenced by issue #98513, Login Bug
 Referenced by issue #98496, Boolean with extruded single vert on mesh not working
 Referenced by issue #98497, Optix fails to render an object scaled to zero with armature modifier and motion blur enabled
 Referenced by issue #98501, Regression: Setting node socket default_value is significantly slower in Blender 3.1.2
+Referenced by issue #98486, gpu.types.GPUOffScreen together with gpu.state.depth_test_set causes blender ui to be unresponsive
