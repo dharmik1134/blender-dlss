@@ -92,3 +92,4 @@ Referenced by issue #100011, Blender randomly crash on different simple tasks
 Referenced by issue #100006, Pose Mode: Wireframe viewport display of a bone should not be associated with custom shape
 Referenced by issue #99985, image import error and move interface in object mode
 Referenced by issue #99981, Data transfer (face corner/normals) only works properly if the source mesh is bigger than the target mesh
+Referenced by issue #99968, Flipping in Limit Rotation Constraint
