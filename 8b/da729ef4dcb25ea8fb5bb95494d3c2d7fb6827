@@ -80,3 +80,4 @@ Referenced by issue #111166, Regression: Blender crashes when turning on a pass 
 Referenced by issue #111169, PointerProperty ignores "poll" function [except fo UI dropdowns], "set" function is not exposed (so no real way to validate when setting)
 Referenced by issue #111125, 4.0A producing specular reflections of area lights on diffuse surfaces, 3.6.1 doesn't behave this way.
 Referenced by issue #111116, Blender Cycles "Launch failed in CUDA queue copy from device
+Referenced by issue #111103, NLA editor: NLA strip disappears for linked armature
