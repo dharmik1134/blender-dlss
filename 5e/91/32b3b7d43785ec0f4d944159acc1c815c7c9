@@ -16,3 +16,4 @@ Referenced by issue #52315, Crash on duplicating Scene
 Referenced by issue #52316, Principled BSDF not available in Node Menu: Shift+A then Shader. Not in menu
 Referenced by issue #52296, Impossible to make a screenshot
 Referenced by issue #52301, startup error
+Referenced by issue #52279, Scene->Exposure =Crash
