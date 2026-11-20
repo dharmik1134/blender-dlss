@@ -1,2 +1,3 @@
 Referenced by commit b84886edcac, Fix: Curves density brush adds fewer curves near existing curves
 Referenced by commit e9774659e40, Fix: Curves: Grow/Shrink Selection uses squared distances
+Referenced by issue #166901, Fix: Curves density brush adds fewer curves near existing curves
