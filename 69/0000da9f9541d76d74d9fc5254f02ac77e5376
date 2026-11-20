@@ -11,3 +11,4 @@ Referenced by issue #142689, UVs: "Project From View" evaluates active shape key
 Referenced by issue #142676, Crashing or hanging during animation rendering with the Sun Position add-on
 Referenced by issue #142680, Color Attributes API on Curves data
 Referenced by issue #142683, Python API `position` returned as active color attribute if no color attribute exists
+Referenced by issue #142670, 5.0 crash in asset_representation.cc:97 when opening search menu
