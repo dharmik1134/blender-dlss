@@ -5,3 +5,4 @@ Referenced by issue #159250, Bundle node error
 Referenced by issue #159219, Selectability & Visibility viewport toggles have inconsistent behavior
 Referenced by issue #159221, Empties/Curves/Pointclouds that output geometry through Geometry Nodes display multiple bounding boxes
 Referenced by issue #159203, EEVEE: Crash switching render method to `Blended` when using raycast node
+Referenced by issue #152391, EEVEE - DoF Sprite threshold aliasing
