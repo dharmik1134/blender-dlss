@@ -27,3 +27,4 @@ Referenced by commit 8d1cbfc3b99, Curves: Use new KDTree in sculpt mode operatio
 Referenced by commit cf093d84a9a, Mesh: Use new KDTree for merge by distance
 Referenced by commit 6f34a9fc547, Geometry Nodes: Use new KDTree for point cloud merge by distance
 Referenced by issue #165866, Mirror modifier doesn't allow to select an object
+Referenced by issue #165378, Cleanup: Rename KDTreeNew to KDTree
