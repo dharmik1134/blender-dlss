@@ -1,1 +1,2 @@
 Referenced by commit 0efc88bacd1, Fix #147157: Scale node X input has no label
+Referenced by issue #147178, Fix #147157: Remove `.optional_label()` from X socket in scale node
