@@ -6,3 +6,4 @@ Referenced by issue #122875, newest alpha version: add-on list is completely emp
 Referenced by issue #122862, 4.2beta,4.3AlphaMaterial and Rendering Issues
 Referenced by issue #122857, Extensions: Silently fail to install Atomic Blender PDB
 Referenced by issue #122858, Core extensions report bugs to add-on repo
+Referenced by issue #120590, FBX and USD import is broken - blender does not detect custom normals, puts hard edges where they are not.
