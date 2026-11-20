@@ -65,3 +65,4 @@ Referenced by issue #72731, Viewport icons dissapering, picking in 3D view not p
 Referenced by issue #72718, [ SOLVED ! ] Grease pencil layers suddenly not editable anymore. Eraser, Sculpt and stroke edit tools have no effects.
 Referenced by issue #72673, Metadatas differences between scene output and file output node
 Referenced by issue #72633, Weight Paint and sculpt mode issues on objects with both mirror modifier and armature modifier in 2.81
+Referenced by issue #72629, Library Override: Support editing of animation data in overriden data-blocks.
