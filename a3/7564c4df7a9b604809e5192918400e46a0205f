@@ -77,3 +77,4 @@ Referenced by issue #153347, Regression: Voxel Remesh crash with specific mesh
 Referenced by issue #153293, Random "worlds" being added automatically.
 Referenced by issue #153298, No way to see Image Texture color space in Geo Nodes
 Referenced by issue #153224, VSE Move/Extend from Current Frame doesn't work
+Referenced by issue #153137, Odd lag with Grease Pencil Hook Modifier - dependency issue?
