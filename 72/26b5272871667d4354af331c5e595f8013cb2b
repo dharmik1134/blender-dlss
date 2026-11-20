@@ -3,3 +3,4 @@ Referenced by issue #121459, STL / Alembic / PLY export empty meshes in editmode
 Referenced by issue #121341, Regression: Crash undo-redo sculpt with topology auto mask
 Referenced by issue #120734, Light type selector icon missing
 Referenced by issue #120523, Glare filter produces color clipping
+Referenced by issue #120485, EEVEE-Next Light Probe (plane) doesn't reflect shadows
