@@ -1,2 +1,3 @@
 Referenced by commit 6f5d172d6cb, Fix error tagging vertices as loose in the screw modifier
 Referenced by issue #95356, Blender crashes when renaming bone in Edit Mode, Saving, and than selecting/deselecting.
+Referenced by issue #93602, Struct of Arrays Refactor for Mesh Vertices
