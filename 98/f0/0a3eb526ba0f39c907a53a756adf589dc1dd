@@ -6,3 +6,4 @@ Referenced by issue #63162, Armature Objects with "In Front" enabled are not bei
 Referenced by issue #63139, Error : EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #63143, Blender crashes when trying to add Texture Coordinate node in shader editor
 Referenced by issue #63135, Clicking LookDev crashes Blender
+Referenced by issue #63137, Blender 2.8. SERIOUS. Blender CRASH after adding object into new collections.
