@@ -1,2 +1,3 @@
 Referenced by commit 08015e74014, Fix #141026: Degenerate Dissolve crashes Blender.
 Referenced by commit a20f3673795, Fix #141026: Degenerate Dissolve crashes Blender.
+Referenced by issue #141713, Crash when switching rendering devices
