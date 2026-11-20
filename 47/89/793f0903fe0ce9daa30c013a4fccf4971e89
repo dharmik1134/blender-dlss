@@ -17,3 +17,4 @@ Referenced by issue #38854, crash adding new image in uv editor
 Referenced by issue #38843, Bone parallel to world z axis flicking when scale in edit mode.
 Referenced by issue #38825, Missing "Mixdown" Button: compare 2.69.0 to 2.69.11
 Referenced by issue #38831, shadow pass makes differences when using material node
+Referenced by issue #38818, crashed when adding new image in UV editor
