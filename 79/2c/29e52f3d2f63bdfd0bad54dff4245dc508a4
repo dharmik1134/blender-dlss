@@ -1,3 +1,4 @@
 Referenced by issue #127233, Regression: 4.3 Geometry nodes performance regression in some scenes
 Referenced by issue #127223, Movement confinement lines are invisible with the Vulkan backend.
 Referenced by issue #127225, Vulkan: Memory leak during rendering
+Referenced by issue #127227, Image Editor mask proportional editing has image-aspect-distorted editing circle
