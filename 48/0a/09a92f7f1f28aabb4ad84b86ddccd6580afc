@@ -9,3 +9,4 @@ Referenced by issue #64179, There is no autorefresh in rotation order
 Referenced by issue #64166, Selection problem
 Referenced by issue #64105, Ctrl, Shift, Alt keys not working or stuck at pressed state.
 Referenced by issue #64107, Bevel Tool / Vertex Only : width/depth value is wrong.
+Referenced by issue #64081, Eevee glitching [Linux, Radeon GPU]
