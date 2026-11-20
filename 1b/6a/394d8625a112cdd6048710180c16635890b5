@@ -17,3 +17,4 @@ Referenced by issue #58815, Viewport display error when In Front option is enabl
 Referenced by issue #58769, macOS: Red Lines in User Interface
 Referenced by issue #58771, Info window shows non-working code for setting scene units in 2.8
 Referenced by issue #58751, Blender 2.8 crash on startup
+Referenced by issue #58740, rotate around selection compromises mouse wheel zoom speed over time
