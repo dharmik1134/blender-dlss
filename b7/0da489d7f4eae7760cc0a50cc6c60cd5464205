@@ -6,3 +6,4 @@ Referenced by issue #162815, Number input does not work with the Adjust Focal Le
 Referenced by issue #162706, Custom GN Modifier Panel Auto Collapse While Undo Value Shifting
 Referenced by issue #162684, Generate Coordinate Cause Texture Mapping Issue While Duplicate Object with Same Material
 Referenced by issue #162305, Multires unsubdivide operation produces mesh errors in Blender 5.2.0, but works fine in 5.1.1
+Referenced by issue #162104, Children from duplicated linked objects with overrides disappear when reloading file
