@@ -18,3 +18,4 @@ Referenced by issue #99120, Regression: Crash due to high memory usage when comp
 Referenced by issue #99104, Shader Light output of mesh object leads to crash with Eevee
 Referenced by issue #99019, EEVEE: Regression: Specular BSDF does not apply occlusion
 Referenced by issue #99018, EEVEE: Regression: Specular BSDF apply specular color input twice
+Referenced by issue #98989, Regression: Eevee bad performance when using procedural bump map.
