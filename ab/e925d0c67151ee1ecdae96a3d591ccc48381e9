@@ -2,3 +2,4 @@ Referenced by issue #114661, Rec.1886 and Rec. 2020 view transform issues.
 Referenced by issue #114609, When typing Compose sequences, continuation keys are also typed
 Referenced by issue #114613, Crashing Blender when opening
 Referenced by issue #114588, Regression: snapping in graph editor with ctrl hotkey no longer functions properly
+Referenced by issue #114582, Crash: Opening a 3.3 project crashes 3.6/4.0
