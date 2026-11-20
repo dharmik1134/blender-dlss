@@ -8,3 +8,4 @@ Referenced by issue #140211, Switching to Vulkan API caused crash, grey screen u
 Referenced by issue #140175, Vulkan - Crash while playing (does not seem the same as GP crash)
 Referenced by issue #140176, Blender 4.5 beta crashed {Crash log added)
 Referenced by issue #140178, Vulkan: Crash manipulating points in edit mode.
+Referenced by issue #140179, Blender 4.5 Beta Vulkan crashing with complex procedural materials.
