@@ -1,2 +1,3 @@
 Referenced by issue #164211, Refactor: Remove MEM destructor type tracking
 Referenced by issue #156514, Blender 5.1 crashes when running bpy.ops.preferences.keymap_restore(all=True)
+Referenced by issue #154063, Texture Paint Crash When Ctrl+Z
