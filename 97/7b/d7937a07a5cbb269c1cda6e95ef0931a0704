@@ -11,3 +11,4 @@ Referenced by issue #83861, Snapping popover, called with Ctrl+Shift+Tab disappe
 Referenced by issue #83850, Sculpt mode. Layer brush. Persistent base breaks with local mode.
 Referenced by issue #83852, Background scene cause a crash in render animation
 Referenced by issue #83855, Library override, can`t create material slot directly
+Referenced by issue #83856, Sculpt: anchored brushes with spherical falloff ignore topology automasking
