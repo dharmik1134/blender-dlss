@@ -1,1 +1,2 @@
 Referenced by issue #164907, Shader compilation error when swapping Add Shader outside LightAccumulation with RepeatZone and Light nodes
+Referenced by issue #164888, VSE: Ripple trim start does not ripple when there are multiple channels in the affected time period
