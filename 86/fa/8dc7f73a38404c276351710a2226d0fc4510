@@ -1,1 +1,2 @@
 Referenced by issue #77269, Array Modifier Crashes by changing Constant Offset value to negative
+Referenced by issue #77164, Nurbs: can't scale or rotate if odd number of vertices selected
