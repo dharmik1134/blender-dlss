@@ -68,3 +68,4 @@ Referenced by issue #72803, Texture Paint: Shortcut 'Shift + S' Does Not Save an
 Referenced by issue #72790, Crash on collection visibility toggle
 Referenced by issue #72757, Groupped nodes produce different result in Cycles than in Eevee
 Referenced by issue #72744, cannot select bones in pose mode
+Referenced by issue #72735, Missing developer extras
