@@ -14,3 +14,4 @@ Referenced by issue #48544, PASCAL GPUs can't perform renders (Cuda binary kerne
 Referenced by issue #48520, Blender crashes with particle baking
 Referenced by issue #48352, Blender GLSL viewport DoF doesn't respect world scale
 Referenced by issue #48278, Motion blur increases memory usage per frame when rendering animation
+Referenced by issue #48272, Crash when hitting "Bake"
