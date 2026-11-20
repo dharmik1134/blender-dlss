@@ -7,3 +7,4 @@ Referenced by issue #129613, Partial make local when using 'Make Instances Real'
 Referenced by issue #129597, Brush assets popup does not update on catalog change
 Referenced by issue #129592, Vulkan: Line and Point Size Not Applying in GPU Module
 Referenced by issue #129551, Assigning a shortcut a sculpt brush in the tools panel actually assigns a shortcut to the asset browser
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
