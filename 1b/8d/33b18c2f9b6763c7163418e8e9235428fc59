@@ -18,3 +18,4 @@ Referenced by issue #91448, Workbench doesn't respect GP simplify options when r
 Referenced by issue #91312, HDRI animation bug in eevee
 Referenced by issue #91316, Fbx export shape keys not working when object has a triangulation modifer
 Referenced by issue #91232, Bad image quality in Image Editor
+Referenced by issue #91101, Apply scale on armature breaks position of child elements with relationship 'Bone'
