@@ -5,3 +5,4 @@ Referenced by issue #132665, Transfer Mode: Some objects cannot be picked to swi
 Referenced by issue #132666, Wireframes not transparent in sculpt & painting modes
 Referenced by issue #132667, Transfer Mode on the active object gives a popup error
 Referenced by issue #132650, Blender Icon in the Windows search bar don't seem to match to official colors
+Referenced by issue #132651, Regression: Multires with color attribute in material view leads to a crash
