@@ -1,2 +1,3 @@
 Referenced by issue #87068, Moire effect with particle hair and subsurface highlights in Eevee
 Referenced by issue #86233, 'Transformation' constraint property between two objects does not work if the "Target" object is being evaluated in "Local" space
+Referenced by issue #86211, Geometry nodes. Error message when Geometry input lower than 1st position
