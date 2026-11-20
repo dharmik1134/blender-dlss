@@ -18,3 +18,4 @@ Referenced by issue #140106, Vulkan: Mouse input lagging using X11
 Referenced by issue #139869, Blender runs but is permanently stuck at its "loading phase"
 Referenced by issue #139831, Rendering material preview again with irrelevant changes (name for example)
 Referenced by issue #139780, Transport buttons missing from dopesheet in 2D animation view
+Referenced by issue #139738, View layer drag-n-drop collection highlight stay even when mouse leaves outliner
