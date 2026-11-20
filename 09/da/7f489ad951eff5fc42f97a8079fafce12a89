@@ -5,3 +5,4 @@ Referenced by issue #96967, Cycles subsurface handled differently in the diffuse
 Referenced by issue #96822, Persistent Data Causes Render Errors for Motion Blur
 Referenced by issue #96772, Units---- Where is Imperial?
 Referenced by issue #95740, Line Art errors when rendering small details
+Referenced by issue #81419, Blender sometimes crashes when loading a file with unregistered nodes
