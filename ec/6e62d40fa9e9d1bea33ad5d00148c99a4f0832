@@ -37,3 +37,4 @@ Referenced by issue #161404, MacOS: an object named with long decimal numbers cr
 Referenced by issue #161411, Mesh to Points nodes generate empty point cloud data and cause crashes in simulations
 Referenced by issue #161372, Context override not behaving as expected for bpy.ops.object.join() [manual and warning message missing information]
 Referenced by issue #161355, Clicking on Material Type socket exposed from Geometry Nodes makes Blender crash
+Referenced by issue #161362, Crash when accessing ImagePreview.bl_rna.properties["image_preview"].is_overridable
