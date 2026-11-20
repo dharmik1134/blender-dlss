@@ -14,3 +14,4 @@ Referenced by issue #72758, Stronger aliasing in outline of selected object comp
 Referenced by issue #72761, Adaptive domain very broken with collision objects: Mantaflow, Gas sim.
 Referenced by issue #72763, Crash opening file using Clump Curves on Particle Children
 Referenced by issue #72745, Sculpt Lag With Mirror Modifier On
+Referenced by issue #72524, Weight Painting intermittent issues with brush, not adding or subtracting weight, not influencing correct areas
