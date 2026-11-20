@@ -1,3 +1,4 @@
 Referenced by commit f9bcd8c7e8e, Fix #104992: Crash on calling operation search in outliner
 Referenced by commit e254d8867d6, Outliner: Hide library overrdies context menu when no IDs are selected
 Referenced by commit 860c3dce1b7, Outliner: Don't show asset context menu when no IDs are selected
+Referenced by issue #105004, Fix #104992: Crash on calling operation search in outliner
