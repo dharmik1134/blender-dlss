@@ -4,3 +4,4 @@ Referenced by issue #88606, Sequencer preview not updated after change of color 
 Referenced by issue #88502, Blender crashing when opening by .blend or after open .blend file
 Referenced by issue #88486, Failed to create CUDA context (Illegal adress) - Toggle local view
 Referenced by issue #88465, Crashing when selecting Materials
+Referenced by issue #88446, Geometry Nodes - Link Material to Object does not work
