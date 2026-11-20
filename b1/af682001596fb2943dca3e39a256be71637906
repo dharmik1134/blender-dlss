@@ -1,3 +1,4 @@
 Referenced by commit 22ed767ed80, Refactor: remove drag toggle support for 3+ states
 Referenced by commit 777a546c0c7, Outliner Restriction: Naming sanitization and icon
 Referenced by commit 5f84e2d732c, Revert API change (hide_viewport > hide_instance)
+Referenced by issue #162592, Refactor: remove drag toggle support for 3+ states
