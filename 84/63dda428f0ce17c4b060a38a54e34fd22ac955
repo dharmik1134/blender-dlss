@@ -7,3 +7,4 @@ Referenced by issue #152965, EEVEE: Glare Node in Divide Node Is causing render 
 Referenced by issue #152969, Compositor colour correction node has changed under specific situations
 Referenced by issue #152909, EEVEE: Raytracing Doesn't Render At 1 Sample (No Warm Up)
 Referenced by issue #152860, EEVEE Shadows Drop in Resolution per Distance
+Referenced by issue #152861, EEVEE Renderer starts to pixelate when Focal Length Exceeds #
