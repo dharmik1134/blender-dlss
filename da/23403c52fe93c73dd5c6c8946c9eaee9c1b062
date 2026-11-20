@@ -1,2 +1,3 @@
 Referenced by commit c77adfe62d6, Fix #155053: VSE crash after undo
 Referenced by issue #155265, Fix #155053: VSE crash after undo
+Referenced by issue #155053, VSE: Segfault on undo (5.2)
