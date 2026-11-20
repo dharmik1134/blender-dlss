@@ -13,3 +13,4 @@ Referenced by issue #122131, Crash on Undo after editing an Image from a Linked 
 Referenced by issue #122135, Extensions: lock is held by other session
 Referenced by issue #122137, Crash after Rename a mesh
 Referenced by issue #122125, Using a dynamic enum property in Operator crashes Blender
+Referenced by issue #121902, Regression: Color picker no longer accepts manual HEX color values in Blender 4.2.0 Alpha
