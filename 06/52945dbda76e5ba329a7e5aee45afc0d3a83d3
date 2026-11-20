@@ -7,3 +7,4 @@ Referenced by issue #107634, Hair Curves Select>Random randomizes a second time,
 Referenced by issue #107570, Regression: Can`t select ruler or click it to make andgular ruler.
 Referenced by issue #107548, Corner Pin in real time compositor doesn't need z value parameter
 Referenced by issue #107535, Fix: calculating duplicates in kdtree does not work with selection
+Referenced by issue #107500, Python API: Mesh editing: Editing uvs after normals with a previously assigned variable doesn't work
