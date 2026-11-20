@@ -1,1 +1,2 @@
 Referenced by commit 45d44fce520, Cleanup: Make "memory is zero" check constexpr, move to header
+Referenced by issue #155268, Cleanup: Make "memory is zero" check constexpr, move to header
