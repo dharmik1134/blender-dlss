@@ -7,3 +7,4 @@ Referenced by issue #61854, Blender 2.80 Grease Pencil surface offset by viewpor
 Referenced by issue #61859, Workbench render - Hair distorts in random shapes
 Referenced by issue #61845, BMesh booleans fail with holes
 Referenced by issue #61828, Unable to get object to stay hidden while new mesh tool is active.
+Referenced by issue #61817, 2.8 shader editor Bug
