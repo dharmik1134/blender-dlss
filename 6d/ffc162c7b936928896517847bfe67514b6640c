@@ -4,3 +4,4 @@ Referenced by issue #119999, Regression: Copy to selected on addons properties c
 Referenced by issue #119886, Regression: Tilt stops working at CurveToMesh Node
 Referenced by issue #119702, Regression: Set Position node with seletion in Zone node cause strange jumps.
 Referenced by issue #119316, Regression: Geometry Nodes: Instancing lamps not working
+Referenced by issue #119247, Regression: Curves: Extra point in evaluated spline of Curves geometry
