@@ -1,3 +1,4 @@
 Referenced by commit 09a8f5ebcab, Fix T86384: Click detection fails in some cases with modifiers
 Referenced by issue #86476, using sss on a material causes weird white artifacts.
 Referenced by issue #86412, Crash with relinking join node
+Referenced by issue #86413, Creating the 'position' attribute with type 'float' failed.
