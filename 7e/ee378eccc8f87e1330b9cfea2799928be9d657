@@ -2,3 +2,4 @@ Referenced by commit d2e19cb95af, Cleanup: Depsgraph: remove done todo comment r
 Referenced by commit 710d168e30e, Fix #121666: Modifying UVs of duplicate affects the original object
 Referenced by commit dcb3b1c1f9c, Geometry: Use implicit sharing for curve and mesh offsets
 Referenced by commit 936e608382b, Cleanup: Deduplicate curves data-block copying
+Referenced by issue #150767, Cleanup: Depsgraph: remove done todo comment regarding shared mesh arrays
