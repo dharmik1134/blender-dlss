@@ -1,2 +1,3 @@
 Referenced by issue #59600, Python-made grease pencil strokes not updating until manual stroke added
 Referenced by issue #59577, Can't Add Hair to OBJ
+Referenced by issue #59579, Grease Pencil copy buffer loses material information after first paste
