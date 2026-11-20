@@ -7,3 +7,4 @@ Referenced by issue #99087, Cycles fully transparent shader is brighter when a C
 Referenced by issue #98848, particle info in  random doesn't work
 Referenced by issue #98631, Particle hair with density influenced by texture is (partially) invisible with cycles CUDA backend
 Referenced by issue #98620, Regression: Video sequencer screen corruption occurs when resizing
+Referenced by issue #98621, Video Sequencer: Video does not update while being transformed until frame is changed.
