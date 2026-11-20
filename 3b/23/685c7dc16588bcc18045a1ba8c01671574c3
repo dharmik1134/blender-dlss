@@ -20,3 +20,4 @@ Referenced by issue #70442, in lookdev mode, changing material output from "all"
 Referenced by issue #70431, Multires modifier, mesh destroyed
 Referenced by issue #70414, EEVEE 2.81 VIEWPORT CRASH - having 2 viewports and UV edit window crashes blender
 Referenced by issue #70190, File browser access crashes Blender
+Referenced by issue #63994, Node Editor: Move All Selected Nodes when dragging
