@@ -10,3 +10,4 @@ Referenced by issue #107444, motion tracking delete markers is not undoable.
 Referenced by issue #107421, Auto-Save doesn't work in Edit Mode
 Referenced by issue #107403, motion tracking detect features distance ignores existing trackers
 Referenced by issue #107331, Multires, ApplyBase, Crash
+Referenced by issue #107282, Multires Operators Causes a Delayed Crash - 3.5.1 rc
