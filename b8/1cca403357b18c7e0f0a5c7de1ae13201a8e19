@@ -1,2 +1,3 @@
 Referenced by commit 44c83593b3a, Fix #156830: GPU Compositor crashes for huge resolutions
 Referenced by issue #156927, Fix #156830: GPU Compositor crashes for huge resolutions
+Referenced by issue #156830, Compositor alpha over crashing Blender 5.1 high res output
