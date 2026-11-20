@@ -66,3 +66,4 @@ Referenced by issue #113391, Modificator curve and array deforming cylinder in w
 Referenced by issue #113355, id mask not working for viewport compositor
 Referenced by issue #113328, Regression: Startup Window Size Automatic Scaling does not take into account desktop scale
 Referenced by issue #113316, Ctrl + 3 shortcut only adds subdivision levels to viewport but not render
+Referenced by issue #113304, Regression: 3.6.4 VSE hotkey K cuts all strips instead selected only
