@@ -3,3 +3,4 @@ Referenced by issue #75961, GPencil: Buffer stroke is only visible in the area t
 Referenced by issue #75922, Object Gizmo not updated after removing custom transform orientation
 Referenced by issue #75861, Impossible to set Shortcut (hotkey) on Transform Orientation or Pivot Point
 Referenced by issue #75842, [ Grease Pencil ] Edit mode of unselected object is visible on the active one
+Referenced by issue #75831, [ Grease Pencil ] Fill overflows line
