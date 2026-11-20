@@ -1,2 +1,3 @@
 Referenced by commit a26e72dd466, Fix: Data transfer can't select specific color attribute
 Referenced by commit 3191b73413d, Fix #162943: Crash loading Mesh to BMesh when attribute exists with a different domain
+Referenced by commit 8297ddc6351, Fix #161905: External Multires data cleared when exiting Edit Mode
