@@ -4,3 +4,4 @@ Referenced by issue #142828, Geometry Nodes: Dynamic sockets input fields are al
 Referenced by issue #141764, Rapidly hitting undo after pasting keyframes causes crash
 Referenced by issue #141772, Fix: Grease Pencil: Problem removing last layer with attributes
 Referenced by issue #141725, EEVEE View Layers Functionality Broken
+Referenced by issue #141625, Pose & Boundary brush doesn't behave properly with Radial Symmetry
