@@ -91,3 +91,4 @@ Referenced by issue #152939, Crash of unknown origin? After "copy render setting
 Referenced by issue #152932, Skin Modifier does not work when stacked below the new Array Modifier
 Referenced by issue #152922, Pathes to files change after crush restart.
 Referenced by issue #152790, FBX crashes Blender with new addon
+Referenced by issue #152763, Cycles texture color space conversion clips low values
