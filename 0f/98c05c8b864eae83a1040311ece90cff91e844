@@ -4,3 +4,4 @@ Referenced by issue #64976, Incorrect default value for non-Cubemap Light Probe 
 Referenced by issue #64978, Convert to command does not work
 Referenced by issue #64983, EEVEE viewport smudging / crash with volumes
 Referenced by issue #64972, "convert to" is broken
+Referenced by issue #64792, OBJ export fail on latest Blender 2.80 builds
