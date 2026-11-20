@@ -5,3 +5,4 @@ Referenced by issue #122581, Regression: Crash for flat mesh
 Referenced by issue #122584, OpenImageDenoise CUTLASS error after rendering image
 Referenced by issue #122523, Crash on a faceless mesh if two viewports are showing it (one with Overlays disabled)
 Referenced by issue #122305, Segmentation fault while generating Python API documents
+Referenced by issue #122269, In node editor, cannot drag a connection past halfway-point of screen (fixed in GNOME-46.2)
