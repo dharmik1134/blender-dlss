@@ -4,3 +4,4 @@ Referenced by issue #76353, Keyframes with stereoscopy button doesn't work in an
 Referenced by issue #76311, Redo causes pointy mesh artifacts in Multires
 Referenced by issue #76312, Liquid simulation Particle/Mesh vanishes - Only Domain is rendered
 Referenced by issue #76313, Redo in Multires doesn't bring back stroke made after a subdivide
+Referenced by issue #76300, Blender crash when using layer brush with stroke method set to "anchored"
