@@ -1,3 +1,4 @@
 Referenced by issue #114485, Value to string in repeat loop not updating value
 Referenced by issue #114487, Object dimensions are not calculated properly if there's subdivision
 Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
+Referenced by issue #104002, Parented camera not animated when switching view with markers and collection is disabled
