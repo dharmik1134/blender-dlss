@@ -1,2 +1,3 @@
 Referenced by issue #59729, no outlines in object mode in orthographic view - top, left, etc.
 Referenced by issue #59717, Curves insivible in viewport, selected and unselected
+Referenced by issue #59719, Bake Indirect Lighting doesn't update env map reflection
