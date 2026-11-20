@@ -8,3 +8,4 @@ Referenced by issue #97131, Tweak or the selection box can't select the middle o
 Referenced by issue #97132, Sculpt mode. Color filter brush moves all geometry when there is no color attribute
 Referenced by issue #97119, Spline Parameter used as input of Set Radius is broken
 Referenced by issue #97123, Applying modifier to instance: another one (1st) instance become single-user too
+Referenced by issue #97096, Sculpt Painting: Smear brush erases after using Color Filter
