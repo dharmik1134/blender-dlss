@@ -1,2 +1,3 @@
 Referenced by issue #98646, crash in preview mode with volume shader
 Referenced by issue #97547, Regression: Stereoscopy rendering crashes
+Referenced by issue #97511, Geometry nodes, shrinkwrap loose target. Probably circular dependence.
