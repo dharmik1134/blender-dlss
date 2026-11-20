@@ -8,3 +8,4 @@ Referenced by issue #86604, EEVEE roughness 0 results in bright white material
 Referenced by issue #86610, Blender Crashing when rendering with Opencl GPU on Ubuntu.
 Referenced by issue #86448, EEVEE SSR Refraction Depth regression
 Referenced by issue #86121, Cycles: AttributeNode: Unexpected result when setting a nonexistent attribute
+Referenced by issue #85958, Potential candidates for corrective releases
