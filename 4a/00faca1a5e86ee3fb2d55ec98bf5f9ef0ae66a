@@ -1,2 +1,3 @@
 Referenced by issue #92360, Stroke circle push the C key and B key
 Referenced by issue #92345, Geometry Nodes: Attribute transfer using "Nearest" mapping causes crash when target geometry consists only of points
+Referenced by issue #92348, Geometry Nodes: Set Position node uses implicit position for "Offset" mode, causing unintended displacement
