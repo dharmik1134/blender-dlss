@@ -6,3 +6,4 @@ Referenced by issue #88578, Geometry Nodes : Empty string input to Attribute Rem
 Referenced by issue #88564, Geometry Nodes Adding an Attribute node after the Point instance removes UV from the object
 Referenced by issue #88570, Regression: Crash when saving after pressing ctrl+S twice.
 Referenced by issue #88551, Blender crahses when I add an Image/Sequence in the VSE
+Referenced by issue #88557, Geometry Nodes result looks a lot different in viewport vs. render
