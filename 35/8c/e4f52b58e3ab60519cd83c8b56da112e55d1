@@ -6,3 +6,4 @@ Referenced by issue #107512, Custom Add-on PNG Icons are not loaded correctly in
 Referenced by issue #107514, Weighted Normal modifier's keep sharp option causes broken normals
 Referenced by issue #107499, Text Object: drag selection does not respect scale change by text box's scaled to fit mode
 Referenced by issue #107494, GPU debug mode creates excessive log, causing lack
+Referenced by issue #107480, Regression: mesh data fails to load in 3.6 (alpha)
