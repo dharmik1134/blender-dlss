@@ -10,3 +10,4 @@ Referenced by issue #77767, Shrinkwrap does not give expected result
 Referenced by issue #77773, Statusbar Messages Overlapping
 Referenced by issue #77760, After Saving a Screenshot the Viewport Reloads
 Referenced by issue #77750, Glitch with several loose edges when changing Mask Modifier threshold
+Referenced by issue #77737, Objects offset after opening a project
