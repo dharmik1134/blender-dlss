@@ -29,3 +29,4 @@ Referenced by issue #166788, JPEG export writes invalid 0-based chunk sequence n
 Referenced by issue #166792, Blender crashing using EEVEE on Intel UHD 730 graphics
 Referenced by issue #166780, EEVEE Next: Light leaking from Spot/Area lights through walls and floor joints in enclosed dark interiors
 Referenced by issue #166782, UI appearance issues during split-screen operation
+Referenced by issue #166772, I'm experiencing issues opening my blender app on my Windows laptop
