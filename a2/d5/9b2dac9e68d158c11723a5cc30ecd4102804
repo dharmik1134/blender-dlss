@@ -40,3 +40,4 @@ Referenced by issue #100404, Doesn't finish rendering in cycles
 Referenced by issue #100369, Blender 3.2.1 - Particles - Particles generate differently on Linux vs Windows
 Referenced by issue #100296, PILLOW not installed in console
 Referenced by issue #100304, Particle System editing causes Blender to crash on M1 computers
+Referenced by issue #100291, Alpha bug on Principaled BSDF with GPU
