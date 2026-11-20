@@ -71,3 +71,4 @@ Referenced by issue #40224, Moving objects to another layer crashes Blender
 Referenced by issue #40204, Tex boxes and paragraph x offset together
 Referenced by issue #40211, Animation clip is disconnected
 Referenced by issue #40197, Strange alteration when increasing bevel
+Referenced by issue #40184, Smoke not masking objects (resubmission of: https://developer.blender.org/T40121)
