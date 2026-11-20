@@ -11,3 +11,4 @@ Referenced by issue #64263, renderlayers exclude don´t work
 Referenced by issue #64267, 'Add Snap Point' does not work with Ctrl pressed
 Referenced by issue #64248, Crashes every few minutes (sometimes seconds)
 Referenced by issue #64251, Lasso tool performs selection only if the object's pivot (origin) is within selection area (object mode)
+Referenced by issue #64254, blender 2.8 unable to open the sound file "Python"
