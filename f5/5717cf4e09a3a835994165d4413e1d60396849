@@ -3,3 +3,4 @@ Referenced by issue #157340, Compositor: variable size blur difference between C
 Referenced by issue #157333, Stroke mode set to both, with transpaerent fill, strokes draw on closed
 Referenced by issue #157048, Assertion failure in BindSpaceStorageBuffers::get with Vulkan backend
 Referenced by issue #156381, Crash when Axes to Rotation node has equal axes input
+Referenced by issue #156370, Broken render in Offscreen.draw_view3d()
