@@ -3,3 +3,4 @@ Referenced by issue #108407, Regression: Crash on deleting shape key from Blende
 Referenced by issue #97710, Regression: Crash When Appending Items and Editing Expressions
 Referenced by issue #97571, Motion blur create wierd artifacts on certain frames when renderring animation with cycles
 Referenced by issue #97085, GPU subdivision breaks when another modifier and another material slot is used in edit mode
+Referenced by issue #96845, Regression: GPU Subdivision with mirror/Array modifier shows artifacts
