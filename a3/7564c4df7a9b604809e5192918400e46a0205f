@@ -60,3 +60,4 @@ Referenced by issue #154140, fbx export
 Referenced by issue #154100, plugged material attributes affect eachother
 Referenced by issue #154083, Multi-layer EXR only exports the first layer from File Output node
 Referenced by issue #153994, Mouse cursor moves out of Blender when duplicating nodes
+Referenced by issue #153913, Manage UI Translations add-on sometimes(?) not working for extracting add-on strings
