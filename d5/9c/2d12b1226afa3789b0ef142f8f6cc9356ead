@@ -1,2 +1,3 @@
 Referenced by issue #71966, Some commands are missing from the Search Menu.
 Referenced by issue #63023, World Nodes Window Coordinates break with Orthographic Cameras.
+Referenced by issue #58046, Crash when changing Particle type, when Hair has dynamics
