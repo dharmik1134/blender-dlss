@@ -1,1 +1,2 @@
 Referenced by issue #64062, Blender crash after use console for create 2 derived mesh from the same object using object.to_mesh
+Referenced by issue #63936, Selection does not work when deleting everything in the scene
