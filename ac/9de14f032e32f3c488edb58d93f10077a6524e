@@ -6,3 +6,4 @@ Referenced by issue #148236, Geometry Nodes subdivide and Edit Mode subdivide do
 Referenced by issue #148042, Creating a loop connection in the Node Editor causes all node output sockets to disappear
 Referenced by issue #148003, Crash caused by point-type VDB in Geometry Nodes
 Referenced by issue #147861, 5.0 OSL Camera doesn't work on GPU
+Referenced by issue #147848, 5.0 beta's Viewport manupulation is lagging and slow
