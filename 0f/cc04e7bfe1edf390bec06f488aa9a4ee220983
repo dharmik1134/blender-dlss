@@ -1,1 +1,2 @@
 Referenced by commit 68c1eb86a6b, Fix unreported: Add tie-break conditions for udim search with integers
+Referenced by issue #99949, Regression: Crash when last input from File Output node is deleted
