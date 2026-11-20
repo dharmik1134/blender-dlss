@@ -1,3 +1,4 @@
 Referenced by issue #96058, bad documentation
 Referenced by issue #95992, Crash: painting 2D textures with anchored strokes in 3.1 Beta
 Referenced by issue #95997, [3.1] Crash when entering edit mode
+Referenced by issue #95987, Data Transfer modifier for Custom Normals always crashes
