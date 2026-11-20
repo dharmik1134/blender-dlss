@@ -97,3 +97,4 @@ Referenced by issue #107554, Error Import GLB file
 Referenced by issue #107539, MantaFlow (liquid fluids) Crash on Bake All
 Referenced by issue #107540, No outline selection in object mode
 Referenced by issue #107526, Crash on grids and other interfaces when background picture is posted
+Referenced by issue #107446, Cycles render stalls at "Building OptiX acceleration structure."
