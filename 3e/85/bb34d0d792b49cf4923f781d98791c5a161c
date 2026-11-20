@@ -95,3 +95,4 @@ Referenced by issue #82858, Eevee toon shadows in 2.9 not working as expected
 Referenced by issue #82826, Mesh to Volume modifier is not there -- Please remove this! I realized the feature is only implemented in v. 2.91.
 Referenced by issue #82814, White hash mark thing in viewport
 Referenced by issue #82817, Cloth+RigidBody limitation
+Referenced by issue #82805, Undo in Sculpt Mode
