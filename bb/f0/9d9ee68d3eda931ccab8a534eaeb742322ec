@@ -37,3 +37,4 @@ Referenced by issue #43859, Texture baking crashes blender
 Referenced by issue #43846, Compositor memory allocation bug
 Referenced by issue #43839, martinsh watershader doesn't work like excepted
 Referenced by issue #43840, crash blender with render mode (with cycle only)
+Referenced by issue #43821, "Use Alpha" in Texture settings do not influence to Normal
