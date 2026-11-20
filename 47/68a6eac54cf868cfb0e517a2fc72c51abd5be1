@@ -3,3 +3,4 @@ Referenced by issue #165661, Fix #165603: Metal: Fix safe-free-list lifetime and
 Referenced by issue #165617, Render output in image viewer is occasionally missing parts
 Referenced by issue #165620, Closure Sync can't pass through Switch node
 Referenced by issue #165621, Closure Warning in Geometry Nodes but not in Shader
+Referenced by issue #165603, macOS: GPU compositor memory leak
