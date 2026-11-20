@@ -3,3 +3,4 @@ Referenced by issue #76769, MultiRes cannot "Apply Base" when ShapeKey have been
 Referenced by issue #76712, Texture with alpha renders differently in Eevee and Cycles
 Referenced by issue #76702, bpy.ops.object.posemode_toggle()  is hard coded to tab and can't be reassigned
 Referenced by issue #76456, crash during Ambient Occlusion bake
+Referenced by issue #76457, Subdivide algorithm differs from the industry standard
