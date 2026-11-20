@@ -15,3 +15,4 @@ Referenced by issue #134608, Issue with render view
 Referenced by issue #134530, alembic point cloud object not scaling in render - only in viewport in 4.2 and 4.3. - works if scaled in geometry nodes
 Referenced by issue #134475, sendInput Win32API cannot be used in blender
 Referenced by issue #134433, Blender crashes for seemingly no reason after about 5-10 minutes use
+Referenced by issue #134355, Blender 4.2 Crashes immediately upon render attempt
