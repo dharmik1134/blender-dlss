@@ -1,2 +1,3 @@
 Referenced by issue #75647, Blender as Module render crashes with rigidbodies
 Referenced by issue #75592, curves displayed incorrectly
+Referenced by issue #75543, Рarented camera moves parent, in navigation mode (regression)
