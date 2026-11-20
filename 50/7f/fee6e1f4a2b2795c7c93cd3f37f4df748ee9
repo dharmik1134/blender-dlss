@@ -48,3 +48,4 @@ Referenced by issue #67805, Mouse pointer/cursor doesn't update when changing to
 Referenced by issue #67809, Weird tooltips on the tabs in the properties editor
 Referenced by issue #67791, Boolean modifier changes its operation intermittently
 Referenced by issue #67795, q key crashes blender RC3 when in file menu
+Referenced by issue #67796, Bottom Tool tip keybinds when in grab mode.
