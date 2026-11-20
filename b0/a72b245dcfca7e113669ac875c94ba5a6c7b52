@@ -21,3 +21,4 @@ Referenced by issue #148224, Fast Gaussian type of the Blur Node ignores the Tra
 Referenced by issue #148051, Duplicate wheels when extension build using "paths" instead of "paths_exclude_pattern"
 Referenced by issue #147728, bmesh.ops duplicate & split does not accept a 'dest' bmesh
 Referenced by issue #147609, Vector properties in the user interface, cannot have multi-input interaction, when a driver is used
+Referenced by issue #147479, Curve Radius - Spline Parameter not working
