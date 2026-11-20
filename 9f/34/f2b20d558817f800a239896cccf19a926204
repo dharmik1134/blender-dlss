@@ -1,3 +1,4 @@
 Referenced by issue #84168, Modifying property with continuous drag jumps to the wrong value
 Referenced by issue #84062, Interface glitches in Mark Asset on a multiple selection.
 Referenced by issue #84063, Material nodes, Attribute node: crash if attempting to use an ID property
+Referenced by issue #84048, Eevee and wireframe problems on RX480
