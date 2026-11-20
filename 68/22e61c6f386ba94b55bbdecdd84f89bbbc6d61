@@ -6,3 +6,4 @@ Referenced by issue #127620, Shade Smooth/Auto Smooth/Flat is disabled for non-e
 Referenced by issue #127604, Materials can be unlinked from liboverride objects through outliner (and can't be undone)
 Referenced by issue #127605, Materials can be assigned to liboverride objects (and can't be undone)
 Referenced by issue #127606, Assigning materials to liboverride objects with Asset Browser causes crash on undo
+Referenced by issue #124452, Blender LTS: Maintenance Task 4.2
