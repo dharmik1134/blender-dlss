@@ -1,3 +1,4 @@
 Referenced by issue #127664, Cycles: Adding any emissive material breaks scene lighting - AMD VEGA HIP - Linux
 Referenced by issue #124301, Mask mode for weight painting is turned off when the field is updated after operator execution
 Referenced by issue #123299, EEVEE Next :  Light Path node Is Glossy Ray cannot distinguish between diffuse material and glossy material.
+Referenced by issue #123297, Eevee raytracing shows in viewport but not in render
