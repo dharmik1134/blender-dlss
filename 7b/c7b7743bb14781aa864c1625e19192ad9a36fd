@@ -2,3 +2,4 @@ Referenced by commit bd871ce2ec8, Fix #150733: Node wrangler does not find Relat
 Referenced by commit 5f456736309, Fix #149008: Node wrangler does not find images using Relative Path
 Referenced by commit cb1235cd466, Fix #148481: UDIM detection doesn't work with relative paths
 Referenced by commit 31035ae19f3, Fix #148189: linking relative paths fails to resolve path
+Referenced by issue #150895, Fix #150733: Node wrangler does not find Relative Path image sequence
