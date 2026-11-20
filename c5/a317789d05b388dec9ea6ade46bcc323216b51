@@ -1,3 +1,4 @@
 Referenced by issue #150981, Blender 5.0 Release candidate UI glitches when using Vulkan backend (5.0 Beta worked fine)
 Referenced by issue #149938, The difference between the display of CPU and GPU in VSE
 Referenced by issue #147694, Blender crashes when opening a specific  file
+Referenced by issue #147426, Active Viewer is automatically deactivated if being included or excluded from Zone
