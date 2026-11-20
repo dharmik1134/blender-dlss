@@ -4,3 +4,4 @@ Referenced by issue #48447, Inactive Menu entries don't gray out Icons like text
 Referenced by issue #48430, In Image Render time geometry renders with serious artifacts, in 3D view everything works fine.
 Referenced by issue #48375, Spin tool
 Referenced by issue #48364, Shape key problem
+Referenced by issue #48365, Bridge tool fails in a few cases
