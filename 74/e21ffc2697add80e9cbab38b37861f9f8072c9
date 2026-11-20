@@ -7,3 +7,4 @@ Referenced by issue #149096, Blender 5.0 crashes when import Alembic
 Referenced by issue #149052, BMesh - new UV API can go out of sync
 Referenced by issue #149028, Regression: BMLoopUV select & select_edge do not exist anymore
 Referenced by issue #149015, Windows ARM64 + Qualcomm Bug in Geometry node  when navigating in Mesh>Operations
+Referenced by issue #149017, UI: Too large padding in Asset Shelf quick tooltips
