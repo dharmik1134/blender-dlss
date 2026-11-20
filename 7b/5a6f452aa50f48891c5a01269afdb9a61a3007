@@ -5,3 +5,4 @@ Referenced by issue #93416, VSE's selection not centred to images
 Referenced by issue #93417, Outline not aligned with image when using non-uniform aspect ratio
 Referenced by issue #93399, Bug in Blender 3.0 and 3.1 File Browser Display Mode Issue
 Referenced by issue #93408, Snap performance regression at high poll rate
+Referenced by issue #93368, File Browser drag and drop not working (when dragging with Display as Thumbnails)
