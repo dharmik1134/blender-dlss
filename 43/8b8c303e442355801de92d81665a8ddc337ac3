@@ -1,2 +1,3 @@
 Referenced by commit 80d4765b474, Build: Fix error with OpenVDB < 12
 Referenced by issue #148080, Build: support OpenVDB < 12
+Referenced by issue #148015, OpenVDB 12 is required, but configure accepts OpenVDB 11
