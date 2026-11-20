@@ -1,2 +1,3 @@
 Referenced by issue #78365, In front does not display mask/face sets
 Referenced by issue #78371, Error "Gizmos hidden in this view" when trying to delete with measure tool and gizmos disabled
+Referenced by issue #78352, Proportional edit mode stucks from edit mode to object mode and force it to be turned on always (fresh regression)
