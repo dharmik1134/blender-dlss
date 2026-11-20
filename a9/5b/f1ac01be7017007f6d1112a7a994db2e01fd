@@ -47,3 +47,4 @@ Referenced by issue #104277, Глюки при работе с объектам�
 Referenced by issue #104208, Origin on collection can't be changed
 Referenced by issue #104209, Layers working bad - restriction toogles are not stored and reseting
 Referenced by issue #104149, Sample Index Node has wrong input sockets
+Referenced by issue #104142, crashes when changing a shape key and other
