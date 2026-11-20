@@ -73,3 +73,4 @@ Referenced by issue #163708, Sculpt Brushes grab entire geometry with migrated k
 Referenced by issue #163709, Crash in orphan purge: ACCESS_VIOLATION in `BKE_libblock_runtime_reset_remapping_status` (library overrides / remapping)
 Referenced by issue #163701, Crash: viewport garbage collector reads a freed object through an inactive-scene depsgraph
 Referenced by issue #163691, blender crash
+Referenced by issue #163679, Crash after less than a minute
