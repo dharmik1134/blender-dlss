@@ -8,3 +8,4 @@ Referenced by issue #83925, Crash when rendering with OptiX denoiser enabled
 Referenced by issue #83777, Mantaflow - Crash when enabling guides
 Referenced by issue #82895, CUDA ERROR due to Duo graphics card (using Global coordinates for texture in displace modifier)
 Referenced by issue #82865, CUDA ERROR due to Global coordinates for texture in displace modifier
+Referenced by issue #82872, Sculpt Tilt Broken Link in Preferences
