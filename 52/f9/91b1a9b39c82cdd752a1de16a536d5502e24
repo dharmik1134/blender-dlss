@@ -4,3 +4,4 @@ Referenced by issue #109082, Add-ons: LoopTools, Loft doesn't seem to do it righ
 Referenced by issue #109050, FreeStyle not matching lines in compositing nodetree
 Referenced by issue #109003, Movie masking problem
 Referenced by issue #108164, Sculpt: Expand mask by topology doesn't invert the mask
+Referenced by issue #108150, Repeated file block addresses in files saved with 3.5.1
