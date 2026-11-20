@@ -6,3 +6,4 @@ Referenced by issue #119702, Regression: Set Position node with seletion in Zone
 Referenced by issue #119316, Regression: Geometry Nodes: Instancing lamps not working
 Referenced by issue #119247, Regression: Curves: Extra point in evaluated spline of Curves geometry
 Referenced by issue #119232, Crash on Generate Data Layers in DataTransfer modifier
+Referenced by issue #119211, Compositor: Masks are not updating correctly in Backdrop/Viewer Node
