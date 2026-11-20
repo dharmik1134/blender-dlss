@@ -10,3 +10,4 @@ Referenced by issue #148909, Cycles: Strange bump behavior will break the smooth
 Referenced by issue #148888, NLA Editor filters do not work
 Referenced by issue #148854, Triangulated wireframe visible on small scale meshes when X-Ray enabled
 Referenced by issue #148835, sculpt mode—Scrape/Fill—crash exit
+Referenced by issue #148837, Sculpt brush radius change preview doesn't match with new brush size when radius unit is set to scene
