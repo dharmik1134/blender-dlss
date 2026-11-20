@@ -3,3 +3,4 @@ Referenced by issue #82836, Blender Grease Pencil edit mode crash
 Referenced by issue #82783, Number keys cannot be mapped in the 3D viewport
 Referenced by issue #82768, 2.92 Pen Pressure not detected.
 Referenced by issue #82753, New Add Object tool crashes with specific startup file
+Referenced by issue #82736, Exact Boolean Result is Wrong With Almost Coplanar Faces
