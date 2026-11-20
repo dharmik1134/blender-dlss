@@ -13,3 +13,4 @@ Referenced by issue #64536, Texture coordinates Reflection no longer works well 
 Referenced by issue #64524, GPU Cycles Render Devices Error
 Referenced by issue #64525, Allow negative frames cant push the start frame negatively
 Referenced by issue #64527, eevee volume not showing on coordinated + mapping gradient
+Referenced by issue #64511, Crash when select/deselect faces in 3D_viewport when UV_editor is opened
