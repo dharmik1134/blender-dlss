@@ -5,3 +5,4 @@ Referenced by issue #151999, Regression: VSE timeline grid is drawn from channel
 Referenced by issue #151940, Compositor: Denoising EXR sequences accumulates memory with each frame
 Referenced by issue #151941, Generation of strip thumbnails can not be cancelled while video sequencer is open
 Referenced by issue #151943, Focus mode does not hide FPS counter in video sequencer
+Referenced by issue #151934, Reflection plane can incorrectly reflect light through walls
