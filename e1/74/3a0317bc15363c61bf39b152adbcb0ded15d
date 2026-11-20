@@ -51,3 +51,4 @@ Referenced by issue #130394, Weird shadow behavior in version 4.2.3 - EEVEE
 Referenced by issue #130238, Viewport Shading - HDRI Environment becomes gray when Blur is used and World Sun Threshold is low
 Referenced by issue #129927, Cycles: Material preview still uses CPU when GPU is enabled
 Referenced by issue #129913, Texture Paint: drawn pixel has one unit offset to the left and bottom of target pixel in texture
+Referenced by issue #129868, Pointer dims when using Blender
