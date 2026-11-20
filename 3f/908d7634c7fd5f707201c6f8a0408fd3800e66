@@ -3,3 +3,4 @@ Referenced by commit b81d8cb88d6, Fix #155858: accessing UV vectors in Python is
 Referenced by commit 25cebfa6244, Cleanup: Use attribute dedicated lookup_int for Float4
 Referenced by commit 6f7ae3372ac, RNA: Remove DNA dependency in rna_def_property_lookup_int_func
 Referenced by issue #156133, Fix #156087: Wrong lookup_int for legacy uv loop layer "data"
+Referenced by issue #156014, Cleanup: Use attribute dedicated lookup_int for Float4
