@@ -11,3 +11,4 @@ Referenced by issue #116284, "Wireframe" Issue
 Referenced by issue #116286, Wireframe Issue
 Referenced by issue #116287, Wireframe Options Not Working as Expected
 Referenced by issue #116090, gpu_shader_2D_widget_base Error
+Referenced by issue #116003, roughness doesnt work whn screen space reflection is on
