@@ -7,3 +7,4 @@ Referenced by issue #115395, Regression: Custom category for custom node is not 
 Referenced by issue #115118, Can't undo annotation strokes in edit mode
 Referenced by issue #115080, Crash when auto smooth is enabled
 Referenced by issue #114775, EEVEE Next: Motion blur artifact when deform modifier and GPU subdivision are used
+Referenced by issue #114760, Creating a new attribute does not get selected if it's a face
