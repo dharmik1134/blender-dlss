@@ -1,2 +1,3 @@
 Referenced by issue #120286, hidden unhandled exception when accessing the random number generator over std library call
 Referenced by issue #119959, Enable Distribute memory across device Denoise Optix Error
+Referenced by issue #119934, 4.1.0 Principled BSDF broken on Intel Mac Pro: Viewport > Material Preview. AMD D500 GPU
