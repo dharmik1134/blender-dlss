@@ -12,3 +12,4 @@ Referenced by issue #113006, Blender 4.0: Ugly lines in 3D View semi-transparent
 Referenced by issue #113009, Regression: Blender 4.0 Menu Item inner color does not match the color selected in the theme editor:
 Referenced by issue #113010, Regression: Blender 4.0 3D View resizing in Workbench mode slower and laggier than 3.6
 Referenced by issue #113011, Geometry Nodes: Capture Attribute in Repeat Zone Costs Performance.
+Referenced by issue #112992, Tree View: Scroll bar and resize widget missing from the Group tab on the Node editor's side panel
