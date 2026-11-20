@@ -1,1 +1,2 @@
 Referenced by commit 6805657a39b, Mesh: Remove sculpt vertex colors from RNA API
+Referenced by commit 44aa9e40ffe, Cleanup: Remove unused sculpt and vertex color operators
