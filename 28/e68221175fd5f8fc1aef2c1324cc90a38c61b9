@@ -2,3 +2,4 @@ Referenced by issue #166228, 3D Viewport performance regression when 20,000 obje
 Referenced by issue #161905, [Multiresolution] .btx file get silently packed when switching to Edit mode and back
 Referenced by issue #160059, Assert from array size mismatch in paint.vert_reveal
 Referenced by issue #158783, VSE crash using Split, Delete and Shift+S
+Referenced by issue #158255, Blender 5.1.1 - Cast Shadow issue with node-based lights using textures in Emission Color
