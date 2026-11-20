@@ -6,3 +6,4 @@ Referenced by issue #138976, Navigation issues in large-scale landscape scene (2
 Referenced by issue #138978, On Cage option for Subdivision modifier doesn't work (GPU Subdivision OFF)
 Referenced by issue #138967, FunctionNodeSeparateTransform nodes does not support negative scale
 Referenced by issue #138959, Vulkan: GPU memory reporting is different from OpenGL
+Referenced by issue #138942, Vulkan: Black line under title bar on startup
