@@ -1,1 +1,2 @@
 Referenced by issue #84473, Duplicating an object or mesh geometry quickly followed by a MMB gesture locks to wrong axis.
+Referenced by issue #82709, Faces with no vertex bug.
