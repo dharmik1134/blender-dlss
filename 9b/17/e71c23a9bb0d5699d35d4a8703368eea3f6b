@@ -6,3 +6,4 @@ Referenced by issue #84449, Crash Hide Non Selected Viewport Shading Cycles CPU
 Referenced by issue #84420, Linking Materials causes Regular Materials to be used in Grease Pencil
 Referenced by issue #84402, Offscreen rendering works only once
 Referenced by issue #84404, In edit mode, when one vertice is selected, then by typing "CTRL+A",  this causes the program Blender to totally disappear.
+Referenced by issue #84387, Crash Changing Size of Cube
