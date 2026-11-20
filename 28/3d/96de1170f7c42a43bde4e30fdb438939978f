@@ -2,3 +2,4 @@ Referenced by issue #69583, Can not add rigidbody constraint to empty  in Blende
 Referenced by issue #69487, Hair particles: cannot delete hair particles in particle edit mode until you comb it
 Referenced by issue #69488, Hair particles: hair particle rekey disolves the hair, then crashes Blender
 Referenced by issue #69452, Hair particles: 'Use modifier Stack' option removes all hair if particles have been added or removed in particle editmode
+Referenced by issue #69423, Crash interacting with object with Vertex Weight Proximity modifier using geometry edges
