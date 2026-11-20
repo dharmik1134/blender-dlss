@@ -6,3 +6,4 @@ Referenced by issue #64141, Eevee Glare node at High Quality causes seemingly ra
 Referenced by issue #64124, Principled BSDF base color value export problem.
 Referenced by issue #64111, Deleting bone from Armature Constraint = Crash
 Referenced by issue #64103, Reflection anomaly when using Normal Map on Eevee
+Referenced by issue #64090, Crash while calculating Motion Path
