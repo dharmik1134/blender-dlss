@@ -2,3 +2,4 @@ Referenced by issue #79534, Operator bl_translation_context attribute does nothi
 Referenced by issue #79508, VSE: Adding and then deleting a strip makes Blender crash while Prefetch Frames is on.
 Referenced by issue #79497, VSE: Prefetch Cache makes Blender hang
 Referenced by issue #79484, SEGFAULT when viewing Movie Clip as a Background Image in a Camera
+Referenced by issue #79485, Bevel amount less than 1 mm and profile at 1 doesn't give expected result
