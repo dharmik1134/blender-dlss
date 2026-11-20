@@ -1,2 +1,3 @@
 Referenced by issue #137993, Flames rendering with alpha channel and transparent background
 Referenced by issue #136798, Regression: Crash during depsgraph processing related to Shrinkwrap + Subdivision
+Referenced by issue #136584, Incorrect selection visualization after applying subdivision surface modifier
