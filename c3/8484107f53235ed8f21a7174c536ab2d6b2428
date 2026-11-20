@@ -7,3 +7,4 @@ Referenced by issue #129725, Blender 4.3 Beta crashes when exporting to Collada 
 Referenced by issue #129730, Blender turns black after exiting fullscreen mode
 Referenced by issue #129706, Shortcuts can not be set to asset tools in tool properties editor
 Referenced by issue #129707, Rigify: limbs.spline_tentacle fails to generate with error "'EditBone' object has no attribute 'use_inherit_scale'"
+Referenced by issue #129708, Vulkan: EEVEE freezes with large light probe pool size
