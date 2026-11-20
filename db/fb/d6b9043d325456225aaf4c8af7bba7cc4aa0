@@ -10,3 +10,4 @@ Referenced by issue #62648, Hiding curve have slow update (curve edit mode)
 Referenced by issue #62652, most objects disappearing from viewport
 Referenced by issue #62656, Blender 2.8. Fullscreen mode hides all minor windows  [Preference/Render]  when you сalled them
 Referenced by issue #62555, Viewport borders flicker when splitting said viewport
+Referenced by issue #59802, Preferences window opening behind main window when in fullscreen mode
