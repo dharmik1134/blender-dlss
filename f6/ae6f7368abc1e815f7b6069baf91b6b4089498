@@ -8,3 +8,4 @@ Referenced by issue #159188, Spin Tool: Header Status Text does not display the 
 Referenced by issue #159189, Bend Tool: The “Adjust Last Operation” panel is missing.
 Referenced by issue #159169, Error Warning: "Could not read asset listing 'Online Essentials', see Info Editor for details"
 Referenced by issue #159155, Incorrect interpolation between Grease Pencil points with rigged animation
+Referenced by issue #159161, Windows NVidia Vulkan: some materials render black in EEVEE
