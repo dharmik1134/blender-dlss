@@ -38,3 +38,4 @@ Referenced by issue #64304, Objects in appended scene disappear after saving
 Referenced by issue #64307, ERROR: Attempt to unbind (Surface Deform) from inactive dependency graph, when using *Redo Last*
 Referenced by issue #64308, Baking animation of bendy-bones is broken
 Referenced by issue #64293, Set Origin for Armature Not Keeping Mesh in Place
+Referenced by issue #64294, Applying Location, Rotation and Scale resets Mesh Location
