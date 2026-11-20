@@ -12,3 +12,4 @@ Referenced by issue #66032, UI Propertie Shortcut Bug
 Referenced by issue #66036, particle rotation bug
 Referenced by issue #66024, Blender just quits
 Referenced by issue #66005, Crash - delete render slot while rendering
+Referenced by issue #66006, view3d.select enumerate+others = behavior chaos
