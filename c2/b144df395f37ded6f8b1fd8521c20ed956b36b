@@ -29,3 +29,4 @@ Referenced by issue #80282, Sequencer: Preview range waits for the virtual playh
 Referenced by issue #80264, Cycles crash
 Referenced by issue #80269, The material in the Complex mode in the Solidify modifier is wrong
 Referenced by issue #80271, Very slow viewport shading with procedural bump map
+Referenced by issue #80259, edge perpendicular snapping to an offset
