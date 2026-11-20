@@ -2,3 +2,4 @@ Referenced by commit 586e2face61, Fix T93408: Snap performance regression at hig
 Referenced by commit af42b35e534, Fix UV snapping broken
 Referenced by commit 0e4245bc28e, Fix T89554: UV snapping broken
 Referenced by issue #93408, Snap performance regression at high poll rate
+Referenced by issue #89554, UV snapping broken as of 3.0.0 (2d35eed34d01)
