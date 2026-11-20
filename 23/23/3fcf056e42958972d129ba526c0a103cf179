@@ -4,3 +4,4 @@ Referenced by issue #83996, Boolean modifier interferes with rigid body physics
 Referenced by issue #83989, Geometry Nodes: Attribute Math Node Always Adds Its Operands Regardless of the Operator Setting
 Referenced by issue #83936, Graphical bug while in Weight Painting Mode with AMD RX 6800XT
 Referenced by issue #83941, Memory leak when using the Displacement shader node in Eevee with the displacement space set to "World Space"
+Referenced by issue #83915, Subdivision Surface modifier causes visual artifacts in Cycles rendered viewport - CPU and OptiX
