@@ -5,3 +5,4 @@ Referenced by issue #141766, Why is the default Angle Threshold for Dissolve Edg
 Referenced by issue #141407, Face Orientation is bug
 Referenced by issue #141349, Fix #141112: Plane Probe is cut off in camera view if Shift X/Y in certain way
 Referenced by issue #141351, Adjust Angle Threshold default value leaves many vertices undissolved.
+Referenced by issue #141352, Crash when going in Material Preview window (an interior file from 4.4.1 in EEVEE with Vulkan)
