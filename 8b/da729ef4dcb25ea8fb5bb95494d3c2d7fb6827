@@ -51,3 +51,4 @@ Referenced by issue #112038, Setting "Auto Smooth" angle causes Asset Browser th
 Referenced by issue #111951, hdri isn't being reflected on the shadow catcher (was working previously)
 Referenced by issue #111923, Alpha dispear
 Referenced by issue #111912, Colection instances can't render if duplicated while instanced on a mesh with array
+Referenced by issue #111918, alpha disappears after saving
