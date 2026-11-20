@@ -1,0 +1,1 @@
+Referenced by commit 2736446d65b, Fix #119999: RNA copy failure due to improper handling of unset dynamic RNA properties.
