@@ -10,3 +10,4 @@ Referenced by issue #60099, Bevel works incorrectly after spin in 2.8
 Referenced by issue #60078, Blender 2.8 Sequencer bug
 Referenced by issue #60069, repeated extrusion is buggy
 Referenced by issue #60074, Eevee: Material not displayed
+Referenced by issue #60076, Applying a boolean modifier can delete UV maps or add empty ones
