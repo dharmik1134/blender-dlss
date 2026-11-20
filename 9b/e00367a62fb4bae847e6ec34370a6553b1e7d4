@@ -1,2 +1,3 @@
 Referenced by commit 333cca50673, Revert "GPU: Include Vulkan pipeline compilation in shader compilation status"
 Referenced by issue #165903, Revert "GPU: Include Vulkan pipeline compilation in shader compilation status"
+Referenced by issue #165894, Python API: Blender 5.3. Method - bpy.app.is_job_running('SHADER_COMPILATION') always returns True
