@@ -10,3 +10,4 @@ Referenced by issue #42566, Sending one message triggers MessageSensor twice whe
 Referenced by issue #42558, Incorrect Baking with cycles when using Cuda in Ubuntu Trusty 64bit
 Referenced by issue #42547, Seg Fault calling "wm.open_mainfile" inside a handler
 Referenced by issue #42533, iPhone 5s iOS8.1 - 120fps video incorrect video strip length in VSE
+Referenced by issue #42505, Orto bug
