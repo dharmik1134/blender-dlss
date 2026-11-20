@@ -49,3 +49,4 @@ Referenced by issue #145681, Blender crashes when unlinking indirectly used obje
 Referenced by issue #145671, Geometry Nodes: Deleting object won't clear sockets that reference it.
 Referenced by issue #145678, open old 4.3 blender file with 4.5
 Referenced by issue #145653, Crashing when attempting to ctrl+scrub(snapping) timeline In the Animation tab.
+Referenced by issue #145657, NLA floating point precision issues with Quaternion blending
