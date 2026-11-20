@@ -10,3 +10,4 @@ Referenced by issue #140316, Self object node references to old object after dup
 Referenced by issue #140243, Geometry node tool: New instead Copy
 Referenced by issue #139872, glTF Export shows facets in 3rd party viewer
 Referenced by issue #139859, Liboverrides: New drivers from reference data are not detected by auto-resync, and require a manual resync to work.
+Referenced by issue #139729, Creating and assigning a light group directly from the object tab render a black image for the pass if the name end with ".001"
