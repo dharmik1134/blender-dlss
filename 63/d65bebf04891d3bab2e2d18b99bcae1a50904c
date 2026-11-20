@@ -17,3 +17,4 @@ Referenced by issue #148045, Array Modifier Display Issue: Curve Array Disappear
 Referenced by issue #148027, Geometry Nodes: Rapidly adjusting a Node Group input unexpectedly “enters” the group in Blender 5.0
 Referenced by issue #148028, Blender 5.0 crashes when viewing collection manager addon options
 Referenced by issue #148030, Split screen crosshair interferes with buttons when corner handles enabled
+Referenced by issue #148032, Vertex / Weight Paint: Undo broken on first file load
