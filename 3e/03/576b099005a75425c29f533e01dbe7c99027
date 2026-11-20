@@ -2,3 +2,4 @@ Referenced by commit 64a43fff201, Fix #138652: Crash editing an ID name after un
 Referenced by commit 22818f4a6dd, Fix #136894: Crashes due to invalid code in ID management.
 Referenced by issue #150162, Library override wrongfully renames data block to resolve naming conflict
 Referenced by issue #130990, Naming of objects is not correct
+Referenced by issue #130535, Name of Object not updated in viewport when name clashes
