@@ -1,3 +1,4 @@
 Referenced by issue #90691, Eevee camera clipping inconsistent when using child of constraint on an armature.
 Referenced by issue #88858, Crash in material properties
 Referenced by issue #88581, Python: setting editbone length flips bone Z axis
+Referenced by issue #88517, Blender 2.83Lts crashes while rendering.
