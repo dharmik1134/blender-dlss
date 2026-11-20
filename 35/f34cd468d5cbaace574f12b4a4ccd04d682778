@@ -1,2 +1,3 @@
 Referenced by commit efab450c9be, Fix #154243: Cycles: Performance regression from motion blur on static volumes
 Referenced by issue #154366, Fix #154243: Cycles: Performance regression from motion blur on static volumes
+Referenced by issue #154243, Cycles: Volume with Motion Blur rendering speed regression
