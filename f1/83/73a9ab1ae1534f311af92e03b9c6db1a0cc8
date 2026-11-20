@@ -3,3 +3,4 @@ Referenced by issue #65454, Mirror modifier potential bug
 Referenced by issue #65356, System crashes when sculpting
 Referenced by issue #65265, Two identical Quit buttons in quick favourites, two different behaviours with unsaved changes dialog
 Referenced by issue #65165, Weights are not displayed in "Weight Paint" mode when Subdivision modifier is placed after Armature modifier.
+Referenced by issue #65166, Difficult to paint weights when Subdivision modifier is on
