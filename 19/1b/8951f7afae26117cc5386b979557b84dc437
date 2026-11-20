@@ -1,2 +1,3 @@
 Referenced by commit 69f50e6ea98, Fix: objects in outliner cannot be disabled
 Referenced by issue #61409, Mesh not load normal
+Referenced by issue #61385, Bugged indirect light clamping in Cycles
