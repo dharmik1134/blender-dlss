@@ -5,3 +5,4 @@ Referenced by issue #75631, New multires shrinkage problem
 Referenced by issue #75632, Subsurf modifier and multirres modifier give different results when subdivide
 Referenced by issue #75633, Rendering triggers a shutdown of Windows 10
 Referenced by issue #75636, OptiX shading artifacts with large simple objects
+Referenced by issue #75623, tablet is offset
