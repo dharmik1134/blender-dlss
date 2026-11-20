@@ -1,3 +1,4 @@
 Referenced by issue #46070, Content of folders with a .blend extension aren't listed until filtering is disabled
 Referenced by issue #46055, Volume doesn't render when PANORAMIC Camera is inside volume mesh
 Referenced by issue #46038, VSE speed effect doesn't work properly
+Referenced by issue #46040, Bake Action Selected is Cleaning another keys
