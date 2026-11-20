@@ -3,3 +3,4 @@ Referenced by issue #62073, Cycles render issue.
 Referenced by issue #61907, Interaction mode dropdown inverted after recent UI changes
 Referenced by issue #61880, massively increased .blend load times
 Referenced by issue #61858, Custom object coordinate does not work on Eevee
+Referenced by issue #61842, Scaling: does not show actual scale factors when constrained.
