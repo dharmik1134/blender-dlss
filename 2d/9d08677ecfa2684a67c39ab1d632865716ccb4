@@ -1,2 +1,3 @@
 Referenced by issue #102624, Asset browser not showing any assets. Many non-existent-directory errors in the console.
 Referenced by issue #102596, Viewport display of multiple Dupli-Collections when different draw-types are used : wireframe might disappear (only selected are garuanteed to draw)
+Referenced by issue #102494, Blender 3.5 - Python - Excluding Collections that have child collections is not consistant
