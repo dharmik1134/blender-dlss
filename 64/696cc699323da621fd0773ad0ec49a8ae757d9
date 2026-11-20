@@ -1,3 +1,4 @@
 Referenced by commit a197b1811a1, Fix #140165: NDOF panning reversed
 Referenced by issue #142726, NDOF missing Invert Zoom & Breaks Camera Perspective
 Referenced by issue #141251, NODF or 3D mouse unable to Invert Zoom
+Referenced by issue #140165, The SpaceMouse (NDOF) panning function operates with reversed behavior across various editors.
