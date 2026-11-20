@@ -25,3 +25,4 @@ Referenced by issue #58453, Crash when rendering with stereoscopy->Multi-View
 Referenced by issue #58445, Can`t re open prevusly saved file
 Referenced by issue #58432, Crashing when animating any property in the Grease Pencil material properties
 Referenced by issue #58429, Fullscreen causes stutters and flickering in viewport
+Referenced by issue #58412, Weight Paint mode crash
