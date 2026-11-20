@@ -82,3 +82,4 @@ Referenced by issue #145798, VSE: 4.5 Dragging over strip for preview play doesn
 Referenced by issue #145780, Extreme Lagging when drwaing with Grease Pencil
 Referenced by issue #145786, crash
 Referenced by issue #145773, Putting a multilayer EXR into the viewport compositor lags and tanks FPS when playing
+Referenced by issue #145761, Python API: brush.texture doesn't seem to have an effect
