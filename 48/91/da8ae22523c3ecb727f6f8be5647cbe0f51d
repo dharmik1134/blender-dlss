@@ -3,3 +3,4 @@ Referenced by issue #90880, EDIT_MESH object invisible to scene.raycast in Blend
 Referenced by issue #90847, Add cube/cone/etc. surface snapping is broken in edit mode
 Referenced by issue #90646, Sequencer hangs after transforming strips
 Referenced by issue #90339, Blender crashes in Rigid Body
+Referenced by issue #89268, LineArt renders choppy in Eevee
