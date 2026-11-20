@@ -13,3 +13,4 @@ Referenced by issue #147083, Playing then pausing causes instant crash in file i
 Referenced by issue #146493, VSE crashes when doing edits
 Referenced by issue #146387, Video Sequencer in video editing workspace not adjusting to format resolution.
 Referenced by issue #146166, Python API: Make context.tool_settings never null
+Referenced by issue #145908, Fix #145890: Crash using playhead snapping in VSE in new scene
