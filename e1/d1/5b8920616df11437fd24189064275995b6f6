@@ -1,2 +1,3 @@
 Referenced by issue #159857, Assert in "anim.debug_channel_list" with a grease pencil
 Referenced by issue #159829, Crash in node.geometry_nodes_viewer_item_remove (null pointer derefrence)
+Referenced by issue #159833, Assert from duplicate geometry attribute names
