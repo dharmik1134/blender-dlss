@@ -1,0 +1,1 @@
+Referenced by issue #80276, Not clear if Blender's glb-exporter can save scene-set mesh-order. Correct order is needed for glb-import to WebGL development [I consider it a bug if it cannot do this]
