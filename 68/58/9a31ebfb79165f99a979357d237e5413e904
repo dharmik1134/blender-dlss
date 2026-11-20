@@ -6,3 +6,4 @@ Referenced by issue #101394, Importing file after making a new collection active
 Referenced by issue #101272, Missing view layer updates handling collections in python
 Referenced by issue #101128, Regression: Torus Adding Error (can't be selected because it is not in View Layer)
 Referenced by issue #100749, Blender LTS: Maintenance Task 3.3
+Referenced by issue #73411, Fix ViewLayers cache building
