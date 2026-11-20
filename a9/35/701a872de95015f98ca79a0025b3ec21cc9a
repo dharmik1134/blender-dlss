@@ -2,3 +2,4 @@ Referenced by issue #125506, GP Objects Flicker in Video Sequencer when Material
 Referenced by issue #121008, sculpt mode | paint/undo/color attribute
 Referenced by issue #120628, Transfer Sculpt Mode flickering artefacts
 Referenced by issue #120354, Image not tiling in viewport compositor using translate node set to wrap both axes
+Referenced by issue #117706, Cycles SVM Stack full with relatively few nodes
