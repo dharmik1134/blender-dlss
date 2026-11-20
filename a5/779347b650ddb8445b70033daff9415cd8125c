@@ -3,3 +3,4 @@ Referenced by issue #127637, broken undo in sculpt mode when 'Shape Keys' are mo
 Referenced by issue #127621, Blender Crash in render mode viewport with Vulkan.
 Referenced by issue #127619, Vulkan: NVIDIA Artefacts in viewport and graph editor gizmo/overlay
 Referenced by issue #127602, Sculpt: Crash with multiresolution modifier on imported mesh
+Referenced by issue #127571, Sculpt Mode: Various brushes break mesh if used with Mirror modifier
