@@ -3,3 +3,4 @@ Referenced by issue #159636, Video Editor - Cannot apply Cropping to Text Strips
 Referenced by issue #150330, Fix #150246: Crash when editing text with prefetching
 Referenced by issue #150246, VSE is crashing upon editing a text strip's text.
 Referenced by issue #149569, Bounding box for cropped text in VSE is incorrect
+Referenced by issue #149542, VSE text strip can't have bold/italic removed once applied
