@@ -15,3 +15,4 @@ Referenced by issue #93538, UV Snapping behaviour inconsistency
 Referenced by issue #93478, Impossible to run Modal operator with simultaneously open props dialog (Blender crashes)
 Referenced by issue #93445, Vertex Groups Name does not reflect on modifiers after changing it in object data properties
 Referenced by issue #93158, Switching windows does not register as click
+Referenced by issue #93152, baking AO from multiple objects to active produces incorrect results
