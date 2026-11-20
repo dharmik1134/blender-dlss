@@ -1,2 +1,3 @@
 Referenced by issue #122975, Regression: Blender hangs when trying to draw a medium size scene
 Referenced by issue #122770, Blender crashes when I add an array modifier to a curved circle
+Referenced by issue #122523, Crash on a faceless mesh if two viewports are showing it (one with Overlays disabled)
