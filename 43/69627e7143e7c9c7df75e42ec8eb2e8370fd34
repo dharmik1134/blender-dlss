@@ -1,1 +1,2 @@
 Referenced by commit 74772c69208, Fix #109565: Array modifier changes the Root vertex of Skin modifier
+Referenced by commit f8617fe71bc, Fix #108880: Skin and Miffor modifiers cause mesh collapse
