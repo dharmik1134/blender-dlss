@@ -1,2 +1,3 @@
 Referenced by commit 3b854daa04d, Fix: GPU: Shader Tool: Match error message typo
 Referenced by commit 13bcf58cbcd, Fix: Lexit: Disable debug option
+Referenced by issue #156979, Fix: GPU: Shader Tool: Match error message typo
