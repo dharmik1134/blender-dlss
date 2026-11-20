@@ -2,3 +2,4 @@ Referenced by issue #114548, The render crashes with the OptiX denoiser option
 Referenced by issue #114498, Cycles F82 tint handling
 Referenced by issue #114488, VSE: "Separate images" operator stopped working
 Referenced by issue #114489, When importing two USDZ objects only the material of the first is preserved
+Referenced by issue #114490, "Auto Smooth" GN modifiers do not appear on the node group list
