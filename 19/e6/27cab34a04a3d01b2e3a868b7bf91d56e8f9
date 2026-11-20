@@ -9,3 +9,4 @@ Referenced by issue #42167, Blender crashes when calling LibNew/LibFree multiple
 Referenced by issue #42020, BGE crashes when LibLoading multiple files asynchronously
 Referenced by issue #41560, Multiple loop subdivide
 Referenced by issue #41406, Smear bug
+Referenced by issue #41335, Blender hair clamp error with texture map to density
