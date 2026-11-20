@@ -19,3 +19,4 @@ Referenced by issue #60367, freestyle camera not synched at rendertime
 Referenced by issue #60368, Move tool and its settings appear instead of paint tool after reloading
 Referenced by issue #60371, Reference/Background Image with Movie don't refresh
 Referenced by issue #60373, Particle edit lag when interpolated children display amount is high
+Referenced by issue #60362, When "Motion Blur" is turned on, materials look distorted in Viewport
