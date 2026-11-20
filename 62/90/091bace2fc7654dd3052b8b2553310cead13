@@ -1,2 +1,3 @@
 Referenced by issue #84907, Incorrect shading when using boolean node in Geometry Nodes modifier
 Referenced by issue #84896, Sculpting. Boundary brush. Automasking by faceset do not work.
+Referenced by issue #84904, UI rendering problems and crashes - GPU issue(?)
