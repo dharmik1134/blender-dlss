@@ -4,3 +4,4 @@ Referenced by issue #83918, Pan/rotate with continous drag cause pan-jumps
 Referenced by issue #83907, Misuse of the term Polygon in the Triangulate node
 Referenced by issue #83857, Crash with search in certain file
 Referenced by issue #83832, Blender 2.92 crashes on startup
+Referenced by issue #83761, Can`t apply modifier with Ctrl+A and mouse hover as before. Regression.
