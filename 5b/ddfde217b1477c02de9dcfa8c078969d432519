@@ -1,1 +1,2 @@
 Referenced by commit ab1909fe06b, Deps: Python, install Cython package
+Referenced by issue #85557, Zero area meshes lacking an outline (even if selected)
