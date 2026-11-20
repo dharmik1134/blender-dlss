@@ -4,3 +4,4 @@ Referenced by issue #77265, 2.83.0 Beta addons need to be re-enabled after switc
 Referenced by issue #77249, Operators that create library data without being flaged to UNDO crash when undoing
 Referenced by issue #77244, Texture node editor output previews are broken
 Referenced by issue #77195, Crash with Viewport measurements turned on
+Referenced by issue #73827, Auto Depth makes zooming & orbiting slow with Material Preview on
