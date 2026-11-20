@@ -3,3 +3,4 @@ Referenced by issue #149651, Field to Grid is getting wired result
 Referenced by issue #149112, Difference boolean using exact solver crashes if resulting mesh is empty
 Referenced by issue #148750, Crash entering new node group in compositor if a "Missing Data-Block" Node Group node is present.
 Referenced by issue #148748, MeasureIt add-on does not work in Blender 5.0 due API changes
+Referenced by issue #148710, Multires "Sculpt Base Mesh" doesn't take Shape Keys into account
