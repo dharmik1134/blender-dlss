@@ -2,3 +2,4 @@ Referenced by issue #155930, Painting on udim tiled images wrong at edges.
 Referenced by issue #155755, VSE: Crash in Prefetch when removing a strip
 Referenced by issue #155686, Removing sequencer_scene doesn't remove it, and no new ID is selected
 Referenced by issue #155669, Assigning values to vector attribute is extremely slow
+Referenced by issue #155658, Clone from paint slot doesn't work properly
