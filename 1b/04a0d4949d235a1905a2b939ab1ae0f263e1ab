@@ -5,3 +5,4 @@ Referenced by issue #121400, Invisible & Crashing bone widgets with GPU Subdivis
 Referenced by issue #121160, EEVEE-Next: Blender crashes when using Nishita Sky Texture
 Referenced by issue #121155, Regression: Weight paint with brush tool does not work
 Referenced by issue #121090, Modifier names become briefly visible in narrow Property Editor after changing modifier list
+Referenced by issue #121091, Can't use active modifier keyboard shortcuts when the cursor is over the Geometry Nodes modifier's 'Manage' panel header
