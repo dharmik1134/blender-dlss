@@ -2,3 +2,4 @@ Referenced by issue #93285, Geometry nodes: Wrong instance order when instancing
 Referenced by issue #93247, Paint mask selection buttons lack undo push
 Referenced by issue #93162, Surface deform modifier ignores all shapekey deformation
 Referenced by issue #93138, Eevee/Cycles Fraction Vector Math produces glitches
+Referenced by issue #93117, Texture paint: crash when painting with clone brush
