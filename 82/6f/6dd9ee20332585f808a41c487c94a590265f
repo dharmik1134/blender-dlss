@@ -4,3 +4,4 @@ Referenced by issue #76423, The selected edges and faces are not highlighted in 
 Referenced by issue #76424, The selected edges and faces are not highlighted in Edit Mode.
 Referenced by issue #76326, bpy.data.images.new  doesn't support color
 Referenced by issue #76278, alpha is broken in compositor
+Referenced by issue #76258, File output node not being triggered on rendering with 'render active scene' button
