@@ -1,1 +1,2 @@
 Referenced by commit 898231fdbcc, Fix transform redo panel showing only the first custom orientation
+Referenced by issue #81088, system reload scripts doesn't work for addons stored in an alternative file path as set in preferences/file paths/scripts
