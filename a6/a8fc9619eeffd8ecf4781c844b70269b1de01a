@@ -7,3 +7,4 @@ Referenced by issue #147772, Blender 5.0 beta is not bundled with GPU kernels
 Referenced by issue #147720, Jump to Keyframe inverted
 Referenced by issue #147617, Rigging: "Hide" driver reset
 Referenced by issue #147619, Passing Math node will cause wrong recognition of SDF Grid
+Referenced by issue #147624, UI: Playhead artifacts when using Time Stretching with Vulkan and Metal
