@@ -63,3 +63,4 @@ Referenced by issue #121482, Texture - Full Vram
 Referenced by issue #121330, Crash on large liquid sim (UNKNOWN EXCEPTION)
 Referenced by issue #121324, Zoom to Border error "Depth too large"
 Referenced by issue #121187, Regression: Dyntopo with manual detail crash if resolution is too low
+Referenced by issue #121174, Texture on Lights/Gobos don't work in Blender 4.0.2
