@@ -7,3 +7,4 @@ Referenced by issue #156763, Combine Color node does not contain an Alpha channe
 Referenced by issue #156748, Regression: Geometry Nodes modifiers lose pointer property on save/reload
 Referenced by issue #156749, 5.1, 5.2 EEVEE light path intensity causes subsurface scattering shading issue
 Referenced by issue #156753, GLTF/GLB export ignores light color
+Referenced by issue #156734, Cycles texture cache ignores certain UV map modifications
