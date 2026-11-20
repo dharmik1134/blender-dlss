@@ -1,2 +1,3 @@
 Referenced by issue #95973, Baking diffuse lighting on 100% metallic surface produces black
 Referenced by issue #95949, Alpha doesn't work as a mask
+Referenced by issue #95932, Drag n drop of object from Outliner into Text Editor is broken (when using Auto Close Text Editor Preference)
