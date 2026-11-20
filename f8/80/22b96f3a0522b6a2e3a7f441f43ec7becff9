@@ -9,3 +9,4 @@ Referenced by issue #69266, [ Material > Viewport Display > Color ] no longer sa
 Referenced by issue #69248, no edit the mesh in alembic animation
 Referenced by issue #69251, Subdivision Surface- Edge Crease - BUG
 Referenced by issue #69244, color space turns back to default preset sRGB when changing texture in shader editor
+Referenced by issue #69209, Snap does not work properly with "Surface" object
