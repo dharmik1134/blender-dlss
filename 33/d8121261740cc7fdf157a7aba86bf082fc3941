@@ -75,3 +75,4 @@ Referenced by issue #131765, Documentation "Import Images as Planes" not correct
 Referenced by issue #131739, GP stroke sculpting issue(with Armature deform)
 Referenced by issue #131748, Regression: Still getting error with pasting pose on liboverride armature 'removing all override data'
 Referenced by issue #131737, Key frames of MeshSequenceCache modifier do not appear in Timeline.
+Referenced by issue #131721, Crash when try to write to the bevel modifier's "Edge Weight"using in curve object.
