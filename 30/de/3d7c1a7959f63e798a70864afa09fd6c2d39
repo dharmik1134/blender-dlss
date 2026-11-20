@@ -1,3 +1,4 @@
 Referenced by issue #115915, Very strange constraint jiggling not present in blender 3.6.3
 Referenced by issue #115414, Cycles shading artifacts with metallic materials on round surfaces
 Referenced by issue #114388, IOR level doesnt work for metallic surface
+Referenced by issue #112407, USD export: UVs are exported as primvar:st, but the shader still references the former UVmap
