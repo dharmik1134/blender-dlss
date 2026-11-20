@@ -3,3 +3,4 @@ Referenced by issue #40379, Cycles : CUDA Rendering : Environment with MIS uses 
 Referenced by issue #40217, Incredibly slow render on newer builds with cycles of smoke simulations
 Referenced by issue #40111, replaceMesh() Crashes BGE When Used on a Parented Object
 Referenced by issue #40054, Cycles Bake requires to save externally first/won't let me save file externally
+Referenced by issue #40046, Blender quits on undo/redo after changing object color
