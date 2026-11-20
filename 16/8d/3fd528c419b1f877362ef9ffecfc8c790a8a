@@ -7,3 +7,4 @@ Referenced by issue #62045, Viewport options for collection instance do not work
 Referenced by issue #62047, New wireframes missing fresnel effect
 Referenced by issue #62033, Can't access bpy.data.screens by name.
 Referenced by issue #62037, Collection still visible inside instance, despite option «hide for all»
+Referenced by issue #62040, Irradiance Volume broken
