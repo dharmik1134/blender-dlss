@@ -24,3 +24,4 @@ Referenced by issue #131172, FBX Importer: Object hierarchies have wrong rotatio
 Referenced by issue #130890, Snap Selection To 3D Cursor doesnt work with multiple objects and Active Element Pivot Transform mode
 Referenced by issue #130592, Keyboard Bug - Keyboard Works in EEdit Mode but not in Object Mode
 Referenced by issue #130087, Attempts to snap 3D cursor to mesh vertices goes to original position, not `On cage` edit mode position
+Referenced by issue #129533, Severe Banding or Noise on Eevee Shadows
