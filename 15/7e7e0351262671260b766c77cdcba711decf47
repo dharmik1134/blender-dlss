@@ -1,2 +1,3 @@
 Referenced by commit 30e9b542d14, Refactor: I/O: Compute edges as part of validation in FBX and PLY
 Referenced by commit 131dc37fed7, Fix: Attribute type for edge select attribute
+Referenced by commit 7b3737f1e98, Fix: Mesh: Wrong corner edge indices in result of edge generation
