@@ -4,3 +4,4 @@ Referenced by issue #135047, Missing arrow to collapse/expand image texture prop
 Referenced by issue #135005, VSE - Text newline character
 Referenced by issue #134995, Reflection not work EEVEE
 Referenced by issue #134984, Grease Pencil - Applying modifier while layers hidden removes hidden layer content
+Referenced by issue #134985, Grease Pencil - Applying modifier resets layer opacity attribute
