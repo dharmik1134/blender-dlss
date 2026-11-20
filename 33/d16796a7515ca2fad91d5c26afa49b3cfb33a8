@@ -3,3 +3,4 @@ Referenced by issue #137200, Memory keeps adding up in edit mode with a multires
 Referenced by issue #136353, CPU compositor group node output not updating
 Referenced by issue #136286, VSE: Play head resets to beginning after deleting cut clip
 Referenced by issue #136271, Blender 4.4.0 - Using a very low-resolution image with a linear interpolation displays a Moiré pattern in the `Bump` node with EEVEE
+Referenced by issue #136262, Compositor: Different results across GPUs/CPU when using Convert Color Space that produce NaNs
