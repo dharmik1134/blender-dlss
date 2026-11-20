@@ -5,3 +5,4 @@ Referenced by issue #58745, Blender 2.8 beta crash on startup on Linux
 Referenced by issue #58667, Enabling animate property of material property crashes Blender
 Referenced by issue #58618, Poor little weld op
 Referenced by issue #58574, Select/Deselect All broken
+Referenced by issue #58560, Particle node index output not functional
