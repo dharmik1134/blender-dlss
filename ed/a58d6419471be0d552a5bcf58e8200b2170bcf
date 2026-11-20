@@ -1,2 +1,3 @@
 Referenced by commit 14827de2a93, Fix #112267: Multiply doesn't multiply alpha channel
 Referenced by issue #113791, Fix #112267: Multiply doesn't multiply alpha channel
+Referenced by issue #112267, Color > Multiply doesn't multiply alpha channels
