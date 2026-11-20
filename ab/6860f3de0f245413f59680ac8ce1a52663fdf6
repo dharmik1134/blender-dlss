@@ -10,3 +10,4 @@ Referenced by issue #108969, Blender FBX won't export Mesh Geometry converted fr
 Referenced by issue #108640, Blender Crashes with Geometry Nodes (and probably Displace modifier) with SetPosition, using texture (Voronoi) in the Position and Offset sockets
 Referenced by issue #108617, VSE: Meta strip speed changes if the content length changes
 Referenced by issue #108621, Regression: Driven values are no longer marked in purple
+Referenced by issue #108613, Mute Audio for Playback also mutes for rendering
