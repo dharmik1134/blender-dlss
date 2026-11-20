@@ -1,1 +1,2 @@
 Referenced by commit a667269a184, Fix: GPU: Shader resource check had mismatched variable names
+Referenced by issue #157285, Fix: GPU: Shader resource check had mismatched variable names
