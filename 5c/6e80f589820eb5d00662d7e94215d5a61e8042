@@ -4,3 +4,4 @@ Referenced by issue #161788, Importing videos that contains additional data stre
 Referenced by issue #160983, EEVEE Scene with hundreds of lights crashes
 Referenced by issue #160787, Fill curve Delaunay triangulation crashes in certain situations
 Referenced by issue #159495, Compositor hangs at "Cancelling..."
+Referenced by issue #159476, UI: File/Asset Browser refreshes when tweaking header color
