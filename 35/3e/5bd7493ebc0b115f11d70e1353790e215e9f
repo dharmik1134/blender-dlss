@@ -93,3 +93,4 @@ Referenced by issue #79211, Mirror threshold too high, values less than 0.00002 
 Referenced by issue #79192, Wrong black shading on cube with cycles
 Referenced by issue #79197, View Render is not working
 Referenced by issue #79185, 3D Render Bug
+Referenced by issue #79187, "ID Data"  → "Make Single User" in Outliner for Curve animation data crashes Blender
