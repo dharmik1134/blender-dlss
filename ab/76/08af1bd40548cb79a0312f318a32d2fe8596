@@ -1,1 +1,2 @@
 Referenced by issue #87138, Memory leak in boolean fast solver collection mode
+Referenced by issue #81096, G X and type in numbers modifies the z axis as well
