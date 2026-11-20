@@ -4,3 +4,4 @@ Referenced by issue #92250, Eevee Render crash with Motion Blur and Overscan
 Referenced by issue #92189, Illegal address in CUDA queue copy_from_device (integrator_shade_surface integrator_sorted_paths_array prefix_sum)
 Referenced by issue #92030, Geometry Nodes: Crash when hovering over socket.
 Referenced by issue #92014, Cycles big regression GPU performance 40% and 2x more memory.
+Referenced by issue #92003, Geometry Nodes + EEVEE: Vertex colours work on linux, not on windows
