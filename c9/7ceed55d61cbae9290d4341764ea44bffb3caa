@@ -1,2 +1,3 @@
 Referenced by issue #126485, '_pad3': is not a member of 'wmWindowManager'
 Referenced by issue #126455, EEVEE Next - Refractive materials do not refract emissive materials
+Referenced by issue #126459, Black transparent BSDF is invisible
