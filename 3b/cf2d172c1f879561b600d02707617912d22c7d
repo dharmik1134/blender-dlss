@@ -1,1 +1,2 @@
 Referenced by commit 85c2915112c, Fix: Lighting nodes internal socket order
+Referenced by commit b2e7faa4b20, Fix: Missing link error for Light Attribute node
