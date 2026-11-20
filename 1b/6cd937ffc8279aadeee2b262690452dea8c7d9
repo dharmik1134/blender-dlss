@@ -14,3 +14,4 @@ Referenced by issue #115488, EEVEE Next: Cannot Disable Material nor Object Shad
 Referenced by issue #115460, EEVEE: shader UV map input is broken for hair curves
 Referenced by issue #115444, Regression: Text editor does not correctly display accented keys
 Referenced by issue #115451, Node resizing is broken
+Referenced by issue #115438, EEVEE Next: Voronoi texture error with point object
