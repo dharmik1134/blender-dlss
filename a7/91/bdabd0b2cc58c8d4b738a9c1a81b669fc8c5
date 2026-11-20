@@ -52,3 +52,4 @@ Referenced by issue #92927, Math node presence affects emission node material pr
 Referenced by issue #92930, Outliner "Show Active" frames object instead of bone for Bones on hidden layers in Pose Mode.
 Referenced by issue #92897, シームをクリア出来ない
 Referenced by issue #92898, UI Flickering on MacBook Pro Silicon, Tested on Both M1 Pro and M1 Max
+Referenced by issue #92900, Failed to load CUDA kernel from filter_compute_75.ptx
