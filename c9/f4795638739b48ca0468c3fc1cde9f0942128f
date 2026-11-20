@@ -8,3 +8,4 @@ Referenced by issue #155867, Fix #155858: accessing UV vectors in Python is extr
 Referenced by issue #155858, Blender 5.1 performance regression when accessing UV vectors in Python
 Referenced by issue #155669, Assigning values to vector attribute is extremely slow
 Referenced by issue #155194, Fix #155159: attribute value lookup by index is very slow
+Referenced by issue #155159, Regression: Vertex Paint: Invoking "Dirty Vertex Colors" freezes
