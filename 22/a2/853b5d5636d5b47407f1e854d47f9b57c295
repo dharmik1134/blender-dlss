@@ -23,3 +23,4 @@ Referenced by issue #48164, Switching from non-retina to a retina display messes
 Referenced by issue #48167, bpy.ops.mesh.select_random() not accurate
 Referenced by issue #48095, Animating sequencer speed affects itself
 Referenced by issue #48087, "Add" menu restrictions while in Pose Mode
+Referenced by issue #48088, Reproducible crash: Edges + Array Mod + Hair Particles
