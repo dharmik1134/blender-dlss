@@ -11,3 +11,4 @@ Referenced by issue #148676, EEVEE Material Preview and Icon Generation cause MA
 Referenced by issue #148199, VSE: Retiming applies before Reverse Frames
 Referenced by issue #146905, Color Ramp's Color Picker covers the gradient preview
 Referenced by issue #146268, 'Face Set from Edit Mode Selection' unreliable when other face sets are hidden
+Referenced by issue #145178, No Lights Working in Eevee when Shadow is On
