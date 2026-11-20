@@ -10,3 +10,4 @@ Referenced by issue #63310, 2.8 - cycles disabled after opening from video edito
 Referenced by issue #63295, Sculpt dyntopo: detail flood fill crash
 Referenced by issue #63256, "Make Dupli Face" broken in 2.8 due to API change
 Referenced by issue #63257, Grease Pencil renders incorrectly when in edit-mode
+Referenced by issue #63251, Rendered preview (cycles) don't respect the local view objects
