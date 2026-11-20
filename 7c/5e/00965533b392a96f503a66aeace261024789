@@ -1,2 +1,3 @@
 Referenced by issue #88023, Adding material hides UDIM settings
 Referenced by issue #88024, mesh UV with nan cordinates
+Referenced by issue #88007, Instances lose their material upon applying geometry nodes modifier
