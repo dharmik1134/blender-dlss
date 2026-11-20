@@ -9,3 +9,4 @@ Referenced by issue #87466, Cycles "Persistent Data" animation test problem [ 2.
 Referenced by issue #87471, Volume objects not rendered on Cycles with GPU and AMD OpenCL
 Referenced by issue #87475, Sculpt mode: mirror modifier enables autosmooth
 Referenced by issue #86456, Motion Tracking Keyframe A & B, relative not absolute.
+Referenced by issue #81809, Compositor sometimes fails to composite (Image Editor involved)
