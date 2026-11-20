@@ -2,3 +2,4 @@ Referenced by issue #135945, (Grease Pencil) The "Use Selection" option after ap
 Referenced by issue #135690, Ortho Grid Artifacts
 Referenced by issue #135664, 4.4 Beta crashing when removing pose asset from the current file's library if it's saved
 Referenced by issue #135654, UI:  Hidden Asset Shelf in Pose Mode causes visual artifact with Region Overlap disabled (All 4.x builds)
+Referenced by issue #135655, (Grease pencil) Crash when setting Interpolate Sequences curve.
