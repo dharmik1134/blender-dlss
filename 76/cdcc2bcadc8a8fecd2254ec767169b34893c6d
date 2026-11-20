@@ -1,2 +1,3 @@
 Referenced by issue #87174, Inconsistency between two vertex extrusion methods (skin modifier)
 Referenced by issue #87175, Vertex duplication with skin modifier, Late visual update
+Referenced by issue #87165, EEVEE Geometry nodes Point Separate node causes motion blur glitches
