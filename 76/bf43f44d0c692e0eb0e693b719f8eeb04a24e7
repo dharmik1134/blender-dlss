@@ -3,3 +3,4 @@ Referenced by issue #120876, Regression: Smooth shading stop working on sharp me
 Referenced by issue #119239, Regression: Crash when using extrude mesh geometry node
 Referenced by issue #119202, Regression: Python API: 'bpy.ops.screen.area_close' crashes in Blender 4.1
 Referenced by issue #117022, Regression: Sculpt: Face Set glitch for Undo
+Referenced by issue #116843, Regression: Crash when sculpting with Multires modifier
