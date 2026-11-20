@@ -6,3 +6,4 @@ Referenced by issue #98491, Certain operators (relying on context region) crash 
 Referenced by issue #98448, asset_library_remove(index) doesn't remove given index
 Referenced by issue #98452, Inset Boundary ( I then B ) Not working.
 Referenced by issue #98446, Spreadsheets filter not working on Name column
+Referenced by issue #98426, in and out zooming not smood
