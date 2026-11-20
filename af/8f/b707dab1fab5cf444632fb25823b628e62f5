@@ -1,2 +1,3 @@
 Referenced by issue #93080, Regression: VSE Multi scene hold Ctrl change time makes crash if sequencer is empty
 Referenced by issue #89975, View Navigation Pie on D drag is gone
+Referenced by issue #89751, Grease pencil and texture paint: strokes don't reflect pressure changes when drawn in 2nd viewport
