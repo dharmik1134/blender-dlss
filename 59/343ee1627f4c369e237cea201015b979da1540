@@ -4,3 +4,4 @@ Referenced by commit ad3ee84f4e5, Cleanup: Remove unused mesh dirty flags
 Referenced by issue #95987, Data Transfer modifier for Custom Normals always crashes
 Referenced by issue #95839, Data race when lazily creating mesh normal layers
 Referenced by issue #95125, Large file size change after applying scale and rotation
+Referenced by issue #92288, High memory consumption on instances in some cases (in 2.93 to render in Cycles, in 3.1 worse: also on file load)
