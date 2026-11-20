@@ -7,3 +7,4 @@ Referenced by issue #78555, GPencil: Bake mesh to GP operator loose frame settin
 Referenced by issue #78565, Graph editor's Noise modifier destructive behavior
 Referenced by issue #78543, Viewport Viewing Transform treated as Render Viewing Transform
 Referenced by issue #78545, Crash rendering eevee motion blur on camera change
+Referenced by issue #78546, Crash on entering editmode on a mesh used in two other meshes' shrinkwrap modifier (in a specific file)
