@@ -91,3 +91,4 @@ Referenced by issue #89848, Keyframes do not merge when snapped to current frame
 Referenced by issue #89832, Mix Shader eliminates reflections in Eevee
 Referenced by issue #89807, Alt + Click on Dimensions to simultaneously change values
 Referenced by issue #89794, Wrong shading with non-uniformly scaled objects
+Referenced by issue #89778, The program crashes when texturing
