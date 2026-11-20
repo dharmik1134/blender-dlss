@@ -1,1 +1,2 @@
 Referenced by commit caf8951a0c3, Fix #136317: Mantaflow moving Collision not detected
+Referenced by commit 312579ce822, Fix #134366: `object.closest_point_on_mesh` always returns no result
