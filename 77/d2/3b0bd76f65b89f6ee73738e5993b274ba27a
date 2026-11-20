@@ -91,3 +91,4 @@ Referenced by issue #75047, Number input advanced mode is not working in JP keyb
 Referenced by issue #75019, Frame Offset does not apply to scopes
 Referenced by issue #74944, Crash when opening "System" tab in the user preferences
 Referenced by issue #74930, CUDA Error at cuCtxCreate: Illegal Adrress
+Referenced by issue #74905, Transform gizmos having low opacity behind meshes.
