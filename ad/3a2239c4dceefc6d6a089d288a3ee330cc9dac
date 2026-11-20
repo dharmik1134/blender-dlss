@@ -6,3 +6,4 @@ Referenced by issue #161788, Importing videos that contains additional data stre
 Referenced by issue #161408, Modifier on Collection instance crash/not updating
 Referenced by issue #160983, EEVEE Scene with hundreds of lights crashes
 Referenced by issue #160360, Sidebar panels do not expand when clicking tab buttons
+Referenced by issue #160249, Blender crashes when removing a file node with active file selector
