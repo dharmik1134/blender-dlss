@@ -3,3 +3,4 @@ Referenced by issue #60079, BLender 2.8 cloth and rigid body
 Referenced by issue #60035, Frames does not refresh in Shader Editor> Image Texture> source "Movie" or "Image Sequence" when animation with eevee
 Referenced by issue #60042, disable\enable render not working in animation
 Referenced by issue #60021, Cannot Shift + Click multiple nodes in node editor
+Referenced by issue #60022, 2.8 grease pencil crash when added to hidden collection
