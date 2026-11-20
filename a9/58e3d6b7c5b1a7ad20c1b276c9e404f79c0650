@@ -11,3 +11,4 @@ Referenced by commit 442463239b7, Mesh: Store clone and stencil UV map status as
 Referenced by commit 9f78c333283, Fix: Make first created UV map active/default
 Referenced by issue #162154, UV maps are not exported anymore when geometry nodes create new geometry
 Referenced by issue #157695, #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
+Referenced by issue #157662, Fix #157592: GeoNodes mesh primitive UVs not displaying in Solid Mode
