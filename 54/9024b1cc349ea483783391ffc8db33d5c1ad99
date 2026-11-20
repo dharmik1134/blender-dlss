@@ -3,3 +3,4 @@ Referenced by issue #124706, EEVEE rendering with Third-Party colorspaces crashe
 Referenced by issue #124235, Geometry Nodes setup breaks Vector render pass
 Referenced by issue #124192, Geometry Nodes point domain normals aren't normalized
 Referenced by issue #124185, Disabled object's keyframe doesn't update in viewport
+Referenced by issue #124187, UI Button Placeholder not behaving as expected
