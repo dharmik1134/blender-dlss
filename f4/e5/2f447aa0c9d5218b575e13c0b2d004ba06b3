@@ -1,2 +1,3 @@
 Referenced by issue #119907, Active curve vertex/spline not visualizing properly
 Referenced by issue #118643, Regression: Tooltip translation in properties tab is affected
+Referenced by issue #118014, Sculpt: Some brushes dont work when dyntopo is enabled
