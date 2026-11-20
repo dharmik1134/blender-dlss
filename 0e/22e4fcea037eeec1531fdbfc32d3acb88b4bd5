@@ -25,3 +25,4 @@ Referenced by issue #131098, Some options of the Rigify type disappear
 Referenced by issue #131096, EEVEE Light probes are ignored in viewport renders
 Referenced by issue #131004, Bevel & Subdivision Modifiers causing weird & unwanted geometry
 Referenced by issue #130990, Naming of objects is not correct
+Referenced by issue #130978, Blender Crashes (OS restarts) when saving file with Distribute Points In Volume with High Density
