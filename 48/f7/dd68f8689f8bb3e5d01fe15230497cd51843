@@ -27,3 +27,4 @@ Referenced by issue #46861, Separate part of mesh / shares animation data with o
 Referenced by issue #46798, Pose mode: Alt+I removes keyframes from all bones, not only selected
 Referenced by issue #46753, Scripted driver expressions not working in material nodes
 Referenced by issue #46743, Limit Rotation constraint w/ For Transform and Axis Angle rotation mode crash
+Referenced by issue #46747, sculpt appaerence "show brush" blender 2.76a
