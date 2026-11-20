@@ -8,3 +8,4 @@ Referenced by issue #89219, VSE is slow when using big numbers as framerate's ba
 Referenced by issue #89210, Box select curve selection in the graph editor not always works.
 Referenced by issue #89191, Screen freeze during "draging" actions.
 Referenced by issue #89176, Blender Crash in weight paint mode when wireframe overlay is activated on a mesh with Solidify Modifier
+Referenced by issue #88263, After updated, offset broken in video editing
