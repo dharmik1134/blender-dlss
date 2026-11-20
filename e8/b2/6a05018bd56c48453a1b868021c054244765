@@ -1,2 +1,3 @@
 Referenced by issue #79021, Bezier Curve - Does not show the direction
 Referenced by issue #78967, The new Nishita sky textures sun elevation and sun rotation values reset to 68,7° and 3,94° once I try to render despite what values I give them
+Referenced by issue #78957, Hard Soft shadows in EEVEE
