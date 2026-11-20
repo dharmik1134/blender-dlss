@@ -6,3 +6,4 @@ Referenced by issue #84208, Drawing a paintcurve [all paintmodes] asserts
 Referenced by issue #84178, Saving a blender file is bugged
 Referenced by issue #84166, Regression: Walk navigation mode stucks at start when I use pen.
 Referenced by issue #84167, Compositor: Glare Node artifact in OpenEXR file with half float color depth
+Referenced by issue #84168, Modifying property with continuous drag jumps to the wrong value
