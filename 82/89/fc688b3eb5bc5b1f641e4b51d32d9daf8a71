@@ -5,3 +5,4 @@ Referenced by issue #80126, Alembic Import dialogue has overwrite protection UI
 Referenced by issue #80009, Error: Upgrade to 2.8x required
 Referenced by issue #80006, Blender Closing on randomly pressing Shift+ctrl +z
 Referenced by issue #79829, OpenCL Crashing
+Referenced by issue #79678, bpy.ops.console.insert('INVOKE_DEFAULT') can't be used in a script
