@@ -6,3 +6,4 @@ Referenced by issue #97919, can't move or rotate area light or camera with gizmo
 Referenced by issue #97818, Any addon using EVT_TWEAK_L and equivalents break.
 Referenced by issue #97821, Gizmo Bug
 Referenced by issue #97806, Blender 3.2.0 beta linux crashes with subdivision surface modifier
+Referenced by issue #97812, Blender 3.2 Beta Area & Spot Light gizmos not working as expected
