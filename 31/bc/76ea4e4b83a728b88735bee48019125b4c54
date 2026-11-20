@@ -4,3 +4,4 @@ Referenced by issue #78802, AMD RX 570 OpenCL Error
 Referenced by issue #78776, Split kernel error: failed to load Kernel_path_init on openCL
 Referenced by issue #78781, Artifacts with CUDA rendering and displacement
 Referenced by issue #78765, Text is distorted in text mesh for customized fonts
+Referenced by issue #78766, Blender crashes after deleting vertices with Custom Normals
