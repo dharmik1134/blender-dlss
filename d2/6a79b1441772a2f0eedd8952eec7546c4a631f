@@ -1,3 +1,4 @@
 Referenced by issue #154501, Regression: Sequencer: proxies of EXR files are too dark
 Referenced by issue #147640, Blender will crash immediately if Vulkan is selected as backed.
 Referenced by issue #146488, Diffuse BSDF has different default roughness based on where you add it.
+Referenced by issue #146489, Default material in the start-up file has non-default IOR
