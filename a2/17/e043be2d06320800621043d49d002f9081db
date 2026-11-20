@@ -11,3 +11,4 @@ Referenced by issue #90835, VSE: With "Hold offset" snap on, invisible snap-to f
 Referenced by issue #90836, VSE: Multiple invisible snap lines (with "Hold offset" snap option turned on)
 Referenced by issue #90822, VSE: Sound strips without valid source shrink to 0 length on project frame rate selection
 Referenced by issue #90826, VSE: No simultaneous strip snapping on left & right side [and right side favoured]
+Referenced by issue #90812, VSE: UI suggests greater than 32 channels are usable
