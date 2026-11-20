@@ -1,2 +1,3 @@
 Referenced by issue #121008, sculpt mode | paint/undo/color attribute
 Referenced by issue #120835, GPU Subdivision causes noticeable sharp edge differences from Cycle
+Referenced by issue #120354, Image not tiling in viewport compositor using translate node set to wrap both axes
