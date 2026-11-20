@@ -28,3 +28,4 @@ Referenced by issue #54294, Problem in Duplicate for Alembic object
 Referenced by issue #54300, snap/vertex/closest in object mode
 Referenced by issue #54284, Blender Cycles Render make weird scratches on surface of objects when it's following path
 Referenced by issue #54287, Memory not freed after rendering with 2.79a
+Referenced by issue #54262, C and B selection on edit mode selects not only inside of circle (or rectangle) but several outside spots also selected.
