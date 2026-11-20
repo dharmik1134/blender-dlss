@@ -1,1 +1,2 @@
 Referenced by issue #145993, Can't select verts/edges/faces behind wire/bounds objects while retopology overlay is on
+Referenced by issue #145907, Fix #145783: Edit Mesh: Crash when selecting edge in some setup
