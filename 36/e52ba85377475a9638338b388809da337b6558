@@ -1,2 +1,3 @@
 Referenced by issue #142933, Cycles: GPU rendering has a NaN in the normal pass
 Referenced by issue #142814, Object mode UV overlay incorrect with subdivision modifier
+Referenced by issue #142785, Multires Fast Navigate Shows Artifacts
