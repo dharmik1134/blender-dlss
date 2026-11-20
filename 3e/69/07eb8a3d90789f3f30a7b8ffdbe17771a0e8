@@ -1,3 +1,4 @@
 Referenced by issue #92892, The Shortcut keys of Play Aniamtion not work in Spreatsheet Editor
 Referenced by issue #92894, The noodle of the nodes will disappear if only show it
 Referenced by issue #92874, Custom normals are destroyed whenever a vertex is deleted
+Referenced by issue #92875, Sharp Edges when merging doubles not behaving as expected
