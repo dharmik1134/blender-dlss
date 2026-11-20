@@ -4,3 +4,4 @@ Referenced by issue #106909, Import obj + new UVMap + go to object mode, blender
 Referenced by issue #106751, Float doesn't get correctly converted to RGB if passed from a node group input
 Referenced by issue #106737, Moving frames causes incorrect positioning of the containing nodes.
 Referenced by issue #106745, Blender Crashing after Geometry Nodes Subdivision Calculation on Large Collections
+Referenced by issue #106705, Regression: Glossy Direct pass produce different results than it did in previous versions of Blender.
