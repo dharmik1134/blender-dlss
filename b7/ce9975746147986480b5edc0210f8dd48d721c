@@ -1,3 +1,4 @@
 Referenced by issue #135750, Anim: Inserting keyframes (or undoing them) doesn't update animation for IDs that share action slot
 Referenced by issue #135666, Anim: Renaming action slot breaks custom property animations for non-active objects that share slot
 Referenced by issue #134151, 4.4.0 Beta crashing when appending a node group with Bloom Glare in it
+Referenced by issue #134152, Grease Pencil: Keyframe color missing in 3D viewport text overlays
