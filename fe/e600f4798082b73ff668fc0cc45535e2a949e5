@@ -35,3 +35,4 @@ Referenced by issue #65297, Crash: Trying to Pan the View **using the mouse** in
 Referenced by issue #65300, Cycles instanced lights not updating when editing original
 Referenced by issue #65301, Convert to mesh with Keep Original loses adjust operator panel
 Referenced by issue #65302, Blender 2.8 - EDIT Mode - Crashing after selecting one of multiple materials
+Referenced by issue #65303, Driver / Python Script error resets blend file and Button missing in UI Promt
