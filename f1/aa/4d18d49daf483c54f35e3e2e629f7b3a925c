@@ -21,3 +21,4 @@ Referenced by issue #75765, Volume absorption node issue - Eevee
 Referenced by issue #75696, Automatic weights don't even apply to nearest vertices
 Referenced by issue #75670, Blender crashes upon opening Materials list in layout tab: Runtime error pure virtual function call
 Referenced by issue #75635, Z-Axis Movement moving on visible blue line
+Referenced by issue #75512, Blender keeps crashing every time I go back to Object mode from particle edit mode
