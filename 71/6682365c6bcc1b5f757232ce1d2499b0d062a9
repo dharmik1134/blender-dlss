@@ -4,3 +4,4 @@ Referenced by issue #91185, objects inside disabled containers still calculated 
 Referenced by issue #91187, Attribute Mix Factor does not save value or links
 Referenced by issue #91182, cloth sim ignores pinned verts which are driven by hook to empty.
 Referenced by issue #91183, RBD sim ignores mesh (cloth) deformation
+Referenced by issue #91119, Curve to Mesh Inverted Face Normals
