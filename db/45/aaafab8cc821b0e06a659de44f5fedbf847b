@@ -6,3 +6,4 @@ Referenced by issue #66629, Library override - fails when armature and mesh are 
 Referenced by issue #66630, X-Ray + Subdivision surface Face select problem
 Referenced by issue #66633, Repeating translation command with normal orientation gives local/global oriented translation
 Referenced by issue #66636, When X-Ray active selection not work
+Referenced by issue #66618, Adding "Convert to" menu in Quick Menu (by RMB) doesn't work
