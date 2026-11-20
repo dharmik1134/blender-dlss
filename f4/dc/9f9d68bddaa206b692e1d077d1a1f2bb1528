@@ -43,3 +43,4 @@ Referenced by issue #67689, not recognising gfx card
 Referenced by issue #67534, Segmentation fault when opening .blend file in 2.80rc2 that works fine in 2.79b
 Referenced by issue #67483, Can't copy and paste Normal Node position value
 Referenced by issue #67160, Cycles renders non-isolated objects, Eevee doesn't
+Referenced by issue #67150, Extrude Acting Like Move - 2.79
