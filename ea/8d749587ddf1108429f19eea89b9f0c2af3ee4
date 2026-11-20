@@ -7,3 +7,4 @@ Referenced by issue #94642, Spreadsheet editor in `Original` mode shows no geome
 Referenced by issue #94649, Fast Boolean difference/intersection with collection is not deterministic
 Referenced by issue #94631, Multires: Duplicating objects sets the viewport level to sculpt level
 Referenced by issue #94622, Pointcloud with velocity attribute set using geometry nodes does not render with motion blur
+Referenced by issue #94608, switching to local view slower than previous builds
