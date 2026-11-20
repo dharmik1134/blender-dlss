@@ -1,2 +1,3 @@
 Referenced by commit 62e8bccf53a, Fix: Nodes: Dynamic labels for Combine Color shader node
 Referenced by issue #155627, Blender keep crashing when I try to Library Overrides a collection from other file.
+Referenced by issue #150315, Fix: Nodes: Dynamic labels for Combine Color shader node
