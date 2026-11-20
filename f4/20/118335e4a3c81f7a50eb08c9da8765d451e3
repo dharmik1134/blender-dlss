@@ -6,3 +6,4 @@ Referenced by issue #95419, sculpt mode: invert visible hides all faces with Mul
 Referenced by issue #95424, CN translation lost in operator button
 Referenced by issue #95393, Sculpting, hovering registers as pressing the pen
 Referenced by issue #95399, [3.1.0 Beta] Viewport Cavity Issue + Flickering
+Referenced by issue #95383, 3.1.0 Beta: Broken Subdivsion from older blend files
