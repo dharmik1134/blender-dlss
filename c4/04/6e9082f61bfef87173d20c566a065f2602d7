@@ -1,1 +1,2 @@
 Referenced by commit b415ed55a74, Fix critical issue with our DNA ID tags (two totally different tags having same value).
+Referenced by issue #54296, Cycles viewport render stuck on constant re-render
