@@ -1,0 +1,1 @@
+Referenced by issue #148894, BLI_assert failed: lib_link_all(), at 'fd->flags & FD_FLAGS_IS_MEMFILE'
