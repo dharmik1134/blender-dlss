@@ -7,3 +7,4 @@ Referenced by issue #59759, EEVEE Has Glitch on Startup
 Referenced by issue #59557, crashed after change delete and choise another material
 Referenced by issue #59516, crash for rendering a curve
 Referenced by issue #59306, Incorrect White
+Referenced by issue #59309, Viewport face orientation colours (non-overlay) appear to have been unified
