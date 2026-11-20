@@ -1,2 +1,3 @@
 Referenced by issue #149172, Depsgraph doesn't build relations for camera markers
 Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
+Referenced by issue #104002, Parented camera not animated when switching view with markers and collection is disabled
