@@ -4,3 +4,4 @@ Referenced by issue #89026, The addition of particles resets the material
 Referenced by issue #89028, Blender crashes whole PC when I want to change layout in Shading tab
 Referenced by issue #89029, Baking to Vertex colors causes Blender shutdown/crash
 Referenced by issue #89021, Focus to main window does not occur after pressing it while render window is visible
+Referenced by issue #89001, Blender 3.0 alpha : At some point Search in shader editor stops working
