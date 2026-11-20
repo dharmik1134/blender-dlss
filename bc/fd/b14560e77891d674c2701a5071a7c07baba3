@@ -12,3 +12,4 @@ Referenced by issue #102889, Sculpt mode tool Lasso Trim uses perspective projec
 Referenced by issue #102630, Grid in blender not showing only gray
 Referenced by issue #102395, Transform location does not match constrained origin
 Referenced by issue #102233, UI is
+Referenced by issue #101978, cycles, set collection to Holdout does not work with transparent shader
