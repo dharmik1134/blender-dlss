@@ -90,3 +90,4 @@ Referenced by issue #115140, Crash when undoing a Paint Mode fill tool operator 
 Referenced by issue #115114, Instancing fails for Geometry Node Tools
 Referenced by issue #115117, Crash in draw_subdiv_create_requested_buffers
 Referenced by issue #115105, Regression: Edge Crease Doesn't Transfer
+Referenced by issue #115106, Regression: Lighting Bug when light radius intersects mesh
