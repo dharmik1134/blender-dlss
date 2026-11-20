@@ -1,2 +1,3 @@
 Referenced by issue #147760, Blender 5: Node tool crash when using the new Pack import method for assets.
 Referenced by issue #147236, GN Tools Crashes -  input values modification
+Referenced by issue #147095, Recalling Localized Pack Library after undo causes Crash
