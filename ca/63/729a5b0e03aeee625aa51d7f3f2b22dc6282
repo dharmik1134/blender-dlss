@@ -1,1 +1,2 @@
 Referenced by issue #86087, Assert when changing compositor node value or invoking tooltip
+Referenced by issue #86032, Regression: Viewport cycles render: all lines disappear
