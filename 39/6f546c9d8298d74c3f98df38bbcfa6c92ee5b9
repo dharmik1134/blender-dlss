@@ -43,3 +43,4 @@ Referenced by issue #128702, Edge Slide freezes blender and mouse cursor movemen
 Referenced by issue #128639, Blackbody support for EEVEE missing.
 Referenced by issue #128558, Modal Grab Cursor Prone to Leaving Window With Fast Movements
 Referenced by issue #128560, Pose reverting back to default after hide and unhide collection with mesh and armature in it.
+Referenced by issue #128520, Blender crashing importing a large OBJ file
