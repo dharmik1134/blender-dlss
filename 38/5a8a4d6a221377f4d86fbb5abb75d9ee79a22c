@@ -1,3 +1,4 @@
 Referenced by commit a7f6d803952, Fix: VSE: Zooming all the way in scrolls to the right
 Referenced by commit 28b1a33e16e, Fix #138180: VSE zoom left-aligned for old files
 Referenced by issue #141499, Fix: VSE: Zooming all the way in scrolls to the right
+Referenced by issue #138424, Fix #138180: VSE zoom left-aligned for old files
