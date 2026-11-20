@@ -1,2 +1,3 @@
 Referenced by commit c129ea1b9ac, Revert "CLI: only show "--qos" on WIN32"
 Referenced by issue #155060, Crash when using Vulkan and adding a subdivision surface modifier that produces a lot of geometry
+Referenced by issue #148554, Normals of linked objects get messed up when reloading
