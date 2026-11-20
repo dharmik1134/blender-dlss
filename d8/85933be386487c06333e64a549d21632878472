@@ -1,3 +1,4 @@
 Referenced by issue #118558, "Jump to Target" operator activates Object but the outliner does not update the blue highlight
 Referenced by issue #117882, Geonode does not propagate Freestyle Edge Data properly
 Referenced by issue #117828, Freestyle edge data isn't correctly transferred by Data Transfer modifier
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
