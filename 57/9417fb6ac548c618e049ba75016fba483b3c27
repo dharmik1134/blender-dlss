@@ -1,2 +1,3 @@
 Referenced by issue #152430, Repeat last action occurs in a negative value
 Referenced by issue #152114, Metastrip length increases when moved
+Referenced by issue #151896, Blender 5.0 and 5.1 low FPS on Vulkan, But in 4.5.5 all ok
