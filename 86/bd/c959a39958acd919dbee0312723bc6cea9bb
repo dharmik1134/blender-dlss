@@ -1,2 +1,3 @@
 Referenced by issue #82445, Wacom tablet revert to not working even after tablet driver update.
 Referenced by issue #82441, Blender freezes in response to tablet navigation
+Referenced by issue #82430, Huion WH 1409 v2 viewport rotation with pen side buttons not working anymore in latest 2.92 alpha
