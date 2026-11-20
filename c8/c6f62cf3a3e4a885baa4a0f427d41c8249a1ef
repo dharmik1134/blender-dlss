@@ -1,2 +1,3 @@
 Referenced by issue #120748, Regression: Transfer Attribute isn't versioned correctly from 3.3.X to 3.6.10
 Referenced by issue #113872, NLA strips are glitching if one is made from an action we linked from another scene.
+Referenced by issue #113397, Overwriting asset library with newer version does not work
