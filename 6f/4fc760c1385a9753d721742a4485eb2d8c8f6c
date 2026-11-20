@@ -3,3 +3,4 @@ Referenced by issue #166209, Cycles: shading seam at a sharp edge with a baked t
 Referenced by issue #166203, Crash: Entering edit mode on a mesh with geometry nodes
 Referenced by issue #166164, Project Settings lack temporary editor display type preference
 Referenced by issue #165658, Tests: Paint: Add UI-simulated regression tests for brush strokes
+Referenced by issue #161441, make_single_user silently fails to make data/animation local for Library Overridden objects
