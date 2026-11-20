@@ -3,3 +3,4 @@ Referenced by issue #161520, Writing `NodesModifier.properties.inputs.name` corr
 Referenced by issue #161215, Bone Tail doesn't snap to correct location on the grid
 Referenced by issue #160894, EEVEE Temporal Reprojection no longer affects volume during NDOF navigation
 Referenced by issue #160887, 5.2 XPBD Hair Dynamics group input shows error on gravity bundle
+Referenced by issue #160879, Grease Pencil: Crash when moving multiframe strokes to new layer
