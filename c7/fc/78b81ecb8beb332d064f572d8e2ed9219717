@@ -23,3 +23,4 @@ Referenced by issue #114252, Regression: VSE: Splitting a meta-strip adds weird 
 Referenced by issue #114107, Grease pencil masks causes selection difficulties
 Referenced by issue #114042, [Weight Paint][Gradient] Does not take locking into account
 Referenced by issue #114016, [Weight Paint][Smooth] Seems to Undo
+Referenced by issue #113622, Broken Xray wireframe for bones since 2.80
