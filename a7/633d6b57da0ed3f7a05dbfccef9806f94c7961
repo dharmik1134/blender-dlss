@@ -1,1 +1,2 @@
 Referenced by issue #105625, Regression: Grease Pencil Sculpting on a Stroke affected by Subdivide and Offset modifier will crash Blender.
+Referenced by issue #105224, Panning with NDOF device in Shader Editor changes colors in RGB node
