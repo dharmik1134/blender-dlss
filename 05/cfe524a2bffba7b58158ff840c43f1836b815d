@@ -23,3 +23,4 @@ Referenced by issue #153156, Sculpt Undo test failure / Crash
 Referenced by issue #153143, Combine Color Node only allows RBG
 Referenced by issue #153145, Clipping border ignores custom background colours
 Referenced by issue #153150, wiew port object selection broken when using MMB navigation (RTX 3060 , windows
+Referenced by issue #151096, absolute increment snap behave differently
