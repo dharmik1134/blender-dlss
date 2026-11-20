@@ -4,3 +4,4 @@ Referenced by issue #158134, Benchmark tool: unclear error message when configur
 Referenced by issue #158136, ThemeCommonAnim.channels_selected and ThemeProperties.active_modifier error when using light theme
 Referenced by issue #158123, Cycles: Crash rendering camera-only BSSRDF with oneAPI HW-RT
 Referenced by issue #158103, Array: Per Curve off results in overlap on cyclic curves
+Referenced by issue #158105, Array: Cyclic curves result in unstable orientation of instances
