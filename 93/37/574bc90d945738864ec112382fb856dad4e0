@@ -27,3 +27,4 @@ Referenced by issue #42020, BGE crashes when LibLoading multiple files asynchron
 Referenced by issue #42024, Material choices in PROPERTIES BAR > MATERIALS > SURFACE > Surface: are not in alphabetical order
 Referenced by issue #41962, command-line without specified filename doesn't renders
 Referenced by issue #41924, Cycles ID pass (Objekt and Material) Bug.
+Referenced by issue #41907, Channel Group Color in the Action Editor is difficult to change
