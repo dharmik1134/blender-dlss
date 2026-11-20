@@ -34,3 +34,4 @@ Referenced by issue #63738, Blender 2.80 - Crash in "Point normals to target" mo
 Referenced by issue #63732, Viewport overlay option for onion skin behaves strangely with multiple 3D viewport panels.
 Referenced by issue #63721, exporting animation to FBX
 Referenced by issue #63704, Blender crash when switching to Material
+Referenced by issue #63705, Problems Baking Dynamic Paint with two canvases on one object (Blender 2.80)
