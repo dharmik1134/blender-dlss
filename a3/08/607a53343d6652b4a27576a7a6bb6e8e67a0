@@ -2,3 +2,4 @@ Referenced by commit 81a0fffb2d2, Fix T82205: Curve Hooks not working
 Referenced by commit 76fd84f2094, Cleanup: Use LISTBASE_FOREACH in curve code
 Referenced by commit 3953833b60d, Fix T81967: Crash when using extrude on a text object
 Referenced by issue #82205, Curve Hooks not working
+Referenced by issue #81967, Crash when using extrude on a text object
