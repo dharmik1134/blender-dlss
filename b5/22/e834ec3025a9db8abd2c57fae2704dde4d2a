@@ -7,3 +7,4 @@ Referenced by issue #79766, Mouse clicks to bring blender into focus aren't bein
 Referenced by issue #79710, Snapping icon don't change when activating snap while moving object, vertex, edge, etc
 Referenced by issue #79711, Mantaflow: OpenVDB glitches due to Adaptive Domain
 Referenced by issue #79683, GPencil: generative modifiers create points that aren't editable
+Referenced by issue #79682, Crashing/unexpected results while rendering custom Node-defined volumetric materials
