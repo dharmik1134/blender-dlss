@@ -1,2 +1,3 @@
 Referenced by commit c36567d156e, Revert "Materials: take object and geometry material slot counts into account"
 Referenced by issue #131845, Crash when adding metaball to scene
+Referenced by issue #112372, Set Material Index node does not work on some GN-created geometry
