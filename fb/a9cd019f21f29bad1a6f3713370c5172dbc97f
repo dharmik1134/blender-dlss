@@ -3,3 +3,4 @@ Referenced by commit af42b35e534, Fix UV snapping broken
 Referenced by commit 0e4245bc28e, Fix T89554: UV snapping broken
 Referenced by issue #93408, Snap performance regression at high poll rate
 Referenced by issue #89554, UV snapping broken as of 3.0.0 (2d35eed34d01)
+Referenced by issue #89523, 3.0 Split kernel error: failed to load kernel_path_init with OpenCL on Linux
