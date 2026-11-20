@@ -1,2 +1,3 @@
 Referenced by issue #47207, Material shading incorrectly handles colorramp node
 Referenced by issue #47141, VSE: MKV file has varying frames depending on if added as proxied or non-proxied strip
+Referenced by issue #47135, VSE importing sound is one frame longer than video
