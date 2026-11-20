@@ -40,3 +40,4 @@ Referenced by issue #134712, Inconsistency in 3D Viewport header buttons - some 
 Referenced by issue #134668, butterfly icon in top bar, counts as the 3d view
 Referenced by issue #134615, Movie Clip Editor - Side menus blocking workspace
 Referenced by issue #134604, Intel Arc: The text of the interface is displayed incorrectly
+Referenced by issue #134510, HIP-RT objects render incorrectly with motion and vector render passes
