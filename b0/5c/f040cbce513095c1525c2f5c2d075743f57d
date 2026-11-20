@@ -1,0 +1,1 @@
+Referenced by issue #45282, proxy rig linked to without dependency cycle does not work definitely in new depsgraph.
