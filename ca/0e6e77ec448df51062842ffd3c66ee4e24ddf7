@@ -4,3 +4,4 @@ Referenced by issue #143511, Compositor: Corrupt File Output Node causes crash
 Referenced by issue #143474, Texture Paint: Color Space inconsistent between 2D and 3D painting
 Referenced by issue #143453, Cycles: Discontinuity with world volume emission
 Referenced by issue #143436, Video Editing crashing down
+Referenced by issue #143437, Video Editing template not correctly setup with new `Media Type` enum
