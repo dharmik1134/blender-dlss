@@ -5,3 +5,4 @@ Referenced by issue #120734, Light type selector icon missing
 Referenced by issue #120523, Glare filter produces color clipping
 Referenced by issue #120485, EEVEE-Next Light Probe (plane) doesn't reflect shadows
 Referenced by issue #120461, Outliner: Clicking Collection icon does not switch Properties tab
+Referenced by issue #120455, Normal Map strength influenced by Object Scale in EEVEE Next
