@@ -6,3 +6,4 @@ Referenced by issue #78708, Symmetry in sculpt mode weird behavior with mask and
 Referenced by issue #78711, deselecting a keyframe in the graph editor doesnt deselect its handles.
 Referenced by issue #78713, graph editor fcurve only highlighted if selecting individual keyframes with left click, but not when box selecting same keyframe.
 Referenced by issue #78645, Mantaflow Adaptive Domain & Noise Crash
+Referenced by issue #78647, Crash when entering edit mode with UV Editor open
