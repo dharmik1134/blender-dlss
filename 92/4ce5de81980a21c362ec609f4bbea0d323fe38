@@ -1,1 +1,2 @@
 Referenced by commit ace25df17a1, Fix: crash in panel_prop callers when the property doesn't exist
+Referenced by issue #165906, 5.3 Scroll view to new collection cuts the collection off if it's last
