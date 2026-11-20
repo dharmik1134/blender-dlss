@@ -1,2 +1,3 @@
 Referenced by issue #70172, Instancing and 'Render Instancer' setting.
 Referenced by issue #70169, Cycles volumetrics differ greatly between cpu and gpu modes
+Referenced by issue #70138, 16 bit transparent Image renders color data on CPU Cycles
