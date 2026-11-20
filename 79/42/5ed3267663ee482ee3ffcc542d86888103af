@@ -23,3 +23,4 @@ Referenced by issue #92103, Geometry Nodes noise does not match Cycles
 Referenced by issue #92083, Crash when renaming bone if parented to curve
 Referenced by issue #92087, Red dashed line when evaluating "Position" node (or other fields node) when there is a Switch node down the evaluation line
 Referenced by issue #92091, Using Align Euler to Vector node with Spiral Curve Primitive produces errors
+Referenced by issue #92079, Text selection regression (difficult to see) since 2.93
