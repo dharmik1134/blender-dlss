@@ -97,3 +97,4 @@ Referenced by issue #51154, Decline in performance, an increase of over 209% in 
 Referenced by issue #51159, Brightness/Lightness changes (lowers) for the whole scene when doing some unrelated activity
 Referenced by issue #51142, wrong IK limit
 Referenced by issue #51112, Bezier local View strange behavior
+Referenced by issue #51117, Triangulation Modifier breaks split normals
