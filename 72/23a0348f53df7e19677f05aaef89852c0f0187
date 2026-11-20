@@ -11,3 +11,4 @@ Referenced by issue #89518, Regression (3.0) Edit mode, edge subdivision produce
 Referenced by issue #89497, Folders and files clicking in files browser don't work
 Referenced by issue #89498, Blender file view- can not traverse through directory structure or open files in icon (thumbnail) view
 Referenced by issue #89487, Crash adding Rigid Body to object with shared mesh data
+Referenced by issue #89492, viewport worked in rendered optix mode, but crashed when render [f12]
