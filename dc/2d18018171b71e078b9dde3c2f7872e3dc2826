@@ -2,3 +2,4 @@ Referenced by issue #154771, Blender crashing unpredictably on opening a window
 Referenced by issue #146264, Image Editor UI Performance Regression at Large Scales
 Referenced by issue #136627, Crash
 Referenced by issue #122111, 4.1.1 Mesh from Curve: Object origin rotation not aligned with rotation of object
+Referenced by issue #116666, Regression: Rotate and Scale gizmo is always active when Rotation and Scale are locked
