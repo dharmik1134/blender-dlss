@@ -93,3 +93,4 @@ Referenced by issue #100541, Blender crashes when selecting Material Preview
 Referenced by issue #100543, Vertex Bevel
 Referenced by issue #100524, Playback in active viewport works only when the mouse cursor hovers a viewport
 Referenced by issue #100532, Fake Dependency Cycle: 'Disable in Viewport' depends on 'Disable in Renders'
+Referenced by issue #100512,  Boundary Strokes(temporary to fill) don't work with fill tool when using Alt+LMB
