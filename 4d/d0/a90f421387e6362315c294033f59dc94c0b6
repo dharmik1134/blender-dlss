@@ -4,3 +4,4 @@ Referenced by issue #60128, Can't exit pose mode with mouse click (As in 2.79)
 Referenced by issue #60129, Symmetrize/Bones work inconsistently and/or incorrectly.
 Referenced by issue #60132, convert hair particles to mesh
 Referenced by issue #60123, Memory leak and crash when playing with X-ray value in Wireframe mode
+Referenced by issue #60126, Weight Painting affects hidden part of mesh
