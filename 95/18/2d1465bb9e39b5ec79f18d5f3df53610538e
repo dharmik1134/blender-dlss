@@ -55,3 +55,4 @@ Referenced by issue #42098, AVI Raw export produces broken files if the image wi
 Referenced by issue #42101, new fill and mask tools disapear in files created in older versions
 Referenced by issue #42082, Smooth Shading not working with Cycles
 Referenced by issue #42075, Drag and dropping materials does not update viewport in rendered mode
+Referenced by issue #42079, Tooltips are blank!
