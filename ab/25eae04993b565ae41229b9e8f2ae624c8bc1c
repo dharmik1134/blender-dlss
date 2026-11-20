@@ -68,3 +68,4 @@ Referenced by issue #145874, v4.5.2 LTS keeps crashing
 Referenced by issue #145876, Blender crashes when loading kernels on OptiX with EXCEPTION_ACCESS_VIOLATION
 Referenced by issue #145861, When I enter Blender, nothing appears until I click on the Y, Z or X axis, but if I move it to a side other than these, the cube disappears completely.
 Referenced by issue #145862, the 3D cube does not appear on startup
+Referenced by issue #145863, My smooth shortcuts cannot be used. i tried several times clicking right on my mouse but all i see is movement. is the key is updated??
