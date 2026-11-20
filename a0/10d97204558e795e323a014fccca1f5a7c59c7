@@ -4,3 +4,4 @@ Referenced by issue #73681, Python exception adding Empty objects via `object_da
 Referenced by issue #73682, Texture Paint colour sampling is broken on some image formats
 Referenced by issue #73683, Memory leak when linking Grease Pencil objects to scene
 Referenced by issue #73686, Motion Paths not working with BlenRig armatures
+Referenced by issue #73689, VSE's proxy doesn't show up anymore
