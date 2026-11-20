@@ -2,3 +2,4 @@ Referenced by issue #103972, Regression: Crash when setting cloth simulation res
 Referenced by issue #101868, Geometry Node: Incorrect interpolation of edge attributes when subdivide
 Referenced by issue #97978, Geometry nodes: Transfer Attribute node: Nearest mode: Geometry type error
 Referenced by issue #97915, Regression: Blender doesn't translate viewpoint menu items
+Referenced by issue #97916, Regression: Blending materials ( color attributes ) glitchy
