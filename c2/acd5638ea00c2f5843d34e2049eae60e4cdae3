@@ -1,3 +1,4 @@
 Referenced by issue #162328, Crash with Shape Key Editor + Pose Markers
 Referenced by issue #162270, EEVEE: Volume pass not combining properly in compositor
 Referenced by issue #162271, Volumetrics become blocky with a low custom distance
+Referenced by issue #162244, Miter not working when curve to mesh has a single point curve profile
