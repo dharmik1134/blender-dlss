@@ -7,3 +7,4 @@ Referenced by issue #140614, Edit bone selection cycling order dictated by creat
 Referenced by issue #140610, Blender 4.5 beta crash while changing Texture paint to Modelling tab
 Referenced by issue #140592, Vulkan and Subdivision Modifier crash
 Referenced by issue #140597, Manifold boolean's new faces get material from operand object
+Referenced by issue #140588, Knife Tool - axis alignment wiggles moving through verts
