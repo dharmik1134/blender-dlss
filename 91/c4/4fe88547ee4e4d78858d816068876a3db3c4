@@ -5,3 +5,4 @@ Referenced by issue #87068, Moire effect with particle hair and subsurface highl
 Referenced by issue #87058, GPencil: Stroke Cutter delete all strokes if they are selected and the layer is locked
 Referenced by issue #87060, Render result is too opaque
 Referenced by issue #86767, blender crashes when editing in edit mode an object with same object data
+Referenced by issue #86610, Blender Crashing when rendering with Opencl GPU on Ubuntu.
