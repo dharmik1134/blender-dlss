@@ -5,3 +5,4 @@ Referenced by issue #60646, Texture Coordinate node, From Instancer option do no
 Referenced by issue #60619, Clicking away from colour picker wih hex value selected changes the colour
 Referenced by issue #60610, Vertex Snap not working with scale.
 Referenced by issue #60614, Grease pencil mirror modifier with parent set to mirror object produces unexpected result
+Referenced by issue #60599, I believe there is a problem with having dynamesh and multires on the object at the same time. #Blender consistent crash
