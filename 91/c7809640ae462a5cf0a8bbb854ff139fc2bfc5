@@ -1,2 +1,3 @@
 Referenced by issue #122455, Display Wireframe crashes on edge wire mesh
 Referenced by issue #122375, Subdividing a mesh of only edges results in explosion
+Referenced by issue #122351, Crash when changing Context > Time > Hold Offset Start in Video Sequencer
