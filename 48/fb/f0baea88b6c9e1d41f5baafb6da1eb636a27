@@ -3,3 +3,4 @@ Referenced by issue #99364, Regression: Unable to select bones with custom shape
 Referenced by issue #95912, Crash
 Referenced by issue #95693, No updates when changing the texture mapping of texture nodes
 Referenced by issue #95694, Curve primitives build mesh can't export uv_map attribute
+Referenced by issue #95634, Export Broken on Addon MSFS glTF Exports
