@@ -8,3 +8,4 @@ Referenced by issue #117022, Regression: Sculpt: Face Set glitch for Undo
 Referenced by issue #116251, Text Object: Not supported symbols is triangulated with wrong settings
 Referenced by issue #116122, Frame Selected/All operators incorrectly frame view
 Referenced by issue #115979, Regression: Bounding box bug
+Referenced by issue #115940, Windows: File browser will lock Preferences and cause crash for any other blender instances
