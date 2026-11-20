@@ -9,3 +9,4 @@ Referenced by issue #114781, Optix Cycles viewport denoising suddenly stops work
 Referenced by issue #114771, Boolean operation is persistent unless bool deleted in outliner or name in Geometry Node
 Referenced by issue #114761, High lag when dragging Preferences window
 Referenced by issue #114745, Putting a shortcut to "Show node group" in the modifiers panel doesn't work for all modifiers
+Referenced by issue #114729, Blender 4.0 Geometry node group  "Reset to Default Value" not working
