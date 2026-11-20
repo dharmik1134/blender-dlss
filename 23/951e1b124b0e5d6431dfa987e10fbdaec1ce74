@@ -14,3 +14,4 @@ Referenced by issue #140120, Multiplane Scrape sculpting messes up mesh surface
 Referenced by issue #140084, Fix #140078: Sculpt Paint brushes can apply NaN
 Referenced by issue #140002, Compositor Scale Render Size doesn't match actual Render Size
 Referenced by issue #139980, Blender displays a 'Blender stopped working' error message
+Referenced by issue #139983, GN Camera Info node not loading lens type automatically
