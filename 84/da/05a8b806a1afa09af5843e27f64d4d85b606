@@ -74,3 +74,4 @@ Referenced by issue #90105, Texture Paint tools lead to incorrect colors on brig
 Referenced by issue #90052, When renaming objects with the same name, .00x suffix is added to original object. Renamed object gets the original's name.
 Referenced by issue #90051, Baking Fluid simulations via API broken [2]
 Referenced by issue #90031, Baking Fluid simulations via API broken
+Referenced by issue #90036, Applied matrix to an object is not reflected in the `matrix_local` attribute until Python session release.
