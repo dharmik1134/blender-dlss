@@ -1,2 +1,3 @@
 Referenced by commit d9398bb53f5, Fix #104188: Screw modifier edges invisible in edit mode wireframe view
 Referenced by commit 9088a1f4764, Geometry: Avoid unnecessary initialization when resizing data arrays
+Referenced by commit 2636f6fdeeb, Fix T100760: No color attribute initialization when created by brush
