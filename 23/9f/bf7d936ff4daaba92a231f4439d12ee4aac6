@@ -87,3 +87,4 @@ Referenced by issue #78784, Brush Management: setting a brushes tool [vertex_too
 Referenced by issue #78785, Crash when using Smooth in Weight Paint mode
 Referenced by issue #78763, Graph Editor Noise Modifier Restiriction Frame Range "In" Value
 Referenced by issue #78772, Textures do not tile in Viewport > Solid > Texture (works in 2.90, broken in 2.83 LTS)
+Referenced by issue #72695, Eeevee SSS Artifacts with Subsurface Translucency on
