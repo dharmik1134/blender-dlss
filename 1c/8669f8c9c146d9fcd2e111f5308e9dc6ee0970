@@ -8,3 +8,4 @@ Referenced by issue #130101, Sculpt Mode: Boundary brush radius broken on mesh w
 Referenced by issue #130102, Sculpt Mode: Boundary brushes ignore masking with Multires
 Referenced by issue #130086, Weight Paint bug
 Referenced by issue #130089, GPv3 : Unchecking "Display Cursor" in draw mode show mouse cursor
+Referenced by issue #130090, Interactions with Action strip linked to Grease Pencil object cause Blender to crash
