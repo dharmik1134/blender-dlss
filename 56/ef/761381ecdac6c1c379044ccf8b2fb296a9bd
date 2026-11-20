@@ -5,3 +5,4 @@ Referenced by issue #72873, GPU open CL Cycles rendering not working
 Referenced by issue #72860, Mantaflow Fluid Sim fails when simulation starts after frame 1
 Referenced by issue #72863, Blender Alembic export does not export material slots
 Referenced by issue #72854, Object Scatter Does Not Render When Used With Grease Pencil Objects
+Referenced by issue #72855, Edges between planar faces are displayed regardless of wireframe level
