@@ -14,3 +14,4 @@ Referenced by issue #154997, Blender crashing while rendering
 Referenced by issue #155004, Again Blender crashing while rendering
 Referenced by issue #154962, Principled BDSF to Shader to RGB breaks when using both sheen and subsurface scattering
 Referenced by issue #154829, Crash in gltf2_blender_ui during Reload Scripts, when Action filtering enabled on GLTF Collection Exporter
+Referenced by issue #154774, Blender 5.0.1 crashing on startup after using new modifier
