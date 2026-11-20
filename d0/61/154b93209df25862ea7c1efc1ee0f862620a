@@ -1,2 +1,3 @@
 Referenced by issue #67016, Workspaces crashing (segmentation fault)
 Referenced by issue #67018, Crash when switching to the UV Editing workspace
+Referenced by issue #66983, Wireframe Display in edit mode edges missing when overlays are  disabled
