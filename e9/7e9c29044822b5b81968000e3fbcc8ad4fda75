@@ -9,3 +9,4 @@ Referenced by issue #138953, Smoke simulation appearing in domain while emitter 
 Referenced by issue #138942, Vulkan: Black line under title bar on startup
 Referenced by issue #138933, `Move to Nodes` operator fails when using menu switch in modifier node-group interface
 Referenced by issue #138910, Crash: Sculpt mode + ObjetColor  Texture
+Referenced by issue #138914, Crash on extruding Circle mesh with Subdivision Surface
