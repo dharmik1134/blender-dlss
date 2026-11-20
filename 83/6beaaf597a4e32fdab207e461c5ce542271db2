@@ -34,3 +34,4 @@ Referenced by issue #152175, Regression: FFmpeg video format unavailable in --fa
 Referenced by issue #152179, Unused materials are linked to scene causing "Purge Unused Data" to not delete them.
 Referenced by issue #152112, glTF Export with NLA Tracks modifies original scene object transforms when parent/child actions have unequal lengths
 Referenced by issue #152101, Crash in draw_subdiv_create_requested_buffers during modifier stack stress testing
+Referenced by issue #152067, Inconsistent "Convert to Curve" behavior: Subdivision modifier is forcibly applied only when additional constructive modifiers (Array, Bevel, etc.) are present
