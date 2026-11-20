@@ -1,1 +1,2 @@
 Referenced by issue #158798, Undoing an action on a strip type then trying to access a python variable referencing it causes crash
+Referenced by issue #157967, Blender crashes consistently when setting a render region in camera view.
