@@ -6,3 +6,4 @@ Referenced by issue #130818, "Only Insert Available" isn't working with manual k
 Referenced by issue #130811, Crash entering Edit Mode in Grease Pencil Geometry Nodes setup
 Referenced by issue #130815, Overlay-Next: Disabled overlay still partially visible in material preview
 Referenced by issue #130802, Overlay Next: Crashes when selecting with Intel GPU
+Referenced by issue #130788, Select edge loops doesn't work
