@@ -9,3 +9,4 @@ Referenced by issue #79964, Hiding faces in edit mode does not hide them in scul
 Referenced by issue #79931, Infinite loop in scene "Full Copy" in 2.90
 Referenced by issue #79299, shift+key with option click
 Referenced by issue #78733, Bevel edge with segment = 1 produces undesired UV result on UV boundry edge
+Referenced by issue #78719, Can't render with Cycles: OpenCL/AMD
