@@ -4,3 +4,4 @@ Referenced by issue #64228, insert_keyframe and bpy.ops from bpy.app.timers, now
 Referenced by issue #64151, Blender compositor infinite "Cancelling..." Loop
 Referenced by issue #64130, Part of the mash disappears when I press "G"
 Referenced by issue #64018, Ctrl + Z does not work under some specific conditions
+Referenced by issue #63993, Material tab crash with Intel HD 4x00 on Windows 7/8
