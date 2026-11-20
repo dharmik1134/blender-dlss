@@ -3,3 +3,4 @@ Referenced by commit 14407595ce3, Fix #137218: Make All Tabs Visible for New Pro
 Referenced by issue #137576, Fix #137541: Search in Properties Editor throwing errors
 Referenced by issue #137541, UI: Search in Properties Editor throws AttributeError
 Referenced by issue #137237, Fix #137218: Make All Tabs Visible for New Properties Area
+Referenced by issue #137218, Newly created properties panel is empty
