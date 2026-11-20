@@ -1,1 +1,2 @@
 Referenced by commit 63bdd89108f, Cleanup: use depsgraph iterator settings in rna
+Referenced by issue #101400, Edge Crease Data disappears after certain modifiers
