@@ -1,3 +1,4 @@
 Referenced by issue #70322, Sculpt Mode - Deformed 3d cursor (circle)
 Referenced by issue #70324, Sculpt Mode - Layer Brush has bad behaviours and create artifacts
 Referenced by issue #70306, Undo doesn't work in weight painting mode.
+Referenced by issue #70310, Difficult to change brush size from big to small (both in Sculpting mode/texture mode)
