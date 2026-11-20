@@ -1,3 +1,4 @@
 Referenced by issue #65385, Blender 2.8 glitch in edit mode
 Referenced by issue #65027, Snap 3D cursor on to hidden faces in Edit Mode
 Referenced by issue #64997, Curve to mesh not working
+Referenced by issue #64994, 2.80 - Py API: Exporters: applied modifiers geometry looses most of orig custom data layers
