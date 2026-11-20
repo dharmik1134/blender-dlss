@@ -9,3 +9,4 @@ Referenced by issue #88981, Hook on curve glitch
 Referenced by issue #88985, Reveal Hidden operator doesn't work when used as a hotkey in edit mode 2.93 LTS
 Referenced by issue #88999, Sculpt mode: Pose brush with Face sets FK mode do not work with Multiresolution
 Referenced by issue #88974, Unable to change Effect parameters for Grease Pencil objects created with Library Override
+Referenced by issue #88978, Crash on opening Alembic file
