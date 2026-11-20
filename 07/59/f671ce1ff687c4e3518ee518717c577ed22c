@@ -54,3 +54,4 @@ Referenced by issue #102147, A lot of noise when using a lot of emission materia
 Referenced by issue #102138, Solidify modifier flips faces not in vertex group
 Referenced by issue #102122, Dynamic paint sub-steps samples only brush
 Referenced by issue #102068, Vector Math's "Refract" node gives wrong results.
+Referenced by issue #102053, Set material geometry node and mesh primitives break depth buffer
