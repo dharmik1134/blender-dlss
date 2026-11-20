@@ -3,3 +3,4 @@ Referenced by issue #96213, Crash when texture painting across multiple material
 Referenced by issue #96205, Active shape key gets lost upon edit mode undo
 Referenced by issue #96189, Undo in geometry nodes not working Blender 3.1.0 RC
 Referenced by issue #96180, Sky texture with Driver setting for Sun direction is not updated in real time in 3.1
+Referenced by issue #96183, Multiple Input UI for Resolution UVW in Lattice Property is not working properly.
