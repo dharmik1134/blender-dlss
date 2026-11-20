@@ -3,3 +3,4 @@ Referenced by issue #147260, marking freestyle face isnt being saved
 Referenced by issue #146243, Cierre inesperado del Programa.
 Referenced by issue #142233, Crash rendering wdas_cloud on Windows
 Referenced by issue #142161, Can't open auto saved blend file. blender crashed  most likely because of instances of a mesh(too many)
+Referenced by issue #142108, bpy.data.libraries.load() return bpy.types.Library.version
