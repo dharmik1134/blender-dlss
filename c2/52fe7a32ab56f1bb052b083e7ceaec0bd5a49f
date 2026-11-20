@@ -1,1 +1,2 @@
 Referenced by commit ab71991a788, Fix T66433: skin resize (Ctrl+A) crashes non-mesh objects
+Referenced by issue #68829, Blender crashes each time I switch to rendered mode in shading viewport
