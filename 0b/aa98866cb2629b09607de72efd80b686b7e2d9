@@ -2,3 +2,4 @@ Referenced by commit 406577e0d6c, Fix #160052: Cycles: Performance regression wi
 Referenced by commit 61ca1b58567, Fix #160089: Cycles: Disable MNEE on HIP without hardware ray-tracing
 Referenced by issue #160110, Fix: Cycles Blackwell performance and HIP MNEE issues
 Referenced by issue #160089, Cycles: MNEE rendering artifacts on RDNA1/2 on Linux.
+Referenced by issue #160052, Performance regression with CUDA on a RTX 5070Ti in most benchmark scenes
