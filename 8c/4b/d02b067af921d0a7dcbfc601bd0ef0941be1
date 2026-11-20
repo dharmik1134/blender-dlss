@@ -5,3 +5,4 @@ Referenced by issue #99145, Snap not working correctly - missed verts, edge, fac
 Referenced by issue #98562, Copy rotations not working form empty if child is collection (it's neutralsed)
 Referenced by issue #98548, Align origins not working properly - moving still as object
 Referenced by issue #98359, Regression: Crash switching to scene with LineArt
+Referenced by issue #98199, Material set to default on Remesh modifier after geometry nodes modifier primitive object and set material
