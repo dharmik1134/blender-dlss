@@ -18,3 +18,4 @@ Referenced by issue #64500, Preferences are saved as soon as a change is made, n
 Referenced by issue #64503, Crash when switching between uv editor and 3d view
 Referenced by issue #64504, Mask not synchronized with the Movie Clip Editor and render
 Referenced by issue #64491, Cycles Sun Light is missing some light
+Referenced by issue #64493, force fields not updating for rigid bodys
