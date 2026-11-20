@@ -3,3 +3,4 @@ Referenced by issue #62484, Going from object mode to edit mode via "Undo" opera
 Referenced by issue #62460, Undo doesn't work in this file in particular
 Referenced by issue #62424, Grid always shows in orthographic view even when turned off in Overlays
 Referenced by issue #62427, Multires: changing between simple and catmull-clark causes artifacts
+Referenced by issue #62429, Baking from thin object makes margin inside UV island too
