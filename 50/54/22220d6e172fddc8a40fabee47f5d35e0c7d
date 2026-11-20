@@ -2,3 +2,4 @@ Referenced by issue #91900, Operators for visibility on active face set missing 
 Referenced by issue #91753, Sculpt. Undo after first dyntopo stroke produces holes (visual glitch)
 Referenced by issue #91729, Cycles Illegal address on CUDA/OptiX GPU when overclocking GPU Core Clock
 Referenced by issue #91720, Generated coordinates are broken in viewport
+Referenced by issue #91721, Texture Coordinate Bug
