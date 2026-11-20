@@ -10,3 +10,4 @@ Referenced by issue #71661, EEVEE shadow from sun on incorrect face
 Referenced by issue #71663, Packed movie strip does not show video when .blend file is moved
 Referenced by issue #71648, Mesh showing what's behind even without wireframe activated
 Referenced by issue #71649, blender 2.81 (and 2.80 as well) its running damn slow in windows 7.
+Referenced by issue #71653, CTRL+S doesn't save with this custom keymap
