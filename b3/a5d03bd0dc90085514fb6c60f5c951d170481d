@@ -8,3 +8,4 @@ Referenced by issue #137449, Crash when drawing face sets in sculpt mode with dy
 Referenced by issue #137434, Collada export ignoring textures
 Referenced by issue #137436, Vulkan: bright HDRI seams
 Referenced by issue #137439, Vulkan causes GPU to reset
+Referenced by issue #137419, Fading only works on first Sqeuencer Scene strip
