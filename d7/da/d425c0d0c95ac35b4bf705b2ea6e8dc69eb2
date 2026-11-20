@@ -1,2 +1,3 @@
 Referenced by issue #103627, Blender complaining "Tool 'builtin_brush.Draw' not found for space 'VIEW_3D'" when switching to pose mode
 Referenced by issue #103572, Set position node rotation turns 2D Bezier curve into 3D curve
+Referenced by issue #103566, Regression: Wrong bounding box for curve object
