@@ -48,3 +48,4 @@ Referenced by issue #116276, No difference between "Thin" and "Default" Line Wid
 Referenced by issue #116234, Make Instances Real duplicates curves in Collection Instances
 Referenced by issue #116222, Sculpt Mode Bugged for Old Files in 4.0.1
 Referenced by issue #116176, Motion Blur with shape key and alembic files
+Referenced by issue #116173, Extremely slow performance on hair simulations
