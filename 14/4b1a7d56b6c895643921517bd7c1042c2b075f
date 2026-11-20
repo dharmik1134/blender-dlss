@@ -2,3 +2,4 @@ Referenced by issue #158481, VSE: retiming issue with unsynced length audio/vide
 Referenced by issue #136945, Wrong interpolation of Data Type Byte Color attribute
 Referenced by issue #136949, Crash open a file in early versions with a closure node output
 Referenced by issue #136910, Viewer Node can't be disabled
+Referenced by issue #136911, 3D Cursor disappears when File > Open dialogue is opened
