@@ -6,3 +6,4 @@ Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated d
 Referenced by issue #64158, Mixed EEVEE SSS shader becomes brighter and brighter.
 Referenced by issue #64149, Regression in dynamic paint, blender 2.8: cannot make an object act as canvas and a brush simultaneously.
 Referenced by issue #64064, Weight paint doesn't display on meshes with subdivision modifier
+Referenced by issue #63912, Multiple separators in sequence are ignored in pie menus causing layout misalignments
