@@ -1,2 +1,3 @@
 Referenced by issue #86512, Force fields don't work on a fire simulation with Flame Smoke 0
 Referenced by issue #86506, Object Info node not update if delete object from viewport
+Referenced by issue #86462, Smooth shading issue with Eevee and AO with Bent Normals
