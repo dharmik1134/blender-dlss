@@ -1,3 +1,4 @@
 Referenced by issue #94557, Rendering with Metal locks up Affinity Photo
 Referenced by issue #94527, UV issue with Cycles GPU rendering on Apple M1 Pro (Seems related to Bevel node + Texture Image)
 Referenced by issue #94528, bpy.ops.view3d.view_roll(type='ANGLE') Operation failure
+Referenced by issue #94529, Rendering Errors with Motion Blur in Blender 3.1
