@@ -6,3 +6,4 @@ Referenced by issue #159476, UI: File/Asset Browser refreshes when tweaking head
 Referenced by issue #159306, A single undo does not remove assets dragged into the 3D Viewport
 Referenced by issue #159125, Render crash in 5.2
 Referenced by issue #158075, Crash when freeing ImBuf cache of an image sequence with a missing image
+Referenced by issue #158067, Unable to switch certain enum properties in UI
