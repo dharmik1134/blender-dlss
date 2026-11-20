@@ -9,3 +9,4 @@ Referenced by issue #78543, Viewport Viewing Transform treated as Render Viewing
 Referenced by issue #78545, Crash rendering eevee motion blur on camera change
 Referenced by issue #78546, Crash on entering editmode on a mesh used in two other meshes' shrinkwrap modifier (in a specific file)
 Referenced by issue #78549, Blender user interface completely broken on mac (2.90 alpha)
+Referenced by issue #78529, Blend file corrupted during save caused by high Cubemap Size
