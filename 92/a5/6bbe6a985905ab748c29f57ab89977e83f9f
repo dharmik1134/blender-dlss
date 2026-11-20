@@ -4,3 +4,4 @@ Referenced by issue #73857, cursor tool always appears when I click on the 3d vi
 Referenced by issue #73858, bpy.types.Gizmo's boolean scaling properties seem incorrectly inter-related
 Referenced by issue #73842, [2.83] Hair Dynamics: Collision has too much minimum distance from objects and leaves a gap.
 Referenced by issue #73834, Rendering a scene without light: result is not completely black
+Referenced by issue #73838, Mantaflow: Viewport shading of gas changes as "Initial Temperature" is modified.
