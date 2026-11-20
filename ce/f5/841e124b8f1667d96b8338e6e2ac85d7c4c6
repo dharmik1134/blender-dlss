@@ -11,3 +11,4 @@ Referenced by issue #103417, Regression: Submenus in toolbar are empty
 Referenced by issue #103420, GPencil: Strokes with texture & round caps have distorted extremities
 Referenced by issue #103405, Regression: Some modifiers not working
 Referenced by issue #103393, Cycles render time regression with AMD GPUs on macOS
+Referenced by issue #103395, Node: Incorrect node socket indexing when connecting with python
