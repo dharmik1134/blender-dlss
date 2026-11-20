@@ -25,3 +25,4 @@ Referenced by issue #105062, Rotate Move and Scale Gizmos do not take in account
 Referenced by issue #104903, Online Manual doesn't work for Panel Pin property
 Referenced by issue #104633, Well when trying to change a material to an diffrent one the material does not change. and also Materials in multible colorspaces do not play well
 Referenced by issue #104634, materials tend to repoduse like tribbles for no apparent reason
+Referenced by issue #104636, materials do not apply
