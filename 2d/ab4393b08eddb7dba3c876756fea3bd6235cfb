@@ -1,2 +1,3 @@
 Referenced by issue #71213, Issue trying to weight paint if object has mirror+armature.
 Referenced by issue #71199, Child-parent relationships arent kept after you make instances real
+Referenced by issue #71208, Volumetric lighting leaking in eevee
