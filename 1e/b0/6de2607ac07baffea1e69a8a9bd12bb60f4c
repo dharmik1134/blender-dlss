@@ -70,3 +70,4 @@ Referenced by issue #90583, Image/Reference Background Opacity
 Referenced by issue #90561, Blender crashes on random frame during rendering animation
 Referenced by issue #90564, Crash when linking 2 node inputs
 Referenced by issue #90559, Blender versions 2.93.X crash upon pressing 'Open..', 'Save..' and 'Save As..'
+Referenced by issue #90542, Lattice: change resolution values min=2 in UI to prevent dropping lattice cage vertices position
