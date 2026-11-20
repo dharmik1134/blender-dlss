@@ -18,3 +18,4 @@ Referenced by issue #79321, Large or better vissible cursor in all modes
 Referenced by issue #79262, 2 bugs. 1st is about hdris in eevee and 2nd is about assigning different shaders to a mesh. Using linux. KDE Neon.
 Referenced by issue #79220, Color value limited to 4.875
 Referenced by issue #79191, 3D Cursor stop following if keymap changed
+Referenced by issue #79181, Disappearing UI Text
