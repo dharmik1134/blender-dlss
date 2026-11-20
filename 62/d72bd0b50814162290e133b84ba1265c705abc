@@ -1,1 +1,2 @@
 Referenced by commit 5e42b96aac2, Fix: wrong UV selection box-selecting in the viewport with sticky select
+Referenced by commit 02967418e13, Fix: crash extending selection after removing the last UV map
