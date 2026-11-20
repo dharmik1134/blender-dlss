@@ -58,3 +58,4 @@ Referenced by issue #77216, Screen turns off when using blender (3 monitors in 1
 Referenced by issue #77220, Blender Denoise node in Compositing results in black image
 Referenced by issue #77208, Tablet - Huion : pen pressure working for texture paint but not working for scult mode
 Referenced by issue #77189, Join Malfunction
+Referenced by issue #77190, cloth object connected to 2 rigid bodies does not animate correctly
