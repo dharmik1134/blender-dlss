@@ -4,3 +4,4 @@ Referenced by issue #81663, Low unit scale values show wrong Values and Units in
 Referenced by issue #81664, Low unit scale values show wrong Stepsize in sliders
 Referenced by issue #81654, Liquid motion blur with OpenVDB doesn't work
 Referenced by issue #81628, Moving python-made channels freezes Blender
+Referenced by issue #81615, Eevee screen space reflection artifacts (pattern of lines across surface)
