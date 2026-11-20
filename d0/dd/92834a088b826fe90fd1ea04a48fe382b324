@@ -85,3 +85,4 @@ Referenced by issue #115764, my blender grid background is transparent, i can se
 Referenced by issue #115766, Blender 4.0.1 keeps crashing during Cycles animation renders
 Referenced by issue #115772, Blender denoiser not working for some random frames and crashing more often after update nvidia drivers
 Referenced by issue #115757, Blender Crashes
+Referenced by issue #115752, Canceling and continuing render  with persistant data resets transform of GN base object (was: only partially updates simulation-nodes generated object.)
