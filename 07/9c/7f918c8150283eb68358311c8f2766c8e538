@@ -1,2 +1,3 @@
 Referenced by issue #109086, Center Action Safe Margins parameter missing in VSE preview
 Referenced by issue #65797, Not Animating Properly in Final Render
+Referenced by issue #65771, Volumetric emission no longer works if density of reflective volume is set to zero
