@@ -3,3 +3,4 @@ Referenced by issue #101236, Steam gives a day late alpha build on Windows
 Referenced by issue #101238, LuxCore nodes are exposed in search menus of other node systems
 Referenced by issue #101244, Empty point list in shader batch creation cause error
 Referenced by issue #101245, Regression: Node Editor: Crash On Typing or Scrolling In Add Search
+Referenced by issue #101188, Regression: Fluid Physics not working
