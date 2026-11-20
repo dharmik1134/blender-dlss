@@ -1,2 +1,3 @@
 Referenced by issue #75214, Transform parent only option is ignored when entering values into text inputs.
 Referenced by issue #75202, viewport rendering lights update when moving camera view but not when moving perpective view (non camera)
+Referenced by issue #75106, Can't see wireframe (vertex, selected components) through semi-transparent object
