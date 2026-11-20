@@ -10,3 +10,4 @@ Referenced by issue #90030, Overlays ( Face orientation, weight maps etc ) z-fig
 Referenced by issue #90032, frame change handlers stop getting triggered after rendering more than 3 to 5 times.
 Referenced by issue #90012, Ray Visibility shadow uncheck for an object crashes Blender
 Referenced by issue #90014, RigidBody explodes
+Referenced by issue #89963, crash when library override is applied to an object
