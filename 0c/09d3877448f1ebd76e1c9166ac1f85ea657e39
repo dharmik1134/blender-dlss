@@ -2,3 +2,4 @@ Referenced by issue #125747, Regression: Previewing Instance on Points node caus
 Referenced by issue #125720, Regression: Geometry nodes simulation crash when pausing playback when Spreadsheet is open
 Referenced by issue #125706, can't undo quadriflow remesh.
 Referenced by issue #125669, 4.3 Regrssion: Assigning existing material to new object crashes
+Referenced by issue #125654, XY plane is not flat
