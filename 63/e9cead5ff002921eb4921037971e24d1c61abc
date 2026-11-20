@@ -1,2 +1,3 @@
 Referenced by issue #135175, Curve object bounds don't match geometry nodes output
 Referenced by issue #120761, Sculpt Hide Tool doesn't hide all adjacent faces when single vertex is selected
+Referenced by issue #119992, Regression: Wrong orientation on shrinkwrap constrained instanced collection
