@@ -70,3 +70,4 @@ Referenced by issue #137222, Box selecting vertex does not show its vertex group
 Referenced by issue #137197, grease pencil materials duplicating on custom brushes
 Referenced by issue #137190, Red model every time I open shading tab
 Referenced by issue #137176, Bone collection window size resets when switching windows in the Properties
+Referenced by issue #137179, Instead of doing nothing can hitting up go to the next available keyframe?
