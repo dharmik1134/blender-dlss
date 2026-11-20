@@ -1,3 +1,4 @@
 Referenced by issue #136035, (Scuplt) Trim tool works on Masked areas
 Referenced by issue #136027, Viewport: Grid drawn on top of mesh in Texture Painting
 Referenced by issue #135788, Grease Pencil - Ctrl eraser delete strokes
+Referenced by issue #135789, Grease Pencil - TimeOffset modifier can't be applied to grouped layers
