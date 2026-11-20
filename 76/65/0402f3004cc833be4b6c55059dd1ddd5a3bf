@@ -9,3 +9,4 @@ Referenced by issue #70068, Sculpt mode 'Hide Masked' non-functional
 Referenced by issue #70037, View animation flickering when paused and mouse cursor moves Radeon pro 5500m
 Referenced by issue #70039, Blender does not react to a file being opened from finder on a different desktop (MacOS)
 Referenced by issue #70045, EEVEE viewport error when using volume and lights (with animation)
+Referenced by issue #69988, crash when merging windows/closing file
