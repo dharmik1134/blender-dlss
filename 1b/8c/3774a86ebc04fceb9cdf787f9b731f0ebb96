@@ -1,3 +1,4 @@
 Referenced by commit e15c8ee4478, Fix T64003: cannot enter object dimensions above 10000
 Referenced by commit 9c928bb93e0, Fix T60183: Images as Planes (addon) Attribute Error.
 Referenced by issue #64003, High values in Dimension in N-panel
+Referenced by issue #54771, Change of dimensions on multiple axis does not work via N panel
