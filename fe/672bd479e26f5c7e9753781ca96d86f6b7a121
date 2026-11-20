@@ -2,3 +2,4 @@ Referenced by issue #132488, Regression: Sculping: Crash on entering into Sculpt
 Referenced by issue #131472, 4.2 LTS Dyntopo shape key crash
 Referenced by issue #126512, Regression: Certain icon is not pixel-perfect along Y
 Referenced by issue #125908, EEVEE: Saw-shaped shadows borders
+Referenced by issue #125890, invoke_confirm  key not work
