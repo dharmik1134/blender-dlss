@@ -7,3 +7,4 @@ Referenced by issue #78452, crash while switching camera in animation rendering 
 Referenced by issue #78458, EEVEE render crashes on default scene
 Referenced by issue #78460, Generated Texture Coordinate Node not working as intended in EEVEE
 Referenced by issue #78451, Crash on editing custom float property
+Referenced by issue #62997, Eevee - visual artifacts during irradiance volume baking
