@@ -2,3 +2,4 @@ Referenced by commit ba71402e246, Fix: Undefined behavior when using UI list or 
 Referenced by commit f86c0427247, Fix: Undefined behavior when using UI list or tree-view scrollbar
 Referenced by issue #118550, Vertical Scrollbar sensitivity and difference to Horizontal Scrollbar
 Referenced by issue #117835, Wrong values on Opacity slider
+Referenced by issue #117813, Regression: broken UI drawing of custom property values with slider=True.
