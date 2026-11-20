@@ -1,1 +1,2 @@
 Referenced by commit f0d1af38361, Revert 0ea03b5137: Remove Fading of Editor Border Highlights
+Referenced by issue #141521, ASAN `heap-use-after-free` when duplicating an area from a second main window into new a window by shift-draggging
