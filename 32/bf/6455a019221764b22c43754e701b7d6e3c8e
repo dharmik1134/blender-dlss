@@ -4,3 +4,4 @@ Referenced by issue #98522, Regression: Geometry Nodes - Setting curve_type, nur
 Referenced by issue #98523, GN: Missing curve fill with when they are overlapping
 Referenced by issue #98500, Geometry Nodes, Duplicate Elements, Selection chooses the wrong elements
 Referenced by issue #98458, Viewport not updated after changing material properties
+Referenced by issue #98400, Geometry Nodes: Crash with Duplicate Elements and Set ID
