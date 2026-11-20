@@ -3,3 +3,4 @@ Referenced by issue #130218, changing colourspace in image datablock via python 
 Referenced by issue #130209, geometry nodes n panel is losing it's layout state when toggling panel collapse state or opening and closing the n panel.  Doesn't happen in other panels.
 Referenced by issue #130188, Cycles doesn't render current state of dirty image datablocks, even after restarting rendering.
 Referenced by issue #130164, Vulkan: Adjusting window size in Vulkan backend resulting in Blender freezing (X11/Wayland)
+Referenced by issue #130161, Vulkan: Duplicate line artifact in viewport grid
