@@ -1,1 +1,2 @@
 Referenced by issue #98444, Regression: image.save_render() command changes color profile and file type when saving.
+Referenced by issue #97550, FBX export, shape keys dissapear if subdivision surface its in the stack even if its 0
