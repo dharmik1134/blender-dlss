@@ -1,2 +1,3 @@
 Referenced by issue #87351, Alembic export: instanced objects from particles are all spawned on the first frame
 Referenced by issue #86995, Regression. Sculpting, face set painting with faceset boundary automasking works wrong
+Referenced by issue #85610, File Thumbnails have wrong materials
