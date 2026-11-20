@@ -68,3 +68,4 @@ Referenced by issue #90250, Character actions animation in NLA editor works in v
 Referenced by issue #90227, persistent data on -> shader: Displacement drift issue / persistent data off -> shader: Displacement perfect
 Referenced by issue #90228, Library Override inconsistency : Deleting the base linked object in outliner removes the override functionality but deleting in 3D viewport does not
 Referenced by issue #90229, Grab Active Vertex, visual base wireframe not visible
+Referenced by issue #90234, Wrong undo/redo sequence with direct transform change (via Item/transform panel or addon)
