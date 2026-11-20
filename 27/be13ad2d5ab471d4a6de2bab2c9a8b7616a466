@@ -21,3 +21,4 @@ Referenced by issue #132982, Blender crashes when trying to expand "Local View" 
 Referenced by issue #132979, error that IK stops working
 Referenced by issue #132924, `FileNotFoundError: [WinError 206] The filename or extension is too long` while installing extension with packed wheels
 Referenced by issue #132715, Sound clip from speaker object does not get muted when channel muting or temporarily disabling NLA evaluation
+Referenced by issue #132433, Regression: Tool switching with the ctrl key is broken for grease pencil sculpt mode
