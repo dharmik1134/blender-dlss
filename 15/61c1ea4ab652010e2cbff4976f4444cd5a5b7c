@@ -11,3 +11,4 @@ Referenced by issue #163740, Geometry Nodes modifier name missing for animated p
 Referenced by issue #163467, Fix #162455: Geometry nodes bool attribute needs correct default input type
 Referenced by issue #162998, Regression: Modifier Panel no longer allows Dragging Select on Multiple Sockets
 Referenced by issue #163000, Geometry Nodes: materials linked through GN properties leak data owners on file save
+Referenced by issue #162455, Linked geometry nodes modifiers ignore "Default Attribute"
