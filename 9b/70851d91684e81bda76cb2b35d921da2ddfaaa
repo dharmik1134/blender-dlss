@@ -6,3 +6,4 @@ Referenced by issue #166647, Blender crashes randomly during UV editing
 Referenced by issue #143967, Fix #143317: Broken paint mode face selection lines with GPU subdiv
 Referenced by issue #143317, Vertex/Weight Paint Mask issues with subdivision
 Referenced by issue #142772, No EEVEE Motion Blur for 1 Step
+Referenced by issue #141481, 4.5 Eevee Motion Blur Cloth Simulation inconsistency
