@@ -4,3 +4,4 @@ Referenced by issue #163762, "Multires modifier returned error, skipping apply"
 Referenced by issue #163750, Linked grease pencil materials become editable when using brushes that have the same material pinned
 Referenced by issue #163757, Texture Paint: Mysterious undo bug
 Referenced by issue #163744, Workbench: Volume objects don't occlude one another properly.
+Referenced by issue #163729, UI Regression: Text selection highlight in List Items is too bright (Alpha 0.8 instead of 0.2) after PR #160853
