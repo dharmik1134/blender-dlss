@@ -16,3 +16,4 @@ Referenced by issue #161522, Camera Sensor Fit "Vertical" introduces precision i
 Referenced by issue #161085, Incorrect preview of a active uv map due to geometry nodes bug
 Referenced by issue #160842, Error Changing Modes on a mesh with multiple users instanced in different scenes.
 Referenced by issue #160659, blender stuck off when I opened a file.
+Referenced by issue #160346, REGRESSION: Shrinkwrap Target INTERCEPTED during Add Mesh in Object Mode
