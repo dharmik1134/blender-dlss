@@ -1,1 +1,2 @@
 Referenced by issue #148794, Linux Clipboard: CTRL-C a float, hexadecimal or any value causes Steam to Segfault. Blender hard locks when relaunching Steam.
+Referenced by issue #147569, No option «Shade autosmooth» for curves in the Object menu
