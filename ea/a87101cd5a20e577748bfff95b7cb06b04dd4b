@@ -3,3 +3,4 @@ Referenced by commit c6878d5e829, Fix #103021: Metaballs have jagged normals
 Referenced by issue #165027, Viewport: improve object visibility/selectability behavior
 Referenced by issue #131984, Fix: properly export metaballs to USD
 Referenced by issue #105799, Fix #103021: Metaballs have jagged normals
+Referenced by issue #105593, Metaballs render mistake in 3.4.1
