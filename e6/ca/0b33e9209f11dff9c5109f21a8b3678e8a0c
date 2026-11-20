@@ -6,3 +6,4 @@ Referenced by issue #94837, Tilt works strangely in a poly curve (or other type 
 Referenced by issue #94764, Text on font with Offset fail letter is "Y"
 Referenced by issue #94726, Segfault with GPU subdivision on a custom bone shape
 Referenced by issue #94729, GPU subdivision does not support wireframe subdivision (no faces)
+Referenced by issue #94712, Switching image color space doesn't work on grayscale images in Cycles
