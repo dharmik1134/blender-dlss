@@ -28,3 +28,4 @@ Referenced by issue #164371, USD export omits scene playback FPS metadata; a 30 
 Referenced by issue #164330, VSE: handle trim cursor appears when hovering over start of a clip, but clicking selects instead of trims with lasso and circle select tools
 Referenced by issue #164308, Crash during autosave restoration
 Referenced by issue #164119, Cycles: Textures loaded into memory from Data linked Material even when Object linked Material used
+Referenced by issue #164121, Crash (EXCEPTION_ACCESS_VIOLATION) when setting Icosphere Subdivisions to 10
