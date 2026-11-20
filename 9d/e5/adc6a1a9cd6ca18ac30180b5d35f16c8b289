@@ -4,3 +4,4 @@ Referenced by issue #79565, No audio in Blender 2.90 and above
 Referenced by issue #79545, Opening Preferences drop down, then closing it while rendering, also closes rendering window
 Referenced by issue #79526, .mp3 files not playing when on sequencer
 Referenced by issue #79529, Audio files not playing when on sequencer
+Referenced by issue #79515, No motion blur on moving particles in Eevee
