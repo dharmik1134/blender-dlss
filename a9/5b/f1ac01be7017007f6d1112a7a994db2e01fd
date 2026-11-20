@@ -41,3 +41,4 @@ Referenced by issue #104397, Item artifacts after being too small and too far aw
 Referenced by issue #104351, Cancelling transform of IK target bone does not revert to the original armature position.
 Referenced by issue #104320, Alpha looks different
 Referenced by issue #104321, Collection bug
+Referenced by issue #104307, Blender completely crashing while rotating camera in render view and being inside the camera view
