@@ -17,3 +17,4 @@ Referenced by issue #76832, 2.83 Becomes Super Slow When Cycles Render View is T
 Referenced by issue #76833, Eyedropper in object selection box doesn't work
 Referenced by issue #76834, Artifacts in edit mode
 Referenced by issue #76837, Blender closing when clicking TAB after I hide object
+Referenced by issue #76813, Edge Center Snapping Does Not Respect 'Align Rotation to Target'
