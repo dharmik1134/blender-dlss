@@ -9,3 +9,4 @@ Referenced by issue #112950, Individualizing a material causes Blender to crash
 Referenced by issue #112913, OBJ Exports a single curve with depth as multiple objects
 Referenced by issue #112916, Regression: Geometry Nodes: Repeat Zone Crash When Changing the Socket Name
 Referenced by issue #112907, Quick Favourites in Animation Editors are based on 3D Viewport Mode
+Referenced by issue #112912, Geometry Nodes: Subdivide Surface Node Performance Discrepancy Due to 'Use Limit Surface' Option
