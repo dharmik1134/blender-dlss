@@ -78,3 +78,4 @@ Referenced by issue #120584, Unhide issue
 Referenced by issue #120585, Blender doesn't startup after graphics driver update
 Referenced by issue #120571, Average Scale Bone Driver
 Referenced by issue #120488, Importing a .ply file crashes Blender 4.0
+Referenced by issue #120405, Viewport Compositor: Image Repeat Tiling in viewport got broken (but in rendering works in both EEVEE and CYCLES, CPU and GPU)
