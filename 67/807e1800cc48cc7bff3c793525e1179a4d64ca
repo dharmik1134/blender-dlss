@@ -72,3 +72,4 @@ Referenced by issue #148834, The Gstretch function in LoopTools doesn’t work.
 Referenced by issue #148837, Sculpt brush radius change preview doesn't match with new brush size when radius unit is set to scene
 Referenced by issue #148809, scaling and applying scale of curve object does not reset Bevel scale; seemingly impossible to correct.
 Referenced by issue #148814, PNG Sequence Rendering Causes Frequent Crashes in Blender 4.5.x
+Referenced by issue #148793, Is (this object) neither a linked object nor an instanced object, and has no practical use?
