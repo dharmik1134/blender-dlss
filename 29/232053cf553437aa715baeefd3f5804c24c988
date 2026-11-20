@@ -9,3 +9,4 @@ Referenced by issue #159657, Bouncing issue with the new cloth dynamics geometry
 Referenced by issue #159660, Compositor: Crashes when previewing
 Referenced by issue #159661, Freestyle Edge Marks Removed on Saving and Reloading .blend File
 Referenced by issue #159630, Thin wall transmission doesn't pass furnace test when roughness > 0
+Referenced by issue #159615, Window.screenshot crashes Blender on Windows
