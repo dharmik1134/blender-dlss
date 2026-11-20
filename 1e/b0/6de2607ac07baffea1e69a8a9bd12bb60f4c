@@ -31,3 +31,4 @@ Referenced by issue #90818, Crash to desktop with boolean modifier
 Referenced by issue #90802, Mathematical error
 Referenced by issue #90806, Motion blur drops on random frames in Cycles/Eevee when using alembic file
 Referenced by issue #90791, Knife project leaks memory each time a text, curve, or surface object is used for cutting
+Referenced by issue #90792, vertex painting not working
