@@ -91,3 +91,4 @@ Referenced by issue #129976, Cryptomate saved from blender compositor doesn't wo
 Referenced by issue #129950, Text offset in "File Output" nodes
 Referenced by issue #129932, Glitching Screen Window
 Referenced by issue #129921, Sync to Audio on Playback menu breaks the shortcut for Jump to Keyframe on Graph Editor
+Referenced by issue #129922, Blender crashes on linux mint rendering an image with the cycles render engine, but not with the other 3
