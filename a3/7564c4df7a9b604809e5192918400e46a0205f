@@ -49,3 +49,4 @@ Referenced by issue #155049, Particle system ignoring vertex weight proximity mo
 Referenced by issue #154911, Linked duplicate shortcut ALT + D keeps on making Blender go full screen
 Referenced by issue #154670, Error writing tile to file"
 Referenced by issue #154604, ERROR Illegal address in CUDA queue copy_from_device
+Referenced by issue #154588, Grease Pencil: Fill tool gap closure size can not be manually set to useful sizes
