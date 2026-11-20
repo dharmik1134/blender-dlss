@@ -1,2 +1,3 @@
 Referenced by issue #164295, Geometry Nodes: Store Named Attribute node doesn't handle several Data Types properly
 Referenced by issue #164268, Blender does not work while compiling shaders in some specific files
+Referenced by issue #164274, Nodes: Invalid link icon draws above other nodes
