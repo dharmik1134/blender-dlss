@@ -1,1 +1,2 @@
 Referenced by issue #62074, 2.8: Python API: crash due to missing window context in Application timer
+Referenced by issue #62078, 2.8: Python API: Application Timer: enter_editmode=False ignored in bpy.ops.mesh.primitive_cylinder_add
