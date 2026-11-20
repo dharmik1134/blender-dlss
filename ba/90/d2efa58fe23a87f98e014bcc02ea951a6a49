@@ -5,3 +5,4 @@ Referenced by issue #70367, Units display visual bug (rounding to integer)
 Referenced by issue #70368, Background images always locked to XY plane
 Referenced by issue #70353, Crash by clicking on Shading Tab
 Referenced by issue #70354, Strange mesh position
+Referenced by issue #70359, Can't transform object, only the pivot/origin
