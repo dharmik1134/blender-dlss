@@ -4,3 +4,4 @@ Referenced by issue #73095, [Edit Mesh] overlay of linked meshes in Edit Mode. [
 Referenced by issue #73097, Grease Pencil stroke dots produces boxes on higher resolution scale
 Referenced by issue #73051, Multiple IK chains influencing the same bone don't work
 Referenced by issue #73042, Crash after deleting mesh objects while in rendered viewport (Cycles GPU - OpenCL)
+Referenced by issue #71620, rB0666ece2e2f9 (Cloth: collision improvements) breaks particle collisions with moving meshes
