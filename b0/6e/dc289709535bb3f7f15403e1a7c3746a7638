@@ -1,3 +1,4 @@
 Referenced by issue #105726, Regression: Driver editing popover menu closes while still hovered
 Referenced by issue #105734, Regression: Driver edit panel resets on cursor movement
 Referenced by issue #105681, Sculpt: trim generates new faces with smooth shading
+Referenced by issue #102505, Motion Blur causes visual glitch on point cloud object moving
