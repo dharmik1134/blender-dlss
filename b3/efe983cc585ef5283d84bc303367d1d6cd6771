@@ -15,3 +15,4 @@ Referenced by issue #151094, VSE: Strips rotates the other way around using R ke
 Referenced by issue #151044, LINEART - 4.5.5 crash when adding lineart collection
 Referenced by issue #150926, Bone Custom Object transformation axis not working as intended
 Referenced by issue #150761, Brush Crash
+Referenced by issue #150742, plane mesh objects not displaying outlines in side views
