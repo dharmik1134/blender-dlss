@@ -97,3 +97,4 @@ Referenced by issue #114402, Hard crash when attempting to make objects in an ov
 Referenced by issue #114392, Import Auto CAD DXF is not working.
 Referenced by issue #114367, Longer Render Time with a Light portal
 Referenced by issue #114355, Is Viewport node always returns true when using Simulation Zone
+Referenced by issue #114358, Trace image to Grease Pencil always miss the first image in a sequence
