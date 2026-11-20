@@ -1,2 +1,3 @@
 Referenced by issue #81605, Blender crashing when leaving texture paint mode
 Referenced by issue #81513, cycle-aware keying is greyed out in the new autokeying menu
+Referenced by issue #81517, Blender closes when rendering anything (including default startup scene) with GPU - Stuck on compiling render kernals unless manual close and restart of render.
