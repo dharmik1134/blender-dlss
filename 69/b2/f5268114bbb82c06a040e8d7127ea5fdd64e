@@ -9,3 +9,4 @@ Referenced by issue #61454, Some shortcuts don't work
 Referenced by issue #61439, 16bit normal maps displayed wrong in eevee
 Referenced by issue #61451, Sometimes when clearing keyframes, the animation remains
 Referenced by issue #61428, Node editor's "Interface" panel shows in all tabs
+Referenced by issue #61430, window_manager.invoke_popup() does not respect preferences.view.ui_scale
