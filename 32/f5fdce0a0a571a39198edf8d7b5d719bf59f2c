@@ -56,3 +56,4 @@ Referenced by issue #138913, Inconsistency in Light Sample Spread Timing
 Referenced by issue #138741, Show Navigation Guide Missing
 Referenced by issue #138690, Scaling a vertex along an axis to zero does not correctly scale its position along the axis
 Referenced by issue #138527, Industry-compatible keymap error in Grease Pencil object's edit mode
+Referenced by issue #138356, After reopening a file the following day all of the scaling and location data for my objects were completely messed up, and other data in a grease pencil file was lost. Backup saves now have same issue, work cannot be recovered
