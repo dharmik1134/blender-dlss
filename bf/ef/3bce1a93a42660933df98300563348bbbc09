@@ -17,3 +17,4 @@ Referenced by issue #64242, armatures seem to have a weird mirror effect
 Referenced by issue #64243, Subdivide -firsttime- menu appears only as an expandable black box without any argument.
 Referenced by issue #64246, Loop tools don't work
 Referenced by issue #64247, Driven shader causing Exception Violation during animation play
+Referenced by issue #64229, When changing material all modifiers are recalculated on the object
