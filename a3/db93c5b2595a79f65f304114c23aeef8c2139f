@@ -59,3 +59,4 @@ Referenced by issue #156887, fancy zones - windows completely squished, not usab
 Referenced by issue #156800, Grease Pencil Gradient Tool Not Working
 Referenced by issue #156750, GPv3 extreme aliasing when zoomed out
 Referenced by issue #156724, Crash Blender au lancement et pendant l'utilisation
+Referenced by issue #156696, Blender 5.x cannot use the Shader Editor nodetree anymore for Freestyle Textures
