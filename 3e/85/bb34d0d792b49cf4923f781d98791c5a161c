@@ -13,3 +13,4 @@ Referenced by issue #90365, Crash when separataing parts/polygons from a main pa
 Referenced by issue #89244, Image Editor displays stretched pixels on large images since 2.91
 Referenced by issue #88222, Blender Problems I'm Facing
 Referenced by issue #87981, Blender Crashed when using Magnetic Force Field
+Referenced by issue #87874, Blender Safes corrupted files that won't open again
