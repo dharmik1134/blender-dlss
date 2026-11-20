@@ -27,3 +27,4 @@ Referenced by issue #60348, Multiple issues using texture paint mode
 Referenced by issue #60349, Blender closes when trying to open a file
 Referenced by issue #60351, Blender crashes when using fill tool without existent keyframe
 Referenced by issue #60338, Error when typing in measurment in different unit system then scene is set to
+Referenced by issue #60343, Grease Pencil Fill Crash
