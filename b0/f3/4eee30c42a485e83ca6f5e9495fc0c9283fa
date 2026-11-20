@@ -1,2 +1,3 @@
 Referenced by issue #82384, Custom Properties for ShaderNodeTree do not save in blend files
 Referenced by issue #82277, Poor Boolean Performance 2.91 Beta
+Referenced by issue #82002, Default button in File Browser does not always listen to the Return / Enter key (regression)
