@@ -1,3 +1,4 @@
 Referenced by issue #91990, Cycles Sampling Presets changes are being completely ignore.
 Referenced by issue #91999, Cycles Regression: Modifying objects in the rendered viewport in certain ways leads to artifacts
 Referenced by issue #91989, Hair Particle Edit mode crash
+Referenced by issue #91968, Baking lighting for transformed objects is broken (3.0)
