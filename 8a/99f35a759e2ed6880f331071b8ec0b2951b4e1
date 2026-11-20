@@ -1,2 +1,3 @@
 Referenced by issue #158858, Multires modifier unsubdivide is broken.
 Referenced by issue #158831, Sculpt: Mask from Boundary operator affects scene value
+Referenced by issue #158832, Adjust Last Operation can remove previous stroke for Sculpt, Vertex & Weight paint
