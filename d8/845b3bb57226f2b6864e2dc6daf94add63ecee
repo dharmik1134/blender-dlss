@@ -90,3 +90,4 @@ Referenced by issue #137913, Crash Blender 4.4.1 when I Fill converted "Text" to
 Referenced by issue #137896, Spline IK parameters missing
 Referenced by issue #137897, Vertical artifacts when painting with large brush on 8K image in 2D Texture Paint mode
 Referenced by issue #137899, 4.4.0 Node Wrangler ~ Saving Image on Preview Node returns screen to the Geometry Node Editor
+Referenced by issue #137888, curve to point node won't output tangent and normal values
