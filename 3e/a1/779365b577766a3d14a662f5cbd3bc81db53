@@ -3,3 +3,4 @@ Referenced by issue #87069, Blender Crashes Randomly and Often on a Mac Pro with
 Referenced by issue #86906, I open my sculpture of a dragons head and Blender just turns white nad says (Not Responding)
 Referenced by issue #86912, Incorect display of edited Object under other one in wireframe
 Referenced by issue #86895, Crash! (2.83—2.93): bpy.ops.curve.select_all(action='INVERT')
+Referenced by issue #86896, Regression: Applied subdivision or bevel modifier breaks UV islands to pieces
