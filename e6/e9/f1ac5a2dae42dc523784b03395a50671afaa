@@ -4,3 +4,4 @@ Referenced by issue #99161, New reroute node generated with cut are not active
 Referenced by issue #99156, Regression: UV Pins interfere with UV seams (regression)
 Referenced by issue #99118, blender freezes with little square glitches
 Referenced by issue #99036, Add Color Attribute: hex colors don't work
+Referenced by issue #98239, Unwrap and Live Unwrap can merge pinned UVs
