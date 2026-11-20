@@ -4,3 +4,4 @@ Referenced by issue #95756, Crash when inserting a new node after linking a geom
 Referenced by issue #95619, Random per Island splits mesh based on sharp edges
 Referenced by issue #95606, Crash on clicking in viewport with active GN workspace
 Referenced by issue #95610, Writing to an attribute that is also a vertexgroup results in black when used in a shader
+Referenced by issue #95611, Regression: Capture Attribute in Face Corner mode produces garbage data
