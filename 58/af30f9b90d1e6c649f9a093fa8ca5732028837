@@ -1,1 +1,2 @@
 Referenced by commit 306469565d5, Fix #152793: Repeat last rotation using snap base is backwards
+Referenced by commit c481ba42211, Fix #151206: Crash When Switching From Normal Rotate to Transform Rotate
