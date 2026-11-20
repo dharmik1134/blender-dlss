@@ -1,2 +1,3 @@
 Referenced by issue #130943, Text object is crashing Blender when triggering Edit mode
 Referenced by issue #130874, "Only Insert Needed" (Manual) isn't working like expected when keying with "I" in viewport.
+Referenced by issue #130842, Adding Curve To Mesh Node Then Switching To Edit Mode Crash Blender
