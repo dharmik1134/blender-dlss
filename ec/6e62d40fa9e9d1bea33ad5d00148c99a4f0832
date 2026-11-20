@@ -12,3 +12,4 @@ Referenced by issue #164486, Python API: bpy.context.temp_override(window=None, 
 Referenced by issue #164426, Crash when changing the action of an armature object whose pose was never evaluated
 Referenced by issue #163921, Blackbody node outputs incorrect colour value for its input with custom color profile
 Referenced by issue #163746, Overlay: Black dots are drawn over PointCloud objects when wireframe overlay is enabled.
+Referenced by issue #163561, Frame limit 1048574 prevents very long videos
