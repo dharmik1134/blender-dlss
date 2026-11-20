@@ -3,3 +3,4 @@ Referenced by issue #99076, material_slot_remove_unused operator cannot operate 
 Referenced by issue #84593, Cannot create new material on linked mesh, even though material_slot input is set to object instead of data.
 Referenced by issue #82049, Regression: material select button now only works for active object.
 Referenced by issue #80597, Python operator material_slot_assign() doesn't work in 2.91 alpha
+Referenced by issue #74157, Use menus for operator search & various improvements
