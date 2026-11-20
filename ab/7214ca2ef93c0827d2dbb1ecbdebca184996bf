@@ -2,3 +2,4 @@ Referenced by commit 8af22719d0c, Cleanup: Remove now redundant performance work
 Referenced by issue #93922, Geometry Nodes: This scene became extremely slow
 Referenced by issue #93308, Selecting and removing of self intersection geometry
 Referenced by issue #93071, Boolean modifier using intersection causing parts of object to disappear also tried it using the geometry nodes and the intersecting option and the issue still occurs.
+Referenced by issue #93053, Windows crashes when I change anything in a large blender scene in 3.0 beta
