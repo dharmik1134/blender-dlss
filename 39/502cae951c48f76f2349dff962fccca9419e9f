@@ -3,3 +3,4 @@ Referenced by issue #152696, Nested object doesn't FBX export correctly when usi
 Referenced by issue #152600, Blender causes system to limp until restart
 Referenced by issue #151603, Importing custom settings will result in all text being translated.
 Referenced by issue #150500, Crash when deleting a material during unfinished preview icon render (use-after-free in icon_preview_endjob)
+Referenced by issue #150152, Win11 Multiple Active Windows Causing Issue
