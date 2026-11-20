@@ -7,3 +7,4 @@ Referenced by issue #81211, Fast circular strokes by Paint and Sculpt brushes us
 Referenced by issue #81212, Some Viewport Overlay is gone if you move the view in Cycles render view
 Referenced by issue #81215, Crosshair cursor is too small when sculpting on 4k resolution.
 Referenced by issue #81198, Action constraint evaluation time option crash
+Referenced by issue #81199, Effects [bloom, smoke, fire, ..] don't save in image formats that don't support pre-multiplied alpha (like PNG)
