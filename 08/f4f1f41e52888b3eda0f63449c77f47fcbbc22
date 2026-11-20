@@ -1,2 +1,3 @@
 Referenced by issue #111188, Wrong property changing `matrix_world` and destructive undo via RMB.
 Referenced by issue #110328, The symmetry of the brush in sculpture mode only mirrors position but not rotation.
+Referenced by issue #110302, Crash for unknown reasons when connecting a socket via api in a specific .blend
