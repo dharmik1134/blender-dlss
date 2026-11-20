@@ -1,3 +1,4 @@
 Referenced by issue #124211, Float Curve node generates NAN's if the handle type is Vector
 Referenced by issue #121588, Regression: Hidden objects in Outliner doesn't become more darker
 Referenced by issue #121559, Geometry Nodes: Simulation Zone inside frame barely visible
+Referenced by issue #121548, Viewport: Local View operator zooming to wrong location
