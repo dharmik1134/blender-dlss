@@ -2,3 +2,4 @@ Referenced by issue #122714, Regression: Missing textures not shown in Texture P
 Referenced by issue #111533, Industry Compatible Keymap: VSE Selection broken
 Referenced by issue #111504, Regression: Mesh draw corruption in sculpt mode
 Referenced by issue #111508, Make group with Material Output node causes crash
+Referenced by issue #111488, Copying object crashes Blender
