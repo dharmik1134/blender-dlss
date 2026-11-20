@@ -1,3 +1,4 @@
 Referenced by issue #123742, EEVEE strong DoF with Jitter Camera makes fast GI a lot more noise-y
 Referenced by issue #123708, Bug "Preferences" on Linux.
 Referenced by issue #123190, EEVEE-Next animation render TDR crash
+Referenced by issue #122941, Eevee: The image output by Eevee looks blurry
