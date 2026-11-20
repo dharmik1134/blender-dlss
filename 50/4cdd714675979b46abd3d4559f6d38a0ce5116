@@ -2,3 +2,4 @@ Referenced by issue #153398, Crash when using threads in python (the supported w
 Referenced by issue #150158, "Select active camera" gives error
 Referenced by issue #150026, Blender 5.0.0 Beta - Rendering Freestyle Crash
 Referenced by issue #149965, Tangent problems in Blender 5.0
+Referenced by issue #149671, Curves resolution attribute causes trimming when changed via Python API
