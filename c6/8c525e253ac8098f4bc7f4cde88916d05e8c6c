@@ -6,3 +6,4 @@ Referenced by issue #161363, Crash when switching to Weight Paint on a mesh with
 Referenced by issue #160584, Inputs get disconnected when swapping a switch node with an index switch node
 Referenced by issue #160347, Error when connecting menus to dangling reroutes
 Referenced by issue #160337, CYCLES - hdri environment reflections appearing in areas of a shadow catcher that are reflecting 3d geometry
+Referenced by issue #160265, 5.3a: Part of the grid is not drawn in Front View
