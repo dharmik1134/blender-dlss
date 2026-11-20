@@ -3,3 +3,4 @@ Referenced by issue #102368, Blender 3.4 - VSE sequencer & Preview panel DO NOT 
 Referenced by issue #102343, crash when add node
 Referenced by issue #102346, Regression: Viewport Walk Navigation : mouse escapes window if it moves too fast
 Referenced by issue #102336, Regression: Enabling Dynamic Topology Causes Crash on Plane Mesh
+Referenced by issue #102339, Distribute points in volume node causes lock-up with low spacing values
