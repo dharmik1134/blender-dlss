@@ -65,3 +65,4 @@ Referenced by issue #43588, transform not respecting mirror in object editmode
 Referenced by issue #43568, 3D View navigation bug - zoom stops working
 Referenced by issue #43569, Korean(Asian) IME input a bug in Blender 2.73
 Referenced by issue #43577, Blender exits using RightMouseButton on a SfM PLY
+Referenced by issue #43556, Brush radius getting stuck when 8 pixels or smaller (retina display, Yosemite)
