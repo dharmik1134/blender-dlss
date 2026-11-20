@@ -12,3 +12,4 @@ Referenced by issue #95787, Texture paint: Apply Camera Image crash when selecti
 Referenced by issue #95759, Crash iterating over collection that (1) contains an object and (2) contains a child collection that also contains an object and setting "is_holdout"
 Referenced by issue #95763, Cycles freeze with hologram shader
 Referenced by issue #95754, GPencil: Layer transform is duplicated when duplicating object
+Referenced by issue #95756, Crash when inserting a new node after linking a geometry nodes modifier to another object
