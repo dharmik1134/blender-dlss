@@ -4,3 +4,4 @@ Referenced by issue #80011, Low functionality of F3 Search bar [Blender 2.90]
 Referenced by issue #79992, Error calling context.copy() in Properties Editor [breaks e.g. official Modifier Tools Addon]
 Referenced by issue #79996, Optix Denoiser CUDA_ERROR_ILLEGAL_ADDRESS in cuStreamSynchronize
 Referenced by issue #79974, Industry Compatible Keymap - Loop Cut, Bevel - Cannot change number of segments
+Referenced by issue #79982, Procedural textures seem to be broken in 2.90 OPTIX
