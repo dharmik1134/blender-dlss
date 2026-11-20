@@ -13,3 +13,4 @@ Referenced by issue #93733, EEVEE: Blender Crashes when rendering specific File
 Referenced by issue #93699, calling operator via gizmo with ALT key pressed no longer works
 Referenced by issue #93538, UV Snapping behaviour inconsistency
 Referenced by issue #93478, Impossible to run Modal operator with simultaneously open props dialog (Blender crashes)
+Referenced by issue #93445, Vertex Groups Name does not reflect on modifiers after changing it in object data properties
