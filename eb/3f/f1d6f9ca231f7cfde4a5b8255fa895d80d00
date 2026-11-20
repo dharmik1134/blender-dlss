@@ -1,2 +1,3 @@
 Referenced by issue #95071, All Viewports turn Black if turning of Viewport Shading in Shading Editor (Mac ARM)
 Referenced by issue #94791, GizmoAPI: Lines appear between triangles using "DEPTH_3D" option.
+Referenced by issue #91944, Switching in and out of local view in rendered mode in Cycles can cause a crash in heavy scenes
