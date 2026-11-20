@@ -1,1 +1,2 @@
 Referenced by commit 333cca50673, Revert "GPU: Include Vulkan pipeline compilation in shader compilation status"
+Referenced by issue #165903, Revert "GPU: Include Vulkan pipeline compilation in shader compilation status"
