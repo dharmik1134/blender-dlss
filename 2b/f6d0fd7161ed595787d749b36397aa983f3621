@@ -1,1 +1,2 @@
 Referenced by commit 8b6a0f677f8, Fix: Stack-buffer-overflow when running the "Save System Info" operator
+Referenced by issue #148227, Fix: Stack-buffer-overflow when running the "Save System Info" operator
