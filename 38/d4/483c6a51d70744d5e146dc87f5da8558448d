@@ -30,3 +30,4 @@ Referenced by issue #67659, 'Testing' add-ons not showing
 Referenced by issue #67642, self-closing
 Referenced by issue #67632, Blender crashes after mode change. (sculpt to object or edit)
 Referenced by issue #67636, Cutting large objects with the knife tool = bad geo
+Referenced by issue #67615, Viewport Display: In front. Glitches (just in 3dViewport background). AMD.
