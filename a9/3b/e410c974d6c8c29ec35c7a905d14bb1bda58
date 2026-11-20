@@ -8,3 +8,4 @@ Referenced by issue #79652, New Sky Texture Node Overexposing the Scene
 Referenced by issue #79653, Left arrow button for Rigid Body World, Cache field doesn't go down to 0
 Referenced by issue #79637, Motion blur gives artifacts when changing the camera
 Referenced by issue #79646, Eevee's ground truth motion blur (steps) no longer working
+Referenced by issue #79476, Mantaflow gas under 2.9 renders very different than 2.83
