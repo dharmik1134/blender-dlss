@@ -11,3 +11,4 @@ Inbox
  x
 Referenced by issue #42957, Problem in Blender 2.71 Cycle Rendering Engine, system error “A problem caused the program to stop working correctly”
 Referenced by issue #42854, Strange vertex paint behavior
+Referenced by issue #42448, Material ID pass from Cycles contains wrong samples (pixels)
