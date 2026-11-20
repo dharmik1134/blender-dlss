@@ -1,0 +1,1 @@
+Referenced by issue #154207, `BLI_assert_unreachable` in Vulkan backend using "shader to RGB" node with "blended render"
