@@ -1,2 +1,3 @@
 Referenced by issue #102503, Regression: GPencil Line Art modifier creates extra (offset) strokes on collection instances
 Referenced by issue #89531, Cycles Hair broken with GPU rendering
+Referenced by issue #87739, Line Art further improvement list
