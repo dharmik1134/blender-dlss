@@ -49,3 +49,4 @@ Referenced by issue #161235, Viewport slowdown caused by inactive Geometry Nodes
 Referenced by issue #161236, Distribute Points on Faces copies all source mesh attributes into hair curves
 Referenced by issue #161237, Workbench: Hair curve metallic changes randomly when adjusting material properties
 Referenced by issue #161179, Blender crashes on startup with Vulkan backend (Segmentation fault, NVIDIA RTX 4060)
+Referenced by issue #161165, EEVEE: Crash in GPU_shader_get_ssbo_binding when generating material preview thumbnail via bpy.ops.material.new()
