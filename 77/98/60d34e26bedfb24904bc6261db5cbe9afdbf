@@ -5,3 +5,4 @@ Referenced by issue #61910, 2.8 Dots indicating Bone Layer Usage Not Visible
 Referenced by issue #61905, Pose logic exhibiting div-by-zero behaviour
 Referenced by issue #61883, particle system (collection)
 Referenced by issue #61884, UI drawing offset randomly on Windows 10
+Referenced by issue #61886, Blender crashes when creating new file using shortcut Cntrl N
