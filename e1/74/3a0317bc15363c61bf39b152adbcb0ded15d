@@ -83,3 +83,4 @@ Referenced by issue #125934, Blender 4.2.0 freezes on intel mac in â€œrenderedâ€
 Referenced by issue #125835, Blender 3.0.0 and 4.1.1 constant crashes when on cycles render viewport
 Referenced by issue #125818, my blender keeps on freezing
 Referenced by issue #125812, The camera can't move
+Referenced by issue #125768, Cycles Viewport Display Settings Alpha Clip Blend mode unaccessible
