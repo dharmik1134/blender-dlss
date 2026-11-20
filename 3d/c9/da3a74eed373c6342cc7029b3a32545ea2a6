@@ -41,3 +41,4 @@ Referenced by issue #64293, Set Origin for Armature Not Keeping Mesh in Place
 Referenced by issue #64294, Applying Location, Rotation and Scale resets Mesh Location
 Referenced by issue #64296, Z-axis overlay vanishes at scene origin in 3D Viewport (cosmetic)
 Referenced by issue #64299, Viewport - If Render Engine is Cycles when turning overlays in the viewport off, all geometry disappears.
+Referenced by issue #64300, Unparenting after transforming in an operator fails to update the depsgraph when using Redo Last
