@@ -1,1 +1,2 @@
 Referenced by issue #165112, Black output on M4 mac mini if gpu rendering is enabled
+Referenced by issue #165078, 5.4 alpha Vulkan crash/hang while rendering simple animation (some texture view issue?)
