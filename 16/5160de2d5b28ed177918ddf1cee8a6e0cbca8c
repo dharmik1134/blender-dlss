@@ -3,3 +3,4 @@ Referenced by commit a8be4992c7a, Fix: Images: Multilayer EXR images not garbage
 Referenced by commit 08dcd263ac7, Fix: Images: Parallel loading of EEVEE image textures not working
 Referenced by commit 984c1f3dc13, Fix #162957: Grease pencil missing in displayed render result
 Referenced by commit c2f4d4219f7, Fix #160588: EEVEE sampling does not converge with missing image texture
+Referenced by commit 6e6cde6be12, Fix #160201: Render Result image not updating for compositing
