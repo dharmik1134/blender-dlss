@@ -1,3 +1,4 @@
 Referenced by issue #100627, Regression: Nodes UI: Node Frame updating after draw causes artifacts
 Referenced by issue #95837, Regression: GPU memory accumulation in Cycles render
 Referenced by issue #95420, Regression: Crash on Stereoscopic Render
+Referenced by issue #94935, Edge Angle Node
