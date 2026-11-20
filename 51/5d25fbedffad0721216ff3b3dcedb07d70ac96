@@ -1,2 +1,3 @@
 Referenced by issue #114811, Adaptive SubDiv is recalculated when using persistent data.
 Referenced by issue #114135, EEVEE Next: Instanced lights do not update immediately
+Referenced by issue #114130, EEVEE Next: Volume render cuts off front or backside of the object
