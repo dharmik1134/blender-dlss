@@ -7,3 +7,4 @@ Referenced by issue #71243, Fake spike artefacts after smoothing in sculpt mode
 Referenced by issue #69731, Vector Pass output in Cycles is wrong when camera focal length is animated
 Referenced by issue #67627, Exporting procedural mesh animation with Alembic results in a crash
 Referenced by issue #65816, Exporting procedural mesh animation with Alembic results in a static mesh and can cause crashes
+Referenced by issue #63648, Lennard-Jones-Field Self Effect not working properly
