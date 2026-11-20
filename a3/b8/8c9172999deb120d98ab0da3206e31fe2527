@@ -2,3 +2,4 @@ Referenced by issue #63617, "Bone groups" not reflect current selection untill c
 Referenced by issue #63513, Gpencil -  Circle guide activation with shortcut "C" is not working properly.
 Referenced by issue #63500, segmentation fault during undo
 Referenced by issue #63501, Mesh deform modifier doesn't work after editing mesh object to deform with
+Referenced by issue #63505, Blender crashes when try to select a vertex from this particular file
