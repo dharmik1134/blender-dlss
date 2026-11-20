@@ -2,3 +2,4 @@ Referenced by commit 2cc4f299cc3, Fix #140982: pixel-density missing when saving
 Referenced by issue #165519, Fix #140982: pixel-density missing when saving JPEG images
 Referenced by issue #165520, Fix: pixel-density missing when saving JPEG images
 Referenced by issue #87857, wrong image resolution (dpi) reported for certain jpg files from Photoshop
+Referenced by issue #84661, Can't read metadata data (EXIF) information in JPEG files
