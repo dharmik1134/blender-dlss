@@ -2,3 +2,4 @@ Referenced by issue #86880, Cycles: Bevel node stop working after changing world
 Referenced by issue #85343, Displace modifier with custom texture causes lags for a lot(!) of actions
 Referenced by issue #85294, "normal" attribute created with python cause rotation bugs
 Referenced by issue #85297, Sculpt mode. Grab brush do not work with radial symmetry when Topology automask enabled.
+Referenced by issue #85248, Blender 2.92/3: Cycles crash with older 2.9 scene (see log files)
