@@ -63,3 +63,4 @@ Referenced by issue #113420, dont find
 Referenced by issue #113409, Cloud color
 Referenced by issue #113389, Separation for vertex group from object separating whole vertex groups that not exist in new object (stupidity)
 Referenced by issue #113391, Modificator curve and array deforming cylinder in wrong way
+Referenced by issue #113355, id mask not working for viewport compositor
