@@ -5,3 +5,4 @@ Referenced by issue #72861, Viewport Render Keyframes operator doesn't recognize
 Referenced by issue #72862, Viewport Render doesn't render Grease Pencil Overlays, Shading
 Referenced by issue #72865, Wireframe bug
 Referenced by issue #72867, Small Custom Bone Shapes have some Wireframes Artifact.
+Referenced by issue #57111, Particle texture keyframes missing from Graph Editor unless PS has keyframes
