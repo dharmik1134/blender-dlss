@@ -3,3 +3,4 @@ Referenced by issue #110480, Geometry Nodes: Split Edges Node randomly reindexes
 Referenced by issue #109168, Regression: Immediate Blender Crash in 4.0 when updating image data blocks during playback
 Referenced by issue #108901, Points not rendered when indices are higher than 67.5 million(roughly)
 Referenced by issue #108226, glTF 2.0 Import crashes
+Referenced by issue #108229, Dragging Strip Horizontally in NLA Through Other Strip Causes Freeze
