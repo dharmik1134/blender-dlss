@@ -2,3 +2,4 @@ Referenced by issue #125687, Grease Pencil shapes don't show preview before comm
 Referenced by issue #120579, Rergression: Capture Attribute inside a Node Group + Mix Node is not working correctly
 Referenced by issue #120399, Hidden socket in the Viewer is not shown when `Shift Ctrl`
 Referenced by issue #120367, Crash in `interface.move_to_parent()` if `parent=None`
+Referenced by issue #120265, Tree View items names are blank / dont refresh properly when renaming is canceled
