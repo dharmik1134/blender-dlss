@@ -2,3 +2,4 @@ Referenced by commit 44ff89168cc, Fix: VSE: Meta and image operators missing fro
 Referenced by commit 2b196d92a8e, Fix #164680: VSE: Crash when running Scale to Fit/Fill with sound strips
 Referenced by issue #164944, VSE: Scene strip has wrong bounding box
 Referenced by issue #164680, VSE Crash when running Apply Scale to Fit/Fill etc
+Referenced by issue #164686, Fix #164680: VSE: Crash when running Scale to Fit/Fill with sound strips
