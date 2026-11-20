@@ -10,3 +10,4 @@ Referenced by issue #159329, Mapping Node Location is broken
 Referenced by issue #159313, Get List Item Index Not Working With Field
 Referenced by issue #159306, A single undo does not remove assets dragged into the 3D Viewport
 Referenced by issue #159309, Get List Item Node Gives Wrong Result
+Referenced by issue #159288, Asset Library 'Online Essentials': could not read asset Blender versions, 'bl_versions' field not set
