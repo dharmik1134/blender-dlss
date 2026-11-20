@@ -1,2 +1,3 @@
 Referenced by issue #153586, Fix #153580: Don't squash fcurve when multiple keypoints are framed.
 Referenced by issue #153580, "Frame Selected" on small keyframe range zooms out too far
+Referenced by issue #139673, Outliner - `Move to Collection` operator does not respect Collection nesting
