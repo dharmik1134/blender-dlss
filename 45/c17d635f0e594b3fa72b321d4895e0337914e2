@@ -1,3 +1,4 @@
 Referenced by commit 12c015f2d9e, Fix: Build: Missing osd_patch_basis.glsl source CMake declaration
 Referenced by issue #151649, Windows ARM Crash with EEVEE Vulkan
 Referenced by issue #151566, python shader compile error with uniform buffer
+Referenced by issue #150296, Malloc: double free for ptr
