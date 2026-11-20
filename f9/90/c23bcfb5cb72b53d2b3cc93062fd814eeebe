@@ -3,3 +3,4 @@ Referenced by issue #67878, Crash after pressing Ctrl+Z
 Referenced by issue #66673, Python: BLF does not provide a way to account for monitor DPI scaling and displays inconsistently on different monitors
 Referenced by issue #66536, undo grease pencil convert
 Referenced by issue #66511, cannot add curve
+Referenced by issue #66469, OBJ exports incorrectly in 2.8
