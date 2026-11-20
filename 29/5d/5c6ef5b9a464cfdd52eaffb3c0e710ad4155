@@ -5,3 +5,4 @@ Referenced by issue #96242, CRASH: conecting spline length to resample curve
 Referenced by issue #96199, GNodes: realized curve instances disappear
 Referenced by issue #96200, Fire not showing in saved PNG
 Referenced by issue #96187, Node link drag search in shader editor doesn't filter by render engine compatibility
+Referenced by issue #96184, GN: duplicate elemts node doesn't display duplicated edges
