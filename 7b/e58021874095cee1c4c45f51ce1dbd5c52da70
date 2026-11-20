@@ -11,3 +11,4 @@ Referenced by issue #122154, Regression: Edges without faces don't draw, wirefra
 Referenced by issue #122142, Crash when trying to rename a mesh imported from an FBX file
 Referenced by issue #122131, Crash on Undo after editing an Image from a Linked Library
 Referenced by issue #122135, Extensions: lock is held by other session
+Referenced by issue #122137, Crash after Rename a mesh
