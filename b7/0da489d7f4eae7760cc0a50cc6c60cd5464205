@@ -86,3 +86,4 @@ Referenced by issue #158777, Locked axes are not respected on the mirror bone
 Referenced by issue #158765, `move_to_meta` doesn't update sequence editor render correctly
 Referenced by issue #158753, Blender crashes when interacting with materials on Vulkan
 Referenced by issue #158755, Crash using path guiding in large scenes
+Referenced by issue #158737, 44x increase in memory usage for geometry nodes + mesh unions
