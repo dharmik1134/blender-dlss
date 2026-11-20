@@ -8,3 +8,4 @@ Referenced by issue #95227, A single texture from a UDIM won't load as such
 Referenced by issue #94717, Edit Mode and Sculpt mode top bar is on top of other
 Referenced by issue #94067, Material disappear in material preview node after pluging a bunch of textures combined.
 Referenced by issue #94068, Material disappear in material preview node after pluging a bunch of textures combined.
+Referenced by issue #93896, Vertex group (memory access?) change after applying modifier
