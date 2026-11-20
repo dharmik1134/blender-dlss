@@ -85,3 +85,4 @@ Referenced by issue #98547, blender rig body not loading
 Referenced by issue #98538, Geometry input node breaks after adding Displacement Texture in Shader Editor
 Referenced by issue #98539, Sorry everything is okay, it wasnt a bug
 Referenced by issue #98543, Screen flickering
+Referenced by issue #98546, Regression: Blender crash when baking Multires displacements
