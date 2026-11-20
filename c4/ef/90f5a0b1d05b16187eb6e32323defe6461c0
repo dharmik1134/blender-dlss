@@ -3,3 +3,4 @@ Referenced by issue #86233, 'Transformation' constraint property between two obj
 Referenced by issue #86211, Geometry nodes. Error message when Geometry input lower than 1st position
 Referenced by issue #86203, Geometry nodes: second group input interrupts node tree work
 Referenced by issue #86204, Crash: Geometry nodes, node group, second group input crashes Blender
+Referenced by issue #86207, Geometry nodes: copying node tree with several inputs do not work
