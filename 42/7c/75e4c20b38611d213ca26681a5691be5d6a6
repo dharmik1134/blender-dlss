@@ -24,3 +24,4 @@ Referenced by issue #64419, "Set normal from faces" operator does not work in a 
 Referenced by issue #64422, Inconsistent cursor icon changes
 Referenced by issue #64425, Weight Painting Broken, and Eyedropper Crashes
 Referenced by issue #64408, Playback shortcut doesn't fully work
+Referenced by issue #64405, Eevee: Screen Space Reflections break with rotated dupli instances
