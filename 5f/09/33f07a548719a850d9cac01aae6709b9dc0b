@@ -1,2 +1,3 @@
 Referenced by commit 016482f5bb4, Fix #150500: Crash deleting material with unfinished icon preview render
 Referenced by issue #154079, Fix #150500: Crash deleting material with unfinished icon preview render
+Referenced by issue #49829, [2.77a - 2.78] Removal of custom icon previews during add-on unregister crashes Blender
