@@ -3,3 +3,4 @@ Referenced by commit 2998b97d5e1, Fix #147626: Crash when clicking on the "Rende
 Referenced by issue #150566, Fix #150538: ALT + F12 in default scene crashes
 Referenced by issue #150125, API bpy.ops.render.render() uses wrong frame range
 Referenced by issue #147630, Fix #147626: Crash when clicking on the "Rendering" workspace
+Referenced by issue #146305, VSE: Render operators for scene and sequencer
