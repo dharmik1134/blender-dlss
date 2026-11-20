@@ -75,3 +75,4 @@ Referenced by issue #72383, knife tool missing knife project tool
 Referenced by issue #72242, Blender VSE
 Referenced by issue #72247, 3d printing toolbox
 Referenced by issue #72230, Copy rotation is not done if rotation type of both bones is different (Euler - Quaternions)
+Referenced by issue #72197, Effect of Collection order on Linking with scaled proxy armature
