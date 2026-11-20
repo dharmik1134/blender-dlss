@@ -11,3 +11,4 @@ Referenced by issue #78262, Hidden Hair Particles hard to separate from non-hidd
 Referenced by issue #78267, Crash when starting a VR Session using SteamVR
 Referenced by issue #78270, Mantaflow - Noise Bake with Adaptive Domain Crashes Blender
 Referenced by issue #78259, Proportional Edit does not work in particle editing
+Referenced by issue #78241, Cycles crashes when using adaptive sampling and after rendering
