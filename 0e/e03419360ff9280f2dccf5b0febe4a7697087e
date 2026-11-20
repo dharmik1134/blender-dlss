@@ -1,2 +1,3 @@
 Referenced by commit 8b4e0d46b54, Fix: XR: Crash invoking navigation reset with viewfinder enabled
 Referenced by commit 8824f1d88ca, Fix: XR: Location Scouting: Only render Viewfinder when enabled
+Referenced by issue #159535, Fix: XR: Location Scouting: Only render Viewfinder when enabled
