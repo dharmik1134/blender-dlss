@@ -1,1 +1,2 @@
 Referenced by commit 3da07e14405, Fix #163396: strip modifiers properties are set to zero when reset to default
+Referenced by commit a7adafb8fa6, Fix #155106: blender_theme_as_c.py uses wrong header includes
