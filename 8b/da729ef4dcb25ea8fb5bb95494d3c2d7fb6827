@@ -73,3 +73,4 @@ Referenced by issue #111201, crash when import fbx
 Referenced by issue #111182, Weight paint Auto Normalize not working when Armature modifier is disabled for viewport
 Referenced by issue #111188, Wrong property changing `matrix_world` and destructive undo via RMB.
 Referenced by issue #111172, Regression: Adding a node group to node tree creates a copy instead of referencing original datablock.
+Referenced by issue #111174, Geometry Nodes: Node groups not created during current session won't have datablock selector
