@@ -2,3 +2,4 @@ Referenced by issue #65941, Crash when undoing
 Referenced by issue #65153, Agree with T61725: Edge Select in object edit mode does not select the targeted edge
 Referenced by issue #65103, Face select mode with x-ray enabled shows Subdivision modifier's face selection points
 Referenced by issue #65074, [2.8] Crash on switching color
+Referenced by issue #65031, Crash entering editmode with Cycles viewport, edited particle hair + image texture node.
