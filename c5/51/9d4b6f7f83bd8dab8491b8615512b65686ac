@@ -6,3 +6,4 @@ Referenced by issue #79780, Texture baking from multiple objects doesn't work.
 Referenced by issue #79533, Crash when opening file
 Referenced by issue #79353, Procedural Textures with Optix artifact - 2.9
 Referenced by issue #78601, Errors thrown by read_homefile api function
+Referenced by issue #78065, OSL  script comilation fails
