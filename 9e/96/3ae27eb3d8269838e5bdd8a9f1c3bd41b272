@@ -12,3 +12,4 @@ Referenced by issue #43397, Math node - result is 0
 Referenced by issue #43154, weird behaviour: extrusion of edge + isolated vertexes, only edges are extruded
 Referenced by issue #43122, Shrinkwrap modifier confusion on linked meshes
 Referenced by issue #43097, 2.72 not detecting CUDA?
+Referenced by issue #43086, UV Mapping Problem when using Nodes in GE
