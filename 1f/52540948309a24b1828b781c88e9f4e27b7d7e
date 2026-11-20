@@ -4,3 +4,4 @@ Referenced by issue #149483, Geometry Nodes, can't change rotation or scale attr
 Referenced by issue #149428, Changing Working Space will break texture transparency
 Referenced by issue #149431, No active color attribute after object join on 5.0
 Referenced by issue #149420, Cycles spamming multiple error messages when rendering if compositor is enabled in post processing options.
+Referenced by issue #149388, Cycles: Discrepancy between GPU and CPU when sampling image texture with nan input
