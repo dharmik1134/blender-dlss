@@ -72,3 +72,4 @@ Referenced by issue #75379, Mesh breaks when adding various materials in texture
 Referenced by issue #75381, Bug report
 Referenced by issue #75365, Mem leak and file not closed if not enough disk space for render
 Referenced by issue #75341, Blender 2.81 and blender 2.82a crash when I click on Edit -> Preferences -> System
+Referenced by issue #75323, Scene strips are not cached
