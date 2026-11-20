@@ -12,3 +12,4 @@ Referenced by issue #64463, strange visual effect appears with ColorRamp node at
 Referenced by issue #64465, Weird artefacts at color ramp
 Referenced by issue #64466, Eevee not working on Intel UHD 630 / HD 620 / Iris
 Referenced by issue #64439, Crash calling operators after invoke_props_dialog that opens a new window
+Referenced by issue #64441, Gpencil Texture Rotation issue when object is rotated.
