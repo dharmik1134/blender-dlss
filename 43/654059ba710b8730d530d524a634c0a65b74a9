@@ -15,3 +15,4 @@ Referenced by issue #147774, Crashes when using a brush created in the same sess
 Referenced by issue #147759, Crash deleting library from which the current scene is linked
 Referenced by issue #147761, Assets: Array modifier gizmo is rotating
 Referenced by issue #147747, Shader with Repeat Zone
+Referenced by issue #147756, Random Crashes When Joining Grease Pencil Curves in Edit Mode "JOINSTROKES"
