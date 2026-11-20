@@ -4,3 +4,4 @@ Referenced by issue #115080, Crash when auto smooth is enabled
 Referenced by issue #112554, Principal BSDF Specular gives an incorrect result
 Referenced by issue #110001, Regression: Overlay -- Measurement display error when some modifiers are present in the object.
 Referenced by issue #109838, Pie menu sub menu cascade
+Referenced by issue #109811, AMD HIP with 7900XTX crashes using Cycles in Blender 3.6
