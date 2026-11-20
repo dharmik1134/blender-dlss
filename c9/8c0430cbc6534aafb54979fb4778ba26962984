@@ -7,3 +7,4 @@ Referenced by issue #150323, Blender fails on rendeing a scene with HIP-RT enabl
 Referenced by issue #150301, Vertex Groups: Auto-Normalize (edit mode) doesn't respect locked vertex groups.
 Referenced by issue #150294, VSE: proxy render size (below 100) causes glitch frames when preview rendering
 Referenced by issue #150263, Crash when moving Array modifier's handle after copying object with new Array modifier
+Referenced by issue #150244, Compositor Normalize node: Different results with GPU
