@@ -4,3 +4,4 @@ Referenced by issue #63085, Extreme motion blur not rendering correctly in Cycle
 Referenced by issue #63052, Crash on "Grease Pencil Fill" without Grease Pencil Object
 Referenced by issue #63054, Crash on "Grease Pencil Unlink"
 Referenced by issue #63041, Eevee - crash when placing cursor during baking of indirect lighting
+Referenced by issue #63046, Crashing loading .blend file with missing paint tool slots
