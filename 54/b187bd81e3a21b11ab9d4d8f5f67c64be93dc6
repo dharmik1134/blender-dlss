@@ -1,3 +1,4 @@
 Referenced by issue #162324, Thin geometry produces incorrect alpha when render is saved to file
 Referenced by issue #161615, Mesh Normals broken if object has no UVs
 Referenced by issue #161422, Any image used in Geometry Nodes from Image Texture will be converted to Float EXR
+Referenced by issue #161390, Canceling Texture Bake doesn't cancel
