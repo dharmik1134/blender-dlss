@@ -5,3 +5,4 @@ Referenced by issue #166287, HyperFlow 3D Suite: Unified Modeling, Compositor & 
 Referenced by issue #166190, Geometry Nodes modifier on an Empty using the bundled "Array" asset hangs file loading (multithreaded depsgraph, 100% CPU)
 Referenced by issue #166177, PSD files with a layer mask + "real user mask" fail to load (OpenImageIO bug, waiting for upstream fix)
 Referenced by issue #165945, Video Strip bug
+Referenced by issue #165895, Messy Material/Slots behaviour
