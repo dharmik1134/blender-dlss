@@ -74,3 +74,4 @@ Referenced by issue #127874, Disabling Render causes Rigid Body passive object t
 Referenced by issue #127862, Driver's Breaking from 4.1 to 4.2
 Referenced by issue #127855, Crashes after changing bl_socket_idname for interface socket
 Referenced by issue #127803, Parent to triangle changes child location
+Referenced by issue #127805, The Spin operator slowing down to extreme to re-adjust, the bigger the amout of object's vertices
