@@ -4,3 +4,4 @@ Referenced by issue #82631, Color wheel acts unpredictably using Aces ocio
 Referenced by issue #82586, Smooth Shading is not updating while sculpting in material preview mode (flat shading works fine)
 Referenced by issue #82324, Translations: Warning message split into two sentences
 Referenced by issue #82286, Alembic motion blur still fires random velocity vectors and crashes Blender
+Referenced by issue #82190, Nishita Sky's Sun Elevation and Sun Rotation change when rendering with F12
