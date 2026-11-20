@@ -24,3 +24,4 @@ Referenced by issue #59008, Black screen on View Animation window
 Referenced by issue #58994, Subdivision Surface modifier generates artifacts with Mean Crease=1
 Referenced by issue #58949, Wrong assert check for transfor mfeedback
 Referenced by issue #58651, Particle Edit Crash
+Referenced by issue #58629, 2.80 refuses to complete startup to reach splash screen - always hangs grey with AMD graphics driver crash notice
