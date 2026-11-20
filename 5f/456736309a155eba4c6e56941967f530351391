@@ -1,3 +1,4 @@
 Referenced by commit bd871ce2ec8, Fix #150733: Node wrangler does not find Relative Path image sequence
 Referenced by issue #150895, Fix #150733: Node wrangler does not find Relative Path image sequence
 Referenced by issue #150754, Fix #150733: Node wrangler does not find Relative Path image sequence
+Referenced by issue #150733, Node Wrangler Image Sequence Texture Node doesn't work with relative paths
