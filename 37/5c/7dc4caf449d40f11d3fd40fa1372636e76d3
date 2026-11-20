@@ -17,3 +17,4 @@ Referenced by issue #81236, blender 2.82 is much slower and much glitchier than 
 Referenced by issue #80707, Texture Coordinate's Generated mapping differs on Intel and NVidia/AMD
 Referenced by issue #80713, Koordinatensystem
 Referenced by issue #80603, Inverted alpha when rendering in workbench
+Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data" after Averaging Face Area
