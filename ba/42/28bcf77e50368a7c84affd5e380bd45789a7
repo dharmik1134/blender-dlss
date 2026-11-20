@@ -1,3 +1,4 @@
 Referenced by issue #88738, Blender crashes with Glass BSDF + Sharp + Linux CPU
 Referenced by issue #88652, CPU error message OIDN MacOS M1
 Referenced by issue #88642, Hidden objects reappear
+Referenced by issue #88643, Eevee - white pixels on edges of surfaces
