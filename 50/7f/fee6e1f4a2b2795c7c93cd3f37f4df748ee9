@@ -18,3 +18,4 @@ Referenced by issue #67927, Instancing frames and group does not work on Blender
 Referenced by issue #67936, scale node not working in compositor with render size over 100%
 Referenced by issue #67922, Autocompletion in text editor area is not working
 Referenced by issue #67924, Using arrow keys to do single-pixel nudge transforms fails with hiDPI
+Referenced by issue #67910, Bone Selection Issue
