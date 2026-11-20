@@ -3,3 +3,4 @@ Referenced by issue #164538, Fix #163842: File-browser dir stuck editing if it c
 Referenced by issue #163909, Fix #163842: File Browser ignores clicks after typing a path with /
 Referenced by issue #163842, Windows: Save As dialog becomes stuck in the file browser address bar after entering a forward slash
 Referenced by issue #158172, Compositor/Movieclip: Playback speed regression
+Referenced by issue #157329, Blender 5.2a GPU compositor crash when render pass is removed
