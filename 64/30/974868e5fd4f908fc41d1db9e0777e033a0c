@@ -2,3 +2,4 @@ Referenced by issue #134094, VSE: Remove duplicate transform operation from stri
 Referenced by issue #134067, VSE: Transform Menu is exposed twice in Preview
 Referenced by issue #133106, Objects not selectable with Solid Shading and X-Ray
 Referenced by issue #133094, Grease Pencil: Eraser Soft doesn't delete points that reach 0 opacity
+Referenced by issue #133073, Instant crash on entering Edit Mode, with UV editor open
