@@ -1,3 +1,4 @@
 Referenced by issue #147981, BoolTool addon Error 5.0.0 5.1.0a but was work in 4.4.3
 Referenced by issue #147640, Blender will crash immediately if Vulkan is selected as backed.
 Referenced by issue #146347, Can't select bone collections in 5.0
+Referenced by issue #146293, Crash when relink context.workspace.sequencer_scene data block
