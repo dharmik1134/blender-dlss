@@ -9,3 +9,4 @@ Referenced by issue #65699, GPencil Weight Painting unresponsive
 Referenced by issue #65704, Assign shortcuts: add support for enum menus
 Referenced by issue #65706, Align view
 Referenced by issue #64483, Blender crash when we close the render window if we have selected Blener File in Outliner.
+Referenced by issue #63309, Vertex snap malfunction with small dimensions
