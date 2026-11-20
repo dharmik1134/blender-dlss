@@ -12,3 +12,4 @@ Referenced by issue #66901, Cell Fracture using only Bounding Box
 Referenced by issue #66870, AutoIK-Len stops working after releasing the mouse
 Referenced by issue #66872, Changing the Colorspace settings of a Movieclip is not properly updating Camera Background Images
 Referenced by issue #66866, No textures in Sculpt Mode with subdivided Multires
+Referenced by issue #66855, Volume scatter shader affects data render passes.
