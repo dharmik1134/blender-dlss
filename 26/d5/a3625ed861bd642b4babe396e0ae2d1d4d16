@@ -75,3 +75,4 @@ Referenced by issue #58181, Sculpt doesn't update properly in LookDev or Rendere
 Referenced by issue #58183, Cycles combined CPU + GPU render crash
 Referenced by issue #58184, Modifier texture changes don't update the modifier stack
 Referenced by issue #58185, Crash when adjusting a torous in edit mode
+Referenced by issue #58186, import gltf 2.0, select material, crash
