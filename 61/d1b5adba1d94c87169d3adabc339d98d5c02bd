@@ -1,1 +1,2 @@
 Referenced by commit 8670d139c74, Fix: Metal framebuffer completeness errors silent in release builds
+Referenced by issue #165742, Fix: Metal framebuffer completeness errors silent in release builds
