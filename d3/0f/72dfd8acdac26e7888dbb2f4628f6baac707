@@ -26,3 +26,4 @@ Referenced by issue #65977, domain not replaced by fluid if 'Final Resolution' s
 Referenced by issue #65980, Crash on certain model with Boolean operations
 Referenced by issue #65981, Selecting/Moving Beveled, Modifier'd Curve Vertex -> Crash
 Referenced by issue #65982, Image editor window obscures editor window on blend file loading
+Referenced by issue #65960, Crash on entering Edit Mode of BesierCurve (with Extrude and Mirror Modifier)
