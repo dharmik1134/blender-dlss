@@ -1,2 +1,3 @@
 Referenced by commit 783058ed6d8, RNA: don't generate declarations for templated functions
 Referenced by issue #115372, Regression: Switching to edit/sculpt mode loads Asset Libraries into memory
+Referenced by issue #113158, Fade Inactive Geometry overlay disappearing
