@@ -52,3 +52,4 @@ Referenced by issue #129225, Crash when add a driver to Axis property in SimpleD
 Referenced by issue #129214, Shade autosmooth messes up liquid simulation
 Referenced by issue #129211, Volumes: OpenVDB with velocity scale > 0 increases RAM drastically
 Referenced by issue #129126, Speakers in nested VSE scenes don't respect edit offsets
+Referenced by issue #129043, Keymap Editor different icons for same function?
