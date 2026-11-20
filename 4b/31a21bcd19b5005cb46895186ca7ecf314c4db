@@ -2,3 +2,4 @@ Referenced by issue #92454, Crashes when trying to change image type or size usi
 Referenced by issue #92440, Shadow catcher not working in 3.0 alpha
 Referenced by issue #92193, Geometry Nodes: Can't render attributes on new geometry
 Referenced by issue #92158, Crashing on CyclesX Tile Rendering with AS
+Referenced by issue #92160, Geometry Nodes: Geometry Proximity produces invalid values
