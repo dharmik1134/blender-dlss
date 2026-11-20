@@ -4,3 +4,4 @@ Referenced by issue #137986, GITF failed to load
 Referenced by issue #137968, Flipped Normals Present After New Manifold Boolean Operation
 Referenced by issue #137969, GPU Compositor eventually runs out of the system memory and crashes the system.
 Referenced by issue #137957, Grid snapping doesn't work while zoomed out in orthographic mode
+Referenced by issue #137939, Collection Exporter properties no longer respond to Undo
