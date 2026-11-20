@@ -11,3 +11,4 @@ Referenced by issue #140818, Crash while moving object with snapping on
 Referenced by issue #140820, 4.5 Beta crashes on opening my scene from 4.4
 Referenced by issue #140806, Snap tool crashes blender when on face/volume
 Referenced by issue #140808, Blender 4.5b consistently crashes with "segmentation fault" when performing very simple edits
+Referenced by issue #140810, Creating EdgeLoop crash
