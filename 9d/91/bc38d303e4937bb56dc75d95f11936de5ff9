@@ -1,3 +1,4 @@
 Referenced by commit 4397fa50566, Refactor: Convert Node Socket Default Value and Storage readfile code to typed DNA handling.
 Referenced by issue #139175, Refactor: Convert Node Socket Default Value and Storage readfile code to typed DNA handling.
 Referenced by issue #101227, Crash loading certain .exr file in compositor
+Referenced by issue #72246, changing the file format of the file output node in the compositor loses all the input names :(
