@@ -1,3 +1,4 @@
 Referenced by issue #104501, Regression: Blender crashes after using Inset Faces
 Referenced by issue #104395, Regression: Pixels in render result appear blurry during rendering
 Referenced by issue #104380, Saving the file does not save edits to packed textures
+Referenced by issue #104376, Regression: Incorrect wireframe overlay with subdivision surface modifier
