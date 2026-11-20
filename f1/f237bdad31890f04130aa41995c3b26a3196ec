@@ -1,2 +1,3 @@
 Referenced by issue #165531, Compositor: Fix texture node edge misalignment in Camera View (#165496)
 Referenced by issue #165496, Compositor: Texture node edges misalign when panning or zooming viewport in Camera View
+Referenced by issue #163412, Regression: Compositing: Glare node highlights offset in viewport, in high quality mode
