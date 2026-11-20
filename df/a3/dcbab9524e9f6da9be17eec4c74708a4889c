@@ -3,3 +3,4 @@ Referenced by issue #88729, Line Art should have display in front enabled by def
 Referenced by issue #88637, May 27th Build; 'Cannot open (Blend) file, cannot read file or directory
 Referenced by issue #88647, VFX/VSE: ffmpeg update breaks building of proxies
 Referenced by issue #88625, UV Editor Hide Selected not working on multiple selection
+Referenced by issue #88614, Mixdown crashes Blender 2.92.0 and 3.0.0 Alpha
