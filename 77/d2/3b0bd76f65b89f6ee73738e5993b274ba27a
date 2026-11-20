@@ -32,3 +32,4 @@ Referenced by issue #77149, Relations and Extras are still visible when hiding o
 Referenced by issue #77091, Shader outputs black material when node tree is plugged into a bump node.
 Referenced by issue #76956, Keyframing VSE strip does not make FCurve active
 Referenced by issue #76912, Library override does not take "offset from origin" setting into account.
+Referenced by issue #76804, Blender does not import ASCII FBX files
