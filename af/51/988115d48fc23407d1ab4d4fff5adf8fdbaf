@@ -1,3 +1,4 @@
 Referenced by issue #67047, Can't jump to frame when using jack in A/V sync mode
 Referenced by issue #67032, Collections:  Appending scene links random collections to existing scene - Need to change policy on 'orphaned' objects in link/append code
 Referenced by issue #67033, EEVEE: Random Flickering Materials
+Referenced by issue #67013, crash system win 64x
