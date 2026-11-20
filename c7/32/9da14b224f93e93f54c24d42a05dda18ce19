@@ -11,3 +11,4 @@ Referenced by issue #77458, 2.90 crashes after modifying mesh (plane)
 Referenced by issue #77451, Crash by switching between Modes
 Referenced by issue #77409, Instance face duplicated geometry doesn't render in edit mode
 Referenced by issue #73778, Cycles: Embree improvements
+Referenced by issue #71398, EEVEE: long background render times create sluggish viewport
