@@ -26,3 +26,4 @@ Referenced by issue #65508, eevee artifacts in render
 Referenced by issue #65512, Snap Selection to Cursor going to wrong location after Follow Path.
 Referenced by issue #65514, armature modifier affect shading
 Referenced by issue #65502, Crash when moving Collection into disabled Collection
+Referenced by issue #63694, Multi window measure crash
