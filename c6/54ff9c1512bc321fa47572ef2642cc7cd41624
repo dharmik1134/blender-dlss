@@ -2,3 +2,4 @@ Referenced by issue #166336, Severe GPU Compositing Errors when using 'Render La
 Referenced by issue #164788, In Cycles viewport rendered mode, the mouse depth doesn't ignore unselectable objects
 Referenced by issue #164756, Wireframe color on bones shapes broken
 Referenced by issue #164610, EXCEPTION_ACCESS_VIOLATION (0xc0000005) when switching from uv workspace to texture paint workspace
+Referenced by issue #164522, Blender crashes when applying Voxel remesh and Smooth Corrective
