@@ -6,3 +6,4 @@ Referenced by issue #79125, Blender closes with boolean operation
 Referenced by issue #79127, python: crash on scene.ray_cast in frame_change_post with instancing
 Referenced by issue #79113, Artifacts with Screen Space Reflections in Eevee Viewport
 Referenced by issue #79115, Crash on loop cut
+Referenced by issue #79116, GPU Cycles (OpenCL) casting shadow where it should be transparent -- if hair is also rendered in the scene
