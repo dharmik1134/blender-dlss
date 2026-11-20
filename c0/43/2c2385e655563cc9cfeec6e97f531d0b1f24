@@ -9,3 +9,4 @@ Referenced by issue #64217, Blender 2.80 UI bug
 Referenced by issue #64139, Crash when loading file
 Referenced by issue #63046, Crashing loading .blend file with missing paint tool slots
 Referenced by issue #61413, Grease Pencil crashes in 32-Bit version
+Referenced by issue #58375, particle system convert button doesn't do anything.
