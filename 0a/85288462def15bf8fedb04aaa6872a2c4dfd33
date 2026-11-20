@@ -1,3 +1,4 @@
 Referenced by issue #105162, Regression: Array cap material assignment order not respected
 Referenced by issue #104256, Regression: Geometry Nodes: Curve to Points node not propagating attributes from spline domain
 Referenced by issue #103850, Regression: Geometry Node: Crash: Empty meshes -> Join Geometry -> Convex Hull
+Referenced by issue #103663, Regression: The Material Selection node in Geometry Nodes doesn't select any geometry
