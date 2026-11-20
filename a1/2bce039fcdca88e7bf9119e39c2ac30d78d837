@@ -3,3 +3,4 @@ Referenced by commit 0e8d041cb34, Fix: Use Color Temperature prop subtype for li
 Referenced by issue #141760, Exporting to FBX increase the maximum value of light Tint.
 Referenced by issue #141762, Fix #141760: FBX export inadvertently modifies color property on lights
 Referenced by issue #139939, Driver Timeout when switching to Material Preview
+Referenced by issue #139661, Use Color Temperature prop subtype for light temperature
