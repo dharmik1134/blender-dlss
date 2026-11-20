@@ -2,3 +2,4 @@ Referenced by issue #131421, Modeling: other object is not a mesh for lattice/cu
 Referenced by issue #131422, Snapping 3D cursor to selection shows up in undo history but can't be undone
 Referenced by issue #131374, Grease pencil subdivide icon is not consistent
 Referenced by issue #131377, Subdivide modifier doesn't update automatically
+Referenced by issue #131367, Grease pencil multiframe does not turn off in object mode
