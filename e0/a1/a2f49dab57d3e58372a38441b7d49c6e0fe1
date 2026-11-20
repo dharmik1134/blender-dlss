@@ -4,3 +4,4 @@ Referenced by issue #87279, External OSL scripts are not compiled anymore
 Referenced by issue #87262, Random freezes
 Referenced by issue #87263, Grease Pencil. Can't animate Factor value of Build modifier.
 Referenced by issue #87257, Line art intersections do not show when Source Type is Object
+Referenced by issue #86767, blender crashes when editing in edit mode an object with same object data
