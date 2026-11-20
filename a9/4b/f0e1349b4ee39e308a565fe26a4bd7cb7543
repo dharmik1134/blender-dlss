@@ -1,1 +1,2 @@
 Referenced by issue #69840, curve handle colors viewport display inconsistent with theme settings
+Referenced by issue #69602, Bevel width in edit mode not clamping to surrounding vertices in all cases.
