@@ -3,3 +3,4 @@ Referenced by issue #80992, Connected Only option of Proportional Editing in Par
 Referenced by issue #80978, Blender 2.91 build crash
 Referenced by issue #80982, Crash when using any custom transform orientation besides the first one created
 Referenced by issue #80984, Texure color in sculpting mode is empty
+Referenced by issue #80966, when a modal operator has bl_options GRAB_CURSOR enabled,  event.type MIDDLEMOUSE isn't raised if event.mouse_prev_x is greater than context.area.width
