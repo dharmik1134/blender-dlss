@@ -2,3 +2,4 @@ Referenced by issue #91925, Transform Affect Only doesn't work when you type in 
 Referenced by issue #91755, Eevee not rendering any of the texture nodes in Principled BSDF inputs.
 Referenced by issue #91596, Lights Volume Scatter option in ray visibility not working anymore
 Referenced by issue #91520, cycles.is_holdout no longer works in 3.0
+Referenced by issue #91532, File format is not supported in file and File written by newer Blender binary (300.11), expect loss of data!
