@@ -1,2 +1,3 @@
 Referenced by commit 94d4864fa88, Fix: Asset shelf quick tooltips not showing
 Referenced by issue #129112, Asset Shelf : Custom operator no longer work in 4.3
+Referenced by issue #123853, Brush Assets: Highlight first brush on type to search, activate with enter
