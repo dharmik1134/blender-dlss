@@ -91,3 +91,4 @@ Referenced by issue #67446, Box selection in UV editor does not work with Island
 Referenced by issue #67448, Shader node float precision issue cause different results on CPU and GPU
 Referenced by issue #67449, OpenGL: Failed to find immediate register.
 Referenced by issue #67450, Undo breaks lattice
+Referenced by issue #67441, User Interface (Hitbox mis-aligned)
