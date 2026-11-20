@@ -3,3 +3,4 @@ Referenced by issue #155595, UI Blender 5.1 properties editor bug
 Referenced by issue #153226, Regression: Sculpting: Shapekey Solo breaks undo steps.
 Referenced by issue #151613, Bug with Boolean modifier
 Referenced by issue #150414, [linux] copying on the steam version of blender crashes steam and then blender when you try to re open it
+Referenced by issue #150019, Compositor: AOV causes viewport to stop updating
