@@ -1,1 +1,2 @@
 Referenced by issue #112309, python - max property precision is showing unused digits.
+Referenced by issue #112146, Access violation in `vk_icdNegotiateLoaderICDInterfaceVersion` when putting computer to sleep.
