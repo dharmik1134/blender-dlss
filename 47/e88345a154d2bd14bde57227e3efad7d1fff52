@@ -2,3 +2,4 @@ Referenced by issue #88931, Crashing with cycle after shift from preview to rend
 Referenced by issue #88727, Boolean modifier difference not working properly on plane's with vertex
 Referenced by issue #88606, Sequencer preview not updated after change of color space of video
 Referenced by issue #88502, Blender crashing when opening by .blend or after open .blend file
+Referenced by issue #88486, Failed to create CUDA context (Illegal adress) - Toggle local view
