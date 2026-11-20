@@ -72,3 +72,4 @@ Referenced by issue #127298, GP Legacy: Layer transforms not updating correctly
 Referenced by issue #126857, Bevel node not working when OSL is enabled in GPU mode with Optix
 Referenced by issue #126749, HIP-RT Memory leak in Cycles viewport
 Referenced by issue #126670, 2D animation closes blender in 4.2
+Referenced by issue #126457, OBJ export always exports 2-vertex line segments, instead of connected strips
