@@ -1,2 +1,3 @@
 Referenced by commit 3b4388188c3, Cleanup: comment out an unused scan from 3D text flush alignment
 Referenced by commit bcfeeeecdab, Fix #122466: Underlines on Text objects have overlapping geometry
+Referenced by commit 629a1c1639c, Fix T70418: Text Underline stays Flat on TextCurve Extrude
