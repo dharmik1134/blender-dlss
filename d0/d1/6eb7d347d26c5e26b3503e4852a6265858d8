@@ -5,3 +5,4 @@ Referenced by issue #76157, Intel Open Image Denoise artifact through 99%+ trans
 Referenced by issue #76168, Workbench shadows behind a culled backface are inverted.
 Referenced by issue #76149, Sun direction for sky texture is reset after selecting Render Image
 Referenced by issue #76152, Shortcut Underline in menu under wrong letter or unclear
+Referenced by issue #76155, 'Object lost data' on copy-pasting
