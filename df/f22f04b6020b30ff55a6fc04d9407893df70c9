@@ -1,1 +1,2 @@
 Referenced by issue #152765, The Lattice vertex points in the edit mode are not getting selected, while a deform modifier is active.
+Referenced by issue #152150, Vulkan affecting the shader result when mixing color and BSDFs
