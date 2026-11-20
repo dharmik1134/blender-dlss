@@ -1,3 +1,4 @@
 Referenced by issue #71547, Consistent crash trying to run a tutorial (https://www.youtube.com/watch?v=8345b44CYMU)
 Referenced by issue #64746, Meshes with cached physics not updating correctly in rendered animations if hidden
 Referenced by issue #64691, Ngons + Subdivision modifier causing massive performance issues
+Referenced by issue #64625, Eevee dark edges on 8bit sRGB textures
