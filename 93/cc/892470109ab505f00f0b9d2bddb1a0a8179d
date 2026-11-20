@@ -8,3 +8,4 @@ Referenced by issue #95930, branches connected to inactive composite nodes are s
 Referenced by issue #95900, EEVEE: polygonal AO artifacts caused by Bent Normals and smooth shading with specific material settings
 Referenced by issue #95903, Geometry node don't expose materials to the solidify modifier
 Referenced by issue #95908, render slots are not tied to the render
+Referenced by issue #95894, Cycles: Different results of the same scene on different computers
