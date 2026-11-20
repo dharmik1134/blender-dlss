@@ -1,3 +1,4 @@
 Referenced by issue #130023, Outliner Sync Selection causes object to be mistakenly deleted when trying to delete it's Actions/Materials
 Referenced by issue #130013, 4.3 beta Eevee DOF darkens part of image in partially blurred area
 Referenced by issue #129998, glb export not working
+Referenced by issue #129989, Brush Thumbnail refreshes after every undo
