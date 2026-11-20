@@ -2,3 +2,4 @@ Referenced by issue #146609, Changing anaglyph colors does not work anymore. Als
 Referenced by issue #145762, Geometry Nodes: Crash in SDF Boolean node
 Referenced by issue #145753, Crash deleting a keyframe for another slot when tweaking
 Referenced by issue #145740, Blender hangs when quitting from GPU compositor
+Referenced by issue #145732, Selection Outline disappears in Xray shading
