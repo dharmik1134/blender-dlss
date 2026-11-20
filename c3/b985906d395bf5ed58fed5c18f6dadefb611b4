@@ -3,3 +3,4 @@ Referenced by issue #122455, Display Wireframe crashes on edge wire mesh
 Referenced by issue #122381, Text overlay shadows broken
 Referenced by issue #122369, EEVEE Next: quantization on flat surface
 Referenced by issue #122359, Huge difference in reflections with EEVEE Next light probes
+Referenced by issue #122366, custom nodes socket enable flag not returnable after False statement
