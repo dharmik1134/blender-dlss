@@ -1,1 +1,2 @@
 Referenced by issue #98145, Regression: Cannot select and move multiple nodes in Shader Editor (Industry compatible keymap)
+Referenced by issue #98072, Regression: When appending a Scene, the Collections that are turned off get instanced into Current Scene
