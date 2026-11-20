@@ -50,3 +50,4 @@ Referenced by issue #67791, Boolean modifier changes its operation intermittentl
 Referenced by issue #67795, q key crashes blender RC3 when in file menu
 Referenced by issue #67796, Bottom Tool tip keybinds when in grab mode.
 Referenced by issue #67798, Viewport Vertex Color
+Referenced by issue #67772, Grease Pencil object with shadow effect applies a horizontal wave effect when rendered even though the check box is not clicked.
