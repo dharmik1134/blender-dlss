@@ -36,3 +36,4 @@ Referenced by issue #157016, Fix: Geometry Nodes: Color input soft limits are br
 Referenced by issue #156952, Error if Brushstroke Tools add-on is enabled
 Referenced by issue #156955, Node tools menu cannot find tools marked as assets anymore
 Referenced by issue #156846, Cleanup: Geometry Nodes: Rename settings to settings_legacy
+Referenced by issue #156825, Cleanup: Geometry Nodes: Remove legacy settings access from RNA
