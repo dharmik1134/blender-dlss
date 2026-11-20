@@ -1,2 +1,3 @@
 Referenced by commit dd2525c3627, Revert "Freestyle: lazy load 'export_svg'"
 Referenced by issue #42313, Ruler always measures 0.0
+Referenced by issue #42298, Problems with Freestyle SVG file output
