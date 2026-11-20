@@ -8,3 +8,4 @@ Referenced by issue #70196, Viewport rotation frozen at startup due to config an
 Referenced by issue #70180, Batch Rename dialog gets added backslash (escapes valid characters)
 Referenced by issue #70181, Render window
 Referenced by issue #70185, [Cycles]
+Referenced by issue #70177, Blender crashes when to to_track_quat() called without arguments
