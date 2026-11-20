@@ -8,3 +8,4 @@ Referenced by issue #65466, Holdout shader not working in Eevee
 Referenced by issue #65468, Hiding Portions of the Control Grid of a Nurbs Surface Leads to Incorrectly Drawn Unhidden Mesh, and Artifiacts
 Referenced by issue #65469, 2d Nurbs Curve Exturude Reset itself with each ctrl+Z
 Referenced by issue #65471, unable to select other objects if an armature is in pose mode, even if Lock Object Modes is unchecked
+Referenced by issue #65452, Depth of Field bug
