@@ -4,3 +4,4 @@ Referenced by issue #87678, VSE - Metastrip's Blend mode ignored with Effect str
 Referenced by issue #87472, Open file dialog causes application to hang
 Referenced by issue #87451, Crash to Desktops I think 10+ today
 Referenced by issue #87441, Vertex group attributes converted to color data (using Geometry Nodes) is killed by the subdivision surface modifier
+Referenced by issue #87375, Line art modifier affects other other grease pencils
