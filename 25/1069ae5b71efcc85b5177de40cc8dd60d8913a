@@ -1,1 +1,2 @@
 Referenced by commit e97d34aba6c, Fix #117266: Sculpt: Initialize Face Sets not updating
+Referenced by issue #117266, Sculpt: Initialize Face Sets By Loose Parts not updating right away
