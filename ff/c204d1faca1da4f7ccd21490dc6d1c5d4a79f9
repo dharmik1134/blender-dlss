@@ -3,3 +3,4 @@ Referenced by commit a20f3673795, Fix #141026: Degenerate Dissolve crashes Blend
 Referenced by issue #141713, Crash when switching rendering devices
 Referenced by issue #141400, Blender becomes unresponsive when adding a metaball under specific conditions
 Referenced by issue #141063, When a material's render method is set to "Blended", Cryptomatte does not work.
+Referenced by issue #141064, When the Material Output is transparent, AOV Output is ignored.
