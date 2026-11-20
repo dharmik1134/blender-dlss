@@ -22,3 +22,4 @@ Referenced by issue #105939, Texture Error
 Referenced by issue #105914, Viewport Error
 Referenced by issue #105900, Memory leak while rendering with particle hair?
 Referenced by issue #105891, Performance drops in node editor when rendering multiple special characters in socket names.
+Referenced by issue #105745, Transformation orientation  Local doesn't Work
