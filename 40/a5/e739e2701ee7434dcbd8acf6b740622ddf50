@@ -87,3 +87,4 @@ Referenced by issue #120978, Geometry Nodes Simulation Zone interferes with Arma
 Referenced by issue #120953, Eevee render crash with motionblur and geometry nodes
 Referenced by issue #120924, Objects getting transformed together when origin is at same position
 Referenced by issue #120914, Extremely slow rendering on GPU-Cycles - nVidia drivers problem?
+Referenced by issue #120916, Blender crashes loading project.
