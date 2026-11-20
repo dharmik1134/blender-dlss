@@ -4,3 +4,4 @@ Referenced by issue #97881, Regression: Specular highlights are missing in Gloss
 Referenced by issue #97709, Compositor:  Scenes are being set to no users after doing a full copy.
 Referenced by issue #97575, Regression: going in and out of full screen causes the compositor to re-calculate unnecessarily.
 Referenced by issue #97522, seed is always animated even when disabled.
+Referenced by issue #97340, Color Atributes: Inverted Smooth filter gives diferent artifacts in diferent Color Attributes
