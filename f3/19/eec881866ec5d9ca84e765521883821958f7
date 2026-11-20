@@ -13,3 +13,4 @@ Referenced by issue #78936, Fluid simulation not working after adding domain and
 Referenced by issue #78916, Merge by distance produces unexpected results
 Referenced by issue #78917, Cuda out of memory on a simple walk cycle
 Referenced by issue #78908, Sampling and Integrator Presets show updates only when you left popup window
+Referenced by issue #78892, Crash/unresponsive on attempting to select image texture while Blender is full-screened
