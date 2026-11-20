@@ -15,3 +15,4 @@ Referenced by issue #84365, Blender crash when using the mask brush on a recentl
 Referenced by issue #84366, Export to gltf 2.0 causes closing the program
 Referenced by issue #84368, Segmentation fault when changing size of added objects
 Referenced by issue #84370, Sculpt: Line Project doesn't work with Shape Keys
+Referenced by issue #84358, Hair physics not working for smoothed objects
