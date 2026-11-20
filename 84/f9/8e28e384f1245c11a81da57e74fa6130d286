@@ -4,3 +4,4 @@ Referenced by issue #91616, GeometryNodes: Attributes in shader not visible in E
 Referenced by issue #91608, Cycles crashes if Tile Size is set to 0
 Referenced by issue #91609, Cycles X doesn't show proper reflection intensity until denoised
 Referenced by issue #91585, Render times getting higher after small changes to a scene
+Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
