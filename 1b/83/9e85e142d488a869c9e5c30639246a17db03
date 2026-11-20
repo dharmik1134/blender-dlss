@@ -16,3 +16,4 @@ Referenced by issue #63875, Right arrow to show properties region, won't work if
 Referenced by issue #63866, Crash after using Dyntopo with assigned Displace
 Referenced by issue #63850, Icons bug
 Referenced by issue #63851, Cycles Volume-SCatter shader crashes when changing frame in preview
+Referenced by issue #63855, Blender 2.80 Crashing at Start Up
