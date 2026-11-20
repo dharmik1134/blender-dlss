@@ -1,1 +1,2 @@
 Referenced by commit 2d4329299e6, Fix: XR runtime name RNA getter writes past string buffer
+Referenced by issue #166279, Stack buffer overflow in Blender's XR runtime name getter
