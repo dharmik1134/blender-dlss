@@ -1,2 +1,3 @@
 Referenced by issue #107732, Outliner: Online Manual (F1) link in the context menu not working
 Referenced by issue #107705, Nodes: Group input subtype "Angle" max values are in radians, but the default implies degrees.
+Referenced by issue #107423, Geometry Nodes: Stored attribute passing not working from modifier to modifier
