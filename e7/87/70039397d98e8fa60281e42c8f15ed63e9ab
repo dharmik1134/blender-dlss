@@ -23,3 +23,4 @@ Referenced by issue #64953, Cryptomatte - File Output node is messing up the mul
 Referenced by issue #64959, 1px Outline Width same as 2px for selections in object mode
 Referenced by issue #64962, Eevee: Transparent material black parts
 Referenced by issue #64963, Scene fails to render if object is deleted
+Referenced by issue #64965, Crash in texture paint mode !
