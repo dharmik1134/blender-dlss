@@ -11,3 +11,4 @@ Referenced by issue #65893, Object edit cage disappears whenever the deformed ob
 Referenced by issue #65894, Extrude missing underside face
 Referenced by issue #65882, Blender 2.8. FALLING, after moving one collection into another one (that in excluded mode)
 Referenced by issue #65886, Crash when deleting a scene when "New Main Window" is open
+Referenced by issue #65889, Hair Particles not updating in Viewport when using image sequence textures to drive Hair Size
