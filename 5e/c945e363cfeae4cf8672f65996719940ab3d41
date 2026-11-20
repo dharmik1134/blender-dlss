@@ -1,3 +1,4 @@
 Referenced by issue #155490, Regression: Loose mesh vertices not shown (correctly) in Object Mode
 Referenced by issue #155087, Packed assets lose animated drivers
 Referenced by issue #155088, 4.5.0 and newer crash without error message if a PropertyGroup tries to write itself from update method
+Referenced by issue #155052, Edges in edit mode are covered by the 3D viewport grid
