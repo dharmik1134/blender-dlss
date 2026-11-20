@@ -35,3 +35,4 @@ Referenced by issue #164227, Update All removes wheel dependencies of extensions
 Referenced by issue #164168, Crash selecting bone in Armature Edit Mode when Mesh selectability is disabled
 Referenced by issue #164129, Blender  crashes when setting out of range point in custom bevel curve
 Referenced by issue #164078, new packed asset append keeps
+Referenced by issue #164018, Collections mark as asset
