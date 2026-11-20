@@ -1,1 +1,2 @@
 Referenced by issue #159751, Blender 5.x crashes with old LuxCore scenes
+Referenced by issue #130848, When the default startup file with more passes is opened, the passes will be displayed incompletely.
