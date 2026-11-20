@@ -50,3 +50,4 @@ Referenced by issue #111906, Input Sample on Sculpt Brushes isn't Saved with Bru
 Referenced by issue #111837, UV: Mesh won't Unwrap at all
 Referenced by issue #111703, VSE: Banding and color shift when decoding some videos (mostly in dark areas)
 Referenced by issue #111671, Grid artefacts in ortho view on Intel Arc 770
+Referenced by issue #111618, Python error when saving blender file
