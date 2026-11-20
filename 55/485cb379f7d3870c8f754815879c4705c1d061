@@ -25,3 +25,4 @@ Referenced by issue #109613, Alpha Blend Mode doesn't work
 Referenced by issue #109253, OSL Voronoi Smooth F1 Breaks When Smoothness Is Set to 0.0
 Referenced by issue #109254, Voronoi Distance Output Clamps at 8.0 with low Minkowski Exponents
 Referenced by issue #108918, Blender closes in wireframe mode
+Referenced by issue #108813, Issue with what monitor Blender starts on
