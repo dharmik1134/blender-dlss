@@ -1,3 +1,4 @@
 Referenced by commit c13a6d45038, Fix #161407: Cycles texture cache HDRI broken with CPU + GPU render
 Referenced by issue #161682, Fix #161407: Cycles texture cache HDRI broken with CPU + GPU render
 Referenced by issue #159167, File Output node "Output Paths" panels shows wrong file paths for multi-views
+Referenced by issue #159131, Rigify: Converting rotation mode from Quaternion to Euler throws an error (fcurve.group is none, probably a missing check)
