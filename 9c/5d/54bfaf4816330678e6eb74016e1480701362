@@ -13,3 +13,4 @@ Referenced by issue #66095, Graph editor curve display ignores scene's Unit Syst
 Referenced by issue #66097, Viewport shading type is changed from "Rendered" to "Solid" when saving/reverting project
 Referenced by issue #66083, Hair Info -> Tangent Normal still not working properly in Eevee
 Referenced by issue #66087, OBJ file import does not show edges until entering edit mode
+Referenced by issue #66088, modifier keys are ignored for mouse actions when window does not have focus
