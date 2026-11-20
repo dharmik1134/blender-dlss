@@ -8,3 +8,4 @@ Referenced by issue #105978, Box Select (B) changed to Left Mouse unable to Dese
 Referenced by issue #101096, Crashing when enabling "Shadows" in Viewport
 Referenced by issue #100505, Memory leak with no actions at all.
 Referenced by issue #99941, my models appear transparent
+Referenced by issue #99872, Regression: Crashes when using packed text font in VSE
