@@ -4,3 +4,4 @@ Referenced by issue #165889, Fix #165582: Filmic guard denormalizes to zero on A
 Referenced by issue #165582, Vulkan: Filmic view transform does not display certain colours properly on Qualcomm GPU
 Referenced by issue #164152, Fix #164118: Disable flush-to-zero for task scheduler by default
 Referenced by issue #164118, UserWarning: The value of the smallest subnormal for <class 'numpy.float32'> type is zero.
+Referenced by issue #163192, Failing tests in linux sanitizer builds mem leak related to `tbb::task_scheduler_observer`
