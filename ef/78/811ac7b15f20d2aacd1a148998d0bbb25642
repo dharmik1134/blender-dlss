@@ -1,3 +1,4 @@
 Referenced by issue #108456, Regressino: Geometry Node: Edge Path to Curves does not work with anonymous attributes
 Referenced by issue #103982, Bilinear interpolation works poorly when scaling down
 Referenced by issue #103756, Regression: Geometry Node: Anonymous attribute tooltip display wrong dependencies names
+Referenced by issue #103734, Regression: Geometry Node: Deterministic anonymous attribute did not propagate for Reroute node
