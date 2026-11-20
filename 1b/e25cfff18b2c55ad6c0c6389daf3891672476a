@@ -69,3 +69,4 @@ Referenced by issue #108334, Normal map node worked is not correct
 Referenced by issue #108300, Random rectangles 'missing' when rendering with optix + motion blur
 Referenced by issue #108293, metaballs "active element" panel is missing
 Referenced by issue #108294, metaballs broken instancing
+Referenced by issue #108242, Displacement works incorrect
