@@ -4,3 +4,4 @@ Referenced by issue #136831, Blender 4.4 crash on Mac arm64 trying to draw an em
 Referenced by issue #131943, Python: GPUShader.format_calc not working for POLYLINE_FLAT_COLOR
 Referenced by issue #131236, Python: can't build btach for POLYLINE_FLAT_COLOR builtin shader
 Referenced by issue #131133, Viewport Navigation Gizmo sometimes doesn't display the axis lines.
+Referenced by issue #131091, Weird Lines appearing in Gizmo Overlays
