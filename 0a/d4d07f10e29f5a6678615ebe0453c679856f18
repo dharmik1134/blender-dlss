@@ -2,3 +2,4 @@ Referenced by issue #104162, Preview does not match render when processing video
 Referenced by issue #104137, Broken HIP device detection in master
 Referenced by issue #104129, Repeatable crashing bug with 'Point Count' option in Add tool while curve sculpting.
 Referenced by issue #104132, Regression: Vertex colors/attributes no longer displaying in Solid shading
+Referenced by issue #103385, Regression: Asset Browser Thumbnails take long time to load
