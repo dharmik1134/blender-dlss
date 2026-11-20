@@ -1,1 +1,2 @@
 Referenced by issue #104230, Regression: Aborting node link drag will get status bar stuck
+Referenced by issue #103393, Cycles render time regression with AMD GPUs on macOS
