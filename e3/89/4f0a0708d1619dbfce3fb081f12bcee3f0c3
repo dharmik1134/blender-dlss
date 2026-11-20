@@ -6,3 +6,4 @@ Referenced by issue #146639, Crash using UV Grab, Relax or Pinch with attached m
 Referenced by issue #133655, Fix #133551: Crash accessing scene.tool_settings.uv_sculpt
 Referenced by issue #133551, Crash: Invalid RNA code for `Scene.tool_settings.uv_sculpt`
 Referenced by issue #132016, Possible Relax vertices in UV crash (wrong uv_sculpt size, missing defaults)
+Referenced by issue #121410, Blender crashing upon opening or during edit of file: EXCEPTION_ACCESS_VIOLATION
