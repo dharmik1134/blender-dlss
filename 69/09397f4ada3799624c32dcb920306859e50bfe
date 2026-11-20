@@ -1,2 +1,3 @@
 Referenced by issue #149689, Regression: Skin modifier no longer works when Subdivision Surface is applied before it.
 Referenced by issue #149621, Cycles: SSS Random walk shows edges
+Referenced by issue #149608, Crash moving grease pencil stroke in edit mode while playing animation
