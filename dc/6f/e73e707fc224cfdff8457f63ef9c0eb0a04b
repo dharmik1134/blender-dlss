@@ -10,3 +10,4 @@ Referenced by issue #98459, Edit mode vertex_weight_paste does not copy to unass
 Referenced by issue #98424, Grease Pencil modifier "line art" won't draw objects with Geometry Nodes Instances.
 Referenced by issue #98405, False color look gives incorrect values
 Referenced by issue #98416, BSDF / PBR Materials non reflective on Blender 3.3 Exports in glTF-2 (separated files) format.
+Referenced by issue #98403, Mesh to Volume and Volume Displace modifiers crash with the new Hair Curve when pressing apply
