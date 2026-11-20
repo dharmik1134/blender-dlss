@@ -17,3 +17,4 @@ Referenced by issue #58674, Knife Tool isnt working with two and more objects in
 Referenced by issue #58659, Absolute grid snap don't work properly with custom grid scale
 Referenced by issue #58662, Crashes and freezes with hair and motion blur
 Referenced by issue #58648, Timeline scroll is set to RMB
+Referenced by issue #58658, Texture coordinate from another object seems does not work render/lookdev modes
