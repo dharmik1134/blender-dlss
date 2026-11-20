@@ -1,3 +1,4 @@
 Referenced by issue #137794, Incorrect curve dimensions
 Referenced by issue #137748, Green Screen Crash - Vulkan - VIDEO_MEMORY_MANAGEMENT_INTERNAL: working with geometry nodes gizmos extensively crashed
 Referenced by issue #137738, Face sets from selection turns the object into flat shaded
+Referenced by issue #137724, Compositor: Assert when updating node editor during rendering
