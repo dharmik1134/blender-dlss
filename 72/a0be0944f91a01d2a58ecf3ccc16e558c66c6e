@@ -13,3 +13,4 @@ Referenced by issue #127396, Sculpt Mode: Invert Mask only done on part of the m
 Referenced by issue #127398, Sculpt Mode: Transform tools are broken with non-uniform object scaling
 Referenced by issue #127399, Missing brush visualization when using Shift to smooth
 Referenced by issue #127400, Sculpt Mode: Painting is not updated
+Referenced by issue #127225, Vulkan: Memory leak during rendering
