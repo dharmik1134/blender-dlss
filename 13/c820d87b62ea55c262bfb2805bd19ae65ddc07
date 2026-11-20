@@ -1,2 +1,3 @@
 Referenced by issue #83282, Infinity cast to integer when creating hair particle system with children
 Referenced by issue #83185, Cycles: Divide by zero with sky texture
+Referenced by issue #83174, CMake configure fail when building Blender on MacOS using custom LIBDIR
