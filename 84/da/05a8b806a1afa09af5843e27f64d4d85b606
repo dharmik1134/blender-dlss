@@ -4,3 +4,4 @@ Referenced by issue #111164, Blender viewport and cycle render not working with 
 Referenced by issue #107730, Vertex edit mode bug
 Referenced by issue #98748, Can't pan/orbit
 Referenced by issue #95897, Blender 3.x always appends the rig along with the rigged object
+Referenced by issue #95227, A single texture from a UDIM won't load as such
