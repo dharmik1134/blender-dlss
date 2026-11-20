@@ -13,3 +13,4 @@ Referenced by issue #90030, Overlays ( Face orientation, weight maps etc ) z-fig
 Referenced by issue #89294, In the Render Mode of Shading window Light is working but in Render Mode of Layout Window Light is not working in viewport
 Referenced by issue #87707, Smoke doesn't work correctly
 Referenced by issue #86683, Nonfunctional "Vertex Weight Proximity" Modifier's Influence Mask Inversion
+Referenced by issue #86665, subdivision modifier behaving incorrectly.
