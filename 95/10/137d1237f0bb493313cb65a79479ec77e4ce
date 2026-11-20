@@ -5,3 +5,4 @@ Referenced by issue #44288, A mouse does not work with Edge slide tool.
 Referenced by issue #44289, mouse cursor does not return to an arrow cursor.
 Referenced by issue #44296, python script not executing correctly
 Referenced by issue #44276, panel scrollbars shortcut keys now making timeline jump to next keyframe.
+Referenced by issue #44278, Sticky Keys: TabKey cannot be used to enter editmode
