@@ -10,3 +10,4 @@ Referenced by issue #147339, Some Nodes are not Supported by Volume Grid and the
 Referenced by issue #147334, Missing linked node groups don't have output sockets
 Referenced by issue #147317, Crash when running `ui_test_undo.view3d_mesh_particle_edit_mode_simple` test
 Referenced by issue #147249, Vulkan: EEVEE reflections randomly turn pink
+Referenced by issue #141455, Sidebar tabs wiggle when resizing and enabling/disabling them
