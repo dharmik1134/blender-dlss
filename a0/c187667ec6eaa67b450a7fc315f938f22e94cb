@@ -4,3 +4,4 @@ Referenced by issue #49041, Link -> Make Local -> All doesnt do anything
 Referenced by issue #49045, Splash screen only shows up very quickly
 Referenced by issue #49048, Microdisplacement; adaptive dicing introduces interpolation errors in the rendered view
 Referenced by issue #49049, Microdisplacement; stitching between two faces of different material indices does not exist (when dicing is used)
+Referenced by issue #49051, Exp. Microdisplacement; trying to use adaptive dicing on a torus crashes Blender when starting a render
