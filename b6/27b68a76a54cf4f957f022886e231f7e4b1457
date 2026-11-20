@@ -1,2 +1,3 @@
 Referenced by issue #125879, Regression: Instances cause blender so slow down while saving the file or crash.
 Referenced by issue #125870, Smooth by Angle disables Cycles motion blur for small angles
+Referenced by issue #125872, EXCEPTION_ACCESS_VIOLATION when assigning shader to curve
