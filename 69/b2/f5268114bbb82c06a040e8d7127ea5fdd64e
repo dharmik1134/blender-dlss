@@ -12,3 +12,4 @@ Referenced by issue #61428, Node editor's "Interface" panel shows in all tabs
 Referenced by issue #61430, window_manager.invoke_popup() does not respect preferences.view.ui_scale
 Referenced by issue #61418, prop_search() on collections returns annotated name of collection in destination string property
 Referenced by issue #61421, Vertices selection bug in Edit mode
+Referenced by issue #61424, System context menu gone for taskbar icon
