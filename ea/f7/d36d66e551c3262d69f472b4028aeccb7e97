@@ -1,1 +1,2 @@
 Referenced by issue #76862, Edge masking artefacts on higher subdiv levels when removing the mask from lower subdivs
+Referenced by issue #76842, Multires & Undo & Frame Change causes weird behaviour with shapekeys
