@@ -1,3 +1,4 @@
 Referenced by issue #75789, cant select through the model with wireframe, have to activate xray additionally.
 Referenced by issue #75774, Unexpected output from Musgrave Texture
 Referenced by issue #75769, grid subdivisions has stopped working, so grid snapping is no longer effective.
+Referenced by issue #75760, Different gamma/colors in Blender 2.90 / 2.82.
