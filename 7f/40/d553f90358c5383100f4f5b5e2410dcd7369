@@ -11,3 +11,4 @@ Referenced by issue #60763, Workbrench render enginer + F12 = rapidly closed Ble
 Referenced by issue #60746, Eevee Material Editing Lag/Jerkiness
 Referenced by issue #60748, Grease Pencil. "Move extremes" problem.
 Referenced by issue #60752, Linked duplicated mesh does not update in edit mode after making its data single user
+Referenced by issue #60737, Crash when rendering with Workbench engine
