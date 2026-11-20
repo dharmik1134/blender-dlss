@@ -36,3 +36,4 @@ Referenced by issue #52106, Render window don't close from Windows taskbar thumb
 Referenced by issue #52095, Blender 2.78.5/2.79 - Cannot switch to OpenCL render.
 Referenced by issue #52080, File Permissions Bug in Windows  - Blender ignores Windows folder permissions and fails to write in valid folders with proper permissions.
 Referenced by issue #52076, Boolean. Change BMesh to Carve = crush
+Referenced by issue #52063, Bake Action inaccurate for Spline IK
