@@ -1,3 +1,4 @@
 Referenced by issue #129992, Face-select causes flickering in Eevee render mode
 Referenced by issue #129925, Minimum Stretch unwrap fails on meshes with holes
 Referenced by issue #129825, Incorrect edges from Grease Pencil file conversion
+Referenced by issue #129819, GPv3: Call menu shortcut doesn't work with all tools
