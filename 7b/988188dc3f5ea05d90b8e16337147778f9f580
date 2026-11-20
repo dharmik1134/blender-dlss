@@ -2,3 +2,4 @@ Referenced by issue #81074, access violation when aligning origin to view
 Referenced by issue #80992, Connected Only option of Proportional Editing in Particle Edit mode doesn't work
 Referenced by issue #80978, Blender 2.91 build crash
 Referenced by issue #80982, Crash when using any custom transform orientation besides the first one created
+Referenced by issue #80984, Texure color in sculpting mode is empty
