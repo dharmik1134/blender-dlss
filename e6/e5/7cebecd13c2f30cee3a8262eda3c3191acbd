@@ -5,3 +5,4 @@ Referenced by issue #103671, Regression: Memory leak: Something with materials s
 Referenced by issue #103372, Memory leak when adjusting material properties in Rendered view
 Referenced by issue #103314, Blender generates crash log without actual crash
 Referenced by issue #103225, GPencil: Line Art modifier generates no strokes from Loose Edges
+Referenced by issue #103228, EEVEE NEXT: Memory leak when switching render type
