@@ -7,3 +7,4 @@ Referenced by issue #90673, group category is visible in the compositor n panel 
 Referenced by issue #90658, Using center of gizmo for translation is inconsistent based on viewing angle.
 Referenced by issue #90645, VDB Volume renders produce diagonal lines
 Referenced by issue #90641, Wireframe overlay doesn't work as expected (does not hide edges of coplanar faces)
+Referenced by issue #90614, Questionable node wiring behavior
