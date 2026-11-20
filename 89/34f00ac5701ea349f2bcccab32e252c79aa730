@@ -1,2 +1,3 @@
 Referenced by commit 641bbc820f9, Curves: Don't allow resolutions less than 1
 Referenced by commit 4f284873d0e, Fix: Crash after recent attributes commit
+Referenced by issue #102926, Crash: Geometry nodes, Set spline resolution to negative will crash Blender
