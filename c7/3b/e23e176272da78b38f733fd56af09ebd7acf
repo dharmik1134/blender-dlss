@@ -6,3 +6,4 @@ Referenced by issue #89244, Image Editor displays stretched pixels on large imag
 Referenced by issue #89250, Resample Curve node not behaving as expected
 Referenced by issue #89234, Grease Pencil: Layer Settings does not copy on "Separate Selected Points"
 Referenced by issue #89204, GPUOffscreen.draw_view3d() is 25 to 50 times slower
+Referenced by issue #89007, Blender crashes with Line Art type object applied to a curve and with more curves in the scene
