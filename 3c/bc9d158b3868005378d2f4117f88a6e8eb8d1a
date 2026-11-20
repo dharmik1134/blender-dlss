@@ -1,3 +1,4 @@
 Referenced by commit c444d927903, Fix: Search broken in Remote Asset Libraries
 Referenced by issue #158725, Fuzzy Search breaks/changes order in Asset Browser "Sort By: Name" with numbers (prefers short items)
 Referenced by issue #154451, Fix: Search broken in Remote Asset Libraries
+Referenced by issue #150066, Asset Browser: Fuzzy Search support
