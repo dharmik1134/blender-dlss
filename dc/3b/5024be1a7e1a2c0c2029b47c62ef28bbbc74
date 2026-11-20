@@ -10,3 +10,4 @@ Referenced by issue #60803, SSR + Reflection Plane with 0 roughness cuts off/bli
 Referenced by issue #60805, Blender Grease Pencil Rim Effect Problem
 Referenced by issue #60786, Procedural textures do not always display correctly in EEVEE
 Referenced by issue #60783, (Certain) shapekeys stopped working in 2.8
+Referenced by issue #60674, Blender Streaming with 3rd-Party Application
