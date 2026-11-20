@@ -8,3 +8,4 @@ Referenced by issue #87688, Crash when current frame is used as driver
 Referenced by issue #87637, Escaping editing a button does not reset change from dragging
 Referenced by issue #87627, Asset Browser Search Bar not working
 Referenced by issue #87448, Blender re-evaluates modifiers unnecessarily when parameters are not changed
+Referenced by issue #80533, VSE: Sequencer & Playhead drawing is broken after hibernate
