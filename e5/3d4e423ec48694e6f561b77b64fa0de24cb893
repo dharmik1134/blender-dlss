@@ -2,3 +2,4 @@ Referenced by issue #121818, Alpha version 4.2.0 missing "Apply Modifier" functi
 Referenced by issue #120000, crash
 Referenced by issue #119744, Regression: Geometry Nodes: Default input not working
 Referenced by issue #119686, Curves editmode handles are displayed in sculptmode
+Referenced by issue #119692, Signifficant render difference with and without Light Tree when using light linking on mesh light emitters
