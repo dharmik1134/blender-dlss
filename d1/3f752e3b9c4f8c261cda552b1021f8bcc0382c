@@ -24,3 +24,4 @@ Referenced by issue #165601, Sculpt: Stabilize Plane is silently bypassed when S
 Referenced by issue #165607, Incorrect texture list display.
 Referenced by issue #165592, Viewport Render Inconsistency, Flickering happens only in Render Animation but not Playblast
 Referenced by issue #165580, Redo panel for quick fur operator has no effect
+Referenced by issue #165546, The Object Lineart properties are missing the overridable flag
