@@ -13,3 +13,4 @@ Referenced by issue #158283, Viewport focus not working correctly.
 Referenced by issue #158240, import bpy  # Очистка сцени bpy.ops.object.select_all(action='SELECT') bpy.ops.object.delete()  # Додати яйце bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(0, 0, 0)) egg = bpy.context.object egg.scale[2] = 1.4  bpy.ops.…
 Referenced by issue #158076, ققق
 Referenced by issue #157958, viewport shading
+Referenced by issue #157948, blender NLA render crash issue
