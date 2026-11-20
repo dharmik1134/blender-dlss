@@ -9,3 +9,4 @@ Referenced by issue #101096, Crashing when enabling "Shadows" in Viewport
 Referenced by issue #100505, Memory leak with no actions at all.
 Referenced by issue #99941, my models appear transparent
 Referenced by issue #99872, Regression: Crashes when using packed text font in VSE
+Referenced by issue #99857, Rebuilding subdivisions with multiresolution deletes vertex groups
