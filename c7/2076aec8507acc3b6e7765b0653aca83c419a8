@@ -4,3 +4,4 @@ Referenced by issue #129484, Assertion: Lineart: Attempt to read bounding box of
 Referenced by issue #129485, Assertion: BLI: normalized_to_quat_fast can not handle some matrix
 Referenced by issue #129478, Clicking on frame indicator when Timeline scrollbar is hidden sometimes still triggers it.
 Referenced by issue #129472, Generated Texture Coordinates broken during playback
+Referenced by issue #129473, zoom in 3d viewport not working
