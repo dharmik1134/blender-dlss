@@ -3,3 +3,4 @@ Referenced by issue #89021, Focus to main window does not occur after pressing i
 Referenced by issue #88837, Pre load update is after a node tree update
 Referenced by issue #88779, Mix/Add nodes breaks Eevee AO render pass if one socket is unfilled.
 Referenced by issue #88679, Playback locks to frame with Sync-to-Audo, when changing Sound Settings
+Referenced by issue #88404, use-after-free crash after setting scene's render.engine inside custom render engine context
