@@ -3,3 +3,4 @@ Referenced by issue #57236, Blender 2.8 Goes Not Responding When Rendering
 Referenced by issue #57199, Full screen and Windowed mode have visible difference of performance.
 Referenced by issue #57193, Blender crash when I change windows.
 Referenced by issue #57195, 2.8 Cycles GPU (or hybrid) rendering gives result with artefacts
+Referenced by issue #57094, Changing to other view modes while using solid color in viewport causes crash
