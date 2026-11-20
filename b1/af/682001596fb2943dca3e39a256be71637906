@@ -35,3 +35,4 @@ Referenced by issue #64461, 3dview 'N' panel allows pinning of sub-panels to no 
 Referenced by issue #64463, strange visual effect appears with ColorRamp node at Shader Editor.
 Referenced by issue #64464, App crashes when navigating between UV Editor and Viewport and selecting via A or Alt-A or clicking.
 Referenced by issue #64466, Eevee not working on Intel UHD 630 / HD 620 / Iris
+Referenced by issue #64467, Outliner: Rename collapsed collection - icon still visible
