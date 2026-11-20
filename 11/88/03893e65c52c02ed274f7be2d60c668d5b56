@@ -9,3 +9,4 @@ Referenced by issue #89968, Regression: Strange crease when using proportional e
 Referenced by issue #89974, Mesh overlays covers and hide Grease Pencil strokes
 Referenced by issue #89945, Keymap Export with "All Keymaps" -> Import resulting in duplicated keys for some addons
 Referenced by issue #89937, Attribute proximity broken after animating the "brush"
+Referenced by issue #89941, Regression: no path`s bevel update, when I change bevel profile curve
