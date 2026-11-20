@@ -7,3 +7,4 @@ Referenced by issue #155125, Adding Image textures and saving can make leaks whe
 Referenced by issue #155130, Render result disapears when changing compositing nodes values
 Referenced by issue #155123, View Layers are sorted by name in View Layers menu, but by creation time in Render Layers Node
 Referenced by issue #155124, Errors when viewing `Texture` `Animation` panel
+Referenced by issue #155107, `read_homefile()` inside python file drop handler causes Blender to crash
