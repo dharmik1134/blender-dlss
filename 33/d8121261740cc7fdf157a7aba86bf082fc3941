@@ -44,3 +44,4 @@ Referenced by issue #131968, Regression between 4.2 and 4.3: changing the painti
 Referenced by issue #131970, There is no effect when trying to convert a mesh object into Grease Pencil.
 Referenced by issue #131949, Redo and undo commands do not work
 Referenced by issue #131931, Sometimes mesh faces can be assigned a non-existant material slot
+Referenced by issue #131938, Grease Pencil Fill Tool ignores strokes with fill-material
