@@ -54,3 +54,4 @@ Referenced by issue #107028, Viewport camera movement gets reset by RMB (zoom) w
 Referenced by issue #107029, Pivots are in a wrong positions after FBX import
 Referenced by issue #107000, not responding
 Referenced by issue #106945, IES problems
+Referenced by issue #106931, The blender will be stuck and delayed when it is idle for a period of time.
