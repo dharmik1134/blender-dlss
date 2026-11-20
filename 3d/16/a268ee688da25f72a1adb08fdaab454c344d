@@ -7,3 +7,4 @@ Referenced by issue #61342, segfault when clicking Use Nodes in 2D workspace
 Referenced by issue #61323, 2.8 Blender Crash - adding material
 Referenced by issue #61324, EXCEPTION_ACCESS_VIOLATION using bpy.utils.previews
 Referenced by issue #61325, Blender 2.80 crashs when clicking the Material tab
+Referenced by issue #61307, Blender Crashes when Material Tab is clicked
