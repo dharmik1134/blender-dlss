@@ -4,3 +4,4 @@ Referenced by issue #94750, Constant crashes
 Referenced by issue #94736, Crash when modifying strength of world environment texture
 Referenced by issue #94737, Different output of the normal map node with OSL enabled
 Referenced by issue #94740, Crash on deleting last light
+Referenced by issue #94743, New Blender 3.0.0 asset manager outputting purple thumbnails
