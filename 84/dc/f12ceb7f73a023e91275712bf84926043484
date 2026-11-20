@@ -2,3 +2,4 @@ Referenced by issue #102532, Regression: Bevel modifier spikes with the Loop Sli
 Referenced by issue #101629, bpy.ops.object.duplicates_make_real() duplicates curve objects with geometry
 Referenced by issue #100128, Bone constrain 'IK' not updating correctly on armature overrides
 Referenced by issue #92911, Blender 3.0 crashes in paint mode
+Referenced by issue #92559, Selecting Camera presets in Tracking layout gives 'Context' object has no attribute 'camera' error
