@@ -1,3 +1,4 @@
 Referenced by issue #101802, Library Override on Data-Block via Python produces different results than GUI
 Referenced by issue #101805, Blender (Linux) does not use its icon anymore in GNOME 43, since Wayland went public
 Referenced by issue #101792, New hair curves do not render properly first time in EEVEE with motion blur enabled
+Referenced by issue #101795, Blending Factor Slider in Image Editors not working
