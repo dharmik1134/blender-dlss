@@ -2,3 +2,4 @@ Referenced by issue #133664, Weightpainting: 'Auto Normalize' not working if an 
 Referenced by issue #133667, Weightpainting: 'Auto Normalize' not working with weight operators (e.g. Set weight)  and vertex group assignments
 Referenced by issue #133625, Geometry nodes - Active Camera Node present in graph makes selecting named attributes in the Named Attribute node difficult.
 Referenced by issue #133628, Geometry Nodes/Rotation to Axis Angle reports incorrect Axis
+Referenced by issue #133617, Regression: Preview broken image is extremly slow (Vulkan)
