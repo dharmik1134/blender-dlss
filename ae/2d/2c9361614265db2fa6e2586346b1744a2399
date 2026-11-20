@@ -2,3 +2,4 @@ Referenced by issue #99932, Regression: Video in node group doesn't play
 Referenced by issue #98359, Regression: Crash switching to scene with LineArt
 Referenced by issue #98284, EEVEE materials show as completly black
 Referenced by issue #98270, Regression: Nishita Sky - Black Sun Disc(Cycles)
+Referenced by issue #98259, Distribute Point on faces outputs different result in viewport and in final render
