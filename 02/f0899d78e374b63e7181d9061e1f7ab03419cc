@@ -87,3 +87,4 @@ Referenced by issue #166618, blender keeps crashing
 Referenced by issue #166620, Face Project Snapping Broken With Metaball
 Referenced by issue #166607, Get Extensions broken on Mac
 Referenced by issue #166608, Crash during startup
+Referenced by issue #166610, Light Accumulation Node and Custom Distance in Light properties
