@@ -4,3 +4,4 @@ Referenced by issue #84573, UV project always gets flipped UVs which can not wor
 Referenced by issue #84578, Image Editor don't display correct image during rendering at very high resolution
 Referenced by issue #84579, OpenCL error: CL_INVALID_KERNEL_ARGS in clEnqueueNDRangeKernel()
 Referenced by issue #84563, bpy.types.Operator property "bl_property" does not work as expected
+Referenced by issue #84565, UV face selection unpredictable
