@@ -4,3 +4,4 @@ Referenced by commit ec963d9d7d1, UI: Grease Pencil Modifier Drag and Drop, Layo
 Referenced by issue #88655, PyAPI: template_modifiers doesn't work in the viewport
 Referenced by issue #78269, Mirror modifier lost UV offset only
 Referenced by issue #77694, A modifiers `ui_expand_flag` / `show_expanded` is missing an update (breaking *Modifier tools* add-on functionality)
+Referenced by issue #77502, Animating modifier expandability no longer working
