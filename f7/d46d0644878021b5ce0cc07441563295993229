@@ -1,3 +1,4 @@
 Referenced by issue #111593, Regression: Adding nodes into node network causes strange placement and jump of node
 Referenced by issue #111086, UI Region Doesn't Close Under Specific Conditions
 Referenced by issue #109565, Regression: Array modifier change a merged Root vertex of Skin modifier
+Referenced by issue #109383, Blender crashes on start
