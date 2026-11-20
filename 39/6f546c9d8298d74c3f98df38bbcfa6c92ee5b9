@@ -51,3 +51,4 @@ Referenced by issue #128418, EEVEE fails because of insufficient SSBO binding lo
 Referenced by issue #128393, Command-line render causes memory leak
 Referenced by issue #128380, Could Not Start Highlight
 Referenced by issue #128357, Can't find Blender Mode & Shadow Mode in Blender 4.2 version Material Setting
+Referenced by issue #128361, Instant Crash when exporting Alembic
