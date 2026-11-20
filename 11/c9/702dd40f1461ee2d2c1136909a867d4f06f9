@@ -4,3 +4,4 @@ Referenced by issue #66038, Broken Special Characters
 Referenced by issue #66031, Text Material Change
 Referenced by issue #65978, Cycles Ray Visibility trick for motion blur on objects with animated render-ability is no longer working
 Referenced by issue #65939, Eevee shader compilation stalls, freezes OS (Windows), forces to restart computer
+Referenced by issue #65902, .psd files can be overwritten via "Save all all images" into lossy JPEG, resulting in irreversable loss of alpha channel and all the layer data!
