@@ -1,2 +1,3 @@
 Referenced by issue #140878, Cycles has geometry contour artefacts similar to freestyle when compared to previous builds of Blender
 Referenced by issue #139543, Blender sometimes crashes on open with vulkan
+Referenced by issue #139492, Blender freezes when rendering anything with CUDA or Optix
