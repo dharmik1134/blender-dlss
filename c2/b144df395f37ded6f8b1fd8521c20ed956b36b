@@ -76,3 +76,4 @@ Referenced by issue #79997, animated texture not working in cycles - blender 2.8
 Referenced by issue #79963, Camera Field of View Modal Operator Error
 Referenced by issue #79968, temporary windows bug?
 Referenced by issue #79953, Bone groups disappear in linked file
+Referenced by issue #79961, Outliner (Data API mode) crash trying to display a MeshSkinVertex in editmode
