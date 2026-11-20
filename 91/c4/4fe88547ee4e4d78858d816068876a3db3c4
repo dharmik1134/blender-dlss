@@ -7,3 +7,4 @@ Referenced by issue #87060, Render result is too opaque
 Referenced by issue #86767, blender crashes when editing in edit mode an object with same object data
 Referenced by issue #86610, Blender Crashing when rendering with Opencl GPU on Ubuntu.
 Referenced by issue #86248, Crash using GPU Compute in Cycles on AMD in 2.92 and 2.93 but not 2.91
+Referenced by issue #86182, Blender crashes with cycles and GPU rendering with AMD cards
