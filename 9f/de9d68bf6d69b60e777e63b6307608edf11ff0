@@ -1,2 +1,3 @@
 Referenced by issue #156712, Fix #155797: Crash with fast undo and color wheel clicks
 Referenced by issue #156592, Fix #155797: Crash with fast undo and color wheel clicks
+Referenced by issue #155797, Crash when undoing in shader editor if node values/connections have changed
