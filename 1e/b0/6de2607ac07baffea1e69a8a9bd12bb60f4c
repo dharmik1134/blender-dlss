@@ -23,3 +23,4 @@ Referenced by issue #91011, turbulence and cloth bug
 Referenced by issue #90921, inconsistancy in runing script console vs editor, pose mode bones transformations.
 Referenced by issue #90923, Bones displayed as stick don't have an active color
 Referenced by issue #90881, Exaggerated Ambient Occlusion Effect with Subsurface Scattering Materials in Cycles
+Referenced by issue #90868, System Console Window briefly flashes when exiting Blender on Windows
