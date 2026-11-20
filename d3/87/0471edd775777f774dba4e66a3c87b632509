@@ -10,3 +10,4 @@ Referenced by issue #61473, Blender crashes when moving object with hair or chan
 Referenced by issue #61474, Laggy interaction with gizmos, does not happen when running other 3D apps at the same time
 Referenced by issue #61453, Crash: Cycles render Particles System
 Referenced by issue #61447, Weird grid streaks
+Referenced by issue #61202, Workbench poor antialiasing in Xray mode
