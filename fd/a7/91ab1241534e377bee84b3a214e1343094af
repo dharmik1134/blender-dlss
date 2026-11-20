@@ -5,3 +5,4 @@ Referenced by issue #72235, Crash when trying to enter in "Particle Edit" mode o
 Referenced by issue #72187, GPU not used even though Automatic Graphics Switching is enabled (MacOS)
 Referenced by issue #72162, Crash when selecting camera maker in 3D-View when different camera is active
 Referenced by issue #72164, impossible to move along the real local Z axis of a camera which is been 'tracking to' an object + 'child of' another object .
+Referenced by issue #72154, Background Image front / back always showing back
