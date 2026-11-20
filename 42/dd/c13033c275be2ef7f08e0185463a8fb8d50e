@@ -8,3 +8,4 @@ Referenced by issue #115400, 'Face Sets from Visible' operator no longer creates
 Referenced by issue #115403, Regression: Crash on opening/rendering 4.0 splash blend file with eevee (legacy and next)
 Referenced by issue #115393, Regression: Set Snap Base not working
 Referenced by issue #115371, EEVEE Next: lighting breaks / background darkens when using "Transparent Shadows"
+Referenced by issue #93199, Crash when playing metaball particle animation in rendered view (cycles)
