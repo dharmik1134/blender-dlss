@@ -14,3 +14,4 @@ Referenced by issue #93799, Outliner: Remap Users crash (for `ID Type` `Object`)
 Referenced by issue #93710, Renderings vom 2.9 LTS produce different results than 3.0
 Referenced by issue #93566, Mantaflow: problems with the German special Character (in German: "Umlaute" "ÖÄÜ") in Foldername
 Referenced by issue #93532, Cursor not visible in viewport, same colour as background
+Referenced by issue #93472, Camera name is overlapped to marker name when binded in timeline
