@@ -1,1 +1,2 @@
 Referenced by issue #99982, Bottom Regions Can't Be Collapsed once Opened
+Referenced by issue #99624, Geometry Nodes Inputs `is_animatable` Property Incorrectly Returns False
