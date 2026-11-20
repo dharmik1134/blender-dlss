@@ -92,3 +92,4 @@ Referenced by issue #144832, OSL Camera & AO shader node crashes Blender
 Referenced by issue #144834, graphical errors in EEVEE. blender 4.5.1 LTS
 Referenced by issue #144814, OSL call for "geom:name" stopped working in Blender 4.5 LTS
 Referenced by issue #144815, Viewport compositor executes unreachable code
+Referenced by issue #144791, Blender won't open when set to Vulkan on latest NVIDIA drivers
