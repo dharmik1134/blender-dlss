@@ -1,3 +1,4 @@
 Referenced by issue #121428, Domain interpolation treats vertices and points differently.
 Referenced by issue #121436, Regression: Compositor: 2d Stabilization translates image when set to bicubic.
 Referenced by issue #121419, SSS isuue in EEVEE-Next
+Referenced by issue #119211, Compositor: Masks are not updating correctly in Backdrop/Viewer Node
