@@ -33,7 +33,6 @@
 #include "BLI_array_utils.hh"
 #include "BLI_bit_group_vector.hh"
 #include "BLI_bit_span_ops.hh"
-#include "BLI_generic_array.hh"
 #include "BLI_lazy_threading.hh"
 #include "BLI_map.hh"
 #include "BLI_stack.hh"
@@ -329,35 +328,11 @@ class LazyFunctionForMultiInput : public LazyFunction {
       return;
     }
 
-    const auto &first_value = *params.try_get_input_data_ptr<SocketValueVariant>(0);
-    const CPPType *common_single_type = first_value.is_single() ? first_value.get().type() :
-                                                                  nullptr;
-    if (common_single_type) {
-      for (const int i : IndexRange(inputs_num).drop_front(1)) {
-        const auto &value = *params.try_get_input_data_ptr<SocketValueVariant>(i);
-        if (!value.is_single() || value.get().type() != common_single_type) {
-          common_single_type = nullptr;
-          break;
-        }
-      }
+    Array<SocketValueVariant> values(inputs_num);
+    for (const int i : IndexRange(inputs_num)) {
+      values[i] = params.extract_input<SocketValueVariant>(i);
     }
-
-    if (common_single_type) {
-      GArray<> values(*common_single_type, inputs_num, NoInitialization());
-      for (const int i : IndexRange(inputs_num)) {
-        SocketValueVariant value = params.extract_input<SocketValueVariant>(i);
-        void *value_ptr = value.get().get();
-        common_single_type->move_construct(value_ptr, values[i]);
-      }
-      params.set_output(0, SocketValueVariant::from(GList::from_garray(std::move(values))));
-    }
-    else {
-      Array<SocketValueVariant> values(inputs_num);
-      for (const int i : IndexRange(inputs_num)) {
-        values[i] = params.extract_input<SocketValueVariant>(i);
-      }
-      params.set_output(0, SocketValueVariant::from(GList::from_container(std::move(values))));
-    }
+    params.set_output(0, SocketValueVariant::from(GList::from_container(std::move(values))));
   }
 };
 
