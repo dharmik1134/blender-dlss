@@ -13,3 +13,4 @@ Referenced by issue #163169, nested repeat zone
 Referenced by issue #162246, Blender is constantly stopping and starting, and is overall really laggy
 Referenced by issue #161850, What absolute fucking dolt thought it was a good idea to NOT FUCKING SAVE EVERYTHING when pressing Ctrl + S? No wonder studios don't use this program. It's fucking trash if it can't even design a save function without fucking it up.
 Referenced by issue #161522, Camera Sensor Fit "Vertical" introduces precision inaccuracies and viewport shifting when matching different render resolutions
+Referenced by issue #161085, Incorrect preview of a active uv map due to geometry nodes bug
