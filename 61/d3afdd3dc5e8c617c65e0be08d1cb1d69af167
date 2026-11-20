@@ -1,1 +1,2 @@
 Referenced by issue #159906, precalc_guides / psys_interpolate_face access violation crash with Hair Dynamics + Turbulence force field during bake/render
+Referenced by issue #158610, VSE Compositor: Font socket does not work as modifier input
