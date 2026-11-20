@@ -24,3 +24,4 @@ Referenced by issue #113866, Importing fbx files in subfolders when using the re
 Referenced by issue #113800, Eevee AOV passes have incorrect color and transparency
 Referenced by issue #113697, API Unexpected timer event after clicking the Modifier sort area in UI
 Referenced by issue #113418, collection info: cannot reuse the attribute value as instance produced from the individual geometry nodes.
+Referenced by issue #113421, The attribute value does not show in instances from the spreadsheet
