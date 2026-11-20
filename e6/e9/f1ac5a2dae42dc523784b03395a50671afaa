@@ -2,3 +2,4 @@ Referenced by commit 7a44f62bdb6, Fix T99156: UV parameterizer respects both Pin
 Referenced by issue #99502, OBJ/MTL import: behavior changed for missing texture files
 Referenced by issue #99161, New reroute node generated with cut are not active
 Referenced by issue #99156, Regression: UV Pins interfere with UV seams (regression)
+Referenced by issue #99118, blender freezes with little square glitches
