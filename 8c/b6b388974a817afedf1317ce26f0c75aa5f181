@@ -62,3 +62,4 @@ Referenced by issue #151886, vulkan crash on save with material view enabled
 Referenced by issue #151812, Object renders incorrectly when being rotated by a empty away from the origin, while using motion blur
 Referenced by issue #151814, crash
 Referenced by issue #151730, Blender 4.5 LTS crashing multiple times daily
+Referenced by issue #151717, Blender has stopped working
