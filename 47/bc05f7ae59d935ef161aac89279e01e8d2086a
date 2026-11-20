@@ -3,3 +3,4 @@ Referenced by issue #135520, Crash in edit mesh > view > frame selected, if a GN
 Referenced by issue #135191, Edit mode overlay shows z-fighting with some modifiers in solid, material, render view.
 Referenced by issue #135163, Grease Pencil layer visibility animations don't work in NLA.
 Referenced by issue #134784, Regression: Object 'bounds' & 'wire' behavior changed while in cycles render preview
+Referenced by issue #134293, heap-use-after-free crash or assert when interacting with compositor after deleting view layer
