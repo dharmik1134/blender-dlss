@@ -3,3 +3,4 @@ Referenced by issue #141509, Triangulation can create faces with no area
 Referenced by issue #141490, EEVEE: Pointclouds with volume shaders have temporal ghosting in the viewport
 Referenced by issue #141475, Blender crashes when a bake is attempted on a grease pencil object with two line art modifiers
 Referenced by issue #141477, Crash/AssertFail when adding objects to Cryptomatte using picker, when an object has high number of material slots
+Referenced by issue #141265, (Move ,Rotate, Scale)Tool working wrong place
