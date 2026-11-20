@@ -3,3 +3,4 @@ Referenced by issue #88295, Mouse wheel generating high number of events in macO
 Referenced by issue #87966, Mac with m1 chip faile to import any videos in video editing mode
 Referenced by issue #87955, Crash on When Assigning Attributes in Geometry Nodes
 Referenced by issue #87831, blender crash
+Referenced by issue #87801, Eevee ambient occlusion is incorrect on M1 macMini
