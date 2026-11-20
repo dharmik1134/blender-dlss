@@ -6,3 +6,4 @@ Referenced by issue #160020, The UV editor's grid snapping function has issues w
 Referenced by issue #159994, Subsurface Random Walk method produces significantly stronger scattering than Random Walk (Legacy) at the same Scale, and the default Scale value is 10× smaller
 Referenced by issue #159993, Compositor: Nodes breakage with "Undefined Socket Type" in 5.1.2 after saving in 5.2
 Referenced by issue #159975, Unreachable code error when using Essentials 'Film Grain' node group
+Referenced by issue #159971, Geometry Nodes: Switch node fails with list index
