@@ -1,1 +1,2 @@
 Referenced by issue #69239, Bones locked when use_connect is enabled, despite no parent
+Referenced by issue #69202, Blender 2.81 crashes when i import fbx-obj from 2.8
