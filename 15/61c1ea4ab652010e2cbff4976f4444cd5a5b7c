@@ -28,3 +28,4 @@ Referenced by issue #158707, GN: NodeTreeInterfaceSocketVector.default_attribute
 Referenced by issue #158301, Fix: Two node tools issues
 Referenced by issue #158280, Crash when executing node tool with Menu input
 Referenced by issue #157706, Font socket linked to group input no longer leads to Font dropdown in GN modifier panel.
+Referenced by issue #157539, Crash when opening .blend file
