@@ -1,3 +1,4 @@
 Referenced by commit 8c6706e77ef, Fix: Node Tools: Menus not updated after asset catalog changes
 Referenced by commit ddf976e7725, Fix #164964: Node Tool poll skips unsupported types
 Referenced by issue #166187, Fix: Node Tools: Menus not updated after asset catalog changes
+Referenced by issue #165085, Fix #164964: Node Tool poll skips unsupported types
