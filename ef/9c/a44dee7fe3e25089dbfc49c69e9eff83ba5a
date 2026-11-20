@@ -43,3 +43,4 @@ Referenced by issue #103733, With FPS change, VSE does not change clip start fra
 Referenced by issue #103632, Regression: Trim Curve at 100% Causing Jumping of vertices away from the original position
 Referenced by issue #103612, Boolean modifier making Blender lag and freeze
 Referenced by issue #103596, Blender 3.5: Cursor warping usable on windows remote desktop (RDP)
+Referenced by issue #103586, Segfault when disconnecting the monitor Blender is on, using Wayland
