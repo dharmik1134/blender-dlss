@@ -1,2 +1,3 @@
 Referenced by commit 7fed213ba40, Revert "Compositor: Support backdrop offset for the Viewer node"
 Referenced by commit fe9e7036b00, Fix UV's not aligning with image.
+Referenced by issue #96554, No more panning in Image Editor
