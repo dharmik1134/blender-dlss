@@ -3,3 +3,4 @@ Referenced by issue #119685, VSE Preview area without alpha channel causes artif
 Referenced by issue #119639, Drag collapse layout panel has too much offset
 Referenced by issue #119644, Overriding a child of collection doesn't define additional necessary collection overrides until after reload
 Referenced by issue #119609, Dragging linked collection from outliner into geonodes input field fails in some cases
+Referenced by issue #119612, UI: Markers bar in NLA blocks view of final track in list
