@@ -1,2 +1,3 @@
 Referenced by commit 6a4f31ae276, Fix #159836: Textbox uses only single line by default
 Referenced by issue #160147, Fix #159836: Textbox uses only single line by default
+Referenced by issue #159836, Python UI Layout textbox component appears with a single line instead of 3
