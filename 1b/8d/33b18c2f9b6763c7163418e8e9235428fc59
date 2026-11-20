@@ -87,3 +87,4 @@ Referenced by issue #90125, Some Bones get slightly offset from Binding/Edit pos
 Referenced by issue #90110, [Shift]+mouse drag duplicated window are not immediately active
 Referenced by issue #90097, Blender crashing after opening .blend file.
 Referenced by issue #90086, Different AO results between apple M1 and intel
+Referenced by issue #90064, Library override and shapekey bug?
