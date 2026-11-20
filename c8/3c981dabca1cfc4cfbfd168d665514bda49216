@@ -4,3 +4,4 @@ Referenced by issue #134316, Color Picker picks a color from hidden geometry in 
 Referenced by issue #134294, bpy.ops.poselib.create_pose_asset changes with workaround, and suggest fix
 Referenced by issue #134271, Nodes: Node enums change width when zooming in/out instead of staying consistent
 Referenced by issue #134268, GP: Brush assets broken if a new file is open
+Referenced by issue #134269, Collection manager not working
