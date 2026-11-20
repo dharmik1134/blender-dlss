@@ -1,2 +1,3 @@
 Referenced by issue #51338, Instant crash when trying to subdivide nut from BoltFactory
 Referenced by issue #47273, Cycles GPU performance regression on Nvidia's Maxwell cards
+Referenced by issue #47085, World background window-projected image green channel missing on CPU rendering
