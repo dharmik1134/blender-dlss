@@ -2,3 +2,4 @@ Referenced by issue #89122, Crash when a multi-input Geometry socket has at leas
 Referenced by issue #88719, Attribute Remove Node Input Field Does Nothing
 Referenced by issue #88588, Geometry node crash when muting a node
 Referenced by issue #88578, Geometry Nodes : Empty string input to Attribute Remove causes Error
+Referenced by issue #87620, Geometry Nodes Evaluator Improvements
