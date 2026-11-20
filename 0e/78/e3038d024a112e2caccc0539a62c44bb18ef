@@ -10,3 +10,4 @@ Referenced by issue #63360, Artifacts converting to mesh from text
 Referenced by issue #63338, Blender 2.8. Boolean modifiers  - don't work properly.  When you have more than few intersected booleans operands OBJECTS/MESHES
 Referenced by issue #63326, Shape key 008 has wrong frame time when created from python script
 Referenced by issue #63305, software shutdown when open render and lookdev mode
+Referenced by issue #63280, View Layer doesn't control render visibility
