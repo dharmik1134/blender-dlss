@@ -20,3 +20,4 @@ Referenced by issue #132329, when i want to create a new project like video edit
 Referenced by issue #132302, Grease Pencil: The R shortcut to rotate the Box or Circle primitive, scales instead of rotating the whole shape
 Referenced by issue #132243, module bpy.utils has no attribute 'register_module' when enabling addon "mb lab"
 Referenced by issue #132230, Limit Distance Constraint - Distance bug
+Referenced by issue #132231, Dope Sheet become laggy when turn off the Only selected.
