@@ -1,1 +1,2 @@
 Referenced by issue #149456, BLI: Bounds: Add new `contains` function
+Referenced by issue #127544, WM: improve thumbnail scaling performance (debug builds)
