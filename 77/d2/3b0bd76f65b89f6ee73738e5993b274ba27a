@@ -10,3 +10,4 @@ Referenced by issue #84846, wireframe/solid/material/preview Shadin Viewport err
 Referenced by issue #83420, Closing Preferences Panel crashes Blender
 Referenced by issue #83272, Evee does not show textures in view port  or render properly
 Referenced by issue #82837, black render result
+Referenced by issue #81908, Blender 2.90.1 lags and crashes unpredictably
