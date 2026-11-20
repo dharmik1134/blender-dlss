@@ -5,3 +5,4 @@ Referenced by issue #88163, OpenGL shader parser from gpu module is wrongly opti
 Referenced by issue #88086, Problems with planes and Booleans
 Referenced by issue #87803, adding a circle is broken
 Referenced by issue #87055, Applying a mirror modifier with bisect enabled on object with a multires modifier prevents saving file and crashes blender afterwards
+Referenced by issue #77348, Blender LTS: Maintenance Task 2.83
