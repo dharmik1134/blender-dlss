@@ -13,3 +13,4 @@ Referenced by issue #122603, Cannot disable camera limits without disabling pass
 Referenced by issue #122590, Regression: Orbit Gizmo broken in 4.2
 Referenced by issue #122592, Gizmo stays in same place
 Referenced by issue #122595, Loop cut geometry movement gets undone by shape keys unless edit mode is toggled
+Referenced by issue #122584, OpenImageDenoise CUTLASS error after rendering image
