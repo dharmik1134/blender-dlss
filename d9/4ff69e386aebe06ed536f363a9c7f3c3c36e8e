@@ -15,3 +15,4 @@ Referenced by commit 11faaa551a2, Transform: Use new KDTree for proportional edi
 Referenced by commit 2ed59df3d00, Grease Pencil: Use new KDTree for weight blur and smear brushes
 Referenced by commit 9694b7dac69, Grease Pencil: Use new KDTree for fill extension circles
 Referenced by commit fc77f96a993, Mesh: Use new KDTree for decimate symmetry
+Referenced by commit eb93f44d7ff, Particles: Use new KDTree in hair edit mode
