@@ -2,3 +2,4 @@ Referenced by issue #86299, grease pencil layers visibility icon doesn't change 
 Referenced by issue #86259, Properties/Object/Collections. Creating Collection here doesn't show up in the Outliner
 Referenced by issue #86262, Tracking backwards fails after gap in track
 Referenced by issue #86251, Shader Editor 'missing' in 2.93
+Referenced by issue #86200, Properties editor rearranges columns poorly when very wide
