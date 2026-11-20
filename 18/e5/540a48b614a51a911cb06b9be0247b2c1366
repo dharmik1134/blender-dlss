@@ -15,3 +15,4 @@ Referenced by issue #62299, "Remove Double Vertices" Leads to crash
 Referenced by issue #62283, UV Sphere Crash - 2.8b
 Referenced by issue #62287, Weight Paint closes Blender
 Referenced by issue #62288, Bug when scaling an object in the Sculpt workspace
+Referenced by issue #62272, Scene custom properties crash
