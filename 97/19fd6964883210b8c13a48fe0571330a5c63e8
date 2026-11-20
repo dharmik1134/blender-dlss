@@ -1,2 +1,3 @@
 Referenced by issue #104163, Cycles GPU CUDA rendering high number of points seems broken in LTS (main is fine, request for backport)
 Referenced by issue #103277, Texture Painting - where is the 'Fill Threshold' ?
+Referenced by issue #103278, Blender - unable to selected mesh using UV island's selection
