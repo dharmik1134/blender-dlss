@@ -3,3 +3,4 @@ Referenced by issue #96487, Crash when dynamically resampling splines using Spli
 Referenced by issue #96324, Regression: Resizing an image is not correctly reflected in the image editor until the UI is updated
 Referenced by issue #96213, Crash when texture painting across multiple materials
 Referenced by issue #96150, Wire objects that are being displayed on front only updates visibility after interaction
+Referenced by issue #96139, cycles doesn't warn if the render is paused
