@@ -1,3 +1,4 @@
 Referenced by commit e165a8f79b0, Nodes: Use UString for more socket type idname access
 Referenced by commit 64640aa853c, Refactor: Nodes: Use UString for idnames in some API functions
 Referenced by commit ceeaabe731d, Fix: GPU: Shader assert condition not escaped in printf
+Referenced by issue #166836, Nodes: Use UString for more socket type idname access
