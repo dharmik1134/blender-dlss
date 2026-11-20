@@ -46,3 +46,4 @@ Referenced by issue #134467, Alt key does not work for simultaneous configuratio
 Referenced by issue #134282, Affect only origins for reference images does not work
 Referenced by issue #134278, bpy.ops.mesh.attribute_set() Crashes Blender!
 Referenced by issue #134279, Can not set a Bool attribute in edit mode but Float works perfectly
+Referenced by issue #134222, Geometry Nodes Curve to Mesh "Fill Caps" not working properly
