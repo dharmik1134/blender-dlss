@@ -24,3 +24,4 @@ Referenced by issue #92543, cycles GPU render failure. error 46 invalid kernel n
 Referenced by issue #92546, cycles GPU render failure. error 46 INVALID-KERNEL-NAME
 Referenced by issue #92513, Pole Merge uses global Z-axis instead of camera's local Y-axis
 Referenced by issue #92485, Point to Volume node does not work with volumetric material.
+Referenced by issue #92487, Outlier: Collection exclude causes unwanted behavior
