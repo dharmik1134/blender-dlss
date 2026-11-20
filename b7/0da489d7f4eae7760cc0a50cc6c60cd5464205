@@ -73,3 +73,4 @@ Referenced by issue #158984, Anim: add mass-removal function for constraints
 Referenced by issue #158970, Broken model when puled at a vertix
 Referenced by issue #158972, Blender 5.1 Crashing on scenes with prominent transparents
 Referenced by issue #158974, Blender Crashed and cannot re-start
+Referenced by issue #158938, bpy.ops.object.parent_set fails when called from data panel
