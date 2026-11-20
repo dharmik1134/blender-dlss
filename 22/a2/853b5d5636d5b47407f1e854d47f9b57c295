@@ -31,3 +31,4 @@ Referenced by issue #48058, 2.77|Grease Pencil Sculpt buggy if strokes placed on
 Referenced by issue #48037, 2.77 and 2.69 both on Windows and Linux crashes when trying to play (unbaked,first try,play) rigid body physics
 Referenced by issue #48039, 3DConnexion-5Axis
 Referenced by issue #48046, Exporting STL's from Blender 2.77
+Referenced by issue #48028, GPU Compute in Cycles is broken on AMD stable drivers and Blender stable release
