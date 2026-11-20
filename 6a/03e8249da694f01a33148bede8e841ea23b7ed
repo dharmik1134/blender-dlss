@@ -7,3 +7,4 @@ Referenced by issue #139973, Blender 4.5.0 -  Vulkan Crash when Clicking Materia
 Referenced by issue #139924, Flashback and error message when creating a new scene
 Referenced by issue #139925, Flashback and error message when creating a new scene
 Referenced by issue #139916, Error when activating Vulkan
+Referenced by issue #139905, Fix: UnifiedPaintSetting converting values incorrectly
