@@ -40,3 +40,4 @@ Referenced by issue #103320, Operator Either Not Created Or Not Found
 Referenced by issue #103300, Color Mix Node replaced by Undefined Node
 Referenced by issue #103276, 4 bugs of USD importer/exporter
 Referenced by issue #103259, render passes does not match like viweport
+Referenced by issue #103210, The execution time of blf.dimension is slow on Dope Sheet Editor
