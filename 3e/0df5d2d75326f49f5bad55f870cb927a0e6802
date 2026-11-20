@@ -1,1 +1,2 @@
 Referenced by issue #148503, Color values change incorrectly when adjusting shader parameters.
+Referenced by issue #148387, Viewer node with No input Should be automaticly Set to view the out put when disconnect link to viewer node
