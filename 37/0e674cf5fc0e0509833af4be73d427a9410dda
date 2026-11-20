@@ -1,0 +1,1 @@
+Referenced by issue #165892, Compositor: Disconnecting a specific node link inside a Repeat zone causes infinite evaluation hang (stuck at 0%) and freezes completely on Undo
