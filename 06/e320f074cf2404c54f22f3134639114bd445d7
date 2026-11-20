@@ -1,3 +1,4 @@
 Referenced by commit e5afc3cc27e, Revert "Cleanup: remove redundant idprops function from OperatorProperties"
 Referenced by commit 76ca7a3ccba, Fix #166071: Alt Click Tool Prompt preference causes errors
 Referenced by issue #166105, Fix #166071: "Alt Click Tool Prompt" preference causes errors
+Referenced by issue #166071, Regression: Alt click tool prompt causes an error
