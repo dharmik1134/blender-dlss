@@ -25,3 +25,4 @@ Referenced by issue #139965, Fix #139969: Clay Strips brush can corrupt mesh
 Referenced by issue #139966, Spaces become `%20` in exported texture names in glTF
 Referenced by issue #139967, AMD Vega: Enabling the "Emission" pass or AOV index in Eevee causes visible wireframe/triangulation artifacts in the final render.
 Referenced by issue #139968, Vulkan: Crash when using a knife tool
+Referenced by issue #139969, Clay Strips brush deleting geometry
