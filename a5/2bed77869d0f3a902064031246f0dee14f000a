@@ -1,2 +1,3 @@
 Referenced by commit af76e68a743, Fix: VSE: Stereoscopy rendering in VSE preview is broken
 Referenced by commit ac56dd428a3, Fix #148302: VSE Preview Channel not working
+Referenced by issue #162616, Fix: VSE: Various stereoscopy rendering fixes
