@@ -9,3 +9,4 @@ Referenced by issue #62569, Big 16-bit PNG files don't support Non-color data (E
 Referenced by issue #62560, Blender 2.8 macOS Mojave - viewport lag in Eevee
 Referenced by issue #62544, When using edit mode, win10 & HDR, it does not show white cross cursor!
 Referenced by issue #62546, Linked collections loose linking when duplicating parent collection
+Referenced by issue #62547, Linked collections are deleted globally when the parent collection is deleted
