@@ -6,3 +6,4 @@ Referenced by issue #69423, Crash interacting with object with Vertex Weight Pro
 Referenced by issue #69425, Eevee Motion Blur Bug (Mess with Background)
 Referenced by issue #69427, Surface Deform - unable to bind
 Referenced by issue #69429, Cut operation does not respect custom normals (Loop cut, Knife tool)
+Referenced by issue #69419, 【Bug Report】 The hair particles don't move with rigid body simulation
