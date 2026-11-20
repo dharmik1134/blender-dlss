@@ -1,1 +1,2 @@
 Referenced by commit 8f4d444c9e9, Fix: Core: Corrupt blend file data size check broken
+Referenced by issue #144997, Blender 4.5.X cannot open this file which worked in 4.4.X and below.
