@@ -7,3 +7,4 @@ Referenced by issue #122221, Color picker HSV value not working keyboard input
 Referenced by issue #122189, Unused images do not appear in 'Unused Data' outliner, but can still be purged
 Referenced by issue #122184, EEVEE Next: mismatch between EEVEE and Cycles' displacement/bump/normal
 Referenced by issue #122188, Black render on Eevee Next on an old scene.
+Referenced by issue #122154, Regression: Edges without faces don't draw, wireframe shading mode crashes
