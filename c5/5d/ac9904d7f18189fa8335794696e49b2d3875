@@ -3,3 +3,4 @@ Referenced by issue #99007, Unable to disable "Remove Doubles" if it is enabled 
 Referenced by issue #98836, Regression: Applying a stroke after enabling Dyntopo crashes Blender
 Referenced by issue #98842, Regression: Switching shading color type crashes blender (using the sculpting template)
 Referenced by issue #98745, Sculpt Paint - Crash when using Smear with Anchored stroke
+Referenced by issue #98661, 3.2: Potential candidates for corrective releases
