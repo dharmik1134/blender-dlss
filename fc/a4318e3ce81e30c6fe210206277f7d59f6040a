@@ -1,1 +1,2 @@
 Referenced by issue #127664, Cycles: Adding any emissive material breaks scene lighting - AMD VEGA HIP - Linux
+Referenced by issue #124301, Mask mode for weight painting is turned off when the field is updated after operator execution
