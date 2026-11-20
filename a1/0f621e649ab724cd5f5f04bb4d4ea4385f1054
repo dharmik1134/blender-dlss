@@ -8,3 +8,4 @@ Referenced by issue #140400, Regression: Text Editor poor performance with Word 
 Referenced by issue #139814, C++ Python Module Behaves Differently in Blender
 Referenced by issue #139782, USD Point Cloud using the wrong frame (double frames) -- due to UsdTimeCode rounding?
 Referenced by issue #139180, Cycles Render Viewport breaks in Blender 4.2.9 LTS, but works fine in 4.2.7 LTS and 4.4.3
+Referenced by issue #139019, Blender 4.4.3 Grease Pencil Conversion Loses SVG Material and Applies Thick Stroke on Imported Circle
