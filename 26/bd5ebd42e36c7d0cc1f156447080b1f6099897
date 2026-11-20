@@ -33,3 +33,4 @@ Referenced by issue #73351, Loop Cut & Slide Tool not found in Mesh Menu (as sug
 Referenced by issue #73352, Instances of a mesh with different modifiers behave irregularly while editing
 Referenced by issue #73332, crashing constantly
 Referenced by issue #73279, "Rotation" tab checkbox for particles not grayed out when a bake exists
+Referenced by issue #73262, Child bones doesn’t follow parent when IK chain length are overlapping
