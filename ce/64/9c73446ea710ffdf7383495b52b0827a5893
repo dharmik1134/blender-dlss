@@ -1,3 +1,4 @@
 Referenced by commit a9dfde7b49e, FFmpeg: Update proxy settings
 Referenced by issue #88623, Crash when rendering animation with mpeg-1
 Referenced by issue #88449, Blender LTS: Maintenance Task 2.93
+Referenced by issue #87044, rendered video from VSE could not be played with VLC
