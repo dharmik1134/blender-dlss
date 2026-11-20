@@ -5,3 +5,4 @@ Referenced by issue #76870, Bug Report
 Referenced by issue #76840, Dyntopo and clay brush will shrink meshes if paint cursor is bigger than the mesh
 Referenced by issue #76845, Keyframes don't show up in timeline/dope sheet/graph editor
 Referenced by issue #76851, Grease Pencil Behavior changes Brush when going in and out of Drawing mode
+Referenced by issue #76806, UV Editor - View Tab > Overlay > Display as Outline : not work on macOS
