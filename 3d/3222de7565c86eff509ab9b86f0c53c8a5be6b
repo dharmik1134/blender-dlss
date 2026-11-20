@@ -3,3 +3,4 @@ Referenced by issue #160887, 5.2 XPBD Hair Dynamics group input shows error on g
 Referenced by issue #160648, Grease Pencil Vertex Snap Doesn't snap
 Referenced by issue #160649, Grease Pencil initial subdivision
 Referenced by issue #160570, Using macOS stage manager breaks Blender if opened in full screen mode
+Referenced by issue #160533, VSE: Scene strips set to "Camera" input only include audio if corresponding "Sequencer" strip present
