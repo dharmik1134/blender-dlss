@@ -14,3 +14,4 @@ Referenced by issue #140716, Crash in UV Editor with Grid snapping
 Referenced by issue #140693, Switching to override in color mangement setting when saving image causes crash
 Referenced by issue #140696, Subsurface scattering in Eevee breaks when mixed with shaders.
 Referenced by issue #140700, Blender 4.5 Crashes When Performing Loop Cut
+Referenced by issue #140689, Grease Pencil: Crash when switching to Weight Paint mode with GP object parented to armature
