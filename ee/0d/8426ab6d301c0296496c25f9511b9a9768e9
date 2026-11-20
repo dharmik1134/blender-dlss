@@ -42,3 +42,4 @@ Referenced by issue #64167, random crashes
 Referenced by issue #64168, Eevee render crash with Intel HD 4400 and Windows 8
 Referenced by issue #64169, Control Z, crash
 Referenced by issue #64172, Please mark closed
+Referenced by issue #64154, Immediate crash when changing the current frame on the timeline
