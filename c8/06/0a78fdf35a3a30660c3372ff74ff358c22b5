@@ -2,3 +2,4 @@ Referenced by issue #78738, Mantaflow - Enabling "Noise" breaks fast-moving smok
 Referenced by issue #78705, VDB Import missing noise cache
 Referenced by issue #76735, Sculpt: Artifact in Multires when mirror modifier is applied
 Referenced by issue #76277, Enabling Viewer Border in Compositor Crashes Blender
+Referenced by issue #76113, Crash closing file browsers with AMD GPUs
