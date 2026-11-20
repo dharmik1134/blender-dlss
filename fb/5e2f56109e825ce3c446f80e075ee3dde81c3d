@@ -1,1 +1,2 @@
 Referenced by commit fca4318e3ce, Fix: Wrong extra half-pixel width of VSE preview
+Referenced by commit b351607996e, Cleanup: update comment after Clang-Tidy bugprone-incorrect-roundings fixes
