@@ -1,2 +1,3 @@
 Referenced by commit 5baf28b9d5b, Fix: Vertex group ui in edit mode
 Referenced by issue #141024, Vertex groups: Auto Normalize in Edit mode doesn't normalize when only the active group can be modified for normalizing
+Referenced by issue #138432, Fix: Vertex group ui in edit mode
