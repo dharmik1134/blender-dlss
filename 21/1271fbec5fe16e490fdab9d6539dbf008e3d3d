@@ -7,3 +7,4 @@ Referenced by issue #126281, VR: HDRI background shakes
 Referenced by issue #126232, VR extreme performance regression in EEVEE Next
 Referenced by issue #126218, The Mac version of Blender exits when performing the Bevel command on edges in Edit Mode.
 Referenced by issue #126225, Objects displayed as Wire occlude objects behind when Face Orientation is on
+Referenced by issue #126201, Frames are layered on top of each other separated by a scanline when exporting video with PNG video codec
