@@ -4,3 +4,4 @@ Referenced by issue #92442, enabling motion blur in EEVEE stops cryptomatte obje
 Referenced by issue #92203, Drag options doesn't have any effect on Annotation Tool
 Referenced by issue #92053, Industry Compatible keymap: dragging doesn't engage box select, even though the drag option is set to box select
 Referenced by issue #92008, Crash when saving file without active camera
+Referenced by issue #91894, Baking normal maps for transformed objects is broken (3.0)
