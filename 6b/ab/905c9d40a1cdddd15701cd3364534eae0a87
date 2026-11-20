@@ -1,2 +1,3 @@
 Referenced by issue #61957, Clear cache of baked fluid simulation
 Referenced by issue #61906, Crash when rendering curves with soft body physics (Cycles)
+Referenced by issue #61907, Interaction mode dropdown inverted after recent UI changes
