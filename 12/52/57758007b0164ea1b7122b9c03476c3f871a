@@ -3,3 +3,4 @@ Referenced by issue #71648, Mesh showing what's behind even without wireframe ac
 Referenced by issue #71627, Linux wake from sleep the viewport shading window is messed up
 Referenced by issue #71603, Missing sculpt slider in multires modifier
 Referenced by issue #71589, Mask area not visible in sculpting mode
+Referenced by issue #71594, Adding a new view layer enables the visibility of all collections
