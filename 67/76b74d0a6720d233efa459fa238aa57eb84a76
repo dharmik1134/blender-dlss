@@ -1,2 +1,3 @@
 Referenced by issue #87508, Geometry nodes do not work with vertex colors
 Referenced by issue #87494, Cycles: Attribute node renders black when some reserved standard attribute names are used
+Referenced by issue #87481, OSL: Windows: OSL not working, external scripts always give error
