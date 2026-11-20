@@ -3,3 +3,4 @@ Referenced by issue #112146, Access violation in `vk_icdNegotiateLoaderICDInterf
 Referenced by issue #112062, World aov output nodes dont work unless background node's colour is   >= 0.0001
 Referenced by issue #112043, Latest Blender 4.0 not opening
 Referenced by issue #112044, GP kills bloom
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
