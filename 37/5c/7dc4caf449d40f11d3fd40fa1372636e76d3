@@ -94,3 +94,4 @@ Referenced by issue #76999, Shading of linked collection doesn't update
 Referenced by issue #77000, bpy.ops.screen.userpref_show() not Working
 Referenced by issue #76981, crash when going to shading tab when i have vieuwportshading enabled
 Referenced by issue #76982, Heavy lag on using certain operations
+Referenced by issue #76971, Multiresolution bugs on hih level
