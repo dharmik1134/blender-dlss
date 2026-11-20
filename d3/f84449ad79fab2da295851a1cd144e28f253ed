@@ -3,3 +3,4 @@ Referenced by commit 63beb6afb3f, Fix #137145: Crash when enabling Auto Normaliz
 Referenced by issue #146273, Geometry Nodes - Normal Transfer Breaks when used in conjuntion with Armature and Posing
 Referenced by issue #143708, Broken Normals when realizing Instances with Geometry Nodes that have an Object with WeightedNormal Modifier (and mirrored)
 Referenced by issue #143450, Bevel & Join Geometry crash
+Referenced by issue #143368, Bevel Modifier Outputs different results with custom normals
