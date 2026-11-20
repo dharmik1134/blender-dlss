@@ -6,3 +6,4 @@ Referenced by issue #120836, Armature Symmetrize: Damped Track constraint using 
 Referenced by issue #120808, The emissive material does not affect the volume in Eevee Next
 Referenced by issue #120809, Once holding Alt to add modifiers, it will keep performing batch adding even without holding Alt
 Referenced by issue #120239, Can't snap with self vertex
+Referenced by issue #120006, Regression: Slow renders on Intel Mac / AMD GPU
