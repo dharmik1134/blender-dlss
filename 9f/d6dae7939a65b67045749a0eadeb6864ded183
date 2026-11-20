@@ -4,3 +4,4 @@ Referenced by commit 230744d6fd9, Revert "Fix T102346: Mouse escapes window duri
 Referenced by issue #115386, Mouse cursor move to center when adjusting vaules on WIN32
 Referenced by issue #111327, Mouse cursor jumps to the center of 3D View (Redo Panel: Add Object Operators)
 Referenced by issue #109968, Regression: Mouse cursor jumps to the left when keep clicking on the colour circle under Windows
+Referenced by issue #103596, Blender 3.5: Cursor warping usable on windows remote desktop (RDP)
