@@ -13,3 +13,4 @@ Referenced by issue #75414, Color Balance Adjustment Layer "escapes" its mask wh
 Referenced by issue #75389, Example file in 2.83 manual crashes blender versions newer than 2.79
 Referenced by issue #75396, Cycles – Rendering with "Adaptive Sampling" Produces Artifacts
 Referenced by issue #75399, Crash upon rendering, with Debug Logs
+Referenced by issue #75388, Adaptive sampling artifacts
