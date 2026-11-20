@@ -3,3 +3,4 @@ Referenced by commit 046cf43eace, Fix: Metal: Out of bounds read for shaders wit
 Referenced by commit 7d3cfd5337f, Fix #155865: Metal: Workbench performance regression
 Referenced by commit f5921796c59, Fix: Metal: EEVEE crashes because of failed shader compilation
 Referenced by commit ee59ba1afde, Fix: GPU: Mistakenly unused variable
+Referenced by issue #156274, Fix #155865: Metal: Workbench performance regression
