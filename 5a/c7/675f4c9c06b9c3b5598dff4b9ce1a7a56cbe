@@ -3,3 +3,4 @@ Referenced by issue #63700, Can't rename collections via F2
 Referenced by issue #63692, Collada: Lost all instances of collections when exporting from .blend to .dae
 Referenced by issue #63668, GRAB_CURSOR bl_option stops working as soon as modal operator returns PASS_THROUGH the first time
 Referenced by issue #63646, Deselecting using selection tools in edit mode doesn't work fully.
+Referenced by issue #63651, `ImagePreviewCollection.load` and `ImagePreviewCollection.new` don't behave as described in the Python API docs
