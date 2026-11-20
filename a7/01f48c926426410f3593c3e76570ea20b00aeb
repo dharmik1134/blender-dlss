@@ -14,3 +14,4 @@ Referenced by commit ea683a36563, Fix: GPU: Shader Tool: BSL member call with on
 Referenced by commit 6d2052b0348, Fix: GPU: Shader Tool: BSL struct layout counts static members and enum
 Referenced by commit 2c46614f62f, Fix: GPU: Shader Tool: BSL compiler rejects valid matrix arithmetic
 Referenced by commit 875ea6b64e2, Fix: GPU: Shader Tool: BSL image atomics declared with the opposite integer type
+Referenced by commit 954e59d7162, Fix: GPU: Shader Tool: Out of bounds read while resolving an overload
