@@ -1,3 +1,4 @@
 Referenced by issue #131989, Vertex / Weight Paint: Vertex / Face Selection does not work
 Referenced by issue #131128, The Missing Icon of Lock Layer & The irrelevant Edit Lines showed in Sculpt Mode when the selection mask turned on (Grease Pencil)
 Referenced by issue #131131, Overlay Next: Clip view crashes Blender
+Referenced by issue #131133, Viewport Navigation Gizmo sometimes doesn't display the axis lines.
