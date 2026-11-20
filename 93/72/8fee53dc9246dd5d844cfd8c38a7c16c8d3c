@@ -4,3 +4,4 @@ Referenced by issue #111592, Regression: Merge modifier crashes Blender in this 
 Referenced by issue #111332, Regression: Files from last 4.0 can not be saved in 3.6.2 due to undefined region type
 Referenced by issue #111086, UI Region Doesn't Close Under Specific Conditions
 Referenced by issue #111073, Regression: Crash when F3 is pressed
+Referenced by issue #110914, Bevel modifier generates overlapping polygons
