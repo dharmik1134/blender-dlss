@@ -1,2 +1,3 @@
 Referenced by issue #138909, Ctrl+Tab in graph editor does not send you back to the timeline anymore, but always in the dope sheet.
 Referenced by issue #135119, Ctrl + Tab on new timeline results in black channelbox
+Referenced by issue #134800, ESC from a "View Render" Editor always jumps to a Geometry Nodes Editor
