@@ -8,3 +8,4 @@ Referenced by issue #103433, MacOS Metal GPU backend: Crash when baking indirect
 Referenced by issue #103412, 3.5 Metal Backend Selected- Object selected Outline Missing
 Referenced by issue #103415, Skipping node auto-attachment doesn't work with custom keymap
 Referenced by issue #103417, Regression: Submenus in toolbar are empty
+Referenced by issue #103420, GPencil: Strokes with texture & round caps have distorted extremities
