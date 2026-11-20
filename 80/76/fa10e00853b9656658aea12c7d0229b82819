@@ -1,0 +1,1 @@
+Referenced by issue #140234, "Offset Corner In Face" node used on a mesh with unfilled faces makes blender crash when trying to use point or edge domain
