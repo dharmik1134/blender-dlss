@@ -4,3 +4,4 @@ Referenced by issue #93320, Freestyle NPR: Unknown curve blend type Crash
 Referenced by issue #93185, Phyton: Traceback Error
 Referenced by issue #92905, Render with negative color values results in broken .hdr file (possible underflow error)
 Referenced by issue #92403, Crashing after making boolean to objects with a stack of materials.
+Referenced by issue #92404, Default cylinders uneven or "select sharp edges" works wrong
