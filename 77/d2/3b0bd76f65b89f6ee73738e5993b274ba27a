@@ -15,3 +15,4 @@ Referenced by issue #80922, Cuda device not found starting blender 2.82, cycle c
 Referenced by issue #80811, i had a broblem with all 2.8 versions the edges renders badly
 Referenced by issue #80301, Title: CTRL-Z from edit into sculpt mode causes crash if mesh has shape-keys
 Referenced by issue #80250, "Deform" toggle for bones turns all bones off, does not toggle
+Referenced by issue #79619, Sequencer window not updating whilst playing animation
