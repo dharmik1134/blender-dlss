@@ -1,1 +1,2 @@
 Referenced by issue #140592, Vulkan and Subdivision Modifier crash
+Referenced by issue #140590, New Manifold Boolean Solver - Produces incorrect geometry and normals when faces are coplanar
