@@ -1,2 +1,3 @@
 Referenced by issue #71489, Video editor crash
 Referenced by issue #71271, volumetric lighting origin showing through objects in 2.81
+Referenced by issue #71255, 2.82 Particle Hair not showing as expected in Cycles viewport/rendering due to optix rendering
