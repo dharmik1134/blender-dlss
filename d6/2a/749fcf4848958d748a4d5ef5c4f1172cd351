@@ -8,3 +8,4 @@ Referenced by issue #65490, Toggling "Linked" checkbox in redo panel makes all f
 Referenced by issue #65492, Slots select dropdown in shader editor is too narrow
 Referenced by issue #65476, Dropdown Menu (and others) transparency and artifacts
 Referenced by issue #65480, Blender 2.80 Collada error again
+Referenced by issue #65352, bpy.data.meshes.new_from_object() doesn't increment user count for materials referenced by the mesh
