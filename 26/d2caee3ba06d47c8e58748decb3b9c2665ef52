@@ -1,1 +1,2 @@
 Referenced by commit 3b965ba10bf, UI: Fix node socket alignment in some cases
+Referenced by issue #92268, Group Input and Output nodes have different sizes / padding
