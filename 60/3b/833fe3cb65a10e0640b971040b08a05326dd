@@ -25,3 +25,4 @@ Referenced by issue #124034, Lightning doesn't work despite being enabled - poss
 Referenced by issue #124020, Extra Mesh Objects - Operator Presets - * Missing Paths *
 Referenced by issue #123994, Local Repository Initialisation uses wrong path on drag and drop
 Referenced by issue #123292, Switch to EEVEE is toooo slow
+Referenced by issue #115942, Eevee-Next Intel Arc: Switching to Eevee-next causes Blender to stop redrawing
