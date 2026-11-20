@@ -24,3 +24,4 @@ Referenced by issue #57501, BUG - SELECTION
 Referenced by issue #57452, bug when using sculpt mode and using multi resolution
 Referenced by issue #57406, meshediting-bug seen in object-mode
 Referenced by issue #57387, Undesirable deformation when applying bezier curve
+Referenced by issue #57369, indirect lightning baking crash
