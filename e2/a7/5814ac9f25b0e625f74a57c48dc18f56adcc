@@ -7,3 +7,4 @@ Referenced by issue #108344, Regression: Blur Attribute node works incorrectly w
 Referenced by issue #108330, Regression: Crash to desktop while trying to resample empty hair object
 Referenced by issue #108335, UV packing concave method not producing correct results on cardinal rotation
 Referenced by issue #108321, RGB Node in Shader works incorrectly in Square (SV +H) Color Type Picker
+Referenced by issue #108097, The performance of Blender decreases as the number of buffered frame increases
