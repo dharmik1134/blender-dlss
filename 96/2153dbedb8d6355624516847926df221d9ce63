@@ -4,3 +4,4 @@ Referenced by issue #91085, Voronoi smooth f1 3d high CPU
 Referenced by issue #90917, Grease Pencil: File-specific crash when trying to add Line Art object.
 Referenced by issue #90872, Dopesheet mangles keyframes
 Referenced by issue #90791, Knife project leaks memory each time a text, curve, or surface object is used for cutting
+Referenced by issue #90687, blender 3.0 Alpha Cycles Split kernel error: Failed to load kernel_path_init
