@@ -1,3 +1,4 @@
 Referenced by issue #70689, Smooth brush is very slow while using MultiRes compared to other brushes
 Referenced by issue #70657, Anti-Aliasing problem
 Referenced by issue #70664, Viewport - infinite rendering loop
+Referenced by issue #69682, "Render Audio..." does not always render keyframe transitions that have been placed in Volume, Pitch or Pan.
