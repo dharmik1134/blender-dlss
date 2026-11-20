@@ -1,1 +1,2 @@
 Referenced by issue #77201, Small movements of the mouse while dragging a shapekey slider registers as a click
+Referenced by issue #77064, Backface culling setting applies in Material Preview shading and affects selectability
