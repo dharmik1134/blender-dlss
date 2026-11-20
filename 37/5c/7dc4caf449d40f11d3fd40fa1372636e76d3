@@ -35,3 +35,4 @@ Referenced by issue #78888, When i try to render my animation it says "error ini
 Referenced by issue #78782, Blender crashed in cycles' rendered mode
 Referenced by issue #78468, Bump Maps not Displaying after Copying and Pasting Certain Object into Scene
 Referenced by issue #78255, Bug in weight painting
+Referenced by issue #78037, fresh install of blender 2.83.0 not able to save user startup file
