@@ -1,3 +1,4 @@
 Referenced by issue #71503, Wrap + displace + multires + Sculpt crash
 Referenced by issue #71448, Undo -> switch into prevous mode
 Referenced by issue #71360, Poly Build tool - selection highlights discrepancy while using modifiers with "on cage" toggle
+Referenced by issue #71329, Asymmetrical bevel output from symmetrical input.
