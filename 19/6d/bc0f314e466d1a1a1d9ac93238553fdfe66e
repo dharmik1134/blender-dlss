@@ -11,3 +11,4 @@ Referenced by issue #64451, crash: move from one theme to another (new outlined 
 Referenced by issue #64453, Blender 2.8. Critical bug. Workbench shadows broken from today. [mainly with instances]
 Referenced by issue #64457, Smoke pixelated
 Referenced by issue #64440, viewport extremely laggy & stutter when in edit mode
+Referenced by issue #64433, Mesh selecting in edit mode is broken for viewport with the instanced collection or linked objects
