@@ -3,3 +3,4 @@ Referenced by issue #159994, Subsurface Random Walk method produces significantl
 Referenced by issue #159989, Asset Browser: Outdated space.params.catalog_id listed when in the All tab
 Referenced by issue #159905, Regression: button styled with layout.alert drawn too dark
 Referenced by issue #159753, NLA: Filter breaks when moving strips
+Referenced by issue #159721, Crash after undoing `bpy.ops.nla.duplicate()`
