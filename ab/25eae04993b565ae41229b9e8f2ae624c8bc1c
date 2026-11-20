@@ -28,3 +28,4 @@ Referenced by issue #148159, Blender crashed in render mode with the message "il
 Referenced by issue #148089, Reference image bug
 Referenced by issue #148061, Custom group node with sockets from custom group trees cause segfault
 Referenced by issue #148012, Cryptomate node doesn`t work in a new Blender File
+Referenced by issue #147782, 3D Viewport: Background image (Depth mode: Back) has transparency in Solid Textured viewport
