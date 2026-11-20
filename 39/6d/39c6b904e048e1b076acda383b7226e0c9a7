@@ -9,3 +9,4 @@ Referenced by issue #80267, Large scale volumetric object with large step size c
 Referenced by issue #80257, Emulate 3 Button Mouse conflicting with Add Primitive tool
 Referenced by issue #80245, Red color appears on mesh after undo
 Referenced by issue #80251, NLA - Remove Empty track : Doesn't remove it.
+Referenced by issue #80229, Blender crashes sometimes after a few bevels and jump into object mode
