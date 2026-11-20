@@ -2,3 +2,4 @@ Referenced by issue #128315, Cryptomatte segmentation error
 Referenced by issue #127833, particle system binds keyframes even though they are new particle settings
 Referenced by issue #127476, After adding volume to an object, I lose the world shader information
 Referenced by issue #126419, Blender 4.2 - Entering Grease Pencil 'Weight Paint' mode (in a new scene) crashes Blender
+Referenced by issue #125506, GP Objects Flicker in Video Sequencer when Material Preview mode.
