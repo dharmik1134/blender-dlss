@@ -5,3 +5,4 @@ Referenced by issue #57775, None of the Shortcut keys are working
 Referenced by issue #57776, Error when adding a Torus to the scene
 Referenced by issue #57766, Quick Effect > Quick Fur (don't work 2.80)
 Referenced by issue #57767, Pivot point broken after scaling a flat object to 0 in a dimension
+Referenced by issue #57768, Texture baking error
