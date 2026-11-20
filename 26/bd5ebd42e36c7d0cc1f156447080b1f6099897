@@ -47,3 +47,4 @@ Referenced by issue #73051, Multiple IK chains influencing the same bone don't w
 Referenced by issue #73044, Crash when changing UV selection modes after pinning UVs in a second UVMap while viewport shading is in solid mode and Color Type is Texture
 Referenced by issue #73020, "Assign Material Slot"-Shortcut is created in the wrong place
 Referenced by issue #73022, Material Properties: Shortcut assignment for the "New" button does not relate to the interface.
+Referenced by issue #73005, 2.81 outline side scroll bar missing inf full screen mode
