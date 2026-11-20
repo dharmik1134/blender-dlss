@@ -1,2 +1,3 @@
 Referenced by issue #70519, dragging collections in and out of other collections make them hidden/visible inconsistently
 Referenced by issue #70325, sudden significant performance drop with Eevee and parallax node tree
+Referenced by issue #70237, Mesh cache Modifier cant unselect Flip axis once selected
