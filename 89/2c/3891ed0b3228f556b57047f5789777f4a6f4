@@ -1,2 +1,3 @@
 Referenced by issue #71316, Memory usage indication way off
 Referenced by issue #71303, Mouse input ignored after right-click outside of context menu with a single entry
+Referenced by issue #71201, eevee/blender freezing  for a few seconds when renaming a few materials via python
