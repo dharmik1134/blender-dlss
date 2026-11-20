@@ -3,3 +3,4 @@ Referenced by issue #127174, GPv3 misses ID selector in Properties Editor Data t
 Referenced by issue #127073, Grease Pencil 3: Changing individual points don't create a new keyframe with Auto-keying turned on.
 Referenced by issue #127054, Geometry Nodes: Crash while dragging value (Resample Curve node?)
 Referenced by issue #126947, EEVEE: Dithered shadows get darker with higher sample counts
+Referenced by issue #126560, WIP: Fix #126511: Bevel crash + Mark Seam or Sharp in certain cases
