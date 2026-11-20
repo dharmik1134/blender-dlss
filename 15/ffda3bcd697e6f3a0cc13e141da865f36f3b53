@@ -1,2 +1,3 @@
 Referenced by issue #87064, Fix: Avoid memory mapping a zero length file
 Referenced by issue #82609, File browser displays incorrect directory and file names (GoogleDrive)
+Referenced by issue #82596, fly/walk navigation crash
