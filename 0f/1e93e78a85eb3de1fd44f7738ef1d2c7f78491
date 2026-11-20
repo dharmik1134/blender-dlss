@@ -1,2 +1,3 @@
 Referenced by issue #120071, Blender 4.1.0 takes a very long time loading a geometry node group with a large number of reroute nodes
 Referenced by issue #119787, Regression: Crash when hair curve shader uses attributes in Eevee and hair object animated
+Referenced by issue #119611, Optimal Display on Multi-resolution does not work in Sculpt mode
