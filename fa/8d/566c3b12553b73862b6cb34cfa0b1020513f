@@ -6,3 +6,4 @@ Referenced by issue #87564, Geometry Nodes: Using "Input-Value"-node with "Attri
 Referenced by issue #87565, Area Lights and Spotlights very noisy near source in Volumes
 Referenced by issue #87546, The Multi Input Socket will cut off the NodeLines when using Ctrl Alt G (Ungroup).
 Referenced by issue #87550, Blender 2.93 slow start-up with addons enabled
+Referenced by issue #87554, freezes when entering edit mode with active geometry nodes
