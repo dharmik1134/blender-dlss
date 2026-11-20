@@ -2,3 +2,4 @@ Referenced by issue #132214, VSE cannot render audio correctly when exporting to
 Referenced by issue #132216, VSE cannot render video correctly when exporting as No Video (Audio only)
 Referenced by issue #98644, Command "bpy.ops.render.render(use_viewport=True)" does not open render window
 Referenced by issue #97267, Shader nodes. True normal produces flaws in Eevee
+Referenced by issue #96243, Workbench screnspace cavity not rendered in batch through command line
