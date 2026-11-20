@@ -1,3 +1,4 @@
 Referenced by issue #97750, Audio scrubbing sounds glitchy
 Referenced by issue #90530, Display render preview mode not updating with GPU Compute.
 Referenced by issue #90494, particle system locations not as expected
+Referenced by issue #90406, VSE: The blend and opacity settings that strips are created with does not match the default values they revert back to
