@@ -1,1 +1,2 @@
 Referenced by commit 494bb557fb8, Fix: error referencing a temporary variable
+Referenced by issue #144781, Assert fail in Eevee ShadowModule at close zoom
