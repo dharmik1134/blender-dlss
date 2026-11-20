@@ -6,3 +6,4 @@ Referenced by issue #64881, Adding a shortcut key to an operator from Undo Histo
 Referenced by issue #64883, Eevee principled BSDF SSS not mixing correctly with transparent BSDF
 Referenced by issue #64886, Wireframe viewport mode defaults to Xray value of 0.5 causing unnecessary dither noise
 Referenced by issue #64887, Blender Shuts down in rendered view
+Referenced by issue #64875, Crash in Armature edit mode
