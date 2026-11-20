@@ -11,3 +11,4 @@ Referenced by issue #78323, Sculpt vertex paint doesnt change the right color
 Referenced by issue #78324, Different results between CPU and GPU with new Nishita Sky Texture
 Referenced by issue #78330, [Duplicate Objects] 2.90.0 Duplicating parented objects have a bug
 Referenced by issue #78319, GPencil:  Strokes Disappear at Certain Angles
+Referenced by issue #78305, New layout of Mirror modifier doesn't have UV offset option
