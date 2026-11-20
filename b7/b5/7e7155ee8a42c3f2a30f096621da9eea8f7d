@@ -13,3 +13,4 @@ Referenced by issue #78344, Blender 2.9 latest release crashes when adding a mat
 Referenced by issue #78349, OpenImageDenoise in viewport drastically reduces rendering performance due to excessive calculation rate
 Referenced by issue #78350, "OptiX backed does no support 'Ambient Occlusion' and 'Bevel" shader nodes yet" error occurs even when using OptiX denoiser only
 Referenced by issue #78352, Proportional edit mode stucks from edit mode to object mode and force it to be turned on always (fresh regression)
+Referenced by issue #78331, NLA [Channels] colors black and broken
