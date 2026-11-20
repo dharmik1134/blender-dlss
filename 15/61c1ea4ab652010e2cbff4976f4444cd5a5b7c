@@ -38,3 +38,4 @@ Referenced by issue #156955, Node tools menu cannot find tools marked as assets 
 Referenced by issue #156846, Cleanup: Geometry Nodes: Rename settings to settings_legacy
 Referenced by issue #156825, Cleanup: Geometry Nodes: Remove legacy settings access from RNA
 Referenced by issue #156770, Fix #156748: Geometry Nodes modifiers lose pointer property on save/reload
+Referenced by issue #156748, Regression: Geometry Nodes modifiers lose pointer property on save/reload
