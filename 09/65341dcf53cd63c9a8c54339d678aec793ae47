@@ -1,1 +1,2 @@
 Referenced by issue #105323, blender crash when using real-time compositor w/ colorramp in cardinal or b-spline mode
+Referenced by issue #105296, UVMap data lost when GN original Mesh Input is not connected
