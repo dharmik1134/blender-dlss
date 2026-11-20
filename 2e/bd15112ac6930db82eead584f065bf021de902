@@ -1,1 +1,2 @@
 Referenced by issue #166295, Compositor: bypassed branches (Mix factor 0 / Switch off) are still fully evaluated; only muting removes the cost
+Referenced by issue #165957, Viewport compositor: any way to get per-pixel scene depth without a render pass? (feature request / question)
