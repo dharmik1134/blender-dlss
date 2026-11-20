@@ -1,3 +1,4 @@
 Referenced by commit ea92f8207a9, Revert "UI: Fix T77173: Report Background Colors for 2.83 Release"
 Referenced by issue #84038, Warning almost unreadable due to color scheme
 Referenced by issue #77299, Denoising combined with Adaptive Sampling is blurring out the background
+Referenced by issue #77302, 2.9 Copy/Pasting value in Armature Edit mode crashes blender
