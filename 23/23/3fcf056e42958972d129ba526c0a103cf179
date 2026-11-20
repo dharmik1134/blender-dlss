@@ -2,3 +2,4 @@ Referenced by commit 84cc00f3b68, Fix T83989: Attribute Math node ignores its op
 Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
 Referenced by issue #83996, Boolean modifier interferes with rigid body physics
 Referenced by issue #83989, Geometry Nodes: Attribute Math Node Always Adds Its Operands Regardless of the Operator Setting
+Referenced by issue #83936, Graphical bug while in Weight Painting Mode with AMD RX 6800XT
