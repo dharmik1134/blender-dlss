@@ -19,3 +19,4 @@ Referenced by issue #65059, Shift Ctrl Alt LMB / Ctrl Alt LMB in an empty scene 
 Referenced by issue #65060, Outliner - Sort Alphabetically checkbox is not working
 Referenced by issue #65061, UI: The Marker Area blocks the view in the VSE
 Referenced by issue #65063, Grab mode automatically enabled after selecting keyframe or VSE clip
+Referenced by issue #65065, FBX import principled alpha 0
