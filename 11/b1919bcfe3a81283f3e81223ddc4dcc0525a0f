@@ -1,2 +1,3 @@
 Referenced by issue #124457, Add-on not loaded: "bl_ext.blender_org.looptools", cause: No module named "bl_ext.blender_org.looptools"
 Referenced by issue #124391, Blender Crash with Complex Geometry Nodes Group
+Referenced by issue #124335, Compositor (?) Crash in Rendered Mode when Using Animation Nodes / Scripts
