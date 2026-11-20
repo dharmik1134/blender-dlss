@@ -1,2 +1,3 @@
 Referenced by issue #120603, Shading inconsistency between Blender V3.6.9 and Blender V4.1
 Referenced by issue #119921, "smooth by angle" splits edges
+Referenced by issue #119923, Geometry Nodes: automatic connection doesn't work for Geometry if first input is Menu
