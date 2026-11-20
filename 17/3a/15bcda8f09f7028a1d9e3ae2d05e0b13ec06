@@ -3,3 +3,4 @@ Referenced by issue #99076, material_slot_remove_unused operator cannot operate 
 Referenced by issue #98890, Modifying Basis shape key .co via script in Object mode desyncs from mesh vertices causing new from_mix=False shape keys to revert script changes
 Referenced by issue #98867, GPU memory full issues with RTX 3090 when there is plenty of memory free
 Referenced by issue #98765, Regression: Unable to select mask points in clip editor
+Referenced by issue #98751, Applying Vertex Weight Mix modifier invalidates existing references to Vertex Groups
