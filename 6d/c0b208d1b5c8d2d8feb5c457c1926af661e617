@@ -8,3 +8,4 @@ Referenced by issue #159605, Proportional editing does not influence some vertic
 Referenced by issue #159553, Re-clicking active object pushes an redundant undo step and triggers unsaved changes asterisk
 Referenced by issue #159479, Eevee - Compositor: Beauty reconstruction and aliasing artifact
 Referenced by issue #159326, Blander Crash on Start-up - several black screens and white screen
+Referenced by issue #159236, Blender Crashing PC Randomly or When Saving on 4.5.9 LTS and 4.5.10 LTS
