@@ -3,3 +3,4 @@ Referenced by issue #165374, Fix: Various issues with UI recents config file usa
 Referenced by issue #165280, Fix: Various issues with UI recents config file usage
 Referenced by issue #165011, Cycles: Performance regressions and GPU timeouts in Blender 5.3 on Titan X Maxwell with OptiX
 Referenced by issue #162982, Vulkan enablen in  Blender lags viewport
+Referenced by issue #162885, Dispersion produces strong green color bias when using low indirect lighting clamp
