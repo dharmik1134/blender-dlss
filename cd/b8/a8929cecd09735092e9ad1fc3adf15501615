@@ -6,3 +6,4 @@ Referenced by issue #114033, Second UV map crash Blender
 Referenced by issue #113849, Animation player crashes upon launch
 Referenced by issue #111317, problem Blender 4.0 in a mac mini
 Referenced by issue #110162, Mac (Intel) + Eeeve/Metal : Possible "ignoring" of the 2nd UVmap on faces
+Referenced by issue #109363, GP Fill Tool not working on Mac with Metal GPU Backend
