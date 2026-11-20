@@ -2,3 +2,4 @@ Referenced by issue #78848, Skin modifier produces non-manifold mesh
 Referenced by issue #78719, Can't render with Cycles: OpenCL/AMD
 Referenced by issue #78338, Sculpt Vertex Colors not working
 Referenced by issue #78267, Crash when starting a VR Session using SteamVR
+Referenced by issue #78210, Trying to sculpt/paint mask creates error
