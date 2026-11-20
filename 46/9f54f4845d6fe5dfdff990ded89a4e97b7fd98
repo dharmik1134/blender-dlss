@@ -1,0 +1,1 @@
+Referenced by commit 5892ad8703f, Fix #150431: String properties of subtype "BYTE_STRING" insert extra null terminator.
