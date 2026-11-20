@@ -1,1 +1,2 @@
 Referenced by issue #85725, when you convert to curve from mesh or import curves the curves are mesy
+Referenced by issue #85732, Splintetype POLY leads to glitch.
