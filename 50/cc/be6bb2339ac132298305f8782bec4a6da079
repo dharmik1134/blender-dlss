@@ -13,3 +13,4 @@ Referenced by issue #66377, Applying rotation/scale on a parent changes location
 Referenced by issue #66360, Setting keyframes on bones with IK sets strange keyframes
 Referenced by issue #66361, Blender crash in default scene when change shading to Rendered
 Referenced by issue #66362, Does not work when collection 'holdout' is set to 'indirect only'
+Referenced by issue #66366, multi object edit makes blender crash
