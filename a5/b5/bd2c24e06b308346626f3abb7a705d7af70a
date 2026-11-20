@@ -21,3 +21,4 @@ Referenced by issue #64588, Not save changes to the Icon color Scene after chang
 Referenced by issue #64589, Can't properly activate Universal Transform Gizmo
 Referenced by issue #64581, Change my mouse localtion to edge when Pop a window
 Referenced by issue #64582, mirror + bevel modifier problem
+Referenced by issue #64585, Timeline - Mouse cursor jumps to the bottom when scrubbing the timeline at the top
