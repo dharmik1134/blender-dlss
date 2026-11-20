@@ -3,3 +3,4 @@ Referenced by issue #87767, Spreadsheet editor not updating when changing textur
 Referenced by issue #87771, Immediate Crash on "Edit Source" in Compositor
 Referenced by issue #87764, 100 to 300MB memory leak per frame during EEVEE viewport render animation with cryptomatte enabled.
 Referenced by issue #87743, interpolation
+Referenced by issue #87701, Failed assert when generating scene preview
