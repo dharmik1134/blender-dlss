@@ -1,2 +1,3 @@
 Referenced by commit ebd8a703ccb, Fix T83851: Python: operator macros cause a crash
 Referenced by issue #83851, Python: operator macros cause a crash
+Referenced by issue #81799, scultp mode: Box trim brush fails when using difference option
