@@ -68,3 +68,4 @@ Referenced by issue #128833, EEVEE Next 4.2.2 LTS : Shadow flickering in renders
 Referenced by issue #128813, Grease Pencil is shown in front when deactivating "Show Overlays"
 Referenced by issue #128786, Mirror - CTRL M
 Referenced by issue #128788, use_recompute_usercount_on_save_debug - Breaks bpy.ops.view3d.copybuffer() and .pastebuffer()
+Referenced by issue #128778, Updating 3D Viewport Pie Menus from Get Extensions broke my key Toolbox shortcut Shift+Spacebar
