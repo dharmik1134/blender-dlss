@@ -14,3 +14,4 @@ Referenced by issue #64084, Particle emitter doesnt hide
 Referenced by issue #64064, Weight paint doesn't display on meshes with subdivision modifier
 Referenced by issue #64065, Instant Crash upon trying to render in Eevee
 Referenced by issue #64069, Blender 2.79 to 2.80 material edit breaks material
+Referenced by issue #64057, Blender crash when use motion paths
