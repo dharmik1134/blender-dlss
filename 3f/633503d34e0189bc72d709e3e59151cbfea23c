@@ -1,3 +1,4 @@
 Referenced by issue #113128, Regression: Hide Value Property is not transferred to Group Input When Creating a Socket.
 Referenced by issue #113129, New Principled BSDF has different default emission settings
 Referenced by issue #113130, Snap settings in timeline window do not propagate to new version
+Referenced by issue #109399, Blender LTS: Maintenance Task 3.6
