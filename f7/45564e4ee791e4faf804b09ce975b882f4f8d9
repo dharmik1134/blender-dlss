@@ -3,3 +3,4 @@ Referenced by commit 79a60b48168, Fix #126155: Misleading UILayout.template_pale
 Referenced by commit 512f631af64, Fix T43826: Sculpt grab anchored fails
 Referenced by issue #160504, Fix: "Curve" keymap active in the Image Editor
 Referenced by issue #160390, UI: Mask context menu doesn't work if not in Object Mode
+Referenced by issue #158788, Fix #126155: Misleading UILayout.template_palette docs
