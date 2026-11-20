@@ -23,3 +23,4 @@ Referenced by issue #58712, Texture Select or Grabing Texture to Node Panel Cras
 Referenced by issue #58719, Flat Text lying straight on an axis doesn't show up in Orthographic Views
 Referenced by issue #58720, Mirror Modifier breaks Bevel Modifier
 Referenced by issue #58721, Keyframing one transform option reset other transforms
+Referenced by issue #58703, Constrain to Image Bounds does not work properly when using transform tool
