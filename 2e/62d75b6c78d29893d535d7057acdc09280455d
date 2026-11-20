@@ -1,3 +1,4 @@
 Referenced by issue #161954, Blender crash when painting (clone tool)
 Referenced by issue #161039, Camera Tools Bar Visibility Issue in 2D templates
 Referenced by issue #156587, Crash when Ctrl + Scroll on empty item list in group node setting
+Referenced by issue #156576, Overrides: Rotation Mode sometimes not propagating on newly added bones
