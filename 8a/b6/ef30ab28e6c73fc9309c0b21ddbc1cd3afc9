@@ -2,3 +2,4 @@ Referenced by issue #71344, Optix render errors with motion blur and unknown bon
 Referenced by issue #71335, Animating hide_viewport propertie deselect objects
 Referenced by issue #71314, Cycles viewport render issue
 Referenced by issue #68018, Being able to set the same location of proxies to source is not allowed in the filesystem
+Referenced by issue #58191, Subdivision Surface modifier performance issues
