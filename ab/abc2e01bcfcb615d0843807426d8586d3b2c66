@@ -2,3 +2,4 @@ Referenced by commit e6f6db500ef, Fix: ED_view3d_depth_override cannot disable o
 Referenced by issue #136335, Orbit & Pan Auto Depth affected by transparent geometry when Viewport Shading is set to Material Preview or Rendered
 Referenced by issue #135497, "Center View to Mouse" Operation takes Retopology shading offset into account.
 Referenced by issue #132905, High idle CPU usage with PulseAudio in Linux is back
+Referenced by issue #132007, Sculpt Mode: Mask overlay flashes when using 'Center View to Mouse' with a pen
