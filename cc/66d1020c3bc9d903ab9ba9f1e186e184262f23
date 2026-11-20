@@ -6,3 +6,4 @@ Referenced by issue #115698, Rightclicking the viewport bug
 Referenced by issue #114872, Regression: Cycles point density node with a vertex color source renders without vertex colors (if these come from a Store Named Attribute node))
 Referenced by issue #110452, Wrong initial size in the operator panel if Cylinder object is added through left side tool panel gizmo.
 Referenced by issue #107604, Crash when shading
+Referenced by issue #107473, Regression: Nodes: Selection of node affected on sorting -> correctness validation of links
