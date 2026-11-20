@@ -3,3 +3,4 @@ Referenced by issue #65538, Color Management - Film and RRT presets and ALL film
 Referenced by issue #65535, Keyframes Auto-Move upon selection (Timeline /  Dopesheet)
 Referenced by issue #64912, Right clicking color picker crashes blender
 Referenced by issue #64897, Glitchy Camera
+Referenced by issue #64849, EEVEE Viewport render: multisampling is ignored when drawing object lines
