@@ -44,3 +44,4 @@ Referenced by issue #158404, After disabling the visibility of my armature in 3D
 Referenced by issue #158392, AnimData action cannot be set when Strip action is being tweaked
 Referenced by issue #158393, Shapekey UI table assigns too much space for the value of the shapekey
 Referenced by issue #158368, Array + instance + parent + edit mode = crash
+Referenced by issue #158292, VSE: Crash when tabbing into meta strip with adjustment layer inside
