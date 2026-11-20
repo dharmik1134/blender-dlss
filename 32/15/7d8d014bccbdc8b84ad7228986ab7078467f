@@ -1,1 +1,2 @@
 Referenced by issue #45612, Blender crashes when I change it to object-mode after having edited the object which multires modifier was set in sculpt-mode.
+Referenced by issue #45610, Bridge tool; Loop pairs option cannot handle grid of faces facing each other
