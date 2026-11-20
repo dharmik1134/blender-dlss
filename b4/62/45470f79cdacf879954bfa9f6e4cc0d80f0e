@@ -28,3 +28,4 @@ Referenced by issue #63763, Crash, Screen Space Reflections
 Referenced by issue #63766, Multiresolution behavior when using crease edge
 Referenced by issue #63767, Windows flags fresh .exe as suspicious
 Referenced by issue #63768, Spotlight very close to tiny cube shines through the cube
+Referenced by issue #63755, [UV] [Multi-Edit] Display>Stretch>Area doesn't work
