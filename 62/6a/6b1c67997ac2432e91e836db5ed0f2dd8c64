@@ -4,3 +4,4 @@ Referenced by issue #123666, Blender Crashes when moving the viewport around a r
 Referenced by issue #123601, Array Err for hair plane
 Referenced by issue #123287, 2 actions not being registered to the undo/redo history
 Referenced by issue #123178, Sculpt: Transform Scale Tool wrong result
+Referenced by issue #122351, Crash when changing Context > Time > Hold Offset Start in Video Sequencer
