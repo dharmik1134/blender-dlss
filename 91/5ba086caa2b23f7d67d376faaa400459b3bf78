@@ -1,2 +1,3 @@
 Referenced by issue #151840, OSL: Material index cannot be retrieved via trace() in Cycles
 Referenced by issue #133925, Geometry Nodes: Assert: Socket usage interface can not handle dangling animation action
+Referenced by issue #133847, Hue Saturation node in the compositor acts wrong
