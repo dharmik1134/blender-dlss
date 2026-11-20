@@ -79,3 +79,4 @@ Referenced by issue #121135, Active Element Scales from last active face positio
 Referenced by issue #121111, Sculpt Mode Issues for New Hair System
 Referenced by issue #121095, Preset dropdown menus not showing
 Referenced by issue #121082, Fluid bake data bug
+Referenced by issue #121037, Enabling Open Shading Language cause `illegal address in CUDA queue copy_from_device` in some material setup
