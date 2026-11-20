@@ -17,3 +17,4 @@ Referenced by issue #64445, Blender 2.8. Clip start minimum value bug
 Referenced by issue #64429, ColorRamp broken with non-standard display scales on Windows 10
 Referenced by issue #64430, Removing objects from sub-collection doesn't update instances of parent collection
 Referenced by issue #64432, Weight paint mode with Bones in pose mode won't work
+Referenced by issue #64434, Save System Info in Help Menu error
