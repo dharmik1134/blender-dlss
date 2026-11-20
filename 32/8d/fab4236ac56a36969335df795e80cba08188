@@ -2,3 +2,4 @@ Referenced by issue #99168, Motion Blur Shutter value allows to add keyframe, an
 Referenced by issue #97071, Sequencer: duplicating strips on locked channels created duplicate overlapping strips
 Referenced by issue #97028, Audio scrubbing plays current frame when changing any color management setting.
 Referenced by issue #97003, Regression: Blender doesn't allow to animate any Colormanagement setting (e.g. Exposure)
+Referenced by issue #96241, 3.1: Potential candidates for corrective releases
