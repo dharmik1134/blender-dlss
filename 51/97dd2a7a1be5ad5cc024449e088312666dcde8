@@ -1,2 +1,3 @@
 Referenced by issue #116211, Reflection from light linking not expected
 Referenced by issue #116136, Sculpt: Box Hide modal stops working and returns artefacts after using Draw Face Sets brush
+Referenced by issue #99281, Animated curves flickers when Motion Blur and Persistent Data are enabled
