@@ -2,3 +2,4 @@ Referenced by issue #66052, Blender do not show viewport render at all
 Referenced by issue #65866, Image pixel values change on reload of image
 Referenced by issue #65832, Cycles completely broken
 Referenced by issue #65834, Circle Select in edit mode seems to be locked to the local view axes of the first selection click/stroke (can't properly select while rotating the camera with a 3D mouse)
+Referenced by issue #65835, Problem with creation parameters menu
