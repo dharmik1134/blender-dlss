@@ -9,3 +9,4 @@ Referenced by issue #77225, colour data is being added to the noisey diffuse dir
 Referenced by issue #77230, Clay Thumb brush produce gaps on high density mesh
 Referenced by issue #77202, Flicker Volume Artifacts in EEVEE on RTX Cards by increasing samples
 Referenced by issue #77190, cloth object connected to 2 rigid bodies does not animate correctly
+Referenced by issue #77192, Crash when opening bunny.blend file
