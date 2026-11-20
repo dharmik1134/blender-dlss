@@ -55,3 +55,4 @@ Referenced by issue #90672, colorramp node causes software crashes
 Referenced by issue #90653, Rendering an animation of a quick explosion under cycles produces random frames that don't match the animation.
 Referenced by issue #90664, Vertices become invisible in viewport if mesh have edges
 Referenced by issue #90647, Viewport is tilted initially
+Referenced by issue #90649, Nishita altitude slider not working
