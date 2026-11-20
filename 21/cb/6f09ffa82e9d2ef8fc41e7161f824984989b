@@ -11,3 +11,4 @@ Referenced by issue #80253, Cylinder smooth shading issue
 Referenced by issue #80254, Using the voxel remesher destroys the mesh of a specific object
 Referenced by issue #80258, Crash on choosing Lattice in panel property
 Referenced by issue #80236, UV islands sticking together even with Sticky Selection Mode disabled
+Referenced by issue #80239, Clay brushes "Front Faces Only" still affecting backfaces
