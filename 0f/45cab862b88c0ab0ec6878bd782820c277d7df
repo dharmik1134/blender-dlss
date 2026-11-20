@@ -71,3 +71,4 @@ Referenced by issue #84954, OptiX render engine on an RTX 3060TI producing erron
 Referenced by issue #84956, Can't use this specific matcap
 Referenced by issue #84929, Boolean doesn't work
 Referenced by issue #84916, Error de video al trabajar en objetc mode
+Referenced by issue #84917, crash without save backup
