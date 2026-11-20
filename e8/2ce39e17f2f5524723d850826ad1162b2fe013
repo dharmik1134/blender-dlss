@@ -15,3 +15,4 @@ Referenced by issue #128864, macOS EEVEE - "Error: Shadow buffer full, may resul
 Referenced by issue #128819, Cycles: Highly anisotropic volume has fireflies with multiple scattering
 Referenced by issue #128785, Brush asset icons won't reload allways after Undo
 Referenced by issue #128774, Brush Assets: Changing brush from Properties editor doesn't change active tool
+Referenced by issue #128767, Regression: Batch Rename failed to rename bones
