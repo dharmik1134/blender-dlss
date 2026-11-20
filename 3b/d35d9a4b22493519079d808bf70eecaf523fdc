@@ -4,3 +4,4 @@ Referenced by commit 2a1ca5553ba, Fix #159873: Potential crash in 2D image paint
 Referenced by commit b39b74503d9, Fix: Compositor write_output memcpy before buffer assignment crash
 Referenced by issue #161879, Fix #161709: Crash when saving an image while painting
 Referenced by issue #161709, [5.2.0] Texture Paint - Painting surface glitches/crashes while saving image textures
+Referenced by issue #159884, Fix #159873: Potential crash in 2D image painting
