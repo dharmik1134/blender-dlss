@@ -2,3 +2,4 @@ Referenced by issue #65870, GPU not working/Blender recognising wrong GPU
 Referenced by issue #63997, Weird z-fight during weight paint
 Referenced by issue #63808, Image sequence node in material does not update via keyframes correctly in Eevee rendered animation.
 Referenced by issue #63626, Latest build now delete the render data when hitting escape when rendering, instead of keeping the rendered tiles
+Referenced by issue #63628, CTRL+Z in Object Mode goes to Edit Mode
