@@ -44,3 +44,4 @@ Referenced by issue #103632, Regression: Trim Curve at 100% Causing Jumping of v
 Referenced by issue #103612, Boolean modifier making Blender lag and freeze
 Referenced by issue #103596, Blender 3.5: Cursor warping usable on windows remote desktop (RDP)
 Referenced by issue #103586, Segfault when disconnecting the monitor Blender is on, using Wayland
+Referenced by issue #103587, Redo panel doesn't appear for spin operator
