@@ -69,3 +69,4 @@ Referenced by issue #42523, image has numerous users when only 1 material actual
 Referenced by issue #42506, Infinite Zoom
 Referenced by issue #42509, Cycles GPU hair render - Cuda error: invalid value. with a "work around" descritption
 Referenced by issue #42490, 2D Curves and Switch Direction
+Referenced by issue #42486, Crash on opening file
