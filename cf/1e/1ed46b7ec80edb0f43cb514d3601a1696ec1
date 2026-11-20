@@ -54,3 +54,4 @@ Referenced by issue #115012, Blur node is not evaluating when ran through attrib
 Referenced by issue #114990, Regression: Workbench render performance issue
 Referenced by issue #114974, Blender program constantly crashing after few frames rendered
 Referenced by issue #114968, -Interpolate Hair Curves- default node doesn't work as expected
+Referenced by issue #114946, Calling Mesh.clear_geometry results in a crash when the object has a Points to Volume geometry node
