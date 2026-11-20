@@ -1,2 +1,3 @@
 Referenced by commit a351023bd50, Fix default surface resolution U/V mis-match
 Referenced by issue #105182, Curves: change default font offset from 1.0 to 0.0
+Referenced by issue #69765, UI Consistency - Cancel button missing for baking / generating point caches
