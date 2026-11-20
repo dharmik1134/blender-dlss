@@ -1,2 +1,3 @@
 Referenced by issue #72186, Crash to desktop when trying to display meshes above certain poly counts in object mode
 Referenced by issue #72190, Blender crashes if subdivisions level is more then 4
+Referenced by issue #72191, Bevel modifier segments crash
