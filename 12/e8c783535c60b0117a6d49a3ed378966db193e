@@ -5,3 +5,4 @@ Referenced by issue #91917, Animated Values in Node Trees and Geometry Nodes Mod
 Referenced by issue #91910, Crash when baking
 Referenced by issue #91893, Cycles Regression: Not all information from "Multiscatter GGX" in the "Glass BSDF" is saved to render passes
 Referenced by issue #91894, Baking normal maps for transformed objects is broken (3.0)
+Referenced by issue #91902, Ambient Occlusion not working right
