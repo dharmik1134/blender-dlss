@@ -83,3 +83,4 @@ Referenced by issue #112336, Clearing parents keep transform changes children's 
 Referenced by issue #112340, **Blender preferences** window is vibrating while Resizing
 Referenced by issue #112329, Object propertie tab > Relations > Parent. ( unexpected behaviour )
 Referenced by issue #112313, Set parent to > Keep transform without inverse. - Don't work with animation.
+Referenced by issue #112322, Sound is buggy when playing back negative frames
