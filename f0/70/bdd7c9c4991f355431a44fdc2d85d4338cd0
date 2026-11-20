@@ -4,3 +4,4 @@ Referenced by issue #65235, edges not shown after import via wavefront obj
 Referenced by issue #65215, export/import a simple cube to/from wavefront (.obj) format fails on re-import if object has adges but no faces
 Referenced by issue #64918, Edge loop selection bug
 Referenced by issue #64888, Fullscreen Area Button conflicts with Sidebar.
+Referenced by issue #64840, Very high battery usage on MacBook Pro, causing sudden shutdown
