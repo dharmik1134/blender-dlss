@@ -5,3 +5,4 @@ Referenced by issue #149805, When hiding certain objects in the Outliner, Blende
 Referenced by issue #149501, Vulkan: Disable shader texture atomic test
 Referenced by issue #149502, Fix #149463: Vulkan: Synchronization issues due to recent changes
 Referenced by issue #149494, Regression: Workbench performance drop using Normal Map node and Curve Nodes
+Referenced by issue #149481, Repeated crashing in 5.0 while saving
