@@ -9,3 +9,4 @@ Referenced by issue #150960, Fix #150862: Weight Paint gradient context menu mis
 Referenced by issue #144654, Fix: Grease Pencil panels / buttons not displaying
 Referenced by issue #144643, Missing buttons and Python errors for unified paint settings
 Referenced by issue #144165, Fix #144135: Weight Paint gradient toolbar missing
+Referenced by issue #143948, Fix: Grease Pencil Vertex Paint uses old path for `unified_paint_settings`
