@@ -69,3 +69,4 @@ Referenced by issue #100677, Crash on Disable in Render
 Referenced by issue #100652, "Editor Type" button, tooltip always states "Shortcut : [shift]+[F1]"
 Referenced by issue #100645, Geometry nodes: Bezier normals for endpoints are not corret when curve is cyclic.
 Referenced by issue #100647, Inconsistent display of 3D Viewport axes and Floor grid display
+Referenced by issue #100638, Issues with NVidia + Wayland (delay highlighting menu items)
