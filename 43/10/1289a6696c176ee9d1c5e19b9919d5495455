@@ -2,3 +2,4 @@ Referenced by commit 068ee2cd98f, Fix T47754: Meshes glitch on cycling Viewport 
 Referenced by issue #44276, panel scrollbars shortcut keys now making timeline jump to next keyframe.
 Referenced by issue #44261, anim player has stopped updating the editor's windows.
 Referenced by issue #44241, Floating-point Tangent Normal Baking Not Working
+Referenced by issue #44244, Initial state of Particle system does not accord with setting of UI.
