@@ -78,3 +78,4 @@ Referenced by issue #115804, Color Management Override not working in MultiLayer
 Referenced by issue #115806, Blank grey window on startup
 Referenced by issue #115813, Curve handles in the graph editor are broken when scaling annotation keyframes in the Dope Sheet
 Referenced by issue #115784, Blender 4.0.1 edit mode completely freezing/crashing application for even simple topology
+Referenced by issue #115787, Crash when switching to Edit mode in a specific mesh object (selection order index out of bounds for MSelect)
