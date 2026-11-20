@@ -1,3 +1,4 @@
 Referenced by commit 96008491788, Fix: #158034: Assert deleting an open parenthesis next to a closed
 Referenced by issue #159898, Fix: #158034: Assertion failure when deleting an open parenthesis next to a close parenthesis
 Referenced by issue #159688, Fix: #158034: Assertion failure when deleting an open parenthesis next to a close parenthesis
+Referenced by issue #158853, pyGPU: Crash on switching between rendered and material preview IF a shader is compiled
