@@ -10,3 +10,4 @@ Referenced by issue #149578, Operator (object.modifier_set_active) now fails con
 Referenced by issue #149566, Regression: Brushes can't load textures while texture path is set to relative path
 Referenced by issue #149567, LineArt modifier: Simplify > Sample mode crashes blender (segmentation fault)
 Referenced by issue #149568, Blender displays a command line when launched
+Referenced by issue #149481, Repeated crashing in 5.0 while saving
