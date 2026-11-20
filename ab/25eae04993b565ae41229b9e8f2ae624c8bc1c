@@ -11,3 +11,4 @@ Referenced by issue #151899, Impossible d'ouvrir un fichier .blend et impossible
 Referenced by issue #151695, The baked volume data in the geometric nodes cannot be saved in the blend file.
 Referenced by issue #150977, VSE Audio waveform vizualization in video sequencer isn't synced with audible audio while scrubbing
 Referenced by issue #150260, Projected triangulated topology on top of a shader
+Referenced by issue #150104, Bake Position: values are off by a factor of 80
