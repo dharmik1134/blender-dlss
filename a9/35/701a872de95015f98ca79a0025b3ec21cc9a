@@ -9,3 +9,4 @@ Referenced by issue #113615, Walk Navigation cannot turn left infinitly
 Referenced by issue #113559, Regression: "Search for nodes" field doesn't work for custom nodes.
 Referenced by issue #113542, Cycles does not render non-face corner 2D vector attributes
 Referenced by issue #113531, Blender crashes when spliting editor
+Referenced by issue #113505, Regresion: Scale strips in nla with snap active seems broken
