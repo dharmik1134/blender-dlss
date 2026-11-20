@@ -4,3 +4,4 @@ Referenced by commit cb1235cd466, Fix #148481: UDIM detection doesn't work with 
 Referenced by commit 31035ae19f3, Fix #148189: linking relative paths fails to resolve path
 Referenced by issue #150895, Fix #150733: Node wrangler does not find Relative Path image sequence
 Referenced by issue #150754, Fix #150733: Node wrangler does not find Relative Path image sequence
+Referenced by issue #149566, Regression: Brushes can't load textures while texture path is set to relative path
