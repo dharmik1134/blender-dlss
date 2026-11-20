@@ -70,3 +70,4 @@ Referenced by issue #115917, Snow rig (cloudrig / rigify) from Blender Studio ge
 Referenced by issue #115902, Undo while Playing Animation causes Simulation Zone to Break
 Referenced by issue #115877, Composer's 'Translate' node shows random pixels when used in 3-component images
 Referenced by issue #115867, In the v4.0 user manual some of the Section links (add-ons etc.)lead to the fund page- fund.blender.org
+Referenced by issue #115847, Regression: Inssue Geometry in dysplay render preview and final render
