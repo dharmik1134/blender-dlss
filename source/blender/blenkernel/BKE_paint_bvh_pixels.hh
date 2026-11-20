@@ -312,7 +312,8 @@ class PaintHashGrid : NonCopyable, NonMovable {
     for (const int k : OFFSETS) {
       for (const int j : OFFSETS) {
         for (const int i : OFFSETS) {
-          neighbor_colors[cell_i] = cell_average_or_default(math::clamp(int3(cell_0.x + i,cell_0.y + j,cell_0.z + k), int3(0), int3(num_cells_ - 1)));
+          neighbor_colors[cell_i] = cell_average_or_default(math::clamp(
+              int3(cell_0.x + i, cell_0.y + j, cell_0.z + k), int3(0), int3(num_cells_ - 1)));
           cell_i++;
         }
       }
