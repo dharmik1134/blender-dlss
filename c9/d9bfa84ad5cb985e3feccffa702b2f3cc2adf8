@@ -2,3 +2,4 @@ Referenced by commit b0847eff2a2, Fix T93625: fallback tools don't work with RMB
 Referenced by commit 68759625b11, Fix T92053: Industry compatible key-map fallback tools don't work
 Referenced by commit cda20a7af89, Keymap: ignore the fallback keymap when "Active Tool" is set
 Referenced by commit fa6b1007bad, Fix script_load_keymap failure from c9d9bfa84ad5cb985e3feccffa702b2f3cc2adf8
+Referenced by issue #93625, Box selection or any selection method doesn´t work when I drag the mouse with move tool active (when using right click select)
