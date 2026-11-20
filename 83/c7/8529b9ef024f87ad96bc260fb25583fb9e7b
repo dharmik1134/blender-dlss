@@ -9,3 +9,4 @@ Referenced by issue #79946, Blender 2.90 beta crash while baking all in physics 
 Referenced by issue #79949, Sculpt: Mask Extract not working with Multires
 Referenced by issue #79934, Protruding curves on RGB Curves node
 Referenced by issue #79939, Output time remapping with Eevee motion blur can cause render to fail.
+Referenced by issue #79816, bpy.context.scene.statistics no longer exists in the Python API
