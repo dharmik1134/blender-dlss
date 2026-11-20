@@ -4,3 +4,4 @@ Referenced by issue #115410, Softbody with Skin modifier crashes Blender when Pu
 Referenced by issue #115411, Left click to select an object doesn't work when Blender starts, works after the first Box Select
 Referenced by issue #115402, The middle mouse button scroll wheel will fail when leaving the camera view, which occurs very frequently.
 Referenced by issue #115334, Regression: Crash when snap vertex
+Referenced by issue #114706, 4.0: Candidates for corrective releases
