@@ -3,3 +3,4 @@ Referenced by issue #118996, Cycles: Crash when switching to GPU OSL
 Referenced by issue #118927, Vulkan don't display color correctly when rendering in Cycles
 Referenced by issue #118928, GPUShader Vulkan error: too many samplers in shader
 Referenced by issue #118828, Blender freezes in viewport (Layout tab) after importing OBJ file
+Referenced by issue #108579, Fix #108573: Remove GP eraser pen pressure conditional
