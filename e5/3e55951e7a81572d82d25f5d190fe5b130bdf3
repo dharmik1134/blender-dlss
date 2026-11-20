@@ -25,3 +25,4 @@ Referenced by issue #113370, Cycles Texture baking will not fail even if no Acti
 Referenced by issue #113345, Camara
 Referenced by issue #113263, File loads in Blender 3.6 but crashes Blender 4.0 beta
 Referenced by issue #113176, CMD+Z doesnt work in edit mode in shader editor
+Referenced by issue #113127, No hay cielo
