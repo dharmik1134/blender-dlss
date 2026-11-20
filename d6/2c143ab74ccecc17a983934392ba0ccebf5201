@@ -2,3 +2,4 @@ Referenced by issue #134182, Tweaking NLA strip causes datablock to disappear (w
 Referenced by issue #133999, Unable to edit NLA start/end frame on library overridden armature
 Referenced by issue #133854, Grease pencil auto-masking not working anymore
 Referenced by issue #133855, Loop Cut Tool weird behavior when gizmos are OFF
+Referenced by issue #133829, Sculpt trim tools don't respect the visibility.
