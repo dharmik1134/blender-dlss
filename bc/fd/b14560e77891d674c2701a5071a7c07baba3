@@ -22,3 +22,4 @@ Referenced by issue #101304, Incorrect obstacle behavior in fluid simulation
 Referenced by issue #101297, Bridge Edge Loop Bug, Sort of found a way to fix it.
 Referenced by issue #101250, Relocate library crashes to desktop in Blender 3.3
 Referenced by issue #101190, Blender crashes due to high memory usage when batch-generating material previews
+Referenced by issue #101108, Positioning bug with instance on point with geonodes and a decimate modifier on base mesh.
