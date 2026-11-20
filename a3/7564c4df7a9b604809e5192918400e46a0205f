@@ -62,3 +62,4 @@ Referenced by issue #154083, Multi-layer EXR only exports the first layer from F
 Referenced by issue #153994, Mouse cursor moves out of Blender when duplicating nodes
 Referenced by issue #153913, Manage UI Translations add-on sometimes(?) not working for extracting add-on strings
 Referenced by issue #153908, Blended materials in EEVEE causes weird unexpected behaviour.
+Referenced by issue #153734, materials properties preview tab not working
