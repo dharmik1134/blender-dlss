@@ -5,3 +5,4 @@ Referenced by issue #101981, The video sequencer does not correctly decode an AV
 Referenced by issue #101983, Cycles render defect (with GN use)
 Referenced by issue #101909, Reflected light rays aren't scattered in a volume
 Referenced by issue #101864, Regression: Crash when lasso masking in sculpt mode
+Referenced by issue #101851, Regression: Duplicating a particle system crashes Blender
