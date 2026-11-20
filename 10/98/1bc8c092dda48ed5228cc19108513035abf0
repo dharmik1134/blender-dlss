@@ -1,1 +1,2 @@
 Referenced by issue #98953, Typo in Bool Tool
+Referenced by issue #98944, Uninitialized XRFrameState can prevent VR/OpenXR viewing.
