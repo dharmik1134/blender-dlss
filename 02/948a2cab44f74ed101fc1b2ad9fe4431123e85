@@ -1,1 +1,2 @@
 Referenced by issue #154087, Crash when quickly scrolling objects with modifier panels visible
+Referenced by issue #142633, Hard crash when using bmesh.ops.split (unreachable code @ bmesh_py_types.cc:4372)
