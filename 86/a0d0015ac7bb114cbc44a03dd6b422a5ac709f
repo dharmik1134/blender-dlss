@@ -5,3 +5,4 @@ Referenced by issue #121061, Crash when sculpting brush has "Occlusion" enabled 
 Referenced by issue #115909, Walk Navigation: Up and Down is interrupted by WASD
 Referenced by issue #115372, Regression: Switching to edit/sculpt mode loads Asset Libraries into memory
 Referenced by issue #113078, Texture paint masking options are always visible
+Referenced by issue #113067, Scenes imported have locked Material Texture Sources linked
