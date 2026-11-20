@@ -2,3 +2,4 @@ Referenced by issue #143390, mathutils.geometry.box_fit_2d produces incorrect re
 Referenced by issue #113906, Boolean (Bool Tool)
 Referenced by issue #110751, Blender segfault if Bake Line Art
 Referenced by issue #109960, Use Preview Range
+Referenced by issue #106601, smd and qc file option missing
