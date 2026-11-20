@@ -73,3 +73,4 @@ Referenced by issue #83000, TDR Crash
 Referenced by issue #83004, Grease Pencil Onion skin overlay not showing up in Rendered Viewport Shading
 Referenced by issue #82989, Crash when Hair Button in the Particle Properties is pressed.
 Referenced by issue #82993, Crash when Editing a mesh with Topology Mirror and Proporional editing options
+Referenced by issue #82978, Bug on Meshes, Object Mode and Shading Mode
