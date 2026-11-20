@@ -4,3 +4,4 @@ Referenced by issue #153467, Mesh.from_pydata() does not validate indices, creat
 Referenced by issue #153454, Nodes inside Node Group after make group are positioned higher than in previous versions
 Referenced by issue #153400, ERROR Illegal address in CUDA queue copy_from_device in a specific scene on NVIDIA RTX 50 series GPUs
 Referenced by issue #149854, [Vulkan] Viewport shading/Eevee lag and stutter in 5.0.0 RC
+Referenced by issue #107500, Python API: Mesh editing: Editing uvs after normals with a previously assigned variable doesn't work
