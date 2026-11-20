@@ -51,3 +51,4 @@ Referenced by issue #100094, Undo is causing consistent crashing
 Referenced by issue #100060, open project appear Red Screen，Cannot adjust material
 Referenced by issue #100042, Vertex groups created with Geometry Nodes are not processed by subsequent modifiers
 Referenced by issue #100012, Some bone animations break upon performing unrelated actions
+Referenced by issue #99994, 'BLOCKING' operator option on multiple windows
