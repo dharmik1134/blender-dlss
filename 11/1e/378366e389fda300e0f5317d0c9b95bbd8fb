@@ -1,3 +1,4 @@
 Referenced by commit f41dc909258, Mesh: Rewrite split edges algorithm
 Referenced by issue #110672, Geometry Nodes Split Edges Node not working
 Referenced by issue #110661, Mesh: Rewrite split edges algorithm
+Referenced by issue #110647, Crash during open of 3.4 open movie project
