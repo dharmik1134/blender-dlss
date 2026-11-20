@@ -1,3 +1,4 @@
 Referenced by issue #63488, Whole scene visible in isolate mode when viewport set to rendered (Cycles)
 Referenced by issue #63466, Blender se Bloquea cuando creo un nuevo material de grease pencil
 Referenced by issue #63468, Volumetrics broken in current compiled version
+Referenced by issue #63445, Object with drivers and hooks changes scale when switching to rendered view
