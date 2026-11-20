@@ -91,3 +91,4 @@ Referenced by issue #100564, Extruded path not smooth after deleting vertices
 Referenced by issue #100567, Linked Mapping node Location drived value not working in Blender 3.2.2
 Referenced by issue #100541, Blender crashes when selecting Material Preview
 Referenced by issue #100543, Vertex Bevel
+Referenced by issue #100524, Playback in active viewport works only when the mouse cursor hovers a viewport
