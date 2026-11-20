@@ -8,3 +8,4 @@ Referenced by issue #60265, Cycles - World Preview shows only a part of the envi
 Referenced by issue #60266, Cycles - No viewport rendering update, when changing shader parameters in World Texture Group Node
 Referenced by issue #60254, Rendered view (Cycles) in edit mode shows bugged materials
 Referenced by issue #60263, Cycles - Output sockets and connections are not shown
+Referenced by issue #60264, Crash with particle simulation when using particles with a force field with the type set to curve.
