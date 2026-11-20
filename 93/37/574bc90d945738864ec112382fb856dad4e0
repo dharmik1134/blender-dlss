@@ -82,3 +82,4 @@ Referenced by issue #41435, info's python code lags when switching between panel
 Referenced by issue #41406, Smear bug
 Referenced by issue #41413, Loop cut: Adding more than one cut defaults to Edge Select; even if in Vertex Select.
 Referenced by issue #41378, Particle update bug
+Referenced by issue #41366, Radeon 3d view crush
