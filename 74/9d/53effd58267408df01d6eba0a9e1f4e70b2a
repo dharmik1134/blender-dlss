@@ -9,3 +9,4 @@ Referenced by issue #65636, Crash using blender_debug_log.cmd and "Reload Script
 Referenced by issue #65637, cycles gpu render crash
 Referenced by issue #65638, memory leak - modifiers on curves
 Referenced by issue #65640, Wrong axis location on bones with custom widgets
+Referenced by issue #65626, Use Nodes checkbox locks after being checked with "insert keyframe"
