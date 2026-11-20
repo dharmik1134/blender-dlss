@@ -2,3 +2,4 @@ Referenced by issue #95473, World cavity not working
 Referenced by issue #95471, Baking normals gives wrong results (caused by normals MVert refactor)
 Referenced by issue #95384, New 3.1 obj exporter outputs MTL roughness (Ns) values slightly incorrectly
 Referenced by issue #95360, New 3.1 obj exporter produces invalid "parm" nurbs curve line, resulting in lost "endpoint" curve flag
+Referenced by issue #93796, Graphics Tablet Lag when in Texture Paint mode in Blender 3.0
