@@ -1,1 +1,2 @@
 Referenced by commit b756b72bfe5, Fix: Vulkan: Depth only layouts used without enabling feature
+Referenced by issue #165678, Fix: Vulkan: Depth only layouts used without enabling feature
