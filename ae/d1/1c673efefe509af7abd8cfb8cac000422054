@@ -20,3 +20,4 @@ Referenced by issue #77557, Python Operators that add/remove ID data without an 
 Referenced by issue #77558, Crash: OpenCL error (-6): CL_OUT_OF_HOST_MEMORY
 Referenced by issue #77560, Clicking the edge of a Bone in Edit mode Crashes Blender in 2.9 Alpha
 Referenced by issue #77548, Crash when using Interactive Mesh Tool with Normal Orientation and zero objects in scene.
+Referenced by issue #77549, Blender 2.90 dailies crash on startup since Thursday 4 June
