@@ -9,3 +9,4 @@ Referenced by issue #66995, Lock camera to View - does not work correctly when c
 Referenced by issue #66999, Blender creates new cache for particles with step 10 instead 1
 Referenced by issue #66980, refraction not working properly in eevee
 Referenced by issue #65924, Cycles Render Crash Windows/AMD RX Vega
+Referenced by issue #64740, OBJ Import failure (works on 2.79)
