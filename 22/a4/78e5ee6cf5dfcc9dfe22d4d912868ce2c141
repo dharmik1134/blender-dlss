@@ -1,3 +1,4 @@
 Referenced by issue #70163, Error painting with Subdivision at end of stack
 Referenced by issue #70164, Turning collections off and then back on resets the viewport visibility behavior of objects
 Referenced by issue #70168, White output still, with Eevee on second computer, latest build.
+Referenced by issue #70157, error, Multi-Mat assign new material causes Transparency
