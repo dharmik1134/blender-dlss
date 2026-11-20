@@ -6,3 +6,4 @@ Referenced by issue #115174, Auto-Masking Limit and Falloff not a brush setting
 Referenced by issue #115176, Deform modifier cannot be applied to Multires levels if shape keys are on the object
 Referenced by issue #115169, Loop Cut overlay broken with Mirror Bisect Modifier
 Referenced by issue #115170, Regression: Sculpt Mode crashes
+Referenced by issue #115171, Transfer Mode operator tries and fails on linked objects
