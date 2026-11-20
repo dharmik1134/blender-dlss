@@ -3,3 +3,4 @@ Referenced by issue #81745, Assign Automatic Weights fails with Mirror Modifier 
 Referenced by issue #81681, Eevee bloom transparency still broken when saving image
 Referenced by issue #81669, Vertex size in UV Editor changes using Face Dot Size in themes
 Referenced by issue #81670, Paint brush (sculpt mode) has no ctrl-switch
+Referenced by issue #81675, renaming a collection in outliner triggers renaming mode for all meshes inside
