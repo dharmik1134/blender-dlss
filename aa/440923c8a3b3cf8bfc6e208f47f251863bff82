@@ -2,3 +2,4 @@ Referenced by issue #93845, Blender now freezes when long  (loop-like) geometry 
 Referenced by issue #93005, Shadow Catcher doesnt work on duplis
 Referenced by issue #92990, [High] OptiX Viewport Denoising Crashes the Graphics Card Driver
 Referenced by issue #92980, Video textures not updating in Cycles renders when using persistent data
+Referenced by issue #92985, OptiX denoise error on Blender 3.1 and nvidia 495.44: Misaligned address in cuMemFree_v2
