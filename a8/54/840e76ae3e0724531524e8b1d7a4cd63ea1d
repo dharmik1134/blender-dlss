@@ -4,3 +4,4 @@ Referenced by issue #72872, Grease Pencil Layer Opacity not respected in some Vi
 Referenced by issue #72861, Viewport Render Keyframes operator doesn't recognize Grease Pencil or Shape Keys
 Referenced by issue #72862, Viewport Render doesn't render Grease Pencil Overlays, Shading
 Referenced by issue #72865, Wireframe bug
+Referenced by issue #72867, Small Custom Bone Shapes have some Wireframes Artifact.
