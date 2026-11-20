@@ -36,3 +36,4 @@ Referenced by issue #130771, GPv3: Vertex Groups aren't transferred to frames ge
 Referenced by issue #130732, The new join system causing Blender to crash. (4.3)
 Referenced by issue #130696, Smooth brush in invert mode crashes blender only when pressure sensitivity is ON.
 Referenced by issue #130634, Incorrect display of lighting.
+Referenced by issue #87970, crash when changing viewport shading to wireframe mode
