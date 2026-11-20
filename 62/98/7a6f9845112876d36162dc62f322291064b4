@@ -2,3 +2,4 @@ Referenced by issue #86981, Grease Pencil and Line Art crashes
 Referenced by issue #86935, Crash when change material on render with python
 Referenced by issue #86917, Cycles ray visibility broken in viewport
 Referenced by issue #86880, Cycles: Bevel node stop working after changing world shader
+Referenced by issue #86865, Baking particle system loose 0
