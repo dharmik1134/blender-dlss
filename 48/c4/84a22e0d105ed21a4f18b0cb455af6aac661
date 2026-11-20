@@ -3,3 +3,4 @@ Referenced by issue #84465, Bevel Modifiers limit method "Weight" is buggy with 
 Referenced by issue #82299, Внтфьшс зфште
 Referenced by issue #82302, dynamic paint don`t rendered in final render animation
 Referenced by issue #82242, Particle System Influence procedural textures [e.g. on hair length] dont update in realtime immediately [depsgraph relation will work only after certain updates]
+Referenced by issue #82232, Mantaflow adaptive domain have jumping in space when importing vdb cache
