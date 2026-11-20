@@ -1,2 +1,3 @@
 Referenced by issue #74403, ior affecting roughness if transmission enabled, but not affecting roughness if transmission disabled.
 Referenced by issue #74400, in object mode pivot point settings bounding box and median point are ignored, and always treated as origin.
+Referenced by issue #74215, shadow catcher is showing a weird black and white reflection which doesn't appear in any of the passes (so can't be removed).  Causing problems with composition.
