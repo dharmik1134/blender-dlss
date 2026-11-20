@@ -96,3 +96,4 @@ Referenced by issue #90047, Enabling Environment pass corrupts view layer in 2.9
 Referenced by issue #90049, Vertex groups deleting / clearing (2.93 +)
 Referenced by issue #90016, Sudden Blender crashes on complex files
 Referenced by issue #90020, artifacts in viewport-render when screen-space-reflection is enabled
+Referenced by issue #90028, Performance issues with interaction with Grease Pencil objects
