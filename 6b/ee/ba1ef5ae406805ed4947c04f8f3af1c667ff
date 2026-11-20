@@ -1,2 +1,3 @@
 Referenced by issue #146752, Nodes: Make Shift+D and Alt+D behave as expected
 Referenced by issue #102864, Regression: delete with reconnect not working properly in the node editor
+Referenced by issue #102276, Hotkey conflict Alt D in Node Editor with Duplicate Linked and Detach
