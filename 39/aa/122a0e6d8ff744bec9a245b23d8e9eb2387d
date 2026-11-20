@@ -1,3 +1,4 @@
 Referenced by issue #77335, Circle Select tool selects faces perpendicular to the view.
 Referenced by issue #77130, Visually broken/stepped wireframe in object mode (regression)
 Referenced by issue #77118, Negative numeric transforms are broken
+Referenced by issue #77067, GPencil: Object without materials cannot use Vertex Color mode
