@@ -1,2 +1,3 @@
 Referenced by issue #164255, ASAN error when deleting annotation layers
 Referenced by issue #164178, Clay Brush and Paint squared lags on high density meshes
+Referenced by issue #164170, DLSS doesn't work on 3090rtx
