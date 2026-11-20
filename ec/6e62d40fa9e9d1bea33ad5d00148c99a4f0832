@@ -15,3 +15,4 @@ Referenced by issue #163746, Overlay: Black dots are drawn over PointCloud objec
 Referenced by issue #163561, Frame limit 1048574 prevents very long videos
 Referenced by issue #163556, Regression: Switch Node Linkage is showing a Solid Line for Field data flow
 Referenced by issue #163402, ACCESS VIOLATION (regression) when updating image datablocks from render-pre handler, but only if mouse is wiggled over compositor node editor (with lock interface enabled)
+Referenced by issue #163256, Regression: Fill Curve N-gon is broken for 5.2
