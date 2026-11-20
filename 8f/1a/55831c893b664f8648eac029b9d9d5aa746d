@@ -2,3 +2,4 @@ Referenced by issue #68808, Multiple CPU cores limited to 60 on blender 2.80?
 Referenced by issue #68266, UV Selection and Transforms not working
 Referenced by issue #68268, Crash when switching to/from Weight Paint mode
 Referenced by issue #68269, Filesystem accidental creations of directories
+Referenced by issue #61535, Cycles not using both NUMA Nodes on Dual Xeon Setup
