@@ -15,3 +15,4 @@ Referenced by issue #165578, Light gizmos remain visible when Show Overlays is d
 Referenced by issue #165353, Blender fatal Crash/Infinite freeze with specific setup with Curve to Tube node
 Referenced by issue #165354, Cycles: Shader Float Curve Node outputs slightly wrong values
 Referenced by issue #165318, Adjust Last Operation is greyed out for a macro containing Mask Flood Fill
+Referenced by issue #165243, Nested Compositor Node Groups slowdown on Vulkan
