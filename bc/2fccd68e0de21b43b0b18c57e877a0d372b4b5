@@ -1,2 +1,3 @@
 Referenced by issue #162472, Assertion failure when opening the 3.3 splash screen
 Referenced by issue #156985, GeoNodes: Failed assertion in assert_valid_panels_recursive()
+Referenced by issue #154627, Assertion failure when unsetting Object.instance_collection property from a collection instance
