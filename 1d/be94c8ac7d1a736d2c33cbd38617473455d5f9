@@ -4,3 +4,4 @@ Referenced by issue #138064, Querying a `CollectionProperty` in poll-style metho
 Referenced by issue #137077, Bmesh in 4.4.0: Significant performance loss (~ 40%)
 Referenced by issue #133183, Python  scripting - According to the order of inheritance, instancing a class may or may not succeed
 Referenced by issue #132451, Operators break if they don't singly and directly inherit from  `bpy.types.Operator`
+Referenced by issue #129699, Python: declaring __init__ for an operator causes RuntimeError
