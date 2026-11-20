@@ -56,3 +56,4 @@ Referenced by issue #159314, Merging grease pencil layers using geometry nodes b
 Referenced by issue #159316, Geometry nodes generated grease pencil no longer has fill
 Referenced by issue #159321, Installing an add-on with pythonnet 3.1.0 silently fails to install wheels
 Referenced by issue #159276, Cant erase/edit any strokes, on 2D animation
+Referenced by issue #159259, Bug with looping gradients along curve
