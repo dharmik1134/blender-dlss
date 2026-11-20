@@ -1,2 +1,3 @@
 Referenced by issue #65613, Memory leak in Audaspace with 3D sound
 Referenced by issue #62657, Puzzling keymap descriptions
+Referenced by issue #62611, Cycles renderer does not render pointiness node in render mode at all. But does render it in viewport rendering mode.
