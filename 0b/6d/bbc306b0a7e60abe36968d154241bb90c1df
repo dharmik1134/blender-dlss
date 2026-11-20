@@ -4,3 +4,4 @@ Referenced by issue #61378, Eevee: Random attribute in 'Object info' node malfun
 Referenced by issue #61380, Geometry normal node incorrect for backfacing faces in Eevee
 Referenced by issue #61381, Geometry normal node incorrect for backfacing faces in Eevee
 Referenced by issue #61384, [RESOLVED] 2.8 Subdivision Surface Modifier not working (+ missing system console)
+Referenced by issue #61371, Depth of Field camera options are missing when using the Workbench Engine
