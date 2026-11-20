@@ -77,3 +77,4 @@ Referenced by issue #111174, Geometry Nodes: Node groups not created during curr
 Referenced by issue #111176, Extrude along normals -> Extrude Region and Shrink Flatten -> Offset even -> Default not read from keymap settings
 Referenced by issue #111165, Regression: Blender Crashes On Scene Switch
 Referenced by issue #111166, Regression: Blender crashes when turning on a pass that has equally named AOV pass already
+Referenced by issue #111169, PointerProperty ignores "poll" function [except fo UI dropdowns], "set" function is not exposed (so no real way to validate when setting)
