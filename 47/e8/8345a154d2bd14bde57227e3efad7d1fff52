@@ -5,3 +5,4 @@ Referenced by issue #88502, Blender crashing when opening by .blend or after ope
 Referenced by issue #88486, Failed to create CUDA context (Illegal adress) - Toggle local view
 Referenced by issue #88465, Crashing when selecting Materials
 Referenced by issue #88446, Geometry Nodes - Link Material to Object does not work
+Referenced by issue #77170, Mantaflow smoke preview will not update till domain settings are changed
