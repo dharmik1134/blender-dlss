@@ -35,3 +35,4 @@ Referenced by issue #92230, Irreproducible frequent crashes when working with Ee
 Referenced by issue #92209, Lag when drawing texture
 Referenced by issue #92201, Multires Modifier: Subdivide / Unsubdivide damages UV
 Referenced by issue #92187, UV Unwrap always crashes Blender
+Referenced by issue #92083, Crash when renaming bone if parented to curve
