@@ -2,3 +2,4 @@ Referenced by commit e02eb13a596, Fix #144035: Image Editor ignores face selecti
 Referenced by commit 62568d16e51, Fix #140621: Multi-object edit mode displays non-active UVs as faded
 Referenced by commit 440c6c8b6f5, Fix #138662: Image Editor View and Mask modes show UVs
 Referenced by issue #153806, The 3D viewport will become laggy when operating after opening the UV image window.
+Referenced by issue #144105, Fix #144035: Image Editor ignores face selection
