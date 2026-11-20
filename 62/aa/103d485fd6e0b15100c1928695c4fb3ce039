@@ -7,3 +7,4 @@ Referenced by issue #78361, Blender crashes on many modeling operations (loopcut
 Referenced by issue #78334, Shift-D in edit mode, with normal map node connected to material causes exception
 Referenced by issue #78321, Eevee Motion blur crash rendering animation with steps set to higher value
 Referenced by issue #78322, The Properties Panel on the Right Suddenly Only Has the World Settings Left
+Referenced by issue #78323, Sculpt vertex paint doesnt change the right color
