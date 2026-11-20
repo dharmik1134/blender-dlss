@@ -6,3 +6,4 @@ Referenced by issue #141818, In local( isolate) mode don't work camera binding i
 Referenced by issue #141704, Blender 4.4.1 renders each frame twice when rendering motion capture.
 Referenced by issue #141540, Since Blender 4.3 there are serious lags when working with the materials
 Referenced by issue #141156, 3D Stereoscopic mode does not take covergence plane distance into account in EEVEE viewport
+Referenced by issue #141151, Viewport Compositor does not update while enabling/disabling it if Set Alpha is used
