@@ -9,3 +9,4 @@ Referenced by issue #165895, Messy Material/Slots behaviour
 Referenced by issue #165862, Vulkan Backend: Shading breaks completely (Solid White/Black) and crashes on large scenes (Snapdragon X / Adreno Driver 31.0.178.0)
 Referenced by issue #165866, Mirror modifier doesn't allow to select an object
 Referenced by issue #165831, Crash in seq::cache_settings_changed when setting SequenceEditor cache options while the context scene has no sequence editor
+Referenced by issue #165814, Sculpt: Many brushes with View Plane & Projected Falloff have no effect
