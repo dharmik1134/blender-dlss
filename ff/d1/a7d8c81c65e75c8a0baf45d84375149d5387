@@ -3,3 +3,4 @@ Referenced by issue #98430, VSE autokeying transforms in preview only creates ke
 Referenced by issue #98431, VSE autokeying transforms in preview does not work during animation playback
 Referenced by issue #98435, VSE autokeying transforms in preview dont respect keyingsets
 Referenced by issue #98015, VSE strip transforms do not animate correctly and persist after clearing the animation
+Referenced by issue #93570, Transforming a sequencer strip with gizmos doesn't autokey its transform properties
