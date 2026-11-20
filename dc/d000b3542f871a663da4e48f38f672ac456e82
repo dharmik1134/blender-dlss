@@ -1,3 +1,4 @@
 Referenced by issue #106107, Blender 3.5 RC fails to export UV map attribute into FBX file
 Referenced by issue #106108, No longer possible to grab & move strips frame by frame by clicking on the arrows left and right of the displayed time
 Referenced by issue #106109, Blender Crash
+Referenced by issue #106094, `Snap curves to surface` operator does not update geometry for geometry nodes
