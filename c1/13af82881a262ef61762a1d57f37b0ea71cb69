@@ -3,3 +3,4 @@ Referenced by issue #89378, ERROR WHEN VIEWING RENDER
 Referenced by issue #83550, "Could not insert keyframe, as RNA path is invalid for the given ID..."
 Referenced by issue #83051, Keyframe_points not set in right place
 Referenced by issue #83044, Keyframe returned by keyframe_points.insert() gets ruined by any other call to keyframe_points.insert()
+Referenced by issue #82879, Keyframes in Driver editor not showing
