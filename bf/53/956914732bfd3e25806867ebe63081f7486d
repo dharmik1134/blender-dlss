@@ -7,3 +7,4 @@ Referenced by issue #98448, asset_library_remove(index) doesn't remove given ind
 Referenced by issue #98452, Inset Boundary ( I then B ) Not working.
 Referenced by issue #98446, Spreadsheets filter not working on Name column
 Referenced by issue #98426, in and out zooming not smood
+Referenced by issue #98385, EEVEE: Color attributes not working with GPU subdivision
