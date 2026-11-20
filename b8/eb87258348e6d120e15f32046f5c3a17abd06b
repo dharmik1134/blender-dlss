@@ -3,3 +3,4 @@ Referenced by issue #126512, Regression: Certain icon is not pixel-perfect along
 Referenced by issue #125456, VR not showing when using 'Rendered' or 'Material preview' shading, on Blender 4.3
 Referenced by issue #125144, Sculpt: changing clay strips normal radius affect brush accumulation strength
 Referenced by issue #124978, (4.3) Crash in wm_handler_ui_call() (no repro yet)
+Referenced by issue #124961, Eevee Next: Viewport Pixel sizes other than 1x doesn't take overscan into account
