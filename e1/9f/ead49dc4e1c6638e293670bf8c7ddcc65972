@@ -1,2 +1,3 @@
 Referenced by issue #139512, Vulkan: Crash rendering a animation
 Referenced by issue #139516, Blender says crashes when turning on shader node preview for material output
+Referenced by issue #139494, PyAPI Regression: UILists with custom filter string instead of built-in self.filter_name no longer work
