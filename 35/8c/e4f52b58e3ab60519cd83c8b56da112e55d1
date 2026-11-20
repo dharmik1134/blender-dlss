@@ -5,3 +5,4 @@ Referenced by issue #107518, Incorrect result in Shader Node Math.Fraction
 Referenced by issue #107512, Custom Add-on PNG Icons are not loaded correctly in Blender 3.6.0
 Referenced by issue #107514, Weighted Normal modifier's keep sharp option causes broken normals
 Referenced by issue #107499, Text Object: drag selection does not respect scale change by text box's scaled to fit mode
+Referenced by issue #107494, GPU debug mode creates excessive log, causing lack
