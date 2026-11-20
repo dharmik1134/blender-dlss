@@ -67,3 +67,4 @@ Referenced by issue #92722, Error when saving new render preset
 Referenced by issue #92707, Deleting audio strip does not work always in video editing
 Referenced by issue #92692, Exposed addon keymap in addon preferences are not saved
 Referenced by issue #92680, UI glitch in Outliner when opening file containing linked file
+Referenced by issue #92671, Wrong CPU Features Detection (AVX)
