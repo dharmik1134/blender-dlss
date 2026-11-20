@@ -1,2 +1,3 @@
 Referenced by issue #112139, Search missing from the Add menu in shader editor
 Referenced by issue #112098, Graphical issues with drawing objects in the viewport due to opengl driver
+Referenced by issue #112085, Can't update value of keys that are not on integral frames
