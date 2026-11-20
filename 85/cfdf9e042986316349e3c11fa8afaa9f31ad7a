@@ -1,3 +1,4 @@
 Referenced by issue #139169, Vulkan: Saving File results in recenter not going to correct location if object moved
 Referenced by issue #139157, UI: Numbers in animation editors are twitching
 Referenced by issue #139141, Vulkan: Depth too large errors when using Zoom Region
+Referenced by issue #139002, Particle system object appears in center of scene during render (Blender 4.4.x)
