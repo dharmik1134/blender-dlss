@@ -88,3 +88,4 @@ Referenced by issue #112304, Geometry Node Crash
 Referenced by issue #112305, Grease pencil line art from linked collection moves with offset when transformed
 Referenced by issue #112308, Curves have offset animations (alembic / USD)
 Referenced by issue #112299, Operator (e.g `bpy.ops.object.data_transfer()`) crashes when using `context.copy()` via addon
+Referenced by issue #112300, Crash at the end of preview generation for a deleted datablock
