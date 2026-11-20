@@ -5,3 +5,4 @@ Referenced by issue #74393, Cycles crashes when both OSL and Optix Denoising are
 Referenced by issue #74386, Sculpt Changes with Dyntopo Enabled Don't Save
 Referenced by issue #74389, Grease Pencil: stroke placement "Surface" projects onto lamps and empties
 Referenced by issue #74007, Windows: All themes, including Dark are very light.
+Referenced by issue #72197, Effect of Collection order on Linking with scaled proxy armature
