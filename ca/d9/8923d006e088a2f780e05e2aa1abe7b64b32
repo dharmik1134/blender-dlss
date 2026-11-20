@@ -2,3 +2,4 @@ Referenced by issue #78980, solidify modifier creates overlapping geometry where
 Referenced by issue #78726, EEVEE Soft shadows should not update with Color Management changes
 Referenced by issue #78621, outline not "dimmed
 Referenced by issue #78622, outline not rendered correctly in viewport when in perspective view
+Referenced by issue #78624, Crash when baking particles using python
