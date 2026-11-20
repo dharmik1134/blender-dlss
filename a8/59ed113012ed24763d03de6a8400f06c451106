@@ -1,2 +1,3 @@
 Referenced by commit d0f5f3bd58d, Fix #131307: Assert when creating a new brush asset
 Referenced by commit 9122f183935, Fix #135186: Asset browser empty after saving pose asset
+Referenced by commit c07b253265d, Fix: Assets: Asset library not loaded after creating brush asset (asserts)
