@@ -35,3 +35,4 @@ Referenced by issue #113913, Mesh Planes hate Subdivision Surface Modifiers
 Referenced by issue #113878, Crash and gone after blender buildin file viewer closed
 Referenced by issue #113856, Exclude view layer resets object in key frame relations
 Referenced by issue #113832, Blender constant crashes when transforming object (potential nvidia GPU issue)
+Referenced by issue #113833, Font changes between 3.6 and 4.1
