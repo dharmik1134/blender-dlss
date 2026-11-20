@@ -1,1 +1,2 @@
 Referenced by commit d9aa8cc9bb4, Fix: Outliner memory leak wrt. users tooltip
+Referenced by issue #164882, Fix: Outliner memory leak wrt. users tooltip
