@@ -1,3 +1,4 @@
 Referenced by issue #165006, Subdivision Surface: UV maps of the result differ from evaluation to evaluation (data race when UVs at a vertex are nearly, but not exactly, equal)
 Referenced by issue #164083, F3 search menu flickers when using IME
 Referenced by issue #163273, Push pose doesn't work
+Referenced by issue #162991, EEVEE: Zero-Radius lights create a specular highlight on Zero-Roughness surfaces
