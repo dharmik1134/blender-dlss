@@ -2,3 +2,4 @@ Referenced by commit 075f2adc335, Fix #159673: File Browser Area: Open Folder on
 Referenced by issue #159768, Fix #159673: File Browser Area: Open Folder on Image doesn't work as intended
 Referenced by issue #159673, File Browser Area - Open Folder on Image doesn't work as intended
 Referenced by issue #150287, bpy.ops.file.external_operation() missing filepath in bpy 5.0
+Referenced by issue #143939, Open Folder command in File Browser opens file
