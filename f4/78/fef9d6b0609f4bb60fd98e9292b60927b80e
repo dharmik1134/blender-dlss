@@ -2,3 +2,4 @@ Referenced by issue #72515, When the soft Body simulates baking, the CPU only wo
 Referenced by issue #72396, Wire color shift (too dark, too bright, never the same as tuned)
 Referenced by issue #72391, When using bound bones with automatic weights, weight assignments can be confusing.
 Referenced by issue #72216, Copied Particles not refreshing in the viewport.
+Referenced by issue #72076, Blender 2.8x edit mode circle selection inconsistency with animation
