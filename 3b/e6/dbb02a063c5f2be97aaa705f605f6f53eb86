@@ -2,3 +2,4 @@ Referenced by issue #121503, GN: crash with resample / fillet curve nodes (ngon 
 Referenced by issue #121444, Hiding part of a mesh in Edit Mode causes edges to draw between the wrong vertices.
 Referenced by issue #121445, Rigify hands and feet IK controllers missing
 Referenced by issue #121446, Objects visible under one workspace are gone under the other
+Referenced by issue #121447, Compositor setup hangs Blender putting all the recourses onto render
