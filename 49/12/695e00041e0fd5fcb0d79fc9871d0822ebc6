@@ -1,2 +1,3 @@
 Referenced by issue #105636, GPencil: Fill tool Ignore Transparent strokes setting broken
 Referenced by issue #105626, Click check turn on and off many times cause freeze.
+Referenced by issue #105619, Geometry Nodes: link to output inside node group is invalid when created from Python
