@@ -6,3 +6,4 @@ Referenced by issue #128268, GPv3: Primitive tool sometimes draws only points, m
 Referenced by issue #128269, Regression: Sculpt: Grab brush performance
 Referenced by issue #128270, Regression: GPv3: Primitives created with Ink Pen Rough brush aren't rough
 Referenced by issue #128272, Regression: Sculpt: Clay Strip brush's Plane Trim is broken
+Referenced by issue #128240, Modifier "Array - Constant Offset" wrong
