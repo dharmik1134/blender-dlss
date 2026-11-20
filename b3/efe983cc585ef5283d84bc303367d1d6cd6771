@@ -39,3 +39,4 @@ Referenced by issue #150052, When editing objects in sculpting mode, some vertic
 Referenced by issue #150055, Cycles HIP RT + Subsurface Scattering + Motion Blur + Object Animation = Dark, Oversaturated, Partially Transparent Render
 Referenced by issue #150056, Discord overlay + Blender opened through Steam leads to user being unable to interact with secondary windows
 Referenced by issue #150059, Cycles HIP RT with Motion Blur Hangs at 0 Samples
+Referenced by issue #150041, Group Sockets Not Working Properly
