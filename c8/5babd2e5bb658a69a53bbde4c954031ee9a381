@@ -1,2 +1,3 @@
 Referenced by commit 21e54d946f1, Fix: Vulkan reads back texture views of RGB16F/RGB32F textures wrong
 Referenced by issue #165686, Fix: Vulkan reads back texture views of RGB16F/RGB32F textures wrong
+Referenced by issue #163526, Fix: Vulkan reads back texture views of RGB16F/RGB32F textures wrong
