@@ -1,3 +1,4 @@
 Referenced by issue #120223, Viewport Lags / Bad Responsiveness from Basic Material Setup in Material Preview
 Referenced by issue #114351, Cycles 4.0 about 25% slower than 3.6
 Referenced by issue #113756, Fix #113235: EEVEE: Voronoi Material On Legacy Intel
+Referenced by issue #113235, voronoi texture not showing in EEVEE in blender 4.0
