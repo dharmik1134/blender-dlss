@@ -4,3 +4,4 @@ Referenced by issue #156975, Menu Switch node value can be copied as a Driver bu
 Referenced by issue #151486, 5.0 Regression: Menu switch node can't be animated
 Referenced by issue #145113, Regression: Menu Error is not automatically resolved after fixing
 Referenced by issue #145103, Completely Wrong Socket in Use Inference logic for unknown reason
+Referenced by issue #143026, Fix #142828: broken socket usage inference for some nodes
