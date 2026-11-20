@@ -7,3 +7,4 @@ Referenced by issue #59568, Cycles particle motion blur spans over whole particl
 Referenced by issue #59543, Grease Pencil Overlap problem
 Referenced by issue #59523, Blender crashes when tracking large trackers
 Referenced by issue #59513, win32: Save/Load Window State!
+Referenced by issue #59519, Grease Pencil stroke with noise modifier crashes blender
