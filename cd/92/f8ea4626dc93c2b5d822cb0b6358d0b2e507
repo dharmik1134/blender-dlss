@@ -5,3 +5,4 @@ Referenced by issue #63052, Crash on "Grease Pencil Fill" without Grease Pencil 
 Referenced by issue #63054, Crash on "Grease Pencil Unlink"
 Referenced by issue #63041, Eevee - crash when placing cursor during baking of indirect lighting
 Referenced by issue #63046, Crashing loading .blend file with missing paint tool slots
+Referenced by issue #63047, Camera with negative scale works only in Cycles Rendered view
