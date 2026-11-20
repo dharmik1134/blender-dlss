@@ -1,2 +1,3 @@
 Referenced by issue #95654, Text object dupli renders incorrectly due to missing depsgraph relations
 Referenced by issue #95655, Object Font does not respect Text Offset X/Y
+Referenced by issue #94827, Regression: Group Input/Output cannot connect to some custom sockets
