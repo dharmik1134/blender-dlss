@@ -5,3 +5,4 @@ Referenced by commit 177bc807480, Fix: add attribute with empty string name cras
 Referenced by commit b52760a0236, Fix T98565: remove unused BRUSH_PAINT icon definition
 Referenced by commit b9799dfb8a7, Geometry Nodes: better support for byte color attributes
 Referenced by issue #166860, Fix #166815: Data Transfer modifier misses some 3.1 to 3.2 versioning
+Referenced by issue #166862, Fix #166815: Data Transfer "data_types_loops" wrong in pre-3.2 files
