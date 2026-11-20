@@ -1,2 +1,3 @@
 Referenced by issue #160720, Crash deleting an object's data ID in the outliner
 Referenced by issue #160479, Regression: String to curve replaces new lines with placeholder characters
+Referenced by issue #160390, UI: Mask context menu doesn't work if not in Object Mode
