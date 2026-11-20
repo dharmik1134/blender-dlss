@@ -2,3 +2,4 @@ Referenced by issue #155600, Orthographic scale is hard to control with gizmo in
 Referenced by issue #155017, [Node Graphs] Node input/output is dragged when another node is dragged while mouse hovers over both the node header and the input/output of the node behind it
 Referenced by issue #154975, Crash
 Referenced by issue #154932, Saving WebP ignores RGB setting and always saves with Alpha
+Referenced by issue #154768, Duplicating object in camera view crashes X server
