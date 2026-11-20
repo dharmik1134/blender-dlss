@@ -33,3 +33,4 @@ Referenced by issue #113955, The individual origins and active element options o
 Referenced by issue #113919, Crash on opening file saved in Blender 4.1 with Blender 3.6.4
 Referenced by issue #113913, Mesh Planes hate Subdivision Surface Modifiers
 Referenced by issue #113878, Crash and gone after blender buildin file viewer closed
+Referenced by issue #113856, Exclude view layer resets object in key frame relations
