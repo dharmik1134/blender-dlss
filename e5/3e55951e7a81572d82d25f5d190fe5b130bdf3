@@ -94,3 +94,4 @@ Referenced by issue #112274, project turning purple automatically  after closing
 Referenced by issue #112279, Moving object used by a modifier ls slow and lags, even though modifier is disabled (is the mod stack evaluated anyway?)
 Referenced by issue #112266, zoom in/out and move buttons not working
 Referenced by issue #112240, Cycles Renderpasses cycling causes Image Texture Errors
+Referenced by issue #112216, crash on rendering
