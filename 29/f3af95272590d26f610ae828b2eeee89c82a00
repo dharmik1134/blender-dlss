@@ -1,2 +1,3 @@
 Referenced by commit 821b077149f, Fix #117272: Color property with popover causes Blender freeze
 Referenced by commit 637fe6f5ff9, Fix T97001: Grease pencil array modifier relative offset broken
+Referenced by commit c23b6596b91, GPencil: Fix subdivision modifier disabled on strokes with 2 points
