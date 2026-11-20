@@ -1,2 +1,3 @@
 Referenced by commit 5d3496625d8, Fix: regression storing density in BMP I/O
 Referenced by commit 66a6ef01636, Fix #109045: Allow images with more than 4 channels to load
+Referenced by commit 0168c4b893d, Cleanup: remove unused "dds" directory
