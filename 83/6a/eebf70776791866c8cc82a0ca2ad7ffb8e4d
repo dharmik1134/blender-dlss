@@ -7,3 +7,4 @@ Referenced by issue #90389, VSE's UI disappears when forcing new vertical lines 
 Referenced by issue #90374, Blender doesn't start, probably after 'GHOST/X11: enable EGL' commit
 Referenced by issue #90363, blender-3.0.0-alpha+master.836aeebf7077-linux.x86_64-release does not launch in Ubuntu
 Referenced by issue #90344, eevee random faces and objects render as transparent in final render as animation
+Referenced by issue #89831, When IME is On, passing key inputs excluding caret operation to IME. (Windows)
