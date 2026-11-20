@@ -1,1 +1,2 @@
 Referenced by issue #130164, Vulkan: Adjusting window size in Vulkan backend resulting in Blender freezing (X11/Wayland)
+Referenced by issue #123257, it is not possible to disable the ability to select bones from the properties editor
