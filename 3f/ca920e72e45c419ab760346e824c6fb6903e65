@@ -4,3 +4,4 @@ Referenced by issue #135277, Active Camera Geometry Node Fails to Update
 Referenced by issue #135260, Blender acts as if the control key is held on timeline in certain cases
 Referenced by issue #135246, View fails to show unfilled edges when view anti-aliasing is turned off
 Referenced by issue #135222, Preview icon thumbnails (Asset shelf, material preview, tools) are broken in mesa >= 25.0.0
+Referenced by issue #135215, GPU printf support is pegging the CPU/GPU even while idle
