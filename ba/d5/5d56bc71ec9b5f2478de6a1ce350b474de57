@@ -1,1 +1,2 @@
 Referenced by issue #102313, Regression: Shadow catcher will cast a shadow on itself in certain circumstances.
+Referenced by issue #102274, Compositor: Loading image with premultiplied color/alpha with Premult mode produce weird result.
