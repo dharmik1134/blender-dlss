@@ -55,3 +55,4 @@ Referenced by issue #103038, Viewport symbols for lights and cameras are rendere
 Referenced by issue #103042, Asset Browser preview generation not updating untill hovering over Preview menu
 Referenced by issue #103043, KEYTYPE_* nor HANDLETYPE_* icons are very similar when using the Minimal Dark theme
 Referenced by issue #103025, Bad normal map calculation on rings
+Referenced by issue #103030, crash when pressing shift +z
