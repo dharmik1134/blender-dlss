@@ -1,2 +1,3 @@
 Referenced by issue #110161, Regression: Crash on dragging a Speaker NLA strip
 Referenced by issue #110083, Regression: Geometry Nodes: Bounding Box node incorrect outputs for meshes in negative coordinates
+Referenced by issue #110085, Regression: Area resize cursor does not appear on minimized spreadsheet area
