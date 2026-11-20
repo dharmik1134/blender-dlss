@@ -1,2 +1,3 @@
 Referenced by issue #39473, Dyntopo + multires crash
 Referenced by issue #39478, Mask modifier not working in VSE
+Referenced by issue #39479, Transform mouse constraint fails in some situations
