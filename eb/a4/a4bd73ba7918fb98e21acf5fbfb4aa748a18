@@ -14,3 +14,4 @@ Referenced by issue #71653, CTRL+S doesn't save with this custom keymap
 Referenced by issue #71621, Blender Crashes Frequently with Timeline Scrub
 Referenced by issue #71622, "load factory setting" makes user preferences window unresponsive.
 Referenced by issue #71517, Undo when sculpting with dyntopo ON, turns off dyntopo if brush changed
+Referenced by issue #71046, make single user not working across scenes
