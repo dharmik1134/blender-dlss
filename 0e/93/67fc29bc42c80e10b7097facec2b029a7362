@@ -5,3 +5,4 @@ Referenced by issue #100246, Ambient Occlusion crashes CUDA
 Referenced by issue #100034, Glitches with new AMD drivers (Adrenalin 22.7.1 or 22.8.2) when overlay has transparent images
 Referenced by issue #99948, Solidify Modifier behaving badly
 Referenced by issue #99752, [3.3.0] EEVEE Mix Shader broken
+Referenced by issue #99742, Crash blender when generate rig with Rigify.
