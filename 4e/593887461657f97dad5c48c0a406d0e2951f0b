@@ -7,3 +7,4 @@ Referenced by issue #151740, Crash cleaning up undo steps for single vert object
 Referenced by issue #151729, Can't hide `template_popup_confirm`'s cancel button
 Referenced by issue #151736, Sculpting - Boundary brush does not work with symmetry
 Referenced by issue #151700, crash on python shader compile
+Referenced by issue #150858, Blender 5.0 freezes when opening file save dialog on Ubuntu
