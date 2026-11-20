@@ -38,3 +38,4 @@ Referenced by issue #47860, Selecting object crashes Blender 2.77 on Ubuntu 14.0
 Referenced by issue #47838, Walk Navigation fails to use gravity with intersecting objects
 Referenced by issue #47841, Shift-space doesn't type space in type-in fields (user expectation bug?)
 Referenced by issue #47825, backgrond images bug
+Referenced by issue #47830, Selecting multiple Shape Keys values doesn't highlight them during selection
