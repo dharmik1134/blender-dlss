@@ -4,3 +4,4 @@ Referenced by issue #108211, Cycles All Transmission Render Passes wrong over br
 Referenced by issue #106012, Incorrect viewport display of polygons not in loop order when more than 1 material slot
 Referenced by issue #105944, Sharp edges are removed when exiting edit mode if every edge is sharp
 Referenced by issue #105678, Setting Image.pixels reads data past the end of the sequence if the sequence is too short
+Referenced by issue #105576, Noisy Mist and Depth Pass
