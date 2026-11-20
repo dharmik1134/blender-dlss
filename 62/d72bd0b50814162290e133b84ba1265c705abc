@@ -1,2 +1,3 @@
 Referenced by commit 5e42b96aac2, Fix: wrong UV selection box-selecting in the viewport with sticky select
 Referenced by commit 02967418e13, Fix: crash extending selection after removing the last UV map
+Referenced by commit a0f49096f28, Fix: UV selection not updated when de-selecting a face in the viewport
