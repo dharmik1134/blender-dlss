@@ -8,3 +8,4 @@ Referenced by issue #83891, Vertex Colors not displayed in object/edit/sculpt mo
 Referenced by issue #83893, Crash when right-clicking on most buttons in the asset browser
 Referenced by issue #83900, Asset broswer crash with right click
 Referenced by issue #83879, Crash when right clicking anything in asset browser context menu
+Referenced by issue #83880, Blender crashes when using F3 (Edit->Menu Search) while no active object in scene?
