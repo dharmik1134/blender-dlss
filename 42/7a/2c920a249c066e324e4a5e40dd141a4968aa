@@ -1,2 +1,3 @@
 Referenced by issue #98861, Regression: Vertex Color From Weight ignores destination Color Attribute selection
 Referenced by issue #98139, Missing parts of textures when using high levels of Subdivision Modifier on a dense mesh - Cycles
+Referenced by issue #98145, Regression: Cannot select and move multiple nodes in Shader Editor (Industry compatible keymap)
