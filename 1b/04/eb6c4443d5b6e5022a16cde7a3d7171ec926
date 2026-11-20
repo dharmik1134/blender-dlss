@@ -1,2 +1,3 @@
 Referenced by issue #82591, Performance regression when rendering at very high resolution
 Referenced by issue #81812, Toggle Bone Options: Toggle inherit scale [re-enable]
+Referenced by issue #81671, Particle Angular velocity doesn't work
