@@ -1,1 +1,2 @@
 Referenced by commit 956efd911f2, Fix #161972: Texture Paint bleed does not work
+Referenced by issue #163660, UI: Show translated labels in tooltips when interface labels are untranslated
