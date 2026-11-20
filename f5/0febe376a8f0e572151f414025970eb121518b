@@ -2,3 +2,4 @@ Referenced by commit ccb4d25159d, Fix: Silence extraneous parentheses warning
 Referenced by issue #152863, VSE: Incorrect Camera Focal Length with Using Cycles
 Referenced by issue #152799, Changing tool can change brush of another tool in another workspace
 Referenced by issue #151561, Grease Pencil: "Pass Index" option that does nothing
+Referenced by issue #151435, Core: Assert when merging two mains
