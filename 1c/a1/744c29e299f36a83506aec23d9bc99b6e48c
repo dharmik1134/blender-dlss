@@ -1,1 +1,2 @@
 Referenced by commit af7378bf2ae, Fix T81013: Weight Paint Overlay XRay fails with clipping
+Referenced by issue #70807, Vertex paint is not visible in X-Ray view
