@@ -39,3 +39,4 @@ Referenced by issue #111191, Intermittent: Control + MMB to zoom non responsive 
 Referenced by issue #111102, AMD radeon pro render not working with vbd
 Referenced by issue #110739, Blender crush while join meshes
 Referenced by issue #110466, Crashing in `draw_subdiv_create_requested_buffers`
+Referenced by issue #110414, All sculpting brush had jagged influence on this particular mesh.
