@@ -1,2 +1,3 @@
 Referenced by issue #86555, Eevee: SSS with black scale results in overblown white color
 Referenced by issue #86530, Crash when enabling Open Shading Language with Cycles on macOS and Apple Silicon M1
+Referenced by issue #86073, Ctrl clicking 3 times without selecting any of the verts in NurbsPath leads crash.
