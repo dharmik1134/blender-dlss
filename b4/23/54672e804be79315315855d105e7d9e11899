@@ -7,3 +7,4 @@ Referenced by issue #91097, August 31st 3.0 Alpha is crashing on bootup from sho
 Referenced by issue #91093, GeometryNodes: Resample Curve Length Error
 Referenced by issue #91057, Anim playback breaks with Audio Sync on
 Referenced by issue #91040, UI: Odd spacing and auto colons in tool header
+Referenced by issue #91024, Turning Cast Shadows in Light Settings off makes makes dark glitches.
