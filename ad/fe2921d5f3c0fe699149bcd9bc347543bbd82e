@@ -98,3 +98,4 @@ Referenced by issue #157490, Entering edit mode on an instancing object crashes 
 Referenced by issue #157482, Crash in deg_graph_flush_updates after outliner delete + save sequence
 Referenced by issue #157486, Excluded collections are still evaluated which hurts performance
 Referenced by issue #157448, While in "Save As" state, pressing B or C with mouse focus outside the file browser, then saving, causes part of the UI to disappear, making the save operation impossible to complete!
+Maximum number of references exceeded
