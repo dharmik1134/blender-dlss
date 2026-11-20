@@ -12,3 +12,4 @@ Referenced by issue #122599, Registration/Unregistration All User freezes Blende
 Referenced by issue #122603, Cannot disable camera limits without disabling passepartout or manually disabling limits from camera settings.
 Referenced by issue #122590, Regression: Orbit Gizmo broken in 4.2
 Referenced by issue #122592, Gizmo stays in same place
+Referenced by issue #122595, Loop cut geometry movement gets undone by shape keys unless edit mode is toggled
