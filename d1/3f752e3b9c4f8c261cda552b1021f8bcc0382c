@@ -52,3 +52,4 @@ Referenced by issue #165258, Online manuel F1 doesn't open
 Referenced by issue #165260, Regression: Cycles Non-Deterministic Motion Blur Results on Hair Curves that Changes Number over Time
 Referenced by issue #165238, UV editor grid display error
 Referenced by issue #165223, Additive Shaders provide an alpha of 0 and results in inconsitency between render result and exported images
+Referenced by issue #165174, render_write handler doesn't fire when cancelled
