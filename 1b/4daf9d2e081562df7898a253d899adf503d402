@@ -1,3 +1,4 @@
 Referenced by commit fab9993ca8f, Fix: Improper duplicate material handling in USD import
 Referenced by issue #157145, Add Image Mesh Plane weird behavior when adding same image twice
 Referenced by issue #151290, FBX and glTF export throws error when linked material is missing
+Referenced by issue #148757, Fix: Improper duplicate material handling in USD import
