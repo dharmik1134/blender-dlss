@@ -1,2 +1,3 @@
 Referenced by issue #136513, VSE: Dragging the 2D cursor doesn't work as expected when Snap is on
 Referenced by issue #136092, VSE: I cannot scroll up/down if my cursor is above the channel region
+Referenced by issue #135979, Extensions: option to refresh only a single repository is not working for local repositories
