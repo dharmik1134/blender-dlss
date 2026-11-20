@@ -1,2 +1,3 @@
 Referenced by issue #92454, Crashes when trying to change image type or size using python
 Referenced by issue #92016, Crash when undo the operator which contains load img action
+Referenced by issue #91501, Crash using Undo after Append a file
