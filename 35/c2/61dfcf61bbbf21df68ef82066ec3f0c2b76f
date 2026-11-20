@@ -5,3 +5,4 @@ Referenced by issue #95738, Cone node outputs wrong "Bottom" selection, when cre
 Referenced by issue #95740, Line Art errors when rendering small details
 Referenced by issue #95734, Cycles rendering deform geometry
 Referenced by issue #95735, GPencil obdata used by more than one object makes depgraph eval extremely slow (affects e.g. liboverrides)
+Referenced by issue #95725, Changing render slot doesn't update displayed image
