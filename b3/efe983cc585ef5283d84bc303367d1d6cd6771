@@ -21,3 +21,4 @@ Referenced by issue #150550, Asset Library in Blender 5.0
 Referenced by issue #150420, Shading and preview material
 Referenced by issue #150426, Blender freezes in Sequencer when enabling Render Preview (AMD GPU)
 Referenced by issue #150386, Everything that ive made pre-5.0 now crashes once Material Preview is loaded
+Referenced by issue #150389, GLTF exporter error when "Export Deformation Bones Only" and "Remove Armature Object" are both toggled
