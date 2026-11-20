@@ -10,3 +10,4 @@ Referenced by issue #160092, Crash calling object.light_linking_blocker_collecti
 Referenced by issue #160093, Crash calling curve.spin on nurbs surfaces & mixed selection
 Referenced by issue #160083, Crash exporting grease pencil SVG/PDF from an empty scene
 Referenced by issue #160064, Assert in grease pencil "Stroke Simplify"
+Referenced by issue #160065, Assert in grease pencil "Duplicate" after deleting fill
