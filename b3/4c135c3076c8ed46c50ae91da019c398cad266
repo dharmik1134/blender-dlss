@@ -8,3 +8,4 @@ Referenced by issue #134505, Bevel - CTRL + B: Options box closes when defining 
 Referenced by issue #134182, Tweaking NLA strip causes datablock to disappear (when "Include Missing NLA" is off)
 Referenced by issue #133959, Grease Pencil Reproject Strokes is wrong
 Referenced by issue #133812, After selecting a strip color, strip info UI disappears
+Referenced by issue #133680, Poor wireframe quality in Edit mode for NURBS Surface
