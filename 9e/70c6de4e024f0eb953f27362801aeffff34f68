@@ -15,3 +15,4 @@ Referenced by issue #128636, Vulkan crashes on startup
 Referenced by issue #128624, Vulkan: Auto depth doesn't work properly
 Referenced by issue #128613, GPv3: 'A' shortcut doesn't select all in Edit mode
 Referenced by issue #128614, GPv3: Grease Pencil texture brushes don't show up when appended
+Referenced by issue #128616, UI: Move Split Area doesn't work as expected when used with a shortcut.
