@@ -8,3 +8,4 @@ Referenced by issue #92016, Crash when undo the operator which contains load img
 Referenced by issue #92020, Geometry Nodes Fields - Missing "Align Rotation to Vector" / conversion of Normal to Euler rotation
 Referenced by issue #92006, Lighti spot interactively point can't use
 Referenced by issue #92010, Geometry Nodes: "Instance on Points" on filled mesh from string to curves node crashes Blender
+Referenced by issue #43295, Translation disambiguation requests
