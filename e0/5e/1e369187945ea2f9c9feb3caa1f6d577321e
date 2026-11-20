@@ -47,3 +47,4 @@ Referenced by issue #100208, Editing properties of new objects kicks you out of 
 Referenced by issue #100200, History filled with "Double click to rename"  when user changed index of a UIList
 Referenced by issue #100163, Regression: Eevee: Displacement maps affected by the object's rotation.
 Referenced by issue #100105, Missing note in the documentation about contexts in application handlers
+Referenced by issue #100094, Undo is causing consistent crashing
