@@ -8,3 +8,4 @@ Referenced by issue #59942, Al mover el view port con el ratón deja un rastro e
 Referenced by issue #59943, Color banding present in Workbench render but not in viewport.
 Referenced by issue #59928, Reflection Plane - "Radius" option doesn't work
 Referenced by issue #59933, Keyframes are not display in timeline editor
+Referenced by issue #59858, IPython.embed() throws RuntimeError
