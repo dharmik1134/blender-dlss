@@ -1,1 +1,2 @@
 Referenced by issue #92561, Mesh Sequence Cache (ABC) an hair interpolated children distribution issue (triangulate modifier seem to fix it)
+Referenced by issue #63777, Particle hair - Simple children with UV textures produce black materials, unlike interpolated
