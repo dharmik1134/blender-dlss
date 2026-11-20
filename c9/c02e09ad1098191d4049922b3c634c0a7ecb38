@@ -1,2 +1,3 @@
 Referenced by issue #151616, Blender crashes when adding a modifier to a mesh
 Referenced by issue #151240, When AO and color gradients are used together with custom normals, abnormal stripes appear in the mesh
+Referenced by issue #151118, Workbench (Viewport Shading & Render): High Focal Length value causes artifacts
