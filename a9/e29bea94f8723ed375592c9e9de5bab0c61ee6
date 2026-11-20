@@ -1,3 +1,4 @@
 Referenced by commit 0cf8066284d, Fix #138827: Line Project tool not working on scaled objects
 Referenced by commit fc385ca746a, Cleanup: Sculpt: Remove unnecessary deformation flushing
 Referenced by issue #138848, Fix #138827: Line Project tool not working on scaled objects
+Referenced by issue #138827, Sculpt Mode: Line Project tool not working on scaled objects
