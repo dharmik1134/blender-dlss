@@ -3,3 +3,4 @@ Referenced by issue #82833, GreasePencil: Crash when changing to Vertex Color mo
 Referenced by issue #82836, Blender Grease Pencil edit mode crash
 Referenced by issue #82445, Wacom tablet revert to not working even after tablet driver update.
 Referenced by issue #81473, Render artefacts with GPU / motion blur
+Referenced by issue #76754, Redrawtimer PlayAnim cause a hang
