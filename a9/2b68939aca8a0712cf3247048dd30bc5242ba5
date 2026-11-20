@@ -1,1 +1,2 @@
 Referenced by commit a4c91939e70, Fix: Geometry Nodes: Unnecessary "Curve to Mesh" scale input versioning
+Referenced by issue #149611, Geometry Nodes: Set Curve Radius is ignored by Curve to Mesh in Blender 4.5
