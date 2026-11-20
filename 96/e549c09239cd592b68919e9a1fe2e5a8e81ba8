@@ -23,3 +23,4 @@ Referenced by issue #139705, Undo Step Not Created When Canceling Join in Named 
 Referenced by issue #139692, Crash when rendering using Grease Pencil Line Modifier
 Referenced by issue #139696, Compositor: Crop node doesn't show gizmos when 'Alpha Crop' is disabled
 Referenced by issue #139681, Mouse cursor appears in walk navigation after hovering over gizmo
+Referenced by issue #139670, Regression: Cycles CPU+GPU Crash rendering hair
