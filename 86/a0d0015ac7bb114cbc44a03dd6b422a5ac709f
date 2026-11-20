@@ -1,3 +1,4 @@
 Referenced by commit dadbb5c5f71, Fix VSE retiming last key position incorrect
 Referenced by commit ee4c45c6126, Fix crash drawing in the sequencer when Scene::ed is null
 Referenced by issue #123144, Fix #114859: VSE Retiming versioning was broken
+Referenced by issue #121061, Crash when sculpting brush has "Occlusion" enabled under "Advanced > Auto-Masking > View Normal"
