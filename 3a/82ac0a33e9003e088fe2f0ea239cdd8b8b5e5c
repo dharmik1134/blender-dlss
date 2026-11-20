@@ -3,3 +3,4 @@ Referenced by commit 47b975422d0, Fix #155985: Mesh merge doesn't propagate lega
 Referenced by commit 85b410220c3, Fix #151029: Merge by distance crash after recent refactor
 Referenced by commit 279a3e18218, Refactor: Mesh: add shared utility for mixing vertex group weights
 Referenced by issue #163825, Fix #163762: Mesh merge doesn't propagate multires data
+Referenced by issue #163762, "Multires modifier returned error, skipping apply"
