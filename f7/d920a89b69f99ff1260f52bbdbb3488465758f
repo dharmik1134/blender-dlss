@@ -1,2 +1,3 @@
 Referenced by issue #158737, 44x increase in memory usage for geometry nodes + mesh unions
 Referenced by issue #155846, regression: mesh attributes are not initialized to zeros
+Referenced by issue #155828, When the “Face Smoothness” checkbox is selected, FreeStyle cannot render the output.
