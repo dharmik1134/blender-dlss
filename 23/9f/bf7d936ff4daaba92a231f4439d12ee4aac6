@@ -82,3 +82,4 @@ Referenced by issue #78811, When rendering the output is blank.
 Referenced by issue #78812, Eevee - multiple noise texture/bump nodes look wrong
 Referenced by issue #78814, Operator panel changes revert to last saved settings, which don't include some values essential for operation....
 Referenced by issue #78815, Cannot edit (or see) UVs on an object in a globally hidden collection
+Referenced by issue #78791, Keymaps repetition. Blender doesn't clean repeated hotkeys.
