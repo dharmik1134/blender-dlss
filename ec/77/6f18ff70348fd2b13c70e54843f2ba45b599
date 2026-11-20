@@ -10,3 +10,4 @@ Referenced by issue #78285, If object is reference for 2 shrinkwraps, entering i
 Referenced by issue #78262, Hidden Hair Particles hard to separate from non-hidden [2.79 draws them with les opacity]
 Referenced by issue #78267, Crash when starting a VR Session using SteamVR
 Referenced by issue #78270, Mantaflow - Noise Bake with Adaptive Domain Crashes Blender
+Referenced by issue #78259, Proportional Edit does not work in particle editing
