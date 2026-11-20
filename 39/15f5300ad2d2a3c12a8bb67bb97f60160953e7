@@ -2,3 +2,4 @@ Referenced by issue #111891, Regression: VSE speed factor no longer affects the 
 Referenced by issue #102667, Rendering an animation freezes at random frame
 Referenced by issue #101999, Nodes: Assert and crash: Editing nodes through the material panel and undo.
 Referenced by issue #101995, Regression: Bisect: Unstable display when UV editor is open
+Referenced by issue #101954, Regression: Geometry Node: Delete hair curves from end and set radius form sample nearest surface create incorrect shifting of radius on viewport render
