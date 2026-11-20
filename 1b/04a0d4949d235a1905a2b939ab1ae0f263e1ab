@@ -8,3 +8,4 @@ Referenced by issue #121090, Modifier names become briefly visible in narrow Pro
 Referenced by issue #121091, Can't use active modifier keyboard shortcuts when the cursor is over the Geometry Nodes modifier's 'Manage' panel header
 Referenced by issue #121080, EEVEE-Next crash on render
 Referenced by issue #121081, Open Recent list not shared between multiple Blender instances
+Referenced by issue #121087, "Failed to find ' '" error when clicking a blank space in an ID selector property list
