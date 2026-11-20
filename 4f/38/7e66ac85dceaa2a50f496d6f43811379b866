@@ -2,3 +2,4 @@ Referenced by issue #99569, UILayout.template_node_view() doesn't render UI prop
 Referenced by issue #92973, dope sheet isn't showing the user label of geo node group input parameters, making it extremely difficult to work with.
 Referenced by issue #92948, geo nodes breaks auto smooth and weighted normal modifier.
 Referenced by issue #92950, spreadsheet showing 0 instances when there are instances:
+Referenced by issue #92940, node tree is calculated unnecessarily leading to long needless delays.
