@@ -1,3 +1,4 @@
 Referenced by issue #79549, Blender is crashing opening files made in previous few builds
 Referenced by issue #79418, Blender Crash on opening specific .blend file (created with blender  v2.83.3)
 Referenced by issue #79228, Geometry is completely broken and unusable in Viewport
+Referenced by issue #79175, Driver Editor object picker problem
