@@ -29,3 +29,4 @@ Referenced by issue #149905, Crash while entering Edit Mode/Sculpt Mode on Greas
 Referenced by issue #149830, Crash while rendering
 Referenced by issue #149829, Crash while rendering
 Referenced by issue #149790, Crash when beginning new frame during long animation render
+Referenced by issue #149778, Switching nodes in Blender doesn’t seem to work as expected or feels counterintuitive
