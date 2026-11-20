@@ -2,3 +2,4 @@ Referenced by issue #94237, VSE: Any video with 854x480 dimensions have a glitch
 Referenced by issue #89213, PyAPI: Some modifier properties have wrong subtype
 Referenced by issue #88650, blender viewport overlays break
 Referenced by issue #88653, Cycles crash when Material Assign follows Point Instance node
+Referenced by issue #88655, PyAPI: template_modifiers doesn't work in the viewport
