@@ -9,3 +9,4 @@ Referenced by issue #58775, scrambling of UVs
 Referenced by issue #58742, Segmentation faults while trying to render with GPU and CPU hybrid rendering in Cycles
 Referenced by issue #58672, Error by using modifiers
 Referenced by issue #58544, White Viewport in [Object Mode]
+Referenced by issue #58531, In retopology mesh the vertex isn't possible select
