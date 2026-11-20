@@ -1,0 +1,1 @@
+Referenced by issue #103627, Blender complaining "Tool 'builtin_brush.Draw' not found for space 'VIEW_3D'" when switching to pose mode
