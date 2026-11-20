@@ -51,3 +51,4 @@ Referenced by issue #49653, Quicktime render error
 Referenced by issue #49656, Crash when starting playback while using JACK audio with A/V sync
 Referenced by issue #49706, Material Render mode viewport not updating with changes in image texture node
 Referenced by issue #49639, Crash when disconnecting joystick while game engine is running
+Referenced by issue #49649, Goal Strength parameter in “Soft Body Goal” works differently in 2.76+ versions
