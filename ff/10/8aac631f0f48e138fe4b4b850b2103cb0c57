@@ -1,3 +1,4 @@
 Referenced by issue #59446, Grease pencil mirror modifier with empty not mirroring over empty object
 Referenced by issue #59313, Rig disapears
 Referenced by issue #59221, Multiresolution modifier: Switching between Simple and Catmull-Clark and back deforms mesh.
+Referenced by issue #59223, Textured spotlights not working in OpenCL GPU compute rendering
