@@ -7,3 +7,4 @@ Referenced by issue #78200, Pasting audio clip into VSE causes crash (segmentati
 Referenced by issue #78201, sculpt vertex color painting wrong saturation and value
 Referenced by issue #78190, 2.90 broken Eevee shadow pass
 Referenced by issue #78191, Timeline lines change thickness
+Referenced by issue #78192, Sculpt vertex color and face sets don't work for me in 2.90.0 Alpha, branch: master, commit date: 2020-06-23
