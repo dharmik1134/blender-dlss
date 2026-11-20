@@ -4,3 +4,4 @@ Referenced by issue #146466, Subdivision Surface Modifier Causes Mesh to Over-Sm
 Referenced by issue #145806, "Add Retiming Key" on scene strip cause crash
 Referenced by issue #145783, Crash when selecting edge behind bounds or wireframe object when using Retopology
 Referenced by issue #145785, Strength Pressure Curve on Snake Hook brush type
+Referenced by issue #145770, UV: UVs hide when deslecting UVs in UV Editor or faces in edit mode with uv sync active
