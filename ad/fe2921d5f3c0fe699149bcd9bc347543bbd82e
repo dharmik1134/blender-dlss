@@ -48,3 +48,4 @@ Referenced by issue #158292, VSE: Crash when tabbing into meta strip with adjust
 Referenced by issue #158282, draw_handle.hh:315 - Code marked as unreachable has been executed.
 Referenced by issue #158242, Regression: Geometry nodes - grease pencil - on export to svg connects lines
 Referenced by issue #158245, Asset feature of blender cannot be used anymore.
+Referenced by issue #158247, Node editors have two "exit group" buttons that behave differently
