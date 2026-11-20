@@ -5,3 +5,4 @@ Referenced by issue #104913, Shader compile error in custom addon on MacOs/Metal
 Referenced by issue #104902, Addon BoolProperty saved in 3.5 does not preserve value when opened in earlier Blender versions
 Referenced by issue #104869, Crash when saving file
 Referenced by issue #104334, Regression: Baking Bevel Shader does not work
+Referenced by issue #72011, Visible wireframe artifacts after baking normal map with bevel shader (2)
