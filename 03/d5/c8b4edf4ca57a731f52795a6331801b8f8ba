@@ -4,3 +4,4 @@ Referenced by issue #89723, the source value on the initial velocity liquid simu
 Referenced by issue #89700, Proportional editing doesn't work with loop slide
 Referenced by issue #89644, image datablocks report 1 user if they've ever been opened in the image editor but have no actual users.
 Referenced by issue #89631, Changing View Layers while playing a scene with synced audio causes the audio to keep playing even after the scene is paused/stopped
+Referenced by issue #89560, Insert key dropdown on keymap doesn't show keying sets anymore
