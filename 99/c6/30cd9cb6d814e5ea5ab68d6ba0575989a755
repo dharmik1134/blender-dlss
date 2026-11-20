@@ -1,1 +1,2 @@
 Referenced by commit a04098ebba9, Fix: Incorrect creation of deform mesh with no deform modifiers
+Referenced by issue #107282, Multires Operators Causes a Delayed Crash - 3.5.1 rc
