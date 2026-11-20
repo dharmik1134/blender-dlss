@@ -24,3 +24,4 @@ Referenced by issue #86770, still seeing blocky volumes in cycles
 Referenced by issue #86541, Bug shading
 Referenced by issue #86474, Displace modifier does not displace the mesh in any expected manner via the texture.
 Referenced by issue #86444, BLENDER 2.91 CRASHING WHEN USING RIGID BODY PHYSICS PROPERTY
+Referenced by issue #86277, Hair particles move erratically when dynamics turned off. hair does not move when dynamics on.
