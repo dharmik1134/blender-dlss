@@ -1,2 +1,3 @@
 Referenced by commit 7c661e6cf03, Fix #157427: Compositor does not copy color in node dragged from socket
 Referenced by issue #159961, Fix #157427: Compositor does not copy color in node dragged from socket
+Referenced by issue #157427, Creating color node from existing value in compositing doesn't set default color
