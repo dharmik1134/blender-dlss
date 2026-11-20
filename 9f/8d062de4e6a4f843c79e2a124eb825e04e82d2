@@ -2,3 +2,4 @@ Referenced by issue #113682, Regression: Textfield cursor have bad align between
 Referenced by issue #111988, Crash with Hydra as Render Engine with object without material
 Referenced by issue #111975, Crash on save
 Referenced by issue #111963, Duplicated node sockets cannot be linked
+Referenced by issue #111966, Setting node socket I/O type to "Both" ejects lower sockets from panel
