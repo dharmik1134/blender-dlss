@@ -1,2 +1,3 @@
 Referenced by issue #138354, UI elements can flicker while rendering
 Referenced by issue #138319, Vulkan: Motion blur artifacts
+Referenced by issue #138320, EEVEE: Moving an object while rendering, has inconsistent motion blur results
