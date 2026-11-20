@@ -64,3 +64,4 @@ Referenced by issue #159208, Mask handles cannot be selected with box and circle
 Referenced by issue #159084, Rigify Generation produces a leftover, broken armature
 Referenced by issue #159061, macOS Trackpad Zoom/Pan Behavior Is Inconsistent Between Layout Viewport and Geometry Nodes Editor
 Referenced by issue #159036, Weird bug after saving, sometimes it fixes itself, mostly not.
+Referenced by issue #159038, EEVEE not working
