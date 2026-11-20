@@ -1,2 +1,3 @@
 Referenced by issue #78506, Crash loading .blend file with packed file
 Referenced by issue #76769, MultiRes cannot "Apply Base" when ShapeKey have been added
+Referenced by issue #76712, Texture with alpha renders differently in Eevee and Cycles
