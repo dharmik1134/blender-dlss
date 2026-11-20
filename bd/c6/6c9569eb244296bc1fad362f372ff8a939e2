@@ -1,1 +1,2 @@
 Referenced by issue #91882, Weird spacing of options in the header of some of the object and editing tools
+Referenced by issue #91828, Blender crashes when reading to bgl.Buffer / gpu.types.Buffer
