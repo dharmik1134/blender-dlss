@@ -1,3 +1,4 @@
 Referenced by issue #92412, Convet to mesh/Apply Modifiers/export should automatically realize instance
 Referenced by issue #92397, blender 3.0 Alpha build, HIP does not detect AMD GPU
 Referenced by issue #92398, Renaming a new object before adjusting the parameters resets the object name
+Referenced by issue #92399, Flipped Hit normal in RayCast Node
