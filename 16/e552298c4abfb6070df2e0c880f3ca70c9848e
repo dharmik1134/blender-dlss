@@ -1,1 +1,2 @@
 Referenced by commit 666267ef404, Fix assert in BKE_main_namemap when reusing brush assets on fileload.
+Referenced by issue #135362, Fix assert in BKE_main_namemap when reusing brush assets on fileload.
