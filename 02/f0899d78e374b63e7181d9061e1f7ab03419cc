@@ -27,3 +27,4 @@ Referenced by issue #166786, Blender crashes when disconnecting a volume node wh
 Referenced by issue #166787, Geometry Nodes: Set Material cannot override material slots on Curves (5.3 regression)
 Referenced by issue #166788, JPEG export writes invalid 0-based chunk sequence number (0x00) in APP2 ICC_PROFILE marker
 Referenced by issue #166792, Blender crashing using EEVEE on Intel UHD 730 graphics
+Referenced by issue #166780, EEVEE Next: Light leaking from Spot/Area lights through walls and floor joints in enclosed dark interiors
