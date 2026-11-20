@@ -67,3 +67,4 @@ Referenced by issue #163816, Various motion blur issues
 Referenced by issue #163786, Animation data from previous object still visible after selecting a different object with "Only show selected" enabled.
 Referenced by issue #163761, Geometry Nodes: Density Max of -10000 in Distribute Points On Faces Causes Crash in Blender 5.2
 Referenced by issue #163764, Geometry Nodes: Matrix SVD result is non-deterministic across platforms
+Referenced by issue #163748, GP When merging two layers, strokes with fill settings will become unfilled
