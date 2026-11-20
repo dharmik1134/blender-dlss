@@ -3,3 +3,4 @@ Referenced by commit 5d4574ea0e7, Fix T99340: Image.frame_duration returning wro
 Referenced by commit ec28fe2e6b4, Fix T47985: VSE GL-render scene strip hangs
 Referenced by commit 8c1b805f872, Freestyle: Partial fix for a crash with Save Buffers option enabled.
 Referenced by commit de687b6fa02, Fix T44465: Crash using VSE OGL render + Grease Pencil
+Referenced by commit b30a2fe3f4e, Fix T44322: Crash when trying to render spotlight halos.
