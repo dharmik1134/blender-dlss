@@ -4,3 +4,4 @@ Referenced by issue #58942, CTRL Click to Isolate can not un-isolate (it's not a
 Referenced by issue #58947, Build modifier doesn't work on Curves
 Referenced by issue #58936, Crash after switching between collections in scene.
 Referenced by issue #58917, Baking with Cycles using a custom cage always returns "No valid cage object"
+Referenced by issue #58920, Dyntopo sculpt and snake hook brush artifacts
