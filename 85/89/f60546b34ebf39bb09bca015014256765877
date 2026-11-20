@@ -5,3 +5,4 @@ Referenced by issue #100119, Regression: Light object's parametric vector distor
 Referenced by issue #99276, Semi transparent render results saved to tiff or png looks significantly different
 Referenced by issue #99087, Cycles fully transparent shader is brighter when a Clear Coat shader is behind it
 Referenced by issue #98848, particle info in  random doesn't work
+Referenced by issue #98631, Particle hair with density influenced by texture is (partially) invisible with cycles CUDA backend
