@@ -5,3 +5,4 @@ Referenced by issue #137661, Adding Lattice only appears a single line
 Referenced by issue #137628, Compositor Image Info Node has Issues when Using Vulkan Backend
 Referenced by issue #137600, The Curve to Point node cannot output the tangent attribute in Blender 4.4.1
 Referenced by issue #137595, Repository: "Extensions.blender.org" remote data unavailable, sync with remote repository
+Referenced by issue #137564, 'Material Preview mode' doesn't update automatically after changes in 'Viewport Shading'
