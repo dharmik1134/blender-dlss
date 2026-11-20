@@ -7,3 +7,4 @@ Referenced by issue #143148, Material attributes referencing custom properties n
 Referenced by issue #143139, 5.0: Removing Basis shape of Lattice revives a previously deleted shape key
 Referenced by issue #143131, No longer possible to add shape keys in Edit Mode
 Referenced by issue #143110, Missing versioning of `unified_paint_settings` in keymap
+Referenced by issue #143100, Viewport ignores High Dynamic Range option
