@@ -73,3 +73,4 @@ Referenced by issue #101879, [bug] Screw modifier seemingly generates inaccurate
 Referenced by issue #101862, Cycles: Bump node does not support Texture Coordinate -> Reflection
 Referenced by issue #101825, Persistent Data not working - same amount of VRam is being held by Blender, but rendering takes same amount of time to build and finish
 Referenced by issue #101806, Blender Sculpting Lagging if using Pen on Tablet Screen (Huion Kamvas 22+)
+Referenced by issue #101782, Cycles: Compositor File Output BW Color Option Issue (again)
