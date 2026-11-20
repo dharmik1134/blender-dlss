@@ -1,3 +1,4 @@
 Referenced by issue #165990, Grease Pencil stroke thickness follows the XR navigation scale
 Referenced by issue #165582, Vulkan: Filmic view transform does not display certain colours properly on Qualcomm GPU
 Referenced by issue #165563, 5.3 Regression: Disabling compositor background removes compositor node preview
+Referenced by issue #165541, Select less on Curves object deselects to the middle of the selection
