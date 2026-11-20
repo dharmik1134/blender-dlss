@@ -1,3 +1,4 @@
 Referenced by issue #62515, Crash when baking or rendering while progress bar pop-up is showing
 Referenced by issue #62450, Undo crash after hiding object in edit mode
 Referenced by issue #62439, No particle position updates when rendering animation using cycles + motion blur + center on frame
+Referenced by issue #62425, Header collapsed instead of the Top Bar
