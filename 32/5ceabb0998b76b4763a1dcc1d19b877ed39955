@@ -1,1 +1,2 @@
 Referenced by commit 2b86b32fc3b, Fix: Avoid tagging geometry with uninitialized attribute on add
+Referenced by issue #141747, Fix: Avoid tagging geometry with uninitialized attribute on add
