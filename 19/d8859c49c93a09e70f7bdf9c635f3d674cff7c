@@ -1,2 +1,3 @@
 Referenced by issue #126939, Blender crashes every time i try to use "Smooth" set on negative direction with stylus
 Referenced by issue #126524, Meshes or Curves with just "wire" edges disappear in the viewport if SubD is used while in Viewport "Wireframe" mode
+Referenced by issue #126526, Blender has impractically long startup time opening old files with many objects
