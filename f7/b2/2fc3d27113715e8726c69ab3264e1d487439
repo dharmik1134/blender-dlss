@@ -2,3 +2,4 @@ Referenced by issue #88578, Geometry Nodes : Empty string input to Attribute Rem
 Referenced by issue #88500, Maximize button in the header is broken
 Referenced by issue #88503, Geometry nodes: Crash when using attribute proximity on mesh primitives when moving/rotating/scaling object
 Referenced by issue #88505, Blender crashes with 'mutex failed' error on opening file with geometry nodes modifier.
+Referenced by issue #88506, Twitchy behavior in Eevee during walk/fly mode.
