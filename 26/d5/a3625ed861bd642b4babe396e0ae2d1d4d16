@@ -50,3 +50,4 @@ Referenced by issue #58238, Blender 2.80 crash after changing slot on image edit
 Referenced by issue #58240, Random crashes with mathutils.Vector
 Referenced by issue #58242, Show whole scene transparent doesn't work correctly
 Referenced by issue #58243, Flickering of viewport when rotating and zooming
+Referenced by issue #58225, Wireframe slider doesn't work in Sculpt mode
