@@ -3,3 +3,4 @@ Referenced by issue #155755, VSE: Crash in Prefetch when removing a strip
 Referenced by issue #155686, Removing sequencer_scene doesn't remove it, and no new ID is selected
 Referenced by issue #155669, Assigning values to vector attribute is extremely slow
 Referenced by issue #155658, Clone from paint slot doesn't work properly
+Referenced by issue #155664, Buggy Bar appears at top of the UI when performing actions such as importing/exporting/rendering
