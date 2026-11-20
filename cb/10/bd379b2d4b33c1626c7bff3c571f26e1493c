@@ -4,3 +4,4 @@ Referenced by issue #67745, Colormanagement "Look"-Settings don't get promoted w
 Referenced by issue #67724, Textures on metaballs have different scale in Eevee and Cycles
 Referenced by issue #67726, File browser takes an unusally long time to open
 Referenced by issue #67671, Blender crashes when sidebar in Shader Editor is resized
+Referenced by issue #67669, Increasing Cylinder Vertices Increases amount of Cylinders
