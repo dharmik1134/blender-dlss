@@ -25,3 +25,4 @@ Referenced by issue #79676, Video Editor: sequence SOURCE PATH goes haywire when
 Referenced by issue #79679, Unknown black lines on model in Cycles render. The fix for this suggests it's a bug or an unforeseen problem.
 Referenced by issue #79609, In scene tab at camera option I am not able to select a camera.
 Referenced by issue #79409, Persistant crashing with old file after updating to new Mac OS High Sierra
+Referenced by issue #79411, Simple scene is almost all white in Eevee using High Sierra.
