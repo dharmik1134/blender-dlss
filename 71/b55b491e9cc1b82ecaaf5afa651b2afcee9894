@@ -1,2 +1,3 @@
 Referenced by issue #112623, Blender 3.6 crashes when opening 3.5 files with library overrides / shape keys.
 Referenced by issue #112590, Regression: 'Split Edge' node can cause crash in blender 3.6.3
+Referenced by issue #112549, Mesh To Curve Node Is like merging edges to be one spline
