@@ -5,3 +5,4 @@ Referenced by issue #63614, eevee render crashes with subsurface passes enabled.
 Referenced by issue #63611, Blender 2.8  All pickers menus don't clear[updated] their lists after Scenes was deleted. And all names collects inside like rubbish.
 Referenced by issue #63592, Grease pencil - Guides still active in Fill mode but wont deactivate with |V key until we go back to Pen tool.
 Referenced by issue #63600, VSE strip modifiers constantly segfaults on a .blend file converted from 2.79 to 2.80x
+Referenced by issue #63601, Eevee does not respect Alpha Transparent setting in Rendered Viewport shading mode with an Environment Texture (HDRI) as the background
