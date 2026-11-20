@@ -5,3 +5,4 @@ Referenced by issue #80606, Refresh artifacts in shader/node window
 Referenced by issue #80611, Text Editor: Missing undo for text operators when in edit mode
 Referenced by issue #80591, local axis constrained (xyz) rotation with pivot to active element doesnt work as expected.
 Referenced by issue #80578, No 'Append' preview files after opening 2.83 project in 2.91
+Referenced by issue #80563, colourful glitch in the viewport (2.91)
