@@ -2,3 +2,4 @@ Referenced by issue #151627, Moving an object stops smoke simulation
 Referenced by issue #151589, There is no way access the W channel of a 4d vector
 Referenced by issue #151576, Time Sequential (OpenGL Quad-Buffer) Stereoscopic 3D doesn't work with NVIDIA 3D Vision
 Referenced by issue #151562, Objects with faces perpendicular to orthographic view do not show selection outline
+Referenced by issue #151566, python shader compile error with uniform buffer
