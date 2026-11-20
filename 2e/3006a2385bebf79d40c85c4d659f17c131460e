@@ -3,3 +3,4 @@ Referenced by issue #162573, Crash opening certain blend files
 Referenced by issue #162554, GN Bevel Node fails beveling vertices when input mesh has no faces
 Referenced by issue #162475, KeyError: 'material identifiers' on glTF export
 Referenced by issue #162482, glTF export limited to Active Collection with Full Collection Hierarchy exports empty unused collections
+Referenced by issue #162464, v5.2.0+ Vulkan+Wayland whiteout bug
