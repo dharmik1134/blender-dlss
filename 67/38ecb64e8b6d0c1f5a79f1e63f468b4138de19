@@ -1,1 +1,2 @@
 Referenced by commit 675f38aca70, Fix excessive re-creation of VR viewport textures
+Referenced by issue #131518, GPU: ensure viewport does not use uninitialized images (#119685 and others)
