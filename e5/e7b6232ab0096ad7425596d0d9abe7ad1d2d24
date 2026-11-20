@@ -1,2 +1,3 @@
 Referenced by issue #138399, Animation: Key handle moves on its own, stays moved even when pressing ESC (can't be undone)
 Referenced by issue #138384, Crash using Cycles with two Intel GPUs
+Referenced by issue #138353, Crash at start
