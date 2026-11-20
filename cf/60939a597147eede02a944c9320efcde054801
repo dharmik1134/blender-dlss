@@ -1,2 +1,3 @@
 Referenced by commit 807bfeb0b87, Fix #166503: Anim: Auto Visual Keying wrong after clearing bone transforms
 Referenced by issue #166523, Fix #166503: Anim: Auto Visual Keying wrong after clearing bone transforms
+Referenced by issue #166503, Visual Keying prevents pose.rot_clear from inserting correct keys on a child bone while Auto Keying
