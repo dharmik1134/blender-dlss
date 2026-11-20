@@ -2,3 +2,4 @@ Referenced by issue #54206, bevel operator regression
 Referenced by issue #53835, Disabled Renderlayers still get saved (blank) through File Output Node when connected to Composite Node
 Referenced by issue #53683, 2.79a release
 Referenced by issue #53541, Blender don't save recent action values
+Referenced by issue #53498, baking normal map using cycles does not support custom vertex normals on the baking target mesh
