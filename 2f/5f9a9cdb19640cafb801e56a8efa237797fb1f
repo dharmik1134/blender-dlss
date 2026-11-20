@@ -1,0 +1,1 @@
+Referenced by issue #146769, Animated values don't properly update when more than one dependency graph is active
