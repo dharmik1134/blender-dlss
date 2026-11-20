@@ -78,3 +78,4 @@ Referenced by issue #157805, Cycles: Instances do not randomize material displac
 Referenced by issue #157789, Immediate crash on drawing with Grease Pencil with this file
 Referenced by issue #157780, Grease Pencil: Undo support is broken for keying layer transform
 Referenced by issue #157748, Blender crash when I try to assign a new material to a surface.
+Referenced by issue #157751, bpy.ops.fluid.free_all() causes a crash
