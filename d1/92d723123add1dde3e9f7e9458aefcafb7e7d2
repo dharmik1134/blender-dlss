@@ -1,1 +1,2 @@
 Referenced by commit d31b2f85495, Fix T61063, T62195: Python scripts should run before depsgraph evaluation.
+Referenced by commit 81a93df6d22, Fix crash when startup file has an image in it
