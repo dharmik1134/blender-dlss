@@ -13,3 +13,4 @@ Referenced by issue #91994, Blender 3.0 Crash when Cycles rendering GPU+CPU
 Referenced by issue #91981, Particle Edit make Blender Crash
 Referenced by issue #91976, geometry nodes are recalculating when adding a disconnected node to the tree
 Referenced by issue #91968, Baking lighting for transformed objects is broken (3.0)
+Referenced by issue #91969, Library Overrides being duplicated and made local when appending a collection.
