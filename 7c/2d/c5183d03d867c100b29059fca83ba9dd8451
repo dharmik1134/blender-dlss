@@ -1,3 +1,4 @@
 Referenced by issue #114992, Add > Group in Node editors can be empty, but has no placeholder when empty
 Referenced by issue #111668, Regression: Bone shapes in armature are not visible until wireframe mode
 Referenced by issue #111553, Blender 4.0.0 - Armature Rig with IK broken
+Referenced by issue #111496, Node Editor view always drifts diagonally when dragging
