@@ -7,3 +7,4 @@ Referenced by issue #160809, Fix #160596: Crash stopping playback after deleting
 Referenced by issue #153024, Fix #152998: Cancel animation in VSE does not restore start frame
 Referenced by issue #149314, Regression: Undoing last action stop animation play
 Referenced by issue #148770, VSE Sync Scene does not work with Multicam
+Referenced by issue #147653, Crash deleting scene while playing animation
