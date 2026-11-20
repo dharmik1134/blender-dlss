@@ -3,3 +3,4 @@ Referenced by issue #164335, Memory leak during animation rendering in Vulkan
 Referenced by issue #160413, Crash when selecting OneAPI device
 Referenced by issue #160257, Crash editing Grease Pencil stroke after setting `curve_type` using Geometry Nodes
 Referenced by issue #160238, Sculpt Mode: Tip Roundness doesn't work with symmetry
+Referenced by issue #160144, Strips names duplicate in VSE get formatted and incremented incorrectly in some cases
