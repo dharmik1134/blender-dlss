@@ -27,3 +27,4 @@ Referenced by issue #90708, Error in unregistering UI tool simple example
 Referenced by issue #90677, Rendering with all collections disabled throws OpenCL error
 Referenced by issue #90657, Render animation and timers
 Referenced by issue #90640, Mouse cursor is virtually invisible
+Referenced by issue #90593, Undo takes several seconds just to move default cube within scene containing panorama if viewport shows materials
