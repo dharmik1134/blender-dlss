@@ -1,2 +1,3 @@
 Referenced by issue #49918, Make duplicates real crash on clicking operator toggles
 Referenced by issue #49585, Linking subsurf modifier with adaptive checked
+Referenced by issue #49576, Cycles hangs with normal map node
