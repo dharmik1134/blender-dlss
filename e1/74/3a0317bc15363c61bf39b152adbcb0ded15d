@@ -28,3 +28,4 @@ Referenced by issue #136329, Indent eror preset operator [bl4.1]
 Referenced by issue #136000, 4.3.2 Grease Pencil strokes floating above surface with 0 offset
 Referenced by issue #135663, EEVEE: HDRI Preview is not displayed correctly
 Referenced by issue #135654, UI:  Hidden Asset Shelf in Pose Mode causes visual artifact with Region Overlap disabled (All 4.x builds)
+Referenced by issue #135441, Crash with large displacement texture
