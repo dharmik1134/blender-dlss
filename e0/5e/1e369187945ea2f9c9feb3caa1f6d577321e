@@ -82,3 +82,4 @@ Referenced by issue #99591, Fluid domain renders as the original object when par
 Referenced by issue #99587, Exporting attached .blend file to OBJ makes it show as empty in Zbrush (possibly due to NaN UVs?)
 Referenced by issue #99588, Inconsistent grease pencil fill
 Referenced by issue #99562, Loop cut tool: loop cuts not increasing using mouse wheel or page up/down
+Referenced by issue #99554, Duplicate Motion Path Panels Confusing
