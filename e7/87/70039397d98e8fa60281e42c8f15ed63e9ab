@@ -41,3 +41,4 @@ Referenced by issue #64941, Ivy Generator broken
 Referenced by issue #64923, light shading looks different in eevee
 Referenced by issue #64924, New object problem
 Referenced by issue #64927, Timeline number spacing not ideal on Retina display
+Referenced by issue #64930, FFmpeg Output- no color mode by default
