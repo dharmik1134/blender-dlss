@@ -1,3 +1,4 @@
 Referenced by commit 16820b7dc67, Cleanup: LineArt: Bump version when doing thickness versioning
 Referenced by issue #145156, Fix #145138: Preserve "thickness" RNA access for line art modifier
 Referenced by issue #144783, LineArt: Backport thickness to radius conversion
+Referenced by issue #144472, Cleanup: LineArt: Bump version when doing thickness versioning
