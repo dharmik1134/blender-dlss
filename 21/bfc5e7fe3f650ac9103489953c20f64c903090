@@ -6,3 +6,4 @@ Referenced by issue #117774, Shape keys are deleted from any mesh linked twice.
 Referenced by issue #117332, Strange behavior of imported dae object
 Referenced by issue #117142, Append a Rigify rig via asset Browser breaks IK/FK switch, finger folding w/scale ect..
 Referenced by issue #116406, unfilled patches in bezier curves from SVG import
+Referenced by issue #116367, Regression: Snapping no longer works with scaling in graph editor
