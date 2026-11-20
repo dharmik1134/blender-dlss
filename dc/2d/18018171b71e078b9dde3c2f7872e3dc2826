@@ -21,3 +21,4 @@ Referenced by issue #99098, Axes x,y,z are not turned off if gizmo is set perpen
 Referenced by issue #98871, Driver not updated when [join] armature
 Referenced by issue #98559, Unexpected behavior when applying Geometry Nodes modifier on top of the Multires.
 Referenced by issue #98352, Grouped objects made situation that blender working hard moving objects (Ctr+g)
+Referenced by issue #98234, AMD pro render crashes when selected in the render list.
