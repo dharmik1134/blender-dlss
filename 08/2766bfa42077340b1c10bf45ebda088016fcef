@@ -1,3 +1,4 @@
 Referenced by issue #111297, Crash on setting preview image for asset when File Browser is set to 'Maximized Area'
 Referenced by issue #108621, Regression: Driven values are no longer marked in purple
 Referenced by issue #108357, Cycles rendered 3DViewport massive performance drop, using lights with node groups. --Intel MacOS--
+Referenced by issue #108345, "Slice String" field input shows as error, but works (lack of string fields)
