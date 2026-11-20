@@ -16,3 +16,4 @@ Referenced by issue #130410, Adding any GP object crashes Blender in 4.4 alpha
 Referenced by issue #130397, Nodes input float subtypes "Time (Scene Relative)", "Percentage" and the integer subtype "Percentage" doesn't work as intended
 Referenced by issue #130401, ACCESS VIOLATION when pressing render, if an object with keyframes is selected and the dope sheet is visible
 Referenced by issue #130402, UI: Alert messages in tooltips don't have red color in custom themes with white tooltip boxes
+Referenced by issue #130376, Grease Pencil Outline modifier traces a stroke with flat caps incorrectly
