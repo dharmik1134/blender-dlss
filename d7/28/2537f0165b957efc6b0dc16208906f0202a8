@@ -3,3 +3,4 @@ Referenced by issue #80470, Crash when trying to assign Automatic Weights to thi
 Referenced by issue #77208, Tablet - Huion : pen pressure working for texture paint but not working for scult mode
 Referenced by issue #77149, Relations and Extras are still visible when hiding object
 Referenced by issue #77139, Blender 2.9: View Camera Center can't be found in Search
+Referenced by issue #77130, Visually broken/stepped wireframe in object mode (regression)
