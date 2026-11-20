@@ -3,3 +3,4 @@ Referenced by issue #64837, Collision with particles physics won't render in eev
 Referenced by issue #64129, Unable to select vertices/edges/faces in edit mode (but not on default cube). Selection works in wireframe/ x-ray turned on.
 Referenced by issue #64138, Wacom tablet messes up Continues Grab
 Referenced by issue #64121, Scale an object to zero along an axis lock the edit of the object
+Referenced by issue #64122, Bug forces to close blender
