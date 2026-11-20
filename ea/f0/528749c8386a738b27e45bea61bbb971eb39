@@ -3,3 +3,4 @@ Referenced by issue #74374, Select Circle doesn't apply changes to radius while 
 Referenced by issue #74377, Two weld modifiers work different together and serial/separately
 Referenced by issue #74379, Composite. Giant corners of backdrop image, when viewer node is selected. Regression bug
 Referenced by issue #74364, Rigid Body System stops working when particle system added
+Referenced by issue #74369, Weld modifier collapses even grid into 1 point
