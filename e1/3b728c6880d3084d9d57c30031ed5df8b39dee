@@ -6,3 +6,4 @@ Referenced by issue #166367, Crash running script that sets up semi-complex scen
 Referenced by issue #166356, Cycles: Lamp with MIS Breaks Transparency when Inside a Shared Volume
 Referenced by issue #166357, Byte Color attribute is not transferred correctly, through 'Curve to Mesh' node.
 Referenced by issue #166339, 3D viewport snap targets change when setting a custom snap base
+Referenced by issue #166313, Strange rendering of noise grain in object coordinates
