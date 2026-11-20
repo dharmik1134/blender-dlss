@@ -5,3 +5,4 @@ Referenced by issue #79998, Edge-slide seems to highlight an edge now (visually 
 Referenced by issue #79965, Stateful behavior with ID.evaluated_get(..) and Object.to_mesh(preserve_all_data_layers=True, ..)
 Referenced by issue #79944, Tooltip that appears on adding meshes, moving, etc. is called "redo" when minimised.
 Referenced by issue #79945, Gizmos don't work in Edit Mode
+Referenced by issue #79951, Blender 2.91 Alpha crash related to GPU_shader_create_from_python
