@@ -1,3 +1,4 @@
 Referenced by issue #96763, Regression: New OBJ Exporter Incorrectly saving the materials in the MTL (materials) file, extra space before texture files
 Referenced by issue #92807, Blender 3.0 - Planar Track - Only half of the image appears in the MovieClip Editor
 Referenced by issue #92645, OSL: Blender crashes when activating object with OSL material (still)
+Referenced by issue #92561, Mesh Sequence Cache (ABC) an hair interpolated children distribution issue (triangulate modifier seem to fix it)
