@@ -1,2 +1,3 @@
 Referenced by commit 379fffaf0da, Fix #139664: bevel weight is now used for offset collisions #140436.
 Referenced by issue #140436, Fix #139664: bevel weight is now used for offset collisions
+Referenced by issue #139664, Bevel modifier in Blender 4.4: drastic change in Clamp Overlap behaviour comparing to the previous versions
