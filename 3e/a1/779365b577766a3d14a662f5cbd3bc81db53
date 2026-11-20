@@ -16,3 +16,4 @@ Referenced by issue #86877, Blender crashes when trying to open the "Spring" and
 Referenced by issue #86878, Sculpt, Mask extract with certain mesh produces broken mesh (hidden geometry)
 Referenced by issue #86863, Edit mode: Fill region operator wrong behavior.
 Referenced by issue #86859, Making window fullscreen from maximized doesn't cover the taskbar on Windows
+Referenced by issue #86753, Edit Transform Vertex or Face with mouse in Normal Orientation is inconsistent with visual Gizmo under certain conditions.
