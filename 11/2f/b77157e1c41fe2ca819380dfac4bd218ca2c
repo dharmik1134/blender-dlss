@@ -1,3 +1,4 @@
 Referenced by issue #87772, Opening of a new/recent file interrupted with saving current file
 Referenced by issue #87638, Snap node to grid doesn't work for change node width
 Referenced by issue #87627, Asset Browser Search Bar not working
+Referenced by issue #87631, Segfault on undo-ing mode switching and bone duplication
