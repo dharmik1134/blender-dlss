@@ -1,2 +1,3 @@
 Referenced by commit 7274fdb377b, Fix #140556: Mask filter operations behave incorrectly on dense meshes
 Referenced by issue #140570, Fix #140556: Mask filter operations behave incorrectly on dense meshes
+Referenced by issue #140556, Mask operators are not properly applied on the entire geoemtry
