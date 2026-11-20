@@ -15,3 +15,4 @@ Referenced by issue #124070, Crash when accessing screen from depsgraph_update_p
 Referenced by issue #124072, glTF Collection Exporters: Error when exporting an empty collection with option 'at collection center'
 Referenced by issue #124075, Alembic point reader fails to read in velocity data
 Referenced by issue #124078, eevee next macOS freezing computer and bad viewport render
+Referenced by issue #124060, Eevee-next Intel Arc: SSR is broken on Windows
