@@ -2,3 +2,4 @@ Referenced by commit f87c821b965, Fix #140082: Line Art: Use original object id 
 Referenced by commit ea9ab0ec04e, Fix #140082: Line Art: Use original object id to check dupli objects
 Referenced by issue #140218, LineArt: Improve collection filtering
 Referenced by issue #140205, Line Art: Create an internal hierachy when loading objects
+Referenced by issue #140095, Fix #140082: Line Art: Use original object id to check dupli objects
