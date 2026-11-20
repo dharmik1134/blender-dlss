@@ -33,3 +33,4 @@ Referenced by issue #98259, Distribute Point on faces outputs different result i
 Referenced by issue #98225, Regression: file saved with an object in sculptmode that is disabled in viewports crashes on reload
 Referenced by issue #98206, Rendered image is not available in Image Editor when opened in new window and closed
 Referenced by issue #98139, Missing parts of textures when using high levels of Subdivision Modifier on a dense mesh - Cycles
+Referenced by issue #98127, Missing Geo nodes?
