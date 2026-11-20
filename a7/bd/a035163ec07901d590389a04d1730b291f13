@@ -1,2 +1,3 @@
 Referenced by commit e271d777b70, Fix #153752: Outliner causes performance drop in Pose Mode
 Referenced by issue #153774, Fix #153752: Outliner causes performance drop in Pose Mode
+Referenced by issue #87842, Outliner in `Blender File` mode has large performance impact
