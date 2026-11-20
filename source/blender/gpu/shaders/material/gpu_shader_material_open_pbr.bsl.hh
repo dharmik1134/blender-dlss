@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "gpu_shader_material_fresnel.bsl.hh"
 #include "gpu_shader_material_open_pbr_util.bsl.hh"
 
 struct Base {
@@ -92,6 +93,89 @@ float3 openpbr_eval_gloss(const KernelGlobals &kg,
   return weight * max(1.0f - reflectance, 0.0f);
 }
 
+float hemispherical_albedo(float eta)
+{
+  float eta_ = (eta < 1.0) ? 1.0 / eta : eta;
+
+  float nominator = (10893.0 * eta_) - 1438.2;
+  float denominator = (-774.4 * square(eta_)) + (10212.0 * eta_) + 1.0;
+  float albedo = log(nominator / denominator);
+
+  if (eta < 1.0) {
+    /* Eq (11.12). */
+    albedo = 1.0 - square(eta) * (1.0 - albedo);
+  }
+
+  return albedo;
+}
+
+float3 openpbr_coat_darkening(const float3 wi,
+                              const Base &base,
+                              const Coat &coat,
+                              const Transmission &transmission,
+                              const Specular &specular,
+                              const Subsurface &subsurface)
+{
+  constexpr float3 white = float3(1.0);
+  if (!(coat.weight > 0.0)) {
+    return white;
+  }
+
+  if (coat.darkening == 0.0) {
+    return white;
+  }
+
+  /* Normal-incidence albedo of the entire base beneath the coat. */
+  float3 E_b;
+  {
+    const float F0 = F0_from_ior(specular.ior);
+    const float3 E_glossy = F0 * specular.tint;
+    const float3 E_glossy_diffuse = E_glossy + (1.0 - E_glossy) * base.tint;
+    const float3 E_opaque = mix(E_glossy_diffuse, subsurface.tint, subsurface.weight);
+
+    const float3 E_translucent = E_glossy + (1.0 - F0) * transmission.tint;
+    const float3 E_dielectric = mix(E_opaque, E_translucent, transmission.weight);
+
+    const float3 E_metal = base.tint;
+    E_b = mix(E_dielectric, E_metal, base.metalness);
+  }
+
+  if (all(equal(E_b, white))) {
+    /* As E_b approaches 1, the darkening factor also approaches 1, as required since physically no
+     * energy is lost if the base reflects all incident energy. */
+    return white;
+  }
+
+  /* Internal diffuse reflection coefficient. */
+  float K;
+  {
+    /* Ambient IOR is 1. */
+    const float eta_c = coat.ior;
+
+    /* Internal diffuse reflection coefficient. */
+    const float E_F = hemispherical_albedo(eta_c);
+    const float K_r = 1.0 - (1.0 - E_F) / square(eta_c);
+    const float cos_i = dot(coat.N, wi);
+    const float K_s = fresnel_dielectric_cos(cos_i, eta_c);
+
+    /* Specular roughness. */
+    const float r = specular.roughness;
+    /* Metal roughness. */
+    const float r_m = r;
+    /* Base dielectric roughness. */
+    const float r_d = mix(1.0, r, F0_from_ior(specular.ior));
+    /* Effective base roughness. */
+    const float r_b = mix(r_d, r_m, base.metalness);
+
+    K = mix(K_s, K_r, r_b);
+  }
+
+  /* Darkening factor. */
+  const float3 Delta = (1.0 - K) / (1.0 - E_b * K);
+
+  return mix(white, Delta, coat.weight * coat.darkening);
+}
+
 [[node]]
 void node_bsdf_open_pbr(const float float_weight,                             // #0
                         const float base_weight,                              // #1
@@ -120,7 +204,7 @@ void node_bsdf_open_pbr(const float float_weight,                             //
                         const float coat_roughness,                           // #24
                         const float /*coat_roughness_anisotropy*/,            // #25
                         const float coat_ior,                                 // #26
-                        const float /*coat_darkening*/,                       // #27
+                        const float coat_darkening,                           // #27
                         const float fuzz_weight,                              // #28
                         const float4 fuzz_color,                              // #29
                         const float fuzz_roughness,                           // #30
@@ -187,11 +271,10 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   coat.N = normalize_fallback(geometry_coat_normal, sd.N);
   coat.ior = max(coat_ior, CLOSURE_EPS);
   coat.weight = saturate(coat_weight);
+  coat.darkening = saturate(coat_darkening);
   /* Not used by EEVEE.
    * coat.anisotropy = saturate(coat_roughness_anisotropy);
    * coat.T = geometry_coat_tangent; */
-  /* TODO(OpenPBR): implement proper darkening. */
-  /* coat.darkening = saturate(coat_darkening); */
 
   /* Fuzz. */
   Fuzz fuzz;
@@ -230,6 +313,7 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   weight = openpbr_eval_transparency(kg, sd, weight, geometry_opacity);
   weight = openpbr_eval_fuzz(kg, sd, weight, coat, fuzz, N, V);
   weight = openpbr_eval_coat(kg, sd, weight, coat, V);
+  weight *= openpbr_coat_darkening(V, base, coat, transmission, specular, subsurface);
   weight = openpbr_eval_emission(kg, sd, weight, emission_color.rgb, emission_luminance);
   weight = openpbr_eval_metal(
       kg, weight, base.tint, specular, base.metalness, NV, multiggx, reflection_data);
