@@ -3,3 +3,4 @@ Referenced by issue #154475, Pressing the close button on the top of the window 
 Referenced by issue #154481, Cycles viewport crash when selecting object with customprops
 Referenced by issue #154454, RDNA4 Windows OpenGL fails workbench Camera Polygonal Bokeh test
 Referenced by issue #154460, Crash in Cycles: Access Violation when transforming mesh after connecting Attribute node in Rendered Viewport
+Referenced by issue #154445, RDNA4 Windows fails Workbench OpenGL Grease Pencil tests when batched
