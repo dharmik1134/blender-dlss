@@ -13,3 +13,4 @@ Referenced by issue #104017, unexpected crash while beveling and moving edges al
 Referenced by issue #104018, Metal viewport crash on startup
 Referenced by issue #103997, Blender 3.5.0 alpha: segmentation fault on restart after enabling Metal GPU backend.
 Referenced by issue #104006, Regression: Sculpt Trim difference does not work with new fixed extrude setting
+Referenced by issue #103986, Rigify broken in 3.5.0 alpha (17 Jan 2023)
