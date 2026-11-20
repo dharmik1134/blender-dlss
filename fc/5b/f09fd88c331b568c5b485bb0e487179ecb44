@@ -1,2 +1,3 @@
 Referenced by commit ab0195c78fa, Fix T92169: "View Selected" on Custom Boneshape with transform wrong
 Referenced by issue #91871, Symmetrize Armature should symmetrize transform of custom bone shape
+Referenced by issue #88375, Bone shape size becomes small after view3d.view_all operator.
