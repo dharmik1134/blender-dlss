@@ -1,3 +1,4 @@
 Referenced by commit 78fc5ea1c39, Workaround T81065: Merge UV's when applying modifiers
 Referenced by issue #92201, Multires Modifier: Subdivide / Unsubdivide damages UV
 Referenced by issue #86896, Regression: Applied subdivision or bevel modifier breaks UV islands to pieces
+Referenced by issue #85443, UV -seams from island- looks broken
