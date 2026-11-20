@@ -1,3 +1,4 @@
 Referenced by issue #122675, 4.2 - Geometry Node / Viewport Mode Change Crash
 Referenced by issue #122607, Regression: Connecting deactivated viewer node via shortcut causes crash
 Referenced by issue #122569, Reload Scripts crashes until Extensions add-on is disabled
+Referenced by issue #122544, Node Group Assets don't show up in modifier add menu until poking the asset browser explicitly
