@@ -1,3 +1,4 @@
 Referenced by issue #105150, Python: mesh.vertex_colors.new broken
 Referenced by issue #104969, Blender does not create debug and crash logs
 Referenced by issue #104918, Assert fails when switching to the shading tab
+Referenced by issue #104816, Windows, Stuck at monitor 1 in maximized status
