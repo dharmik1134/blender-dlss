@@ -1,2 +1,3 @@
 Referenced by issue #95168, Cycles: some reserved standard attribute names (such as "color") cannot be used for Attributes (render black)
 Referenced by issue #95139, Right-click reroute node opens "Edit Source" menu
+Referenced by issue #95115, Object Mode Properties Panel Tool Settings Options seems to have an unnecessary nested Transform section
