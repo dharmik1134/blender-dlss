@@ -6,3 +6,4 @@ Referenced by issue #72096, dissolve edges and then uncheck dissolve verts no un
 Referenced by issue #72101, texture coordinate "from instancer" option does not work for verts
 Referenced by issue #72104, Blender selects faces outside of Clipping Region if X-Ray is off
 Referenced by issue #72089, Image Editor - Paint mode, Clone Tool - disfunctional clear button in the Image slot in the Brush panel
+Referenced by issue #72092, Clay Strips Brush stroke crash Blender 2.82
