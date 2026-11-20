@@ -1,3 +1,4 @@
 Referenced by commit 6a8fbfb15ed, BKE: Add support for boolean ID properties in json serializer
 Referenced by commit 422f3d0b0fe, Fix #105278: IDProperty UI missing library overridable toggle
 Referenced by commit d90d6f86740, Fix #105259: Copy & paste boolean custom property as driver doesn't work
+Referenced by commit 720dbea429d, Fix #104902: Use forward compatible integers for boolean RNA properties
