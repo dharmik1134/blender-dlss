@@ -21,3 +21,4 @@ Referenced by issue #80159, Crash when trying to "Add Custom Split Normals Data"
 Referenced by issue #80108, RX 570 Crashing on OPENCL
 Referenced by issue #80039, Blender crashes when in the Multresolution modifier we increase the number of subdivisions
 Referenced by issue #79789, Performance regression, macOS viewport FPS slower in 2.83 than on 2.82
+Referenced by issue #79676, Video Editor: sequence SOURCE PATH goes haywire when: Save As... /3d/comp/comp.blend to /comp/comp.blend (Remap Relative is ON)
