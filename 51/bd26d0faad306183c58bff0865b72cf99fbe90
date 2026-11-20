@@ -3,3 +3,4 @@ Referenced by issue #101695, F4 file context menu fails to load
 Referenced by issue #101685, c++ obj importer has wrong materials on objects
 Referenced by issue #101658, ParticleInstance modifier can create NAN vertex coordinates (leading to crashes elsewhere)
 Referenced by issue #101643, Display broken when using dyntopo
+Referenced by issue #101502, Regression: Artifacts/crash when sculpting with Dyntopo
