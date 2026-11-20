@@ -4,3 +4,4 @@ Referenced by issue #150823, UI: Tree View: selection jumps erratically when the
 Referenced by issue #150796, Nodes: Boolean sockets can have is_panel_toggle enabled, while not in a panel
 Referenced by issue #150803, UI: Tree View: multi-selection state does not refresh automatically
 Referenced by issue #150746, Blender 5.1 crashes randomly
+Referenced by issue #150705, Switching Multires levels not possible if the object is not selected
