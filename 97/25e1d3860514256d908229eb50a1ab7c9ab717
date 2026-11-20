@@ -1,3 +1,4 @@
 Referenced by commit 1bdfb0538fa, Fix: Out of bounds memory access with curves of size 1
 Referenced by issue #154875, Windows: Viewport playback performance regression
 Referenced by issue #151664, Fix: Out of bounds memory access with curves of size 1
+Referenced by issue #151494, Fix: shapekey test for ASAN
