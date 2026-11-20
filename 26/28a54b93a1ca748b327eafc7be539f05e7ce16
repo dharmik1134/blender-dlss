@@ -4,3 +4,4 @@ Referenced by issue #154018, Grease Pencil: Holding Ctrl in Vertex Paint Mode al
 Referenced by issue #154019, Grease Pencil: Right click color picker only shows unified color
 Referenced by issue #153993, Blender crashes when pressing F (Frame)
 Referenced by issue #153990, very Slow Performance with rigs in Vulkan
+Referenced by issue #153956, Add Cube snap not set to Default. In Edit Mode, I have snap to closest > grid turned on but the Add Cube isn't snapping to the grid at all until "Snap to:" is set to Default or Geometry.
