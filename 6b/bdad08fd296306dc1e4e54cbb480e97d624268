@@ -6,3 +6,4 @@ Referenced by issue #156603, Sharp Edges No Longer Work Properly
 Referenced by issue #155951, Cycles smooth shading with sharp edges doesn't work properly with materials that use displacement
 Referenced by issue #155223, Fix #155171: Cycles renders flat faces with custom normals wrong
 Referenced by issue #154128, Cycles normal map rendering is wrong on some objects
+Referenced by issue #154097, Fix: Cycles motion triangle wrong normal after recent changes
