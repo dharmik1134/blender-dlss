@@ -2,3 +2,4 @@ Referenced by issue #161943, Rendering with HIP causes pthread_create crash when
 Referenced by issue #155817, Cycles: Transparent curve shadows disappear when the scene is updated
 Referenced by issue #155811, UI flicker when marking lot of objects as assets
 Referenced by issue #155813, Submenu prevents clicking on menu item
+Referenced by issue #155764, Regression: CPU Subdivision Surface mangles color attributes
