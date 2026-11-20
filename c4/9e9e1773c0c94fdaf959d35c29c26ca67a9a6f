@@ -2,3 +2,4 @@ Referenced by commit b4ca7b5022e, Fix: Workbench: Broken render tests after AA f
 Referenced by issue #145565, Fix: Workbench: Broken render tests after AA fix
 Referenced by issue #144040, Transparent background is not fully transparent in Workbench Render Engine
 Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
+Referenced by issue #141274, Vulkan: Clicking driver's channel name leads to an assert
