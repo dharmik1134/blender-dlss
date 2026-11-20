@@ -41,3 +41,4 @@ Referenced by issue #100803, Smoke artefacts when baking smoke simulation based 
 Referenced by issue #100818, Arrow keys work like tilde
 Referenced by issue #100793, Blender infinitely freezes after audio clip ends
 Referenced by issue #100796, Curve to mesh wont work depending on transform for Bezier type
+Referenced by issue #100799, Blender window occasionally crops top menu bar making it inaccessible
