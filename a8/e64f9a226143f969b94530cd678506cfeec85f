@@ -14,3 +14,4 @@ Referenced by issue #148203, VSE: Meta Strip of Scene Strip causes Blender to cr
 Referenced by issue #148206, Carver Addon crashes when trying to use it in Vulkan.
 Referenced by issue #148189, Linking broken in production files
 Referenced by issue #148190, Sometimes hair curves don't clump properly
+Referenced by issue #148196, Geometry Nodes: Resample Curve breaks attribute propagation
