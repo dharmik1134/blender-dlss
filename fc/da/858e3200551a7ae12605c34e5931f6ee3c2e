@@ -7,3 +7,4 @@ Referenced by issue #96073, Geometry Nodes: Removing connections when using poin
 Referenced by issue #96006, The Replacement of Outliner Histories on use of Redo panel
 Referenced by issue #95982, Geometry Nodes do not respect seams in UVMap
 Referenced by issue #95956, Editing in or switching to EEVEE causes freeze/crash. (possible link to nodes)
+Referenced by issue #95800, Regression: Crash after discarding texture paint changes
