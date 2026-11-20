@@ -1,2 +1,3 @@
 Referenced by issue #87390, Regression: Quad View Gizmo Tooltips at wrong position
 Referenced by issue #84813, Cycles viewport denoising fails with OIDN if it's not selected before going into rendered mode (GPU)
+Referenced by issue #84818, No Annotations in texture editor
