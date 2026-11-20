@@ -6,3 +6,4 @@ Referenced by issue #80477, Viewport Optix Denoiser is available when Cycles Ren
 Referenced by issue #80367, Blender 2.91: macOS UI issues
 Referenced by issue #80286, Seemingly random objects in project have become corrupted and cause Blender to crash
 Referenced by issue #80275, Smoke Simulation: Enabling Noise causes Distortions; Crashes when Baking
+Referenced by issue #80283, Cycles GPU render crashes when using Subsurface Scattering shader
