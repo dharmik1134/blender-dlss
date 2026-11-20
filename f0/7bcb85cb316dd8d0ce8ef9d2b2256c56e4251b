@@ -1,1 +1,2 @@
 Referenced by commit ce57436ad3c, Fix: EEVEE: Shader compilation
+Referenced by issue #160983, EEVEE Scene with hundreds of lights crashes
