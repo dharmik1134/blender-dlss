@@ -32,3 +32,4 @@ Referenced by issue #135441, Crash with large displacement texture
 Referenced by issue #135332, bpy.types.Object.rotation_quaternion depends on bpy.types.Object.rotation_mode set as 'QUATERNION'
 Referenced by issue #134378, Blender completely freezes while in weight paint mode
 Referenced by issue #134201, Scene.ray_cast(depsgraph, origin, direction, distance) returns hit location not in object space
+Referenced by issue #134208, Active spline is not identifiable in object mode while "Active Spline" panel is always shown in curve data
