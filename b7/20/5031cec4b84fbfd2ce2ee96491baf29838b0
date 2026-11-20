@@ -11,3 +11,4 @@ Referenced by issue #93289, 3D Paint Mode stencil disappears when panning viewpo
 Referenced by issue #93275, Nodes connector cannot be seen
 Referenced by issue #93276, Nodes connector cannot be seen
 Referenced by issue #93277, Nodes connector cannot be seen
+Referenced by issue #93117, Texture paint: crash when painting with clone brush
