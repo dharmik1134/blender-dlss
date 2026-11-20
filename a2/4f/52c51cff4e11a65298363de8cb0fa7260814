@@ -2,3 +2,4 @@ Referenced by issue #75439, Selection problem
 Referenced by issue #75192, Motion Blur in EEVEE not working with HDRIs
 Referenced by issue #75194, Matcap selection crash
 Referenced by issue #75196, Viewport Display problems; geometry in the viewport does not properly update after basic object movement
+Referenced by issue #75181, Bridge Edge Loops operation has inconsistent results
