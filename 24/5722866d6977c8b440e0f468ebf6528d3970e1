@@ -1,2 +1,3 @@
 Referenced by commit b8f1ae5c388, Cleanup: Rename geometry set "curve" to "curves"
 Referenced by issue #96093, Can't smooth when user Merge by Distance
+Referenced by issue #95355, New Curves data block
