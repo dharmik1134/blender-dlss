@@ -1,2 +1,3 @@
 Referenced by issue #104675, Blender closes when using the Smooth brush in sculpting mode with a drawing tablet
 Referenced by issue #104651, GP object library overrides crashing on move, delete and any other actions
+Referenced by issue #104405, Gizmo: let cage gizmo follow the cursor exactly when scaling
