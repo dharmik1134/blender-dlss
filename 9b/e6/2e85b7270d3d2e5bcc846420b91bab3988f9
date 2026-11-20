@@ -60,3 +60,4 @@ Referenced by issue #121631, Textures do not reload when changed in photoshop or
 Referenced by issue #121575, Erratic behavior with particle lifetime randomness and motion blur when rendering in stereo 3D
 Referenced by issue #121493, Support for HDR video in VSE seems limited
 Referenced by issue #121482, Texture - Full Vram
+Referenced by issue #121330, Crash on large liquid sim (UNKNOWN EXCEPTION)
