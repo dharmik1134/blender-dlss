@@ -89,3 +89,4 @@ Referenced by issue #109312, Object has jagged outline
 Referenced by issue #109317, FBX exporter `OSError: [WinError 233] No hay ningún proceso en el otro extremo de la canalización`
 Referenced by issue #109302, Baking in multi-Tiles textures (Udim) from MultiRes only use the height of the last tile as reference
 Referenced by issue #109290, Freezing with Scale tool
+Referenced by issue #109296, hi blender wont let me undo or change segments on newly added shapes
