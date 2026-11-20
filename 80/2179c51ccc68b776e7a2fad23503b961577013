@@ -45,3 +45,4 @@ Referenced by issue #144623, Funny Behaviour in Geometry-Nodes Concerning Use of
 Referenced by issue #144513, Lights Completely Broken EEVEE & Cycles
 Referenced by issue #144438, Import Issue
 Referenced by issue #144270, Edge slide misbehaves when sliding towards triangle
+Referenced by issue #144158, Ensure valid reflection applies while baking normals
