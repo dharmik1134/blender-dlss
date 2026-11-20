@@ -54,3 +54,4 @@ Referenced by issue #77275, ctrl alt numpad 0 is not working.
 Referenced by issue #77245, Data textures no found
 Referenced by issue #77250, Smoke simulations did not working (also Mantaflow did not working)
 Referenced by issue #77238, Reference Image and Background image or any other imported  image shows blurry even if the quality is high.
+Referenced by issue #77216, Screen turns off when using blender (3 monitors in 1 GPU)
