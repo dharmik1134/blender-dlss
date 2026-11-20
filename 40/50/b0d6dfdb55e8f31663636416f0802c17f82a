@@ -12,3 +12,4 @@ Referenced by issue #113773, Repeat zone does not propagate anonymous attributes
 Referenced by issue #113747, EEVEE Next: Shader to RGB doesn't work
 Referenced by issue #113740, GP3 Blender crash when layer added to group
 Referenced by issue #113741, Regression: Geometry wireframe overlay does not updated for toggling
+Referenced by issue #113725, Crashes when undoing in sculpting mode
