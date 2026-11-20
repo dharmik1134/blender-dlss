@@ -1,1 +1,2 @@
 Referenced by issue #79412, Blender failed to build due to error C4133 with MSVC on windows
+Referenced by issue #79366, Sculpt : Enabling Smooth Normals inside Dynatopo tab and painting a Mask hard crashes Blender 2.83.3 LTS
