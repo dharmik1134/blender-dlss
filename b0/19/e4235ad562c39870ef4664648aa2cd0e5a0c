@@ -4,3 +4,4 @@ Referenced by issue #126990, Regression: A default tool isn't selected when chan
 Referenced by issue #126982, UI/UX: Node selection on Mouse-Up requires clicking node, releasing, then clicking again
 Referenced by issue #126983, Regression: Custom nodes icon missing
 Referenced by issue #126984, Compositor: Difference between CPU and GPU mode with `Lens Distortion` node
+Referenced by issue #126989, Crashing and closing Blender 4.2.0 after switching to Edit Mode
