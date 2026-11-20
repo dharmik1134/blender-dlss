@@ -7,3 +7,4 @@ Referenced by issue #137234, Image Editor shifts, and mis-filters, the image whe
 Referenced by issue #137238, Asset Browser collection snapping doesn't work correctly when appending library override objects
 Referenced by issue #137227, Grease Pencil: Crash when using selection tools in edit mode.
 Referenced by issue #137232, Cursor jumping around while using "Continuous Grab" option on KDE+Wayland.
+Referenced by issue #137218, Newly created properties panel is empty
