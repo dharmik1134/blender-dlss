@@ -2,3 +2,4 @@ Referenced by issue #85459, Viewport render gives black background when overlays
 Referenced by issue #85329, Properties Panel, No Brush info in sculpt mode
 Referenced by issue #85175, Studiolight doesn't update in viewport
 Referenced by issue #85165, Crash using cryptomatte in eevee
+Referenced by issue #85169, Active scale tool in UV editor, show inverted X and Y axes.
