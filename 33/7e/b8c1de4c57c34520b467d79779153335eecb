@@ -1,2 +1,3 @@
 Referenced by issue #63296, Exporting keymap - warnings in console about not matching enums
 Referenced by issue #63273, Mode hotkeys - different hotkeyset for grease pencil object required, entries in keymanager problem
+Referenced by issue #63180, Broken translation of duplicated object, parented to something.
