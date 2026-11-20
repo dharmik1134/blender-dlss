@@ -16,3 +16,4 @@ Referenced by commit 2ed59df3d00, Grease Pencil: Use new KDTree for weight blur 
 Referenced by commit 9694b7dac69, Grease Pencil: Use new KDTree for fill extension circles
 Referenced by commit fc77f96a993, Mesh: Use new KDTree for decimate symmetry
 Referenced by commit eb93f44d7ff, Particles: Use new KDTree in hair edit mode
+Referenced by commit bae9bd569d3, Mesh: Use new KDTree for spatial mirror lookups
