@@ -1,2 +1,3 @@
 Referenced by issue #90309, renaming bones breaks animation
 Referenced by issue #90315, Blender 2.90.0, 2.92.0, 2.93.1, 3.0.0-alpha master and 2.80 crashes when Cycles Render Devices is set to OpenCL
+Referenced by issue #90318, Dragging a asset from the asset browser while the thumbnail is still loading results in a crash.
