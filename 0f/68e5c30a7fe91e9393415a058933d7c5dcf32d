@@ -1,2 +1,3 @@
 Referenced by issue #89169, Compositor Node Editor, Switch View node is called View Switch in viewport
 Referenced by issue #89166, Shader editor , MixRGB node is called Mix in the viewport
+Referenced by issue #89122, Crash when a multi-input Geometry socket has at least one uninitialized noodle in 3.0 alpha
