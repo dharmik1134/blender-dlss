@@ -42,3 +42,4 @@ Referenced by issue #149506, NVIDIA Open GL Driver A TDR been detected The appli
 Referenced by issue #149482, Incorrect Vector Blur data on non instanced Geo nodes points.
 Referenced by issue #149434, render stops after just one frame with scene containing thousands of particles
 Referenced by issue #149437, Curve sculpt mode: Pressing shift to temporarily switch to the Smooth brush doesn't work
+Referenced by issue #149381, Annotate Tool doesn't snap to Infront objects
