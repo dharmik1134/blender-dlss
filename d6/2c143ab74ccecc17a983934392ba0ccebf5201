@@ -6,3 +6,4 @@ Referenced by issue #133829, Sculpt trim tools don't respect the visibility.
 Referenced by issue #133812, After selecting a strip color, strip info UI disappears
 Referenced by issue #133807, Regression: CPU Compositor - Undesired bahaviour of scale node in final image
 Referenced by issue #133808, Undoing a bone deletion in editmode changes back corresponding posebone to defaults (e.g. the rotation mode of the posebone)
+Referenced by issue #133792, Pose sculpt brush autosmooth only applies within the intial brush radius
