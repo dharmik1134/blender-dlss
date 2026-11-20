@@ -52,3 +52,4 @@ Referenced by issue #159463, 3D Viewport Object Color Texture rendering ignores 
 Referenced by issue #159433, UI: Changing interpolation theme colors doesn't update icon colors
 Referenced by issue #159418, Anim: Scaling keyframes with snapping incorrectly updates handles
 Referenced by issue #159409, bug
+Referenced by issue #159314, Merging grease pencil layers using geometry nodes breaks masks
