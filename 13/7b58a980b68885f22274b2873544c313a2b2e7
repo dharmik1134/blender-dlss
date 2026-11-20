@@ -4,3 +4,4 @@ Referenced by issue #151616, Blender crashes when adding a modifier to a mesh
 Referenced by issue #151617, Wind and cloth animation crash
 Referenced by issue #151592, Blender crashes viewing modifier panel on line art object
 Referenced by issue #151586, Viewport render region (can be enabled with Ctrl+B) is broken in blender 5.0 when using Eevee with the walk navigation and fly nagivation modes.
+Referenced by issue #151570, Taa problem related to shader parsing
