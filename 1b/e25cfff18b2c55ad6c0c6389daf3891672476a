@@ -61,3 +61,4 @@ Referenced by issue #108560, Light groups do not work with collection instances 
 Referenced by issue #108536, Stereoscopic render - Convergence Plane doesn't show in the cameraview while in viewport
 Referenced by issue #108502, render is completely black
 Referenced by issue #108470, driver
+Referenced by issue #108444, "Add Modifier" menu gets cut off inside narrow windows
