@@ -1,3 +1,4 @@
 Referenced by issue #138545, Grease Pencil proportional editing in connected mode doesn't use topological distances
 Referenced by issue #138463, 10/12bit video exports missing HDR metadata
 Referenced by issue #138446, Blender has stopped working
+Referenced by issue #138440, Win x64 - 4.5.0 alpha ref: c0f191f580a4 Crash on start up with overlay_background shader error in terminal
