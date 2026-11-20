@@ -37,3 +37,4 @@ Referenced by issue #112612, Save UI Settings not respected when Floating window
 Referenced by issue #112600, Blocky VDB shadows.
 Referenced by issue #112570, Python: bpy.data.meshes.new_from_object() doesn't duplicate Shape Keys
 Referenced by issue #112550, Mirroring in Edit and Sculpt Modes Inverts Normals
+Referenced by issue #112444, Eyedropper can't pick colors from pop-up windows
