@@ -1,1 +1,2 @@
 Referenced by commit dfd2718c636, Fix #158831: Mask from Boundary operator affects scene data
+Referenced by commit 8ab09257717, Fix: Silence `rna.define` warning for `cavity_factor`
