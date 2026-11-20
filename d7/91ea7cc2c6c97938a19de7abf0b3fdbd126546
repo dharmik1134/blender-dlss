@@ -4,3 +4,4 @@ Referenced by issue #137869, Mesh statistics are reported incorrectly when GPU S
 Referenced by issue #137873, Crash when Attempting to Open a Template
 Referenced by issue #137856, "Relative Path" option missing from Collection>Exporters file path window.
 Referenced by issue #137862, Brush icons not properly displayed in 4.3+ on Gentoo Linux
+Referenced by issue #137853, While resizing an area with a tree view, the tree view changes its scroll
