@@ -15,3 +15,4 @@ Referenced by issue #151345, Custom Properties get lost on load with Library Ove
 Referenced by issue #151032, Leftover system properties from addon can cause issues
 Referenced by issue #150713, Assets: Add second IDProps to MetaData, to support py-defined RNA data.
 Referenced by issue #147978, Custom properties for child bones in parent-child relationships created in Blender 4.5 disappear in Blender 5.0 Beta
+Referenced by issue #147199, Fix: correct RNA property access in Rigify
