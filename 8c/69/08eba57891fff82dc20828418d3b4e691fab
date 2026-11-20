@@ -5,3 +5,4 @@ Referenced by issue #108386, New 'window focus' issue
 Referenced by issue #108188, CommandBuffer Failed: cycles metal integrator_ shade_volume --MacOS--
 Referenced by issue #108156, VSE: Scene strips don't match frame format
 Referenced by issue #108157, Regression: VSE: Copy-Paste of strips from one scene to another offsets the data
+Referenced by issue #108160, VSE: Retime Tool misinterprets the length of image sequences
