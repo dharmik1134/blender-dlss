@@ -11,3 +11,4 @@ Referenced by issue #159973, RDNA3/3.5 OpenGL Linux: Fails EEVEE points_transpar
 Referenced by issue #159941, AMD Vega Vulkan: Freeze/Crash in barbershop scene
 Referenced by issue #159942, AMD Vega Vulkan: Blender crashes with `--debug-gpu`
 Referenced by issue #159895, Barbershop interior renders differently with OSL enabled
+Referenced by issue #159876, Significant performance regression in EEVEE benchmarks
