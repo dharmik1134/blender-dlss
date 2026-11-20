@@ -11,3 +11,4 @@ Referenced by issue #42005, Lambda as scene_update_pre handler may crash Blender
 Referenced by issue #42013, 2.72rc eb464ee Clipping border/object mode: deterioration of mesh representation on zoom in 3d view.
 Referenced by issue #41990, Blender Internal: Tangent shading + Mirror , wrong results with ngon and quad.
 Referenced by issue #41997, segmentation fault on selection of a selected object
+Referenced by issue #41962, command-line without specified filename doesn't renders
