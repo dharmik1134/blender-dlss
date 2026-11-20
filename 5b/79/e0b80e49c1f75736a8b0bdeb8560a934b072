@@ -1,1 +1,2 @@
 Referenced by issue #75472, Crash on "Remove Empty Animation Data" in NLA editor because of some materials
+Referenced by issue #75463, Apply base results in oversized mesh using Catmull-Clark.
