@@ -1,1 +1,2 @@
 Referenced by issue #117656, SystemError setting ID custom property to a list containing NumPy scalars
+Referenced by issue #117642, Materials disappear when they pass through the simulation nodes.
