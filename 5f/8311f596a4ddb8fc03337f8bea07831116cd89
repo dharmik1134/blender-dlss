@@ -5,3 +5,4 @@ Referenced by issue #147774, Crashes when using a brush created in the same sess
 Referenced by issue #146054, Fix: Spacing doesn't work with non-default size curve
 Referenced by issue #145816, Fix #145785: Snake Hook strength pressure curve is visible
 Referenced by issue #145785, Strength Pressure Curve on Snake Hook brush type
+Referenced by issue #145699, UI: Add ability to collapse paint pressure curves
