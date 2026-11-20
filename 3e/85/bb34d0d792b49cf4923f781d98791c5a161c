@@ -32,3 +32,4 @@ Referenced by issue #85158, i cant select anything
 Referenced by issue #85080, V value bug in color picker
 Referenced by issue #85016, Performance regression when rendering at very high resolution CPU+GPU - Cycles
 Referenced by issue #84996, Blender crashes when rightclick on a keyframe in graph editor (keyframes are baked to audio files)
+Referenced by issue #84849, Preview in sequencer is green with alpha<1 when not displaying alpha
