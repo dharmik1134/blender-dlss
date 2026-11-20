@@ -7,3 +7,4 @@ Referenced by issue #141677, Strength of bump depends of object scale
 Referenced by issue #140807, Default Cube or Primitive Are Messed up
 Referenced by issue #140397, Geometry Nodes: Inconsistent results when copying curve data to hair curve
 Referenced by issue #140316, Self object node references to old object after duplicating
+Referenced by issue #140243, Geometry node tool: New instead Copy
