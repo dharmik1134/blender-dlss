@@ -8,3 +8,4 @@ Referenced by issue #75251, Crash on adding screw modifier
 Referenced by issue #75239, Fluid collision does't react with other objects during gravitation 0
 Referenced by issue #75244, Screw modifier crashes blender
 Referenced by issue #75250, GPencil: Active layer in GPencil's Dope Sheet doesn't synchronize
+Referenced by issue #75232, Blender crashes when going to sculpt mode
