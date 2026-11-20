@@ -4,3 +4,4 @@ Referenced by issue #86481, Reading texture values and subfivide node
 Referenced by issue #86482, Weird points distribution by Point distribute node with density attribute.
 Referenced by issue #86485, Render incorrectly with built-in shader '3D_POLYLINE_UNIFORM_COLOR'
 Referenced by issue #86479, New camera 'Lock camera to view' is not working
+Referenced by issue #86466, Node Editor hotspots misaligend when displaying same nodes in two monitors with different WIndows Scaling Settings
