@@ -16,3 +16,4 @@ Referenced by issue #64349, Pink placeholders in Eevee instead of textures that 
 Referenced by issue #64350, Grid not showing up in top orthographic view
 Referenced by issue #64351, crash on attempt to open a specific file
 Referenced by issue #64353, multiresolution modifier don't update the shader in smooth shading mode
+Referenced by issue #64354, Overlay display crash when Rigify rig is visible
