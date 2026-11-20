@@ -5,3 +5,4 @@ Referenced by issue #134468, Grease Pencil: Primitive tools start to draw at the
 Referenced by issue #134431, EEVEE: Vector Math Subtract did not work between frames from same Texture Image Sequence
 Referenced by issue #134434, Compositor Switch processing deactivated input
 Referenced by issue #134436, Compositor: Blur in new CPU Compositor is significantly slower on Windows
+Referenced by issue #134430, Regression: Geometry tools crashes when using a duplicated tool.
