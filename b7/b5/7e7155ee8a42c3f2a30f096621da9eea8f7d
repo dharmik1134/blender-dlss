@@ -11,3 +11,4 @@ Referenced by issue #78374, Proportional edit bug
 Referenced by issue #78361, Blender crashes on many modeling operations (loopcut, extrude, duplication, ...) on mesh with normal map node connected to material
 Referenced by issue #78344, Blender 2.9 latest release crashes when adding a material
 Referenced by issue #78349, OpenImageDenoise in viewport drastically reduces rendering performance due to excessive calculation rate
+Referenced by issue #78350, "OptiX backed does no support 'Ambient Occlusion' and 'Bevel" shader nodes yet" error occurs even when using OptiX denoiser only
