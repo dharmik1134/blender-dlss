@@ -4,3 +4,4 @@ Referenced by issue #62377, Crash when hiding Armature in edit mode and trying t
 Referenced by issue #62312, All transforms made before or after Inset or Bevel are undone when exiting Edit mode
 Referenced by issue #62315, Crash when armature made parent of Suzanne with Automatic weights or envelope weights
 Referenced by issue #62318, Blender crash whith 'corrupt' customdata (CD_BWEIGHT)
+Referenced by issue #62319, Changing key values in graph editor has no effect to keyed object values in viewport
