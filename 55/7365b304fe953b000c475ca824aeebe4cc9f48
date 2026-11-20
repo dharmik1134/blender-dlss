@@ -5,3 +5,4 @@ Referenced by issue #155773, Image Editor Eyedropper: Sampling Area Overlay Not 
 Referenced by issue #155736, UV Editor: Guides (Tiles X / Y) overlay settings only accessible in Edit Mode but remain active globally
 Referenced by issue #154566, Small gap between 'All' and 'General' in  Asset Shelve header
 Referenced by issue #154275, Grease pencil fill brush issue with long complex shapes
+Referenced by issue #154270, Cycles: Some hair curves are unable to read UV map data
