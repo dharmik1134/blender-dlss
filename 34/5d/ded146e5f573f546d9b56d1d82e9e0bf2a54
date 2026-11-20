@@ -2,3 +2,4 @@ Referenced by issue #106705, Regression: Glossy Direct pass produce different re
 Referenced by issue #104435, Regression: create strip by Blender API - crash
 Referenced by issue #104304, OPTIX OSL Group size error
 Referenced by issue #104274, The execution time of blf.dimension is slow on Node Editor
+Referenced by issue #104276, 3.5 Alpha: OSL GPU "Displacement and Bump" broken / not implemented
