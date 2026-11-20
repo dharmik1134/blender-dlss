@@ -1,3 +1,4 @@
 Referenced by issue #87257, Line art intersections do not show when Source Type is Object
 Referenced by issue #87195, Multi-input socket on boolean node only accepts single input
 Referenced by issue #87174, Inconsistency between two vertex extrusion methods (skin modifier)
+Referenced by issue #86768, bevel loop slide failures
