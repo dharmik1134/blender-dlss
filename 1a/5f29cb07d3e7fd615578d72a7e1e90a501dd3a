@@ -1,3 +1,4 @@
 Referenced by commit 90879b6ed16, Fix #159568: UDIM numbering missing since Blender 5.0
 Referenced by issue #159623, Fix #159568: UDIM numbering missing since Blender 5.0
 Referenced by issue #159568, Regression: UDIM numbering missing since Blender 5.0
+Referenced by issue #145027, Geometry Nodes: Attribute Text in Viewport Overlay not visible
