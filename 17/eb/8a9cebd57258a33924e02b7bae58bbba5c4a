@@ -2,3 +2,4 @@ Referenced by issue #98270, Regression: Nishita Sky - Black Sun Disc(Cycles)
 Referenced by issue #97963, Blender 3.2 / Linux - Crashing To Desktop at opening any .blend file
 Referenced by issue #97737, GPU Subdivision: Crash after opening particular files
 Referenced by issue #97636, Huge RAM consumption using UDIM
+Referenced by issue #97615, make: *** [update] Error 250   // blender 3.2 alpha   (macos 12.3.1 + latest brew updates + xcode 13.2)
