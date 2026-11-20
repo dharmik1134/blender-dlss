@@ -2,3 +2,4 @@ Referenced by issue #113985, File crash on opening in version 3.6 but not 2.9
 Referenced by issue #104392, object overlapping
 Referenced by issue #99543, X RAY mode cannot be toggled while in pose mode
 Referenced by issue #98487, Blender 3 saved files are not opening in 2.93LTS
+Referenced by issue #97732, The Transfer shapekey function for shapekeys does not select correct vertices for rearranging into copied shapekeys
