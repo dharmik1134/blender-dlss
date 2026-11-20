@@ -1,3 +1,4 @@
 Referenced by issue #97082, Displacement Animation works only with keyframed node present
 Referenced by issue #97085, GPU subdivision breaks when another modifier and another material slot is used in edit mode
 Referenced by issue #97054, Caustics Shadows Artifacts
+Referenced by issue #97063, Cycles rendering artifacts with fluid particles + Vector pass (missing particles)
