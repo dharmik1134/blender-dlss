@@ -9,3 +9,4 @@ Referenced by issue #95399, [3.1.0 Beta] Viewport Cavity Issue + Flickering
 Referenced by issue #95383, 3.1.0 Beta: Broken Subdivsion from older blend files
 Referenced by issue #95389, Apply Selected Shape Key to Basis missing in 3.1 Beta
 Referenced by issue #95278, 3.1 does not launch
+Referenced by issue #93856, Blender 3.0.0 webm vp9 RGBA transparency no longer works.
