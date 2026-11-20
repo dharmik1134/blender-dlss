@@ -1,3 +1,4 @@
 Referenced by commit 4e3c40527f0, Fix #157838: Grease Pencil sculpting crashes using a paintcurve brush
 Referenced by commit cc3c07e240c, Fix #157766: 'Line' paint stroke angle constraint broken
 Referenced by commit be4280c5a32, Fix #153517: Paint/Sculpt crashes with Stroke Method "Curve"
+Referenced by issue #157878, Fix #157838: Grease Pencil sculpting crashes using a paintcurve brush
