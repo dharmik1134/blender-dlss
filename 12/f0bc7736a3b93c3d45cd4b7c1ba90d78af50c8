@@ -3,3 +3,4 @@ Referenced by commit 60325c7a9c8, Fix #147465: Distribute Points in Volume node 
 Referenced by issue #156360, Fix #156318: Cycles smoke volume wrong with offset domains
 Referenced by issue #156318, Smoke simulation volume offset from emitter object when viewed in Cycles
 Referenced by issue #150579, Points to Volume and Points to SDF Grid Nodes introduce positional offset
+Referenced by issue #149299, Geometry Nodes: White dots inside SDF due to math node
