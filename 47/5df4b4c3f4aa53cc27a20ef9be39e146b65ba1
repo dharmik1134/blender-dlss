@@ -4,3 +4,4 @@ Referenced by issue #160777, Pinning an object in the outliner does not work wel
 Referenced by issue #160306, Unexpected value on Field Variance node when a single group ID is assigned.
 Referenced by issue #160299, Crash after unlinking sound in VSE
 Referenced by issue #160293, Blender interface colors appearing washed out when taking screenshots
+Referenced by issue #160272, Issues with Thin Wall in Principled shader.
