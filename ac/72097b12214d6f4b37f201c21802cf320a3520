@@ -1,3 +1,4 @@
 Referenced by issue #160720, Crash deleting an object's data ID in the outliner
 Referenced by issue #160479, Regression: String to curve replaces new lines with placeholder characters
 Referenced by issue #160364, Crash playing Grease Pencil animation with many fills & holes
+Referenced by issue #160366, Edge slide performance when using Subdivision modifier
