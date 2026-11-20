@@ -3,3 +3,4 @@ Referenced by issue #70304, Textures mapped with the Geometry node don't make bu
 Referenced by issue #70265, cant duplicate outliner to new window any more.
 Referenced by issue #70216, offset even doesnt work
 Referenced by issue #68826, eevee not showing multi material object properly when blend is loaded until mesh is updated
+Referenced by issue #54978, EXCEPTION_ACCESS_VIOLATION Blender 2.79
