@@ -1,2 +1,3 @@
 Referenced by issue #146878, Moving a empty material after joining objects crashes Blender (backport request)
 Referenced by issue #146252, 4.5.3 Convert Text to Grease Pencil with Keep Original produce a crash
+Referenced by issue #143196, Fix #139182: Cannot remove material slot in certain case
