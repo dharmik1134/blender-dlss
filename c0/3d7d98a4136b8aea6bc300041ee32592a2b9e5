@@ -3,3 +3,4 @@ Referenced by issue #146403, Segfault when using triangulate geometry node on 4.
 Referenced by issue #141613, Artifacts when rendering in viewport with NVidia 5070
 Referenced by issue #140572, Mesh Boolean Difference resolution problem
 Referenced by issue #138107, Saves silently fail when storage is full
+Referenced by issue #135932, source clone 2D doesn't work
