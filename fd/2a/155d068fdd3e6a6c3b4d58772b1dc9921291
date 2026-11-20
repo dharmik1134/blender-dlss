@@ -2,3 +2,4 @@ Referenced by issue #93262, Cant navigate through folder shortcuts in the file b
 Referenced by issue #93251, Scale rotate and translate instances nodes aren't working when you use uv map atribute
 Referenced by issue #93255, wireframe object shows face orientation when other close to it
 Referenced by issue #93231, geometry nodes, crash when attribute domain set to 'edge' when outputting to vertex weights
+Referenced by issue #93207, UI - Different behavior of multi-parameter tweaking
