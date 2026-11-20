@@ -54,3 +54,4 @@ Referenced by issue #139037, Struggling to find the Dimension in the Noise textu
 Referenced by issue #138965, FunctionNodeSeparateTransform nodes does not support negative scale
 Referenced by issue #138913, Inconsistency in Light Sample Spread Timing
 Referenced by issue #138741, Show Navigation Guide Missing
+Referenced by issue #138690, Scaling a vertex along an axis to zero does not correctly scale its position along the axis
