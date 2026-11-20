@@ -1,3 +1,4 @@
 Referenced by commit d0477ffe2dc, Fix: Incorrect use of StringRef in USD logging
 Referenced by issue #138009, extend bounds option on fast gaussian blur node not working
 Referenced by issue #137829, Missing object Add menu items due to Attribute Error
+Referenced by issue #137821, Crash when compositor references another scene
