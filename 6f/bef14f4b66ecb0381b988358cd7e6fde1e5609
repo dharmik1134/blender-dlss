@@ -1,1 +1,2 @@
 Referenced by commit aca960500e0, Fix PyAPI doc generation: add back a 'context' entry removed by mistake.
+Referenced by issue #141351, Adjust Angle Threshold default value leaves many vertices undissolved.
