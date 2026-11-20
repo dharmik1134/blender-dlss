@@ -2,3 +2,4 @@ Referenced by issue #96549, Image/UV editor pan problem
 Referenced by issue #96160, GN: freeze on updating node input value
 Referenced by issue #96135, The last edited shape key  is being used over the basis key
 Referenced by issue #96088, Subdivision surface modifier crash
+Referenced by issue #96080, GPU subdivision: Hiding verts/edges and faces is not working with GPU subdiv
