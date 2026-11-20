@@ -1,1 +1,2 @@
 Referenced by commit fe4286435c5, Depsgraph: release GIL when evaluating the depsgraph
+Referenced by commit f13eb692692, Revert "Depsgraph: release GIL when evaluating the depsgraph"
