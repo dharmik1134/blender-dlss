@@ -4,3 +4,4 @@ Referenced by commit 27fcaa61733, Cleanup: Move functions to new ED (editor) ope
 Referenced by issue #163622, ID loses Fake User after Shift+Unlink in the ID template
 Referenced by issue #84587, Node editor unlinking issue with duplicate nodes
 Referenced by issue #84570, No "Make Single User Copy" option in ID template menu for multi-user datablocks, "Duplicate" greyed out
+Referenced by issue #84233, Node editor: Creating new/copy of datablock disabled in nodes
