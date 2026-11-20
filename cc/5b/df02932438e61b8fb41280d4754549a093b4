@@ -8,3 +8,4 @@ Referenced by issue #62686, Right Click menu doesn't work
 Referenced by issue #62688, ROCm 2.2 OpenCL kernels don't compile
 Referenced by issue #62691, Default Clamp value
 Referenced by issue #62692, Cycles transparency shader
+Referenced by issue #62670, ShaderNodeCustomGroup insert_link is not listening to inserts
