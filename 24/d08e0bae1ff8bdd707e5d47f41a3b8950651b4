@@ -4,3 +4,4 @@ Referenced by commit 440c6c8b6f5, Fix #138662: Image Editor View and Mask modes 
 Referenced by issue #153806, The 3D viewport will become laggy when operating after opening the UV image window.
 Referenced by issue #144105, Fix #144035: Image Editor ignores face selection
 Referenced by issue #144035, Texture Paint is NOT SHOWING selected faces, but shows EVERYTHING
+Referenced by issue #142093, Viewport: Blender crashes when entering sculpting mode
