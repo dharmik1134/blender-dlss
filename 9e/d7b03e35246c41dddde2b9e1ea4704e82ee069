@@ -14,3 +14,4 @@ Referenced by issue #132645, 4.4: Armature and bones occluded by geometry can no
 Referenced by issue #132630, Inverting mask while a face set is hidden ignores vertices on the face set boundary
 Referenced by issue #132631, 4.4 Multires sculpting: severe performance degradation
 Referenced by issue #132636, Extensions: Show extensions for update don't show available theme updates
+Referenced by issue #112210, editor's type pop up shows the wrong shortcut!
