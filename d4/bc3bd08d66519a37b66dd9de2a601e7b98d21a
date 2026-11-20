@@ -1,2 +1,3 @@
 Referenced by issue #117611, Cycles: differences between CPU and GPU and OS
 Referenced by issue #117612, Crash When outputing "Menu" socket to other data type.
+Referenced by issue #117570, Memory leak loading tooltips from f3 search menu items
