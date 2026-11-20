@@ -45,3 +45,4 @@ Referenced by issue #64930, FFmpeg Output- no color mode by default
 Referenced by issue #64931, Massive viewport performance difference when using Auto Depth Navigation
 Referenced by issue #64921, Image render doesn't match camera
 Referenced by issue #64898, The program being crashed after clicking on the "Material" tag
+Referenced by issue #64858, Bake Indirect Lighting crashes when the Clearcoat or Transmission of Principled BSDF is not zero.
