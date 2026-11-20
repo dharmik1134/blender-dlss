@@ -2,3 +2,4 @@ Referenced by issue #91289, Render and blend file not updating after multiple .p
 Referenced by issue #84849, Preview in sequencer is green with alpha<1 when not displaying alpha
 Referenced by issue #83574, All of my models are invisible and the renderings are messed up.
 Referenced by issue #82031, Blender Crashing Silently
+Referenced by issue #80079, No file in the output folder after F12 rendering process
