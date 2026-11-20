@@ -5,3 +5,4 @@ Referenced by issue #128143, Sculpt: Face Set Paint brush does not relax the bor
 Referenced by issue #128144, GeoNodes: Mesh/Points to Volume crash in Render Preview (Cycles only)
 Referenced by issue #128151, Grease Pencil Stroke with Outline enabled is not drawn correctly
 Referenced by issue #128138, Regression: Paint curves are missing in the list
+Referenced by issue #128131, Pointer stays locked in "Move" mode even when showing the "Select" box.
