@@ -1,3 +1,4 @@
 Referenced by issue #74107, click selection not working on any window, only dragging working
 Referenced by issue #64711, Correct UVs
 Referenced by issue #64688, "N" Panel Spin Tool Steps Size doesn't seem to work
+Referenced by issue #64662, Whole hierarchy selection/deselection by Click+SHIFT+Parent object doesn't work
