@@ -5,3 +5,4 @@ Referenced by issue #140384, Blender crashes at startup after switching ot Vulka
 Referenced by issue #140336, 4.5 VSE - scene strips with sequence input not playing
 Referenced by issue #140303, Blender 4.5 with Vulcan active crashes during opening of the file with large number of Hi-res (2k) texture
 Referenced by issue #140229, Vulkan: Zooming in and out with specific viewport settings results in a curve intermittently disappearing
+Referenced by issue #138695, Animation: Keyframe position is wrong when pasting after changing clip start in the NLA
