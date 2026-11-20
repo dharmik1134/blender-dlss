@@ -5,3 +5,4 @@ Referenced by issue #113728, Cycles: small light sources with multiple importanc
 Referenced by issue #113729, Editing armatures with In Front property set have visual artifacts
 Referenced by issue #113733, Cycles: increasing max bounces along with insufficient indirect clamping breaks white hair in the Huang BSDF
 Referenced by issue #113623, goZ goB
+Referenced by issue #113513, String to Curves string orientation doesn't work in repeat zone.
