@@ -3,3 +3,4 @@ Referenced by issue #93531, Cycles doesn't read "uv" attribute from Geometry Nod
 Referenced by issue #93521, Single point NURBS crash in resample node
 Referenced by issue #93500, sequence.fps returns 0.0 when proxy is used
 Referenced by issue #93487, Geometry nodes: Empty frame node
+Referenced by issue #93493, Geometry Switch not linking
