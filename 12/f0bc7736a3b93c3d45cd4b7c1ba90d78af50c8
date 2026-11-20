@@ -1,3 +1,4 @@
 Referenced by commit ecd82131dcd, Fix #156318: Cycles smoke volume wrong with offset domains
 Referenced by commit 60325c7a9c8, Fix #147465: Distribute Points in Volume node has inaccurate offset
 Referenced by issue #156360, Fix #156318: Cycles smoke volume wrong with offset domains
+Referenced by issue #156318, Smoke simulation volume offset from emitter object when viewed in Cycles
