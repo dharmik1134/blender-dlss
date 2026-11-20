@@ -1,3 +1,4 @@
 Referenced by commit 7f380e0644a, Revert "Fix: Cycles: Do not count volume bounds bounce as transparent"
 Referenced by issue #138656, Cycles HIP RT: Rendering stalls on certain scenes with bevel shaders on RDNA4
 Referenced by issue #138646, Cycles HIP RT: Certian point cloud renders stall on RDNA4
+Referenced by issue #137556, Fix: Cycles: Do not count volume bounds bounce as transparent
