@@ -1,1 +1,2 @@
 Referenced by commit f41dc909258, Mesh: Rewrite split edges algorithm
+Referenced by commit 111e378366e, Revert "Fix #109236: Split Edges node skips loose edges"
