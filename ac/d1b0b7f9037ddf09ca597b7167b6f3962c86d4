@@ -1,1 +1,2 @@
 Referenced by commit 6eb55661042, Fix: Allow RNA functions to return collection properties
+Referenced by commit 200cf730d84, Fix #122241: Apply selected as rest pose not working
