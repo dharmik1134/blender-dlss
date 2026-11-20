@@ -9,3 +9,4 @@ Referenced by issue #65899, Crash on add workspace via /+\ tab
 Referenced by issue #65900, Apply Scale on object parented to empty applied only to empty
 Referenced by issue #65901, Alembic crash
 Referenced by issue #65902, .psd files can be overwritten via "Save all all images" into lossy JPEG, resulting in irreversable loss of alpha channel and all the layer data!
+Referenced by issue #65805, "Too many draw engines enabled at the same time"
