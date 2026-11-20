@@ -1,3 +1,4 @@
 Referenced by issue #100602, Incoming Vector in world shader for Eevee is inverted in 3.3 beta
 Referenced by issue #100586, Bug: Materials using Object coordinates causes "Override Auto Resync" to remove data-blocks
 Referenced by issue #100589, Render crash
+Referenced by issue #100568, Triangulate Node Resets Vertices To Rest Position
