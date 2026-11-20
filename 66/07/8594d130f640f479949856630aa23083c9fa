@@ -3,3 +3,4 @@ Referenced by issue #81270, Modeling Object disappears with "Remove from Local V
 Referenced by issue #81188, Sub-Collection View "Eye" not working
 Referenced by issue #81190, Strange edge marks after Merge by Distance
 Referenced by issue #81002, Images drawn with the Python gpu module no longer draw on top in the Image Editor
+Referenced by issue #80915, Image editor only displays the first frame during 'Viewport render animation'
