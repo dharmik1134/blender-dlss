@@ -1,2 +1,3 @@
 Referenced by issue #109252, Regression: Meshes now shaded smoooth as default
 Referenced by issue #109180, Duplicate splines with an amount of zero crashes
+Referenced by issue #109161, Baking UDIM multires freezes (or crashes)
