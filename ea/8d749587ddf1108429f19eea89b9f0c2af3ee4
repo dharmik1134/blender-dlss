@@ -5,3 +5,4 @@ Referenced by issue #94659, Geometry Nodes crashes blender when a Collection Inf
 Referenced by issue #94641, Geometry nodes. Viewer node data late update (delete node and undo)
 Referenced by issue #94642, Spreadsheet editor in `Original` mode shows no geometry for legacy curves
 Referenced by issue #94649, Fast Boolean difference/intersection with collection is not deterministic
+Referenced by issue #94631, Multires: Duplicating objects sets the viewport level to sculpt level
