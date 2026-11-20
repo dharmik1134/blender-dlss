@@ -1,2 +1,3 @@
 Referenced by commit 98e9dd1aa2b, Revert "Cycles: Simplify Metal backend with direct bindless resource encoding"
 Referenced by commit 50a94726048, Fix: Cycles Metal issue rendering with multiple NanoVDB grids
+Referenced by issue #144880, Revert "Cycles: Simplify Metal backend with direct bindless resource encoding"
