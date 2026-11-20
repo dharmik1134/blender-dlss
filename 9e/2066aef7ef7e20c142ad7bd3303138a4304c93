@@ -50,3 +50,4 @@ Referenced by issue #163901, Cycles: Mist pass allows rays to pass through parti
 Referenced by issue #163903, Unable to open files with double-click - Error "No asset in context"
 Referenced by issue #163905, Instanced pointcloud edit vertices mismatch with selection
 Referenced by issue #163893, X-Ray can't be toggled in Pose Mode.
+Referenced by issue #163860, Corrupted .mp4 file after compositing
