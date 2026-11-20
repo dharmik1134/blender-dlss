@@ -5,3 +5,4 @@ Referenced by commit cd70b9d7308, Fix #138637: EXR Sequencer preview is broken
 Referenced by issue #147892, Fix #147381: VSE preview shows incorrect transparency for masks
 Referenced by issue #143775, Cryptomatte: Precision issues with matte output
 Referenced by issue #142780, Can't Keyframe or add driver to UV Map active render property
+Referenced by issue #142025, Unexpected Behavior on Closed Grease Pencil Curves with Connected Proportional Editing
