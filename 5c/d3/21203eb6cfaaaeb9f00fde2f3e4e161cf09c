@@ -3,3 +3,4 @@ Referenced by issue #38322, COLLADA exporter breaks UV coordinates
 Referenced by issue #38307, Duplicating a text object causes crash
 Referenced by issue #38310, Adjusting the resolution of an ocean sim changes the ocean completely
 Referenced by issue #38237, addObject crashes BGE if used to repeatedly spawn an object.
+Referenced by issue #38229, Shadeless option has no effect when GLSL is enabled
