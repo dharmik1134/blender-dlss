@@ -1,2 +1,3 @@
 Referenced by issue #94510, GPU subdivision data cannot be transferred to Cycles
 Referenced by issue #94448, Geometry Nodes: changes within the colorramp node do not immediately update modifier results
+Referenced by issue #94409, Grease pencil, «Smooth stroke» operator. Factor`s influence is weird
