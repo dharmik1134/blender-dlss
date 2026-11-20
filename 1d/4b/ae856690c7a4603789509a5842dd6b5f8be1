@@ -7,3 +7,4 @@ Referenced by issue #77425, multilayer exr mage node doesnt work inside a group,
 Referenced by issue #77340, Nested frame nodes alpha issue
 Referenced by issue #77290, Crash on displaying Vertex Color in Edit mode
 Referenced by issue #77279, adding drivers in the compositor always results in a dependency cycle which often causes blender to hang when reopening the saved .blend file.
+Referenced by issue #77284, Mantaflow domain cell size indicator is drawn incorrectly after domain resize
