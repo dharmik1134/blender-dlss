@@ -11,3 +11,4 @@ Referenced by issue #155763, Global Undo causes playback stuttering in large ani
 Referenced by issue #155727, Weight Paint mode switch brush turns Auto Normalize and Multi-Paint on
 Referenced by issue #155733, Text object triangulation can fail when extruded
 Referenced by issue #155718, Y axis gradually disappears in left and right orthographic view
+Referenced by issue #155719, VSE: Frequent crashes after changing sound speed and playing/rendering audio
