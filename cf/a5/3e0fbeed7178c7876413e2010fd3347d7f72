@@ -16,3 +16,4 @@ Referenced by commit 68aa35ae742, Fix T94967: Sculpt mode crashes with missing n
 Referenced by commit b7a27efd781, Cleanup: Remove unused subdiv functions
 Referenced by issue #115612, Fix #115526: missing normals on first chunk of array modifier
 Referenced by issue #99141, Regression: "Copy Location" constraint doesn't work if the control object is a vertex and we're in edit mode.
+Referenced by issue #98546, Regression: Blender crash when baking Multires displacements
