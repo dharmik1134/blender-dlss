@@ -7,3 +7,4 @@ Referenced by issue #89021, Focus to main window does not occur after pressing i
 Referenced by issue #89001, Blender 3.0 alpha : At some point Search in shader editor stops working
 Referenced by issue #88981, Hook on curve glitch
 Referenced by issue #88985, Reveal Hidden operator doesn't work when used as a hotkey in edit mode 2.93 LTS
+Referenced by issue #88999, Sculpt mode: Pose brush with Face sets FK mode do not work with Multiresolution
