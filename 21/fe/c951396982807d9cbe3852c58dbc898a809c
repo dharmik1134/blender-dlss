@@ -4,3 +4,4 @@ Referenced by issue #79655, Shortcut Malfunction
 Referenced by issue #79626, 2.91 Mantaflow crash when adaptive domain + noise are enabled
 Referenced by issue #79623, GPencil - visibility of masked layer effected by onion skin settings
 Referenced by issue #79602, Strange geometry  in preview and rendered mode
+Referenced by issue #79557, EEVEE normalize node gives infinity for a zero length vector, EMIT pass color is (NaN, NaN, NaN)
