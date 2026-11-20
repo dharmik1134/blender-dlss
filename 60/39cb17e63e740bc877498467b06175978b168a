@@ -2,3 +2,4 @@ Referenced by commit cd9d4e992d6, macOS: replace BLI_expand_tilde with BLI_dir_h
 Referenced by issue #128734, macOS: remove BLI_expand_tilde
 Referenced by issue #128635, Snake Hook Brush doesn't take texture into consideration
 Referenced by issue #128636, Vulkan crashes on startup
+Referenced by issue #128608, Vulkan: Cycles: Blender crash
