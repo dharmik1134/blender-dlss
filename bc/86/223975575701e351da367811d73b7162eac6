@@ -1,2 +1,3 @@
 Referenced by issue #106891, Regression: Crash if Mirror modifier and trying to go in Weight paint mode
 Referenced by issue #106778, Regression: Curve hair shows incomplete in cycles render preview
+Referenced by issue #106578, Geometry Node: Order of connection to Join Geometry node affect on shader local space
