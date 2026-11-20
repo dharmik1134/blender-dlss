@@ -15,3 +15,4 @@ Referenced by issue #63160, my cpu and gpu support opencl yet blender says i don
 Referenced by issue #63141, Alembic Sequences Do Not Play Back When Scrubbing The Timeline, Crashes Often
 Referenced by issue #63148, rigid body problem
 Referenced by issue #63149, Interface and vertices flickering
+Referenced by issue #63137, Blender 2.8. SERIOUS. Blender CRASH after adding object into new collections.
