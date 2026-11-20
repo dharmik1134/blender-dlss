@@ -5,3 +5,4 @@ Referenced by issue #67868, Blender does not recognize my graphics card
 Referenced by issue #67829, Cycles shaders show up in EEVEE list (Properties > Material tab > Surface panel)
 Referenced by issue #67803, EEvEE rendered color error
 Referenced by issue #67806, Outliner displays non existing Screens.
+Referenced by issue #67811, GPencil Weights shift when the Points are changed in Edit Mode
