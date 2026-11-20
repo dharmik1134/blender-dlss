@@ -14,3 +14,4 @@ Referenced by issue #75337, Texture mismatch in solid mode with color as texture
 Referenced by issue #75339, Cycles CUDA error:  Illegal address in cuCtxSynchronize()
 Referenced by issue #75340, Select Circle tool selection bug
 Referenced by issue #75323, Scene strips are not cached
+Referenced by issue #74360, Built-in themes
