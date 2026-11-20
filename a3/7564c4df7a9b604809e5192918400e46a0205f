@@ -17,3 +17,4 @@ Referenced by issue #159026, Windows 11, Nvidia Geforce ftx 3060, 5.0, the middl
 Referenced by issue #158943, Line art modifier does not produce fill in 5.1
 Referenced by issue #158686, Seams are not loaded into Edit Mode if files of previous version are open in Blender 5.1
 Referenced by issue #158668, Blender Crashing while working randomly
+Referenced by issue #158630, Benchmark: Update submodules when building
