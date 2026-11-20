@@ -1,3 +1,4 @@
 Referenced by commit cc316e3330e, Fix #154381: Lattice resolution does not update RNA on undo in edit-mode
 Referenced by issue #154384, Fix #154381: Lattice resolution does not update RNA on undo in edit-mode
 Referenced by issue #154381, Lattice resolution does not update RNA points_u/v/w on undo in edit-mode
+Referenced by issue #141871, Blender LTS: Maintenance Task 4.5
