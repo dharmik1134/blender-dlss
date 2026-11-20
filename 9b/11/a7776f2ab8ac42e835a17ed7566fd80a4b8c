@@ -3,3 +3,4 @@ Referenced by issue #83659, Sculpt mode. Vertex paint. New layer copies previous
 Referenced by issue #83642, Generated cordinates from instancer
 Referenced by issue #83635, apply only active modifiers in stack with ctrl+a
 Referenced by issue #83618, Adding a new material crashes blender
+Referenced by issue #83623, Dyntopo detail size drawing with Shift + D seems broken
