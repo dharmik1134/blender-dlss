@@ -1,1 +1,2 @@
 Referenced by commit 20f61bfc56f, Revert "Fix: Make GPUWorker::terminate_ atomic"
+Referenced by issue #148996, Revert "Fix: Make GPUWorker::terminate_ atomic"
