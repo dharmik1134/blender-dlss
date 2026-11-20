@@ -4,3 +4,4 @@ Referenced by commit 65889672e20, Fix #135432: Cycles world light and shadow cat
 Referenced by commit 5caeac4474f, Fix: Cycles performance regression after refactor for light objects
 Referenced by commit 655ccf1d7a4, Fix #135086: Light ray visibility not taken into account without light tree
 Referenced by commit 10482f5fba7, Fix #135087: Cycles light properties not updating in viewport
+Referenced by issue #142953, Cycles: Lightgroup passes for environment shaders are incorrect
