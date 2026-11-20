@@ -34,3 +34,4 @@ Referenced by issue #50683, Cylinder Projection doesn't work from Python (does n
 Referenced by issue #50631, Vertex/Edges/Faces are selected in unpredictable, random locations
 Referenced by issue #50633, Keyboard & Mouse stop working correctly on Ubuntu 16.04
 Referenced by issue #50623, Blender doesn't quit after python script/render in background mode (stuck trying to close OpenAL device)
+Referenced by issue #50610, Cycles black render with adaptive subdivision and normal map tangent
