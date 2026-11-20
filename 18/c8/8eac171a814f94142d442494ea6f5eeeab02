@@ -1,3 +1,4 @@
 Referenced by commit def1f32e5ba, UI: Do not allow "Render Result" or "Viewer Node" images in most cases
 Referenced by issue #153178, UI: Do not allow "Render Result" or "Viewer Node" images in most cases
 Referenced by issue #100266, Viewer Node from Compositor is not updated in Camera's Background Image
+Referenced by issue #73188, Viewer node and Render result not showing in camera background image
