@@ -2,3 +2,4 @@ Referenced by issue #148664, Compositor: Grouping a node with animation data (an
 Referenced by issue #143581, Object rendered with improper depth inside cube with Volume Scatter shader
 Referenced by issue #142779, Regression: Grease Pencil: Fill Tool crash with HOLDOUT material
 Referenced by issue #139776, Crash when using Fillet Curve node on Grease Pencil converted to curves in Geometry Nodes
+Referenced by issue #139553, EEVEE Vulkan raytracing denoising pink propagation
