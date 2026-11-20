@@ -33,3 +33,4 @@ Referenced by issue #58363, Vector Curves node incorrect output after changing c
 Referenced by issue #58365, Paint masking causes crash
 Referenced by issue #58351, Make Single User crashes
 Referenced by issue #58354, Rip Region Tool is unpredictable
+Referenced by issue #58339, Blender does not refresh modifier related animation (Dependency graph problem?)
