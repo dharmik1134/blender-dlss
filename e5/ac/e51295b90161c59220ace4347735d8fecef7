@@ -10,3 +10,4 @@ Referenced by issue #76965, Normal arrows float out of subdivided curve
 Referenced by issue #76921, Location and rotation of individual origins not always work properly
 Referenced by issue #76894, Mesh cage appears outside of Clipping Region in Edit mode in Material and Render preview
 Referenced by issue #76860, Where are BAKE buttons in Fluid FLIP Simulation?
+Referenced by issue #76863, Entering edit mode on a hidden object causes a crash.
