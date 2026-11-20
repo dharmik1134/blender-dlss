@@ -2,3 +2,4 @@ Referenced by issue #75405, Crash when increasing text object bevel depth
 Referenced by issue #75287, Cycles render passes have channels from other passes appearing in them.
 Referenced by issue #75110, Crash when Baking Fluid Particles
 Referenced by issue #75061, Grease Pencil - Material - Fill - Style: broken Gradient and  Texture
+Referenced by issue #75063, Wireframe Drawing Errors
