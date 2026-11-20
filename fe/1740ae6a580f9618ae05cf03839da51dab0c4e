@@ -3,3 +3,4 @@ Referenced by issue #90619, VSE: The redundant Move/Extend is not working intuit
 Referenced by issue #90615, Outliner: None of context menu options are working in Sequencer mode and d&d doesn't work either
 Referenced by issue #90617, VSE: Inconsistent Alt+Hide/Unhide behaviour
 Referenced by issue #90591, VSE: Illogicalities and inconsistencies in exposing VSE Toolbars and their Toolbar Settings in the default Video Editing Workspace template.
+Referenced by issue #90592, VSE: Using Preview as Backdrop will make the vertical scrollbar use insane values
