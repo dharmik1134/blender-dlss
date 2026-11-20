@@ -2,3 +2,4 @@ Referenced by commit c6aac323883, Fix: EEVEE SlotAllocator
 Referenced by commit 6f0fe9329cc, Fix #156892: EEVEE: Regression in max allowed number of samplers
 Referenced by issue #157422, Fix: EEVEE SlotAllocator
 Referenced by issue #156934, Fix #156892: EEVEE: Regression in max allowed number of samplers
+Referenced by issue #156892, Regression: EEVEE with Vulkan when rendering complex shaders
