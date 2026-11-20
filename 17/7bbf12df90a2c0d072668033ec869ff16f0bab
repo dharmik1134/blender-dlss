@@ -1,2 +1,3 @@
 Referenced by commit 3ad5721a1cd, Fix #136767: SubDiv: Incorrect attribute interpolation
 Referenced by issue #136767, GPU subdivision can interpolate attributes incorrectly
+Referenced by issue #136769, Fix #136767: SubDiv: Incorrect attribute interpolation
