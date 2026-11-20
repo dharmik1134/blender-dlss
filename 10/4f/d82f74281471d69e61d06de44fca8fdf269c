@@ -1,3 +1,4 @@
 Referenced by issue #102002, Gpencil: Delay & Frames field values in Build Modifier should be integers only
 Referenced by issue #101700, Two Mix node in Geometry Node Editor when searched
 Referenced by issue #101667, Geometry Nodes: Some socket types are not grayed out when linked
+Referenced by issue #101481, Regression: Wingding type font doesn't load
