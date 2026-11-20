@@ -1,3 +1,4 @@
 Referenced by issue #94624, Object As Font not working
 Referenced by issue #91230, Crash on canceling move of GPencil Frame in Dopesheet
 Referenced by issue #90742, GPencil: Ghost point on selection
+Referenced by issue #87790, GPencil: GPencilStrokePoints.weight_get throws an "index out of range" error for Vertex groups IDs with no points assigned
