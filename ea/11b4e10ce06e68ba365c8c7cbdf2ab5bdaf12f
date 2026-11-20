@@ -1,3 +1,4 @@
 Referenced by issue #88380, tricky  vertex colour renaming
 Referenced by issue #88389, Intel OpenCL doesn't work in binary, but does work when compiling from source
 Referenced by issue #88372, Export abc without subdiv does not work with instance collections (when source collection is disabled or linked)
+Referenced by issue #88362, Lineart countour rendering error (ignores subdivision modifiers?)
