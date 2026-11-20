@@ -11,3 +11,4 @@ Referenced by issue #100494, Regression: Erratic undo behaviors with hidden face
 Referenced by issue #100480, Regression: Hiding face sets in sculpt mode doesn't work with modifiers
 Referenced by issue #100482, Regression: Face Set visibility is reset after saving
 Referenced by issue #95965, Mesh Struct of Arrays Refactor
+Referenced by issue #95966, Struct of Arrays Refactor for Mesh Edges
