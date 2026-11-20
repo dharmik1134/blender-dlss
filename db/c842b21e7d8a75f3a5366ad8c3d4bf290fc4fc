@@ -2,3 +2,4 @@ Referenced by issue #125006, Purge Unused crashes if mouse not moved away from p
 Referenced by issue #123425, EEVEE Sun have low resolution shadow in orthographic view
 Referenced by issue #122975, Regression: Blender hangs when trying to draw a medium size scene
 Referenced by issue #122724, EEVEE-Next: Jittered shadow creates banding in viewport render preview
+Referenced by issue #122618, Gizmos behave weirdly/are broken
