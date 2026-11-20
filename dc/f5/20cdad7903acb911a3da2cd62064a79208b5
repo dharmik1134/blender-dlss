@@ -4,3 +4,4 @@ Referenced by issue #66395, Modifier LATTICE isn´t working with the last 2.8 re
 Referenced by issue #66397, Bone Constraint Child Of Bone + Follow Path Bone
 Referenced by issue #66325, Animation Keyframe Undo/Redo Bug
 Referenced by issue #66311, crash when you use skin resize(ctrl+a) on two objects with multi edit, when skin modifier applyes only to one of objects
+Referenced by issue #60689, Flip Active/Selected Bone does not work in weight paint mode.
