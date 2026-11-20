@@ -1,1 +1,2 @@
 Referenced by issue #103787, Regression: UV Relax Brush tears apart UVs
+Referenced by issue #103779, Geometry Nodes: Sample UV Surface node is slow when UV Map is large
