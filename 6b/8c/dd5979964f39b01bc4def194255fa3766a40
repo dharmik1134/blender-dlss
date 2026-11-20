@@ -1,3 +1,4 @@
 Referenced by commit 4134682ec2a, Fix #107156: UV Cylinder/Sphere Projection fails after other operators
 Referenced by issue #108211, Cycles All Transmission Render Passes wrong over bright image data with GlassBSDF
 Referenced by issue #107156, Regression: UV: Cylinder/Sphere Projection does not execute after executing some UV operators
+Referenced by issue #107161, Fix #107156: UV Cylinder/Sphere Projection fails after other operators
