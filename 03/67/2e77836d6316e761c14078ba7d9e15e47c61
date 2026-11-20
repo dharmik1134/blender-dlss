@@ -14,3 +14,4 @@ Referenced by issue #64810, Wrong selection outline color for dupli-face instanc
 Referenced by issue #64790, Can't render imported curve as alembic
 Referenced by issue #64792, OBJ export fail on latest Blender 2.80 builds
 Referenced by issue #64795, Eevee render crash
+Referenced by issue #64796, Texture Paint Smear Brush Setting needs a change
