@@ -98,3 +98,4 @@ Referenced by issue #72239, Blender crashes with message i965: Failed to submit 
 Referenced by issue #72241, Error importing OBJ with NURBS curve
 Referenced by issue #72243, blender stops working on mac
 Referenced by issue #72244, passes names aren't consistent
+Maximum number of references exceeded
