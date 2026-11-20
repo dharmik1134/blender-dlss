@@ -88,3 +88,4 @@ Referenced by issue #90110, [Shift]+mouse drag duplicated window are not immedia
 Referenced by issue #90097, Blender crashing after opening .blend file.
 Referenced by issue #90086, Different AO results between apple M1 and intel
 Referenced by issue #90064, Library override and shapekey bug?
+Referenced by issue #90069, Bake's Ray Distance only considers one side of the face
