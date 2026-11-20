@@ -2,3 +2,4 @@ Referenced by commit a6ee0eb560f, Fix #148915: Crash when using uninitialized pr
 Referenced by issue #148960, Fix #148915: Crash when using uninitialized pressure curve
 Referenced by issue #148915, Sculpt Mode - Brush assets and custom settings cause crashes.
 Referenced by issue #146251, Mask gizmos do not move with mask if it is moved using keyboard shortcuts
+Referenced by issue #146218, An object with linked data, modifiers, shapes key is making Blender incredibly slow in Material Preview mode
