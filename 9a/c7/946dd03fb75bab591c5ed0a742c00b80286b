@@ -11,3 +11,4 @@ Referenced by issue #86942, Grease Pencil export as SVG or PDF does not export l
 Referenced by issue #86924, Enabling UV Sync selection with individual origins creates new UV islands
 Referenced by issue #86928, Error: OSL script compilation failed
 Referenced by issue #86930, Grease Pencil; Failed on saving SVG and PDF
+Referenced by issue #86917, Cycles ray visibility broken in viewport
