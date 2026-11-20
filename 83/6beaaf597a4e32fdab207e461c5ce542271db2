@@ -59,3 +59,4 @@ Referenced by issue #150626, Default Sculpt Brush Asset Keybinds Override User K
 Referenced by issue #150603, 4.5LTS Large geometry node graphs cause slow modifier updates
 Referenced by issue #150549, NLA Clip Transition Broken (4.5.5 LTS)
 Referenced by issue #150323, Blender fails on rendeing a scene with HIP-RT enabled
+Referenced by issue #150214, Can't use arrow keys to go through shape keys.
