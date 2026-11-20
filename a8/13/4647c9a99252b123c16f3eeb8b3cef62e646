@@ -1,3 +1,4 @@
 Referenced by issue #61978,  in wireframe mode text objects are unselectable
 Referenced by issue #61924, 2D-curves are solid in wireframe mode
 Referenced by issue #61590, Blender freeze when try to copy node
+Referenced by issue #61360, Smooth Vertex Weights operator affects ALL objects that are in weight paint mode(even deselected ones)
