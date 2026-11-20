@@ -71,3 +71,4 @@ Referenced by issue #131769, Blender crashing upon hitting open video editing fr
 Referenced by issue #131772, Viewport glitch
 Referenced by issue #131777, Can't draw smooth lines with grease pencil when activate camera is far from the world origin
 Referenced by issue #131778, Grease pencil cursor radius doesn't match drawn line if grease pencil object is not at world origin
+Referenced by issue #131765, Documentation "Import Images as Planes" not correct anymore
