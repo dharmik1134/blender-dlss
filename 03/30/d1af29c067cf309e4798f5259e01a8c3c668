@@ -51,3 +51,4 @@ Referenced by issue #82077, Tools popup error in the image editor.
 Referenced by issue #82081, Color Management render view only has 'standard'
 Referenced by issue #82029, Fall off type reset in weight paint mode when i undo the paint
 Referenced by issue #81939, Crash when calling bmesh.utils.vert_separate()
+Referenced by issue #81855, Crashes while trying to render viewport with cycles
