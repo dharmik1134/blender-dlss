@@ -8,3 +8,4 @@ Referenced by issue #70414, EEVEE 2.81 VIEWPORT CRASH - having 2 viewports and U
 Referenced by issue #70415, Video Editor: Proxy clips will play with poor performance if used as proxies, but not when added to the sequencer-timeline
 Referenced by issue #70419, alt + mouse click for  editing parameter of multiple selected object not work.
 Referenced by issue #70407, Blender 2.81 Alpha on macOS 10.14.6 crashes upon launch starting with ff10ff782bde
+Referenced by issue #70409, Propagate Pose not updating correctly
