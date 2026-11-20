@@ -12,3 +12,4 @@ Referenced by issue #140314, Crashed Changing Noise Threshold to 0.0050 from 0.0
 Referenced by issue #140259, Status bar VRAM reporting is incorrect while using Cycles GPU with the Vulkan backend
 Referenced by issue #140249, Knife tool angle/axis constraint broken in 4.5 beta (Vulkan and OpenGL backend)
 Referenced by issue #140223, when i drag and drop texture from 1 object to another one
+Referenced by issue #140229, Vulkan: Zooming in and out with specific viewport settings results in a curve intermittently disappearing
