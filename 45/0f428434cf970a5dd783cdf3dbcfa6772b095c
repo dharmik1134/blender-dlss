@@ -1,3 +1,4 @@
 Referenced by commit 287550f759e, UI: Allow renaming view items in popups
 Referenced by commit 5669adf7e68, Fix #145388: Pose library breaks double-click in file browser
 Referenced by issue #148530, "Apply Pose" from asset browser context menu gives "ERROR Invalid operator call 'POSELIB_OT_apply_pose_asset'"
+Referenced by issue #147159, Crash selecting brush asset from current file after renaming it
