@@ -2,3 +2,4 @@ Referenced by commit d8fd575af9c, Fix T93154: Crash adding multiple movie strips
 Referenced by issue #97750, Audio scrubbing sounds glitchy
 Referenced by issue #91615, Instant crash when dragging video file into video editor sequencer
 Referenced by issue #91516, Geometry Nodes Instance Invisible in Cycles
+Referenced by issue #91487, Persistent Data & Motion Blur cause some frames to look weird when rendering animation in Cycles
