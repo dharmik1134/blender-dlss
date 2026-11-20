@@ -1,2 +1,3 @@
 Referenced by commit 3432c0b2385, Fix #147431: Node Editor: 'Join in Named Frame' missing from menus
 Referenced by issue #147499, Fix #147431: Node Editor: 'Join in Named Frame' missing from menus
+Referenced by issue #142100, Shader Editor - CTRL +J No longer adds a frame to nodes in Blender 4.5
