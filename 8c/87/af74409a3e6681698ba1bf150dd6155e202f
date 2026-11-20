@@ -1,3 +1,4 @@
 Referenced by issue #111595, VSE: Metadata is shown based on preview render buffer (so can easily be lost e.g. by having the "wrong" strip blend mode -- which happens to be default now)
 Referenced by issue #80132, Metadata in Image Editor getting cropped
 Referenced by issue #74041, UI: Metadata Panel is added to every Sidebar Tab
+Referenced by issue #61840, NO Flames or Smoke in rendered view in Blender 2.8 Eevee
