@@ -1,3 +1,4 @@
 Referenced by commit b7c5ce8c2d2, Transform: limit zero radius Shrink/Fatten to only 1 curve point
 Referenced by issue #102016, Viewer node draw depth issue in x-ray mode
 Referenced by issue #102000, Spline radius doesn't work proerly
+Referenced by issue #102007, Node sockets disappearing but still dragging works
