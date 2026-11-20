@@ -58,3 +58,4 @@ Referenced by issue #113530, Frame Rate Changes on Its Own
 Referenced by issue #113521, Cycles renderer only loads 1 texture when set to GPU compute
 Referenced by issue #113508, Crush app
 Referenced by issue #113457, All text appears as large black or blue blocks
+Referenced by issue #113435, Parenting to empty with driver causes wrong append action, that creates new scene.
