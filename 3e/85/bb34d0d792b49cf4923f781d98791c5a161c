@@ -4,3 +4,4 @@ Referenced by issue #120446, UI: bool props toggled only once when double-clicke
 Referenced by issue #115542, On error in the text editor, the last word is invisibly selected when the line consists of two words
 Referenced by issue #115413, KeyFrame.handle_left_type/handle_right_type cannot be used with foreach_get/foreach_set
 Referenced by issue #108953, Bool tool slice does not always give correct slicing result.
+Referenced by issue #94821, Show Bone Names and Axis Not Working in 3d Viewport
