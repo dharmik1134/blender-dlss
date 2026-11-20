@@ -1,3 +1,4 @@
 Referenced by issue #136183, Blender 4.4.0: Performance Slowdown with Complex Geometry Nodes Setup
 Referenced by issue #135520, Crash in edit mesh > view > frame selected, if a GN modifier has a Curve to Mesh node
 Referenced by issue #135191, Edit mode overlay shows z-fighting with some modifiers in solid, material, render view.
+Referenced by issue #135163, Grease Pencil layer visibility animations don't work in NLA.
