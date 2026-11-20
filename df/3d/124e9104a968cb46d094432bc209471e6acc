@@ -5,3 +5,4 @@ Referenced by issue #81660, (Mantaflow) Glitch in smoke simulation with wind for
 Referenced by issue #81649, Dynamic Simulation Area for Anchored Stroke method for Cloth brushes tears apart geometry
 Referenced by issue #81315, As motion blur steps increase, OptiX deviates from CUDA and CPU rendering in high motion blur scenes.
 Referenced by issue #81274, Blender freezes when enable viewport render preview with cycles rendering using GPU CUDA
+Referenced by issue #81216, Mantaflow domain Flame Smoke parameter does not work
