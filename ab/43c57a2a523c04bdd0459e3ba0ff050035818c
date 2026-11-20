@@ -13,3 +13,4 @@ Referenced by issue #146266, Grease pencil: Cannot draw in copied scene
 Referenced by issue #146268, 'Face Set from Edit Mode Selection' unreliable when other face sets are hidden
 Referenced by issue #146255, Frame numbers flicker in graph editor
 Referenced by issue #146244, Severe bug: Blender freezes on cancelling a Terminal invoked animation render.
+Referenced by issue #146205, keyframing hide_viewport and vertex coords leads to assert-fail
