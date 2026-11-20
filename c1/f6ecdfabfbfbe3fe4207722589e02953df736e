@@ -3,3 +3,4 @@ Referenced by issue #59324, Blender is closing while in weight paint mode when I
 Referenced by issue #59192, Armature Wireframe display doesn't work
 Referenced by issue #59048, Reflection Plane Probe: Unexpected smearing/offset using SSR
 Referenced by issue #58993, Duplicating after setting a rigid body world crashes Blender
+Referenced by issue #58962, Transparent x-ray artifacts
