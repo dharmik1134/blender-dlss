@@ -10,3 +10,4 @@ Referenced by issue #153276, Crash: Mesh Deform modifier with blank mesh
 Referenced by issue #153282, Some toolsettings are undo'able, but changing them does not insert undo step
 Referenced by issue #153269, HIP and HIP-RT causes AMD GPU drivers to crash on Linux
 Referenced by issue #153257, Blender requires missing DLLs
+Referenced by issue #153242, One viewport has a lower frame rate/responsiveness than another while using Vulkan
