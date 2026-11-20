@@ -7,3 +7,4 @@ Referenced by issue #66640, alembic files bug
 Referenced by issue #66642, The rendering result of hair is diffirent in the diffirent version!!!
 Referenced by issue #66620, Numpad . not working
 Referenced by issue #66607, AccentGrave / Tilde not accessible on certain keyboards in Windows [makes Walk/Fly difficult to access]
+Referenced by issue #66609, Clicking Save on Blender close saves the scene but does not close Blender
