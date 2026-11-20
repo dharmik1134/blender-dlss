@@ -1,2 +1,3 @@
 Referenced by issue #92988, Weird collapsing behaviour in Keymap window
 Referenced by issue #86034, Double panel open after single click in keymap preferences
+Referenced by issue #50539, KeyMapItem collapses everything in it when changing a property of a ModalMap
