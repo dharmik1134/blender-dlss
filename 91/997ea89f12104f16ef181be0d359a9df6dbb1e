@@ -1,2 +1,3 @@
 Referenced by commit acbefe4ceee, Fix #152944: Crash when GHOST failed to initialize a window
 Referenced by commit c73cc43eb26, Fix #148479: Allow Preferences to Open in Maximized Area
+Referenced by issue #154846, Fix #152944:  Crash: repeatedly opening a Blender Render window and closing it crashes Blender when using OpenGL
