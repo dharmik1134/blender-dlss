@@ -1,2 +1,3 @@
 Referenced by issue #63140, Loading external library removes all rigid body information
 Referenced by issue #59406, Blender 2.8 - Crash when baking Smoke scene
+Referenced by issue #59391, 2.80 Crash on selecting an entire collection and snappping cursor to active.
