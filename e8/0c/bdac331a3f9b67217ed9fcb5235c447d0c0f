@@ -19,3 +19,4 @@ Referenced by issue #65533, Dyntopo Constant Detail crash
 Referenced by issue #65515, Blender 2.8 - prop_search UI alignement with  use_property_split is glitching
 Referenced by issue #65520, Assigning Material a second time crashes Blender
 Referenced by issue #65521, Graph Editor - AutoMerge Keyframes does not happen when snapping to Current Frame
+Referenced by issue #65523, Dyntopo + Snake tool produce weird artifacts after grab tool
