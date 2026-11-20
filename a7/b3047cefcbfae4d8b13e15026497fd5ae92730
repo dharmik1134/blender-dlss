@@ -1,0 +1,1 @@
+Referenced by commit 90764de24dc, Fix: Python memory leak when deferred property registration fails
