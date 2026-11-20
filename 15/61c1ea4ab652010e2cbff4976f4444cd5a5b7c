@@ -8,3 +8,4 @@ Referenced by commit 9deac2f0e11, Cleanup: Geometry Nodes: Remove legacy setting
 Referenced by commit 9b9f290a349, Fix #156748: Geometry Nodes modifiers lose pointer property on save/reload
 Referenced by issue #163878, 3 Dimension default values not respected when calling a Geometry nodes Tool.
 Referenced by issue #163740, Geometry Nodes modifier name missing for animated properties in the Graph Editor
+Referenced by issue #163467, Fix #162455: Geometry nodes bool attribute needs correct default input type
