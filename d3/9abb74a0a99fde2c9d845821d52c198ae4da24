@@ -1,2 +1,3 @@
 Referenced by commit a457311f32d, Fix #151122: Crash when changing VSE text sizes with Prefetch on
 Referenced by commit dc06bf2cb6b, Fix crash loading fonts that fail to be read
+Referenced by issue #151177, Fix #151122: Crash when changing VSE text sizes with Prefetch on
