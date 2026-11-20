@@ -2,3 +2,4 @@ Referenced by issue #65076, Missing EasingType options in context menu on the Do
 Referenced by issue #64932, Selection state of the active object isn't represented in the outliner
 Referenced by issue #64926, Blender EEVEE crashes while baking indirect lighting
 Referenced by issue #64880, Resizing nodes
+Referenced by issue #64881, Adding a shortcut key to an operator from Undo History adds the shortcut key to Undo History itself instead
