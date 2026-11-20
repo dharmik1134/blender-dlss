@@ -3,3 +3,4 @@ Referenced by issue #109461, Regression: Rest Position option cause missing sele
 Referenced by issue #107570, Regression: Can`t select ruler or click it to make andgular ruler.
 Referenced by issue #107573, Purging orphan data deletes used mesh
 Referenced by issue #107191, Node Search Omits Standard Nodes
+Referenced by issue #107156, Regression: UV: Cylinder/Sphere Projection does not execute after executing some UV operators
