@@ -13,3 +13,4 @@ Referenced by issue #69756, Particles get Color from Instancer in Cycles, but no
 Referenced by issue #69757, Eevee Transparency (shadoow)  issue in 2.81
 Referenced by issue #69760, Undo/Adjust Last Operation: Weight Paint operators/strokes undo more then they should (change back any setting changed prior to execution)
 Referenced by issue #69747,  Texture Paint: alpha not used in gradient
+Referenced by issue #69752, Texture paint bug 2.81- Eyedropper always samples merged down in 3D view
