@@ -1,2 +1,3 @@
 Referenced by issue #137188, Sculpt layer brush + Persistent Base can have some odd behaviour related to undo
 Referenced by issue #137192, bpy.ops.brush.asset_edit_metadata.poll() doesn't become true while running a python script
+Referenced by issue #136940, EXCEPTION_ACCESS_VIOLATION crash error when adding brush asset through Python from the commandline
