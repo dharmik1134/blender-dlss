@@ -1,1 +1,2 @@
 Referenced by issue #141514, Cryptomatte object picking is broken when multi-window is present on Wayland
+Referenced by issue #141473, Geometry Nodes: Bake Node does not respect upstream Active Camera Node when active camera switches
