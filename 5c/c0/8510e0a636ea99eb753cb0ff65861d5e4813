@@ -1,1 +1,2 @@
 Referenced by commit 7aeaf5da0ea, Fix crash when accessing `view_layer.depsgraph` through BPY
+Referenced by issue #79920, Eevee Volumetrics assert
