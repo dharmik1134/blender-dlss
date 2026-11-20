@@ -12,3 +12,4 @@ Referenced by issue #96138, Regression: Curve wire line not displayed in edit mo
 Referenced by issue #95458, Grease Pencil Lineart modifier don't work on curves.
 Referenced by issue #94723, Curve modifiers doesn't update properly
 Referenced by issue #94624, Object As Font not working
+Referenced by issue #94038, Text objects count as double in scene statistics
