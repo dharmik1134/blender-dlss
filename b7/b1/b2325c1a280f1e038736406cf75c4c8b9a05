@@ -3,3 +3,4 @@ Referenced by issue #87461, Grease Pencil: Stroke subdivide doesn't work correct
 Referenced by issue #87438, Geometry Nodes Material Index Failure Using Attribute Fill And Mesh Primitives
 Referenced by issue #87300, Render window is kept on top of main window
 Referenced by issue #87303, Wrong viewport HDRI shading when looking though a camera with negative scale
+Referenced by issue #87308, Spreadsheet editor showing columns when no row data is available for instances
