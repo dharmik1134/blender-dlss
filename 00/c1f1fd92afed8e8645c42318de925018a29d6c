@@ -1,3 +1,4 @@
 Referenced by issue #160662, Eevee Supports 13 Attributes in 5.2 down from 14
 Referenced by issue #160594, Transfer Attributes result depends on attribute order
 Referenced by issue #160469, Incorrect result when using bevel geometry node on ngon edges, when compared to modifier
+Referenced by issue #160446, Inpaint broken for some color spaces
