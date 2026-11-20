@@ -1,2 +1,3 @@
 Referenced by issue #84064, Taper and shape do not match after curve subdivision
 Referenced by issue #84049, Blender crashes when using Cycles Progressive Refine in OptiX CPU + GPU mode
+Referenced by issue #84058, Grease pencil edit mode visual bug
