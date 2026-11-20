@@ -1,2 +1,3 @@
 Referenced by commit 128c95438fe, Fix #109302: baking UDIM displacement normalization wrong
 Referenced by issue #109409, Fix #109302: baking UDIM displacement normalization wrong
+Referenced by issue #109302, Baking in multi-Tiles textures (Udim) from MultiRes only use the height of the last tile as reference
