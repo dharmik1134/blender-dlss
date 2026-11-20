@@ -1,2 +1,3 @@
 Referenced by issue #91600, Cycles Regression: Metaballs not updating in viewport.
 Referenced by issue #91523, Blender 3.0 Curve to Mesh Issue
+Referenced by issue #91411, Crash when calling delete to an empty space with an unselected layer in the outliner.
