@@ -4,3 +4,4 @@ Referenced by issue #75543, Рarented camera moves parent, in navigation mode (r
 Referenced by issue #75526, Color Management Look saved in 2.82a resets after opening in 2.83
 Referenced by issue #75535, Compositor: backdrop dragging interrupts with node mouse over (regression)
 Referenced by issue #75536, particle_battle_crash
+Referenced by issue #75525, object mode to sculpt mode
