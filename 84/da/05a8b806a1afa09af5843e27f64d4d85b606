@@ -79,3 +79,4 @@ Referenced by issue #90038, Weird group/collection collapsing behaviour
 Referenced by issue #90007, Affect only Parents and parented objects
 Referenced by issue #89997, Find missing files doesn't update alembic caches properly
 Referenced by issue #89968, Regression: Strange crease when using proportional editing with the "connected only" option turned on (edge selected)
+Referenced by issue #89939, Space bar not working in Outliner if Shift key is pressed
