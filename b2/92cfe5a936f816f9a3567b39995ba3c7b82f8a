@@ -18,3 +18,4 @@ Referenced by issue #108296, Regression: Cannot Overwrite Pose in Pose Library
 Referenced by issue #107852, GPU Subdivision Causes Artifacts in Mesh Analysis Overlay
 Referenced by issue #107604, Crash when shading
 Referenced by issue #105788, Light show wireframe on alembic animation, and light pass throught some places of the mesh
+Referenced by issue #105563, [Question] I want to know how to reflect addon.
