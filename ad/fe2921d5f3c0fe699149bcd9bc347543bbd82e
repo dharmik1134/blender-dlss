@@ -38,3 +38,4 @@ Referenced by issue #158563, Crash when previewing
 Referenced by issue #158521, Grease Pencil Line Art fails to render Freestyle Edges on file load
 Referenced by issue #158519, Grease Pencil Line Art fails to render Freestyle Edges on file load
 Referenced by issue #158462, `glTF` export `WARNING: Cube: Could not calculate tangents. Please try to triangulate the mesh first.`
+Referenced by issue #158463, `window` -> `toggle system console` will open console window which cannot be closed until close Blender itself
