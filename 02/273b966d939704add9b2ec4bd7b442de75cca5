@@ -1,1 +1,2 @@
 Referenced by issue #157329, Blender 5.2a GPU compositor crash when render pass is removed
+Referenced by issue #154270, Cycles: Some hair curves are unable to read UV map data
