@@ -1,3 +1,4 @@
 Referenced by issue #101707, Crash to desktop in Sculpt mode with Show all Face Sets
 Referenced by issue #101709, NLA Editor - Proportional editing not working in the Adjust Last Operation panel for the Transform items
 Referenced by issue #101694, Regression: Sculpting Faceset menu: SHOW_ALL not found error
+Referenced by issue #101591, mathutils.geometry.intersect_line_line does not behave consistently for 2D vectors on Linux
