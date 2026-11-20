@@ -2,3 +2,4 @@ Referenced by issue #73327, Grease Pencil: Strength sculpt brush does not work a
 Referenced by issue #72841, Blender does not recognize and use my Nvidia GPU. It only uses the integrated intel graphics card
 Referenced by issue #72500, Grease pencil: effect mask color and alpha mode causing problems
 Referenced by issue #72451, GPU rendering stops with "Cancel" in Preview / Crash in Render
+Referenced by issue #72439, Eevee render and principled shader causes bright pixelation effects
