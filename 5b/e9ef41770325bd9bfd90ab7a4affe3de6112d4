@@ -3,3 +3,4 @@ Referenced by issue #108200, Changing default render path
 Referenced by issue #104140, Blender crashes after opening the Shading window
 Referenced by issue #96624, Regression: NLA crash when reordering tracks if no object is selected
 Referenced by issue #94633, Mode locked and crash if objects become disabled in viewport while not in object mode (fixed in 3.6, 3.3 LTS issue only)
+Referenced by issue #94079, Outliner: Object selected/deselected when clicking with RMB on it's object data [`Sync Selection` option causes this]
