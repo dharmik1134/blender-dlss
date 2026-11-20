@@ -68,3 +68,4 @@ Referenced by issue #44795, same menu item for different command in node editor
 Referenced by issue #44798, Force fields still affect rigid bodies after force fields have been deleted and rigid body cache is cleared.
 Referenced by issue #44800, This .blend crashes immediately on 32bit Windows 7
 Referenced by issue #44782, Parent actuator causes blender to crash
+Referenced by issue #44784, Snapping while duplicating a clip in video editor causes a crash
