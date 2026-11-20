@@ -93,3 +93,4 @@ Referenced by issue #107601, Blender Crashes when Cycle rendering in the viewpor
 Referenced by issue #107568, The node connection disappears when switching the type of mix node.
 Referenced by issue #107574, Crashes during rendering
 Referenced by issue #107553, Applying screw modifier doesn't respect hide status of edges from edit mode.
+Referenced by issue #107554, Error Import GLB file
