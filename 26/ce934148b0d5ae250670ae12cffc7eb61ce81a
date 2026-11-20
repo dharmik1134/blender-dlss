@@ -1,2 +1,3 @@
 Referenced by commit 8b764124c26, Fix #140123: Data-block inputs not drawn in node tools inputs
 Referenced by issue #140147, Fix #140123: Data-block inputs not drawn in node tools inputs
+Referenced by issue #140123, Geometry Node: the geonode tool panel doesn't show anymore the data-block selector
