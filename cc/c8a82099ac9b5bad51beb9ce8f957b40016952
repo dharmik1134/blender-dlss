@@ -6,3 +6,4 @@ Referenced by issue #155294, Incorrect wireframe line thickness in object mode
 Referenced by issue #155256, Regression: Viewport Compositor: Offset when in camera view and all camera edges are out of bounds
 Referenced by issue #155250, Blender crash when checking "Use Duplicates" on the Spin Tool
 Referenced by issue #155252, Nodes: Multi-selection not cleared when auto-selecting new group input
+Referenced by issue #155239, Holding `Shift X` to sample colors over time doesn't use the drag threshold
