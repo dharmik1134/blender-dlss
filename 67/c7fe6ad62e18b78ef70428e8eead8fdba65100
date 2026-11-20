@@ -1,3 +1,4 @@
 Referenced by commit 6cc6fcd7427, Fix #155039: "Separate" may create a second Basis shape key
 Referenced by commit 43d1685bc31, Fix #151083: Separate by Material breaks custom normals
 Referenced by issue #155069, Fix #155039: "Separate" may create a second Basis shape key
+Referenced by issue #151125, Fix #151083: Separate by Material breaks custom normals
