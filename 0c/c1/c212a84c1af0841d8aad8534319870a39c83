@@ -1,2 +1,3 @@
 Referenced by issue #144542, Workbench: crash with camera DOF
 Referenced by issue #142871, Regression: Two cursors visible when panning area header while hovering over input field
+Referenced by issue #69002, Startup.blend file is not loaded on startup if userpref.blend does not exist.
