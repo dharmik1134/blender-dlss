@@ -1,2 +1,3 @@
 Referenced by issue #119268, Lattice with modifier (show in editmode enabled) does not show original editlattice
 Referenced by issue #87469, Ambient occlusion produces black outline on metallic materials if roughness is used.
+Referenced by issue #87324, Arealight spread and parametric coordinates can't play with each other
