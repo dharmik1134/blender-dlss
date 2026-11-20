@@ -7,3 +7,4 @@ Referenced by issue #95983, Video sequence editor crashes blender, when using cu
 Referenced by issue #94584, 16-bit palette TIFF images crash Blender due to OIIO divide by zero error.
 Referenced by issue #94288, Subdivision surface modifier creates self-overlapping geometry on coplanar non-triangulated face
 Referenced by issue #93349, Eevee shader compilation completely freezes user interface.
+Referenced by issue #93289, 3D Paint Mode stencil disappears when panning viewport.
