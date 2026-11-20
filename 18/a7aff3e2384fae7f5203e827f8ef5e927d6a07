@@ -1,2 +1,3 @@
 Referenced by commit 3a1f71c06e1, Fix #126624: Sculpt undo crash with shape keys
 Referenced by issue #126624, Undo in Sculpt Mode crashes Blender
+Referenced by issue #126626, Fix #126624: Sculpt undo crash with shape keys
