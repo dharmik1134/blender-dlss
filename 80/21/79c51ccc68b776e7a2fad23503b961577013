@@ -90,3 +90,4 @@ Referenced by issue #141750, Input image is scaled down in compositor in Blender
 Referenced by issue #141738, Vulcan: Reference image causes object to be colored black
 Referenced by issue #141730, Sculpt Brush Asset viewer disappears when increasing thumb size
 Referenced by issue #141708, The number of undos when engraving with a multi-level precision modifier is only a few or a dozen times
+Referenced by issue #141710, Knife tool behavior is different in Vulkan vs. OpenGL
