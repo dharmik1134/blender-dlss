@@ -1,3 +1,4 @@
 Referenced by commit 3cb431d1374, Revert "Fix: UI: Low contrast alert in drag-drop and tooltips"
 Referenced by issue #159994, Subsurface Random Walk method produces significantly stronger scattering than Random Walk (Legacy) at the same Scale, and the default Scale value is 10× smaller
 Referenced by issue #159989, Asset Browser: Outdated space.params.catalog_id listed when in the All tab
+Referenced by issue #159905, Regression: button styled with layout.alert drawn too dark
