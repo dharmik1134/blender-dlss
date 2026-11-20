@@ -7,3 +7,4 @@ Referenced by issue #87723, Persistent Data ignores Animation Data on rendering
 Referenced by issue #87726, Split kernel error: failed to load kernel_lamp_emission on 2.93+
 Referenced by issue #87715, Eevee:  Holdout options not available in Outliner Collection context menu
 Referenced by issue #87708, Scene Line Art  problem when used with Grease Pencil objects.
+Referenced by issue #87682, Boolean Modifier on Exact mode crashes blender
