@@ -767,7 +767,7 @@ static void rna_BrushTipSettings_update(Main * /*bmain*/, Scene * /*scene*/, Poi
   WM_main_add_notifier(NC_BRUSH | NA_EDITED, br);
 }
 
-static void rna_BrushTipSettings_angle_update(Main * /*bmain*/, Scene *scene, PointerRNA *ptr)
+static void rna_BrushTipSettings_angle_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   Brush *br = reinterpret_cast<Brush *>(ptr->owner_id);
   if (br->mtex.tex && br->mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
@@ -776,8 +776,7 @@ static void rna_BrushTipSettings_angle_update(Main * /*bmain*/, Scene *scene, Po
   if (br->mask_mtex.tex && br->mask_mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
     bke::paint::invalidate_overlay_tex(*scene, br->mask_mtex.tex);
   }
-  BKE_brush_tag_unsaved_changes(br);
-  WM_main_add_notifier(NC_BRUSH | NA_EDITED, br);
+  rna_BrushTipSettings_update(bmain, scene, ptr);
 }
 
 static void rna_Brush_size_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -1271,8 +1270,7 @@ static void rna_def_brush_tip_settings(BlenderRNA *brna)
   prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_float_sdna(prop, nullptr, "angle");
   RNA_def_property_range(prop, 0, M_PI * 2);
-  RNA_def_property_ui_text(
-      prop, "Angle", "Base rotation of the brush tip around its center");
+  RNA_def_property_ui_text(prop, "Angle", "Base rotation of the brush tip around its center");
   RNA_def_property_update(prop, 0, "rna_BrushTipSettings_angle_update");
 
   prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
