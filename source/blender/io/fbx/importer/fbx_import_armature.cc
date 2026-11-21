@@ -12,6 +12,7 @@
 #include "BKE_object.hh"
 
 #include "BLI_math_vector.hh"
+#include "BLI_stack.hh"
 
 #include "DNA_object_types.h"
 
@@ -229,10 +230,10 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
 #endif
 
   /* Pick sign for each bone, going down the hierarchy from the root bones. */
-  Vector<std::pair<const ufbx_node *, float>> stack;
+  Stack<std::pair<const ufbx_node *, float>> stack;
   for (const ufbx_node *fchild : arm_node->children) {
     if (bone_nodes.contains(fchild)) {
-      stack.append({fchild, 1.0f});
+      stack.push({fchild, 1.0f});
     }
   }
   /* Only switch sign from parent when bone direction is within 60 degrees of the axis. */
@@ -240,7 +241,7 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
   bool any_correction = false;
   Vector<const ufbx_node *> outlier_bones;
   while (!stack.is_empty()) {
-    const auto [node, parent_sign] = stack.pop_last();
+    const auto [node, parent_sign] = stack.pop();
     const BoneDir &info = bone_dirs.lookup(node);
     const float dir_along_axis = info.dir[axis];
     float sign = parent_sign;
@@ -257,7 +258,7 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
     }
     for (const ufbx_node *fchild : node->children) {
       if (bone_nodes.contains(fchild)) {
-        stack.append({fchild, sign});
+        stack.push({fchild, sign});
       }
     }
   }

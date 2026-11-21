@@ -65,8 +65,10 @@ ufbx_matrix calc_bone_pose_matrix(const ufbx_transform &local_xform,
   matrix = ufbx_matrix_mul(&local_bind_inv_matrix, &matrix);
 
   if (correction != nullptr) {
-    /* Rest pose of the bone is rotated by the correction matrix, so pose matrix needs to be
-     * `inverse(correction) * matrix * correction`. */
+    /* Automatic orientation changes bone local axes while preserving the motion.
+     * We need to express the pose transform in the new axes: 1) map from the corrected axes
+     * to the original ones, 2) apply the original pose, 3) map back to the corrected axes,
+     * or `inverse(correction) * matrix * correction` in matrix terms. */
     const ufbx_matrix correction_inv = ufbx_matrix_invert(correction);
     matrix = ufbx_matrix_mul(&correction_inv, &matrix);
     matrix = ufbx_matrix_mul(&matrix, correction);
