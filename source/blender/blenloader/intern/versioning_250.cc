@@ -1403,6 +1403,8 @@ void blo_do_versions_250(FileData *fd, Library * /*lib*/, Main *bmain)
     for (Brush &brush : bmain->brushes) {
       if (brush.curve_distance_falloff == nullptr) {
         BKE_brush_curve_preset(&brush, CURVE_PRESET_SHARP);
+        /* The preset call marks unsaved changes. */
+        brush.has_unsaved_changes = false;
       }
       brush.curve_distance_falloff->preset = CURVE_PRESET_SMOOTH;
     }
