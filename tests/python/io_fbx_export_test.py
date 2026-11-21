@@ -32,6 +32,26 @@ class FBXExportTest(unittest.TestCase):
         bpy.context.scene.collection.objects.link(obj)
         return obj
 
+    def material_object(self, name):
+        obj = self.mesh_object(name)
+        material = bpy.data.materials.new(name + 'Material')
+        obj.data.materials.append(material)
+        tree = material.node_tree
+        tree.nodes.clear()
+        shader = tree.nodes.new('ShaderNodeBsdfPrincipled')
+        output = tree.nodes.new('ShaderNodeOutputMaterial')
+        tree.links.new(shader.outputs['BSDF'], output.inputs['Surface'])
+        return material, shader
+
+    def texture_image(self, name):
+        image = bpy.data.images.new(name, width=2, height=2, alpha=False)
+        source = pathlib.Path(self.tempdir.name) / 'source'
+        source.mkdir(exist_ok=True)
+        image.filepath_raw = str(source / (name + '.png'))
+        image.file_format = 'PNG'
+        image.save()
+        return image
+
     def export(self, ascii=False, **kwargs):
         self.assertEqual(
             bpy.ops.wm.fbx_export(filepath=str(self.filepath), ascii_format=ascii,
@@ -537,6 +557,188 @@ class FBXExportTest(unittest.TestCase):
             if kind == 'SPOT':
                 self.assertAlmostEqual(light.spot_size, 1.1, places=4)
                 self.assertAlmostEqual(light.spot_blend, 0.35, places=4)
+
+    def test_material_values(self):
+        _, shader = self.material_object('Mesh')
+        values = {'Base Color': (0.2, 0.4, 0.6, 1), 'Roughness': 0.3, 'Metallic': 0.75,
+                  'Specular IOR Level': 0.7, 'Alpha': 0.4,
+                  'Emission Color': (0.6, 0.3, 0.1, 1), 'Emission Strength': 2.5}
+        for name, value in values.items():
+            shader.inputs[name].default_value = value
+        text = self.export(ascii=True)
+        specular = re.search(r'P: "SpecularFactor",[^\n]*,([0-9.eE+-]+)\s', text.split('Objects:', 1)[1])
+        self.assertIsNotNone(specular)
+        self.assertAlmostEqual(float(specular[1]), 0.35, places=4)
+        self.export()
+        self.import_exported()
+        material = bpy.data.objects['Mesh'].data.materials[0]
+        shader = next(node for node in material.node_tree.nodes if node.type == 'BSDF_PRINCIPLED')
+        for name, expected in values.items():
+            actual = shader.inputs[name].default_value
+            if isinstance(expected, tuple):
+                for a, b in zip(actual, expected):
+                    self.assertAlmostEqual(a, b, places=4)
+            else:
+                self.assertAlmostEqual(actual, expected, places=4)
+
+    def test_material_fallback(self):
+        material, shader = self.material_object('Mesh')
+        material.diffuse_color = (0.15, 0.3, 0.45, 1)
+        material.roughness = 0.6
+        material.metallic = 0.2
+        material.specular_intensity = 0.4
+        # An unconnected Principled node must not replace the unsupported output shader.
+        shader.inputs['Base Color'].default_value = (1, 0, 0, 1)
+        tree = material.node_tree
+        output = next(node for node in tree.nodes if node.type == 'OUTPUT_MATERIAL')
+        diffuse = tree.nodes.new('ShaderNodeBsdfDiffuse')
+        tree.links.new(diffuse.outputs[0], output.inputs['Surface'])
+        self.export()
+        self.import_exported()
+        shader = next(node for node in bpy.data.objects['Mesh'].data.materials[0].node_tree.nodes
+                      if node.type == 'BSDF_PRINCIPLED')
+        for a, b in zip(shader.inputs['Base Color'].default_value[:3], (0.15, 0.3, 0.45)):
+            self.assertAlmostEqual(a, b, places=4)
+        self.assertAlmostEqual(shader.inputs['Roughness'].default_value, 0.6, places=4)
+        self.assertAlmostEqual(shader.inputs['Metallic'].default_value, 0.2, places=4)
+        self.assertAlmostEqual(shader.inputs['Specular IOR Level'].default_value, 0.4, places=4)
+
+    def test_material_textures(self):
+        material, shader = self.material_object('Mesh')
+        tree = material.node_tree
+        image = self.texture_image('SharedImage')
+        texture = tree.nodes.new('ShaderNodeTexImage')
+        texture.image = image
+        texture.extension = 'EXTEND'
+        uv = tree.nodes.new('ShaderNodeUVMap')
+        uv.uv_map = 'Detail UV'
+        mapping = tree.nodes.new('ShaderNodeMapping')
+        mapping.vector_type = 'TEXTURE'
+        transform = {'Location': (0.2, 0.3, 0), 'Rotation': (0, 0, 0.4), 'Scale': (2, 3, 1)}
+        for name, value in transform.items():
+            mapping.inputs[name].default_value = value
+        tree.links.new(uv.outputs['UV'], mapping.inputs['Vector'])
+        tree.links.new(mapping.outputs['Vector'], texture.inputs['Vector'])
+        sockets = ('Base Color', 'Roughness', 'Metallic', 'Specular IOR Level', 'Alpha',
+                   'Emission Color', 'Emission Strength')
+        for name in sockets:
+            tree.links.new(texture.outputs['Color'], shader.inputs[name])
+        normal = tree.nodes.new('ShaderNodeNormalMap')
+        normal.inputs['Strength'].default_value = 2
+        tree.links.new(texture.outputs['Color'], normal.inputs['Color'])
+        tree.links.new(normal.outputs['Normal'], shader.inputs['Normal'])
+        text = self.export(ascii=True, texture_mode='RELATIVE')
+        self.assertEqual(len(re.findall(r'(?m)^\s*Video: \d+,', text)), 1)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Texture: \d+,', text)), 8)
+        self.assertIn('"Detail UV"', text)
+        self.assertIn('RelativeFilename: "source/SharedImage.png"', text)
+        self.assertRegex(text, r'C: "OP",\s*\d+,\s*\d+,\s*"SpecularFactor"')
+        self.export(texture_mode='RELATIVE')
+        self.import_exported()
+        tree = bpy.data.objects['Mesh'].data.materials[0].node_tree
+        shader = next(node for node in tree.nodes if node.type == 'BSDF_PRINCIPLED')
+        for name in sockets:
+            self.assertTrue(shader.inputs[name].is_linked, name)
+            self.assertEqual(shader.inputs[name].links[0].from_node.type, 'TEX_IMAGE')
+        normal = shader.inputs['Normal'].links[0].from_node
+        self.assertEqual(normal.type, 'NORMAL_MAP')
+        self.assertAlmostEqual(normal.inputs['Strength'].default_value, 2, places=4)
+        images = [node for node in tree.nodes if node.type == 'TEX_IMAGE']
+        self.assertEqual(len(images), 8)
+        for node in images:
+            self.assertEqual(pathlib.Path(bpy.path.abspath(node.image.filepath)).resolve(),
+                             (pathlib.Path(self.tempdir.name) / 'source/SharedImage.png').resolve())
+            self.assertEqual(node.extension, 'EXTEND')
+            mapping = node.inputs['Vector'].links[0].from_node
+            self.assertEqual(mapping.vector_type, 'TEXTURE')
+            for name, expected in transform.items():
+                for a, b in zip(mapping.inputs[name].default_value, expected):
+                    self.assertAlmostEqual(a, b, places=4)
+
+    def test_texture_paths_and_copy(self):
+        self.filepath = pathlib.Path(self.tempdir.name) / 'export' / 'scene.fbx'
+        self.filepath.parent.mkdir()
+        material, shader = self.material_object('Mesh')
+        image = self.texture_image('Image')
+        texture = material.node_tree.nodes.new('ShaderNodeTexImage')
+        texture.image = image
+        material.node_tree.links.new(texture.outputs['Color'], shader.inputs['Base Color'])
+        text = self.export(ascii=True)
+        self.assertIn('RelativeFilename: "../source/Image.png"', text)
+        for mode, expected in [('RELATIVE', '../source/Image.png'), ('ABSOLUTE', image.filepath),
+                               ('COPY', 'Image.png')]:
+            with self.subTest(texture_mode=mode):
+                text = self.export(ascii=True, texture_mode=mode)
+                self.assertIn('RelativeFilename: "' + expected.replace('\\', '/') + '"', text)
+        copy = self.filepath.parent / 'Image.png'
+        original = pathlib.Path(image.filepath).read_bytes()
+        self.assertEqual(copy.read_bytes(), original)
+        same_size_different_bytes = original[:-1] + bytes([original[-1] ^ 1])
+        copy.write_bytes(same_size_different_bytes)
+        text = self.export(ascii=True, texture_mode='COPY')
+        self.assertIn('RelativeFilename: "Image_1.png"', text)
+        self.assertEqual(copy.read_bytes(), same_size_different_bytes)
+        self.assertEqual((self.filepath.parent / 'Image_1.png').read_bytes(), original)
+
+    def test_copy_texture_filename_collisions(self):
+        material, shader = self.material_object('Mesh')
+        tree = material.node_tree
+        first = self.texture_image('Image')
+        second = self.texture_image('Other')
+        second.pixels[0] = 1.0
+        second.save()
+        source = pathlib.Path(second.filepath)
+        nested = source.parent / 'nested'
+        nested.mkdir()
+        second.filepath = str(source.rename(nested / 'Image.png'))
+
+        third = self.texture_image('Conflicting')
+        third.filepath = str(pathlib.Path(third.filepath).rename(source.parent / self.filepath.name))
+        for name, image in [('Base Color', first), ('Emission Color', second), ('Roughness', third)]:
+            texture = tree.nodes.new('ShaderNodeTexImage')
+            texture.image = image
+            tree.links.new(texture.outputs['Color'], shader.inputs[name])
+
+        text = self.export(ascii=True, texture_mode='COPY')
+        self.assertIn('FBXHeaderExtension:', text)
+        source_images = [pathlib.Path(image.filepath).read_bytes() for image in (first, second)]
+        self.assertNotEqual(*source_images)
+        self.assertCountEqual([path.read_bytes() for path in self.filepath.parent.glob('Image*.png')],
+                              source_images)
+        self.assertEqual((self.filepath.parent / 'scene_1.fbx').read_bytes(),
+                         pathlib.Path(third.filepath).read_bytes())
+        for name in ('Image.png', 'Image_1.png', 'scene_1.fbx'):
+            self.assertIn(f'RelativeFilename: "{name}"', text)
+
+        texture_names = {path.name for path in self.filepath.parent.iterdir()}
+        text = self.export(ascii=True, texture_mode='COPY')
+        for name in ('Image.png', 'Image_1.png', 'scene_1.fbx'):
+            self.assertIn(f'RelativeFilename: "{name}"', text)
+        self.assertEqual({path.name for path in self.filepath.parent.iterdir()}, texture_names)
+
+    def test_embedded_textures(self):
+        for packed in (False, True):
+            with self.subTest(packed=packed):
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                material, shader = self.material_object('Mesh')
+                image = self.texture_image('Image')
+                source = pathlib.Path(image.filepath)
+                expected = source.read_bytes()
+                if packed:
+                    image.pack()
+                    source.unlink()
+                texture = material.node_tree.nodes.new('ShaderNodeTexImage')
+                texture.image = image
+                material.node_tree.links.new(texture.outputs['Color'], shader.inputs['Base Color'])
+                self.export(texture_mode='EMBED')
+                self.assertFalse((self.filepath.parent / source.name).exists())
+                if source.exists():
+                    source.unlink()
+                self.import_exported()
+                tree = bpy.data.objects['Mesh'].data.materials[0].node_tree
+                image = next(node.image for node in tree.nodes if node.type == 'TEX_IMAGE')
+                self.assertIsNotNone(image.packed_file)
+                self.assertEqual(image.packed_file.data, expected)
 
     def test_write_failure_is_reported(self):
         self.mesh_object("Mesh")

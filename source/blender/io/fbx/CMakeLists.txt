@@ -20,6 +20,7 @@ set(SRC
   exporter/fbx_export_material.cc
   exporter/fbx_export_mesh.cc
   exporter/fbx_export_scene.cc
+  exporter/fbx_export_texture.cc
   exporter/fbx_export_transform.cc
   importer/fbx_import.cc
   importer/fbx_import_anim.cc
@@ -36,6 +37,7 @@ set(SRC
   exporter/fbx_export_material.hh
   exporter/fbx_export_mesh.hh
   exporter/fbx_export_scene.hh
+  exporter/fbx_export_texture.hh
   exporter/fbx_export_transform.hh
   importer/fbx_import.hh
   importer/fbx_import_anim.hh

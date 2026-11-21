@@ -13,11 +13,16 @@
 
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
+#include "BLI_set.hh"
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
 #include "IO_abstract_hierarchy_iterator.h"
 #include "IO_fbx.hh"
 #include "ufbx_write.h"
+
+namespace blender {
+struct Image;
+}
 
 namespace blender::io::fbx {
 
@@ -37,6 +42,11 @@ struct FbxExportContext : NonCopyable, NonMovable {
   ufbxw_scene *fbx;
   Vector<FbxExportNode> nodes;
   Map<ObjectIdentifier, int64_t> node_indices;
+  Map<const Image *, ufbxw_video> image_videos;
+  /* Pending texture copies, as pairs of absolute source and destination paths. */
+  Set<std::pair<std::string, std::string>> texture_copies;
+  /* Reserved destination filenames (lowercase) mapped to absolute source paths. */
+  Map<std::string, std::string> texture_copy_sources;
   bool failed = false;
 
   FbxExportContext(Main *bmain, Depsgraph *depsgraph, const FBXExportParams &params);

@@ -50,6 +50,18 @@ const EnumPropertyItem rna_enum_fbx_mtl_name_collision_mode_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+static const EnumPropertyItem fbx_texture_mode[] = {
+    {int(eFBXTextureMode::Relative),
+     "RELATIVE",
+     0,
+     "Relative",
+     "Write relative paths where possible"},
+    {int(eFBXTextureMode::Absolute), "ABSOLUTE", 0, "Absolute", "Always write absolute paths"},
+    {int(eFBXTextureMode::Copy), "COPY", 0, "Copy", "Copy textures to the destination directory"},
+    {int(eFBXTextureMode::Embed), "EMBED", 0, "Embed", "Embed image files in the FBX file"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static const EnumPropertyItem fbx_vertex_colors_mode[] = {
     {int(eFBXVertexColorMode::None), "NONE", 0, "None", "Do not import/export color attributes"},
     {int(eFBXVertexColorMode::sRGB),
@@ -305,6 +317,7 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.export_tangents = RNA_boolean_get(op->ptr, "export_tangents");
   params.export_loose_edges = RNA_boolean_get(op->ptr, "export_loose_edges");
   params.triangulate_meshes = RNA_boolean_get(op->ptr, "triangulate_meshes");
+  params.texture_mode = eFBXTextureMode(RNA_enum_get(op->ptr, "texture_mode"));
   params.reports = op->reports;
 
   FBX_export(C, params);
@@ -327,6 +340,7 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     ui::Layout *col = &panel->column(false);
     ui::Layout *sub = &col->column(false, IFACE_("Format"));
     sub->prop(ptr, "ascii_format", UI_ITEM_NONE, IFACE_("ASCII"), ICON_NONE);
+    col->prop(ptr, "texture_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     if (CTX_wm_space_file(C)) {
       sub = &col->column(true, IFACE_("Include"));
       sub->prop(ptr, "selected_objects_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -381,6 +395,13 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                                  WM_FILESEL_FILEPATH | WM_FILESEL_SHOW_PROPS,
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
+
+  RNA_def_enum(ot->srna,
+               "texture_mode",
+               fbx_texture_mode,
+               int(eFBXTextureMode::Relative),
+               "Texture Mode",
+               "How to reference or store textures");
 
   RNA_def_boolean(ot->srna,
                   "ascii_format",

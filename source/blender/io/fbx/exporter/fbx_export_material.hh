@@ -8,13 +8,14 @@
 
 #pragma once
 
+#include "fbx_export_context.hh"
 #include "ufbx_write.h"
 
 namespace blender {
 struct Material;
 namespace io::fbx {
 
-ufbxw_material export_material(ufbxw_scene *fscene, const Material *mat);
+ufbxw_material export_material(FbxExportContext &ctx, const Material *mat);
 
 }  // namespace io::fbx
 }  // namespace blender

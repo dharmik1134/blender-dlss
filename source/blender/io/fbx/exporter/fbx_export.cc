@@ -24,6 +24,7 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 #include "ED_object.hh"
+#include "IO_path_util.hh"
 
 #include <fmt/format.h>
 #define UFBXW_FMTLIB_IMPLEMENTATION
@@ -127,11 +128,18 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   info.application_vendor = ufbxw_str("Blender Foundation");
   info.application_version = ufbxw_str(BKE_blender_version_string_compact());
   ufbxw_set_save_info(ctx.fbx, &info);
+
   ufbxw_prepare_scene(ctx.fbx, nullptr);
   ufbxw_validate_scene(ctx.fbx);
 
   ufbxw_save_opts opts = {};
   opts.format = params.ascii_format ? UFBXW_SAVE_FORMAT_ASCII : UFBXW_SAVE_FORMAT_BINARY;
+
+  /* ufbx looks for the Blender version after the second hyphen. */
+  const std::string creator = fmt::format("Blender (ufbx_write) -- {}",
+                                          BKE_blender_version_string_compact());
+  opts.enable_override_creator = true;
+  opts.override_creator = ufbxw_str(creator.c_str());
   opts.debug_comments = params.ascii_format;
   opts.compression_level = 4;
   opts.ascii_float_format = UFBXW_ASCII_FLOAT_FORMAT_ROUND_TRIP;
@@ -141,6 +149,9 @@ void exporter_main(bContext *C, const FBXExportParams &params)
       !ufbxw_save_file(ctx.fbx, params.filepath, &opts, &error))
   {
     ctx.report_error(std::string("FBX Export: ") + error.description);
+  }
+  if (!ctx.failed && params.texture_mode == eFBXTextureMode::Copy) {
+    path_reference_copy(ctx.texture_copies);
   }
 }
 

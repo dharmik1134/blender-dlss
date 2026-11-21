@@ -214,7 +214,7 @@ void export_object_data(FbxExportContext &ctx)
     for (int mi = 0; mi < mesh->totcol; mi++) {
       const Material *material = BKE_object_material_get_eval(*object, mesh->id, mi + 1);
       const ufbxw_material fmat = materials.lookup_or_add_cb(
-          material, [&]() { return export_material(ctx.fbx, material); });
+          material, [&]() { return export_material(ctx, material); });
       ufbxw_node_set_material(ctx.fbx, record.fnode, mi, fmat);
     }
   }

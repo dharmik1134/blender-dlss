@@ -62,6 +62,13 @@ enum class eFBXSmoothingMode {
   SmoothingGroup = 3,
 };
 
+enum class eFBXTextureMode {
+  Relative = 0,
+  Absolute = 1,
+  Copy = 2,
+  Embed = 3,
+};
+
 struct FBXExportParams {
   char filepath[FILE_MAX] = "";          /* Full path to the destination file. */
   char collection[MAX_ID_NAME - 2] = ""; /* Used for collection exports. */
@@ -74,6 +81,7 @@ struct FBXExportParams {
   bool export_tangents = false;
   bool export_loose_edges = false;
   bool triangulate_meshes = false;
+  eFBXTextureMode texture_mode = eFBXTextureMode::Relative;
 
   eEvaluationMode evaluation_mode = DAG_EVAL_RENDER;
   eFBXVertexColorMode vertex_colors = eFBXVertexColorMode::sRGB;
@@ -84,6 +92,7 @@ struct FBXExportParams {
   ================ FBX (C++):
   General: [expanded]
     Format        ASCII             OFF     Matches PLY, STL
+    Texture Mode  Relative [Absolute, Copy, Embed]
     Include       Selection Only    OFF     Matches Alembic, OBJ, PLY, STL (FBX/glTF names "Limit To: Selected Objects")
                   Visible Only      ON      Note: USD/Alembic has removed it in 7c75651b, should we keep it?
     Evaluation    [*Render*, Viewport]      {Alembic "Settings", OBJ "Properties", USD "Use Settings for"}
