@@ -148,22 +148,21 @@ float BKE_brush_sample_masktex(const Paint *paint,
                                const Brush *br,
                                const MTex *mtex,
                                const float2 &point,
+                               float pressure,
                                int thread,
                                ImagePool *pool);
 
 /**
  * Get the mask texture for this given object mode.
  *
- * This is preferred above using mtex/mask_mtex attributes directly as due to legacy these
- * attributes got switched in vertex paint.
+ * This is preferred above using the mtex/mask_mtex attributes directly.
  */
 const MTex *BKE_brush_mask_texture_get(const Brush *brush, PaintMode paint_mode);
 
 /**
  * Get the color texture for this given object mode.
  *
- * This is preferred above using mtex/mask_mtex attributes directly as due to legacy these
- * attributes got switched in vertex paint.
+ * This is preferred above using the mtex/mask_mtex attributes directly.
  */
 const MTex *BKE_brush_color_texture_get(const Brush *brush, PaintMode paint_mode);
 
