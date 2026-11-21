@@ -236,7 +236,9 @@ static int load_tex(Paint *paint, Brush *br, ViewContext *vc, float zoom, bool c
   if (refresh) {
     ImagePool *pool = nullptr;
     /* Stencil is rotated later. */
-    const float rotation = (mtex->brush_map_mode != MTEX_MAP_MODE_STENCIL) ? -br->angle : 0.0f;
+    const float rotation = (mtex->brush_map_mode != MTEX_MAP_MODE_STENCIL) ?
+                              -br->tip_settings.angle :
+                              0.0f;
     const float radius = BKE_brush_radius_get(paint, br) * zoom;
 
     make_tex_snap(target, vc, zoom);
@@ -552,7 +554,7 @@ static bool paint_draw_tex_overlay(Paint *paint,
       else {
         GPU_matrix_translate_2fv(brush->mask_stencil_pos);
       }
-      GPU_matrix_rotate_2d(RAD2DEGF(brush->angle));
+      GPU_matrix_rotate_2d(RAD2DEGF(brush->tip_settings.angle));
     }
 
     /* Set quad color. Colored overlay does not get blending. */

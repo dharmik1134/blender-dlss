@@ -158,11 +158,11 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
    * brush tip angle is now stored on the brush instead of the texture slots. */
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 8)) {
     for (Brush &brush : bmain->brushes) {
-      brush.brush_tip_flags |= BRUSH_TIP_RAKE;
-      brush.random_angle = 2.0f * float(M_PI);
-      brush.angle = brush.mtex.rot;
-      if (brush.angle == 0.0f) {
-        brush.angle = brush.mask_mtex.rot;
+      brush.tip_settings.flags |= BRUSH_TIP_RAKE;
+      brush.tip_settings.random_angle = 2.0f * float(M_PI);
+      brush.tip_settings.angle = brush.mtex.rot;
+      if (brush.tip_settings.angle == 0.0f) {
+        brush.tip_settings.angle = brush.mask_mtex.rot;
       }
     }
   }

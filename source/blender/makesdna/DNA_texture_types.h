@@ -292,7 +292,7 @@ enum eMTex_BrushMapMode : char {
 /**
  * #MTex::brush_angle_mode_legacy.
  *
- * Deprecated, use Brush.brush_tip_flags instead.
+ * Deprecated, use BrushTipSettings.flags instead.
  */
 enum eMTex_BrushAngleMode : char {
   MTEX_ANGLE_RANDOM = 1,
@@ -319,7 +319,7 @@ struct MTex {
   eTex_Projection projx = PROJ_X, projy = PROJ_Y, projz = PROJ_Z;
   eMTex_Mapping mapping = MTEX_FLAT;
   eMTex_BrushMapMode brush_map_mode = MTEX_MAP_MODE_VIEW;
-  /* Deprecated, use Brush.brush_tip_flags instead. */
+  /* Deprecated, use BrushTipSettings.flags instead. */
   eMTex_BrushAngleMode brush_angle_mode_legacy = {};
 
   /**
@@ -330,9 +330,9 @@ struct MTex {
 
   float ofs[3] = {0.0f, 0.0f, 0.0f};
   float size[3] = {1.0f, 1.0f, 1.0f};
-  /* Deprecated, use Brush.angle instead. */
+  /* Deprecated, use BrushTipSettings.angle instead. */
   float rot = 0;
-  /* Deprecated, use Brush.random_angle instead. */
+  /* Deprecated, use BrushTipSettings.random_angle instead. */
   float random_angle = 2.0f * float(M_PI);
 
   float r = 1.0, g = 0.0, b = 1.0, k = 1.0;

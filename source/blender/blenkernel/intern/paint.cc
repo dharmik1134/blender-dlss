@@ -1999,7 +1999,7 @@ static float paint_rake_rotation_spacing(const Paint & /*paint*/,
 
 static bool paint_rake_rotation_active(const Brush &brush)
 {
-  return bke::brush::supports_rake(brush) && (brush.brush_tip_flags & BRUSH_TIP_RAKE);
+  return bke::brush::supports_rake(brush) && (brush.tip_settings.flags & BRUSH_TIP_RAKE);
 }
 
 void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)

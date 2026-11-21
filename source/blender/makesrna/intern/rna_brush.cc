@@ -4024,23 +4024,23 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "angle");
+  RNA_def_property_float_sdna(prop, nullptr, "tip_settings.angle");
   RNA_def_property_range(prop, 0, M_PI * 2);
   RNA_def_property_ui_text(prop, "Angle", "Brush tip rotation");
   RNA_def_property_update(prop, 0, "rna_Brush_angle_update");
 
   prop = RNA_def_property(srna, "use_rake", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_tip_flags", BRUSH_TIP_RAKE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "tip_settings.flags", BRUSH_TIP_RAKE);
   RNA_def_property_ui_text(prop, "Rake", "");
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "brush_tip_flags", BRUSH_TIP_RANDOM);
+  RNA_def_property_boolean_sdna(prop, nullptr, "tip_settings.flags", BRUSH_TIP_RANDOM);
   RNA_def_property_ui_text(prop, "Random", "");
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = RNA_def_property(srna, "random_angle", PROP_FLOAT, PROP_ANGLE);
-  RNA_def_property_float_sdna(prop, nullptr, "random_angle");
+  RNA_def_property_float_sdna(prop, nullptr, "tip_settings.random_angle");
   RNA_def_property_range(prop, 0, M_PI * 2);
   RNA_def_property_ui_text(prop, "Random Angle", "Brush tip random angle");
   RNA_def_property_update(prop, 0, "rna_Brush_update");

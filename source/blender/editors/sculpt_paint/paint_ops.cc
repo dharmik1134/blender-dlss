@@ -152,8 +152,8 @@ static void stencil_set_target(StencilControlData *scd)
   Brush *br = scd->br;
   float mdiff[2];
 
-  scd->init_rot = br->angle;
-  scd->rot_target = &br->angle;
+  scd->init_rot = br->tip_settings.angle;
+  scd->rot_target = &br->tip_settings.angle;
 
   if (scd->mask) {
     copy_v2_v2(scd->init_sdim, br->mask_stencil_dimension);
@@ -483,7 +483,7 @@ static wmOperatorStatus stencil_reset_transform_exec(bContext *C, wmOperator *op
     return OPERATOR_CANCELLED;
   }
 
-  br->angle = 0;
+  br->tip_settings.angle = 0;
 
   if (do_mask) {
     br->mask_stencil_pos[0] = 256;
