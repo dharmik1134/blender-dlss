@@ -714,7 +714,6 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
       break;
     }
     case TFM_MODAL_PRECISION: {
-      /* Time translate uses the mouse position directly, precision has no effect. */
       if (t->mode_info == &TransMode_timetranslate) {
         return false;
       }
@@ -723,7 +722,6 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
     case TFM_MODAL_SNAP_INV_ON:
     case TFM_MODAL_SNAP_INV_OFF:
     case TFM_MODAL_SNAP_TOGGLE: {
-      /* Snapping is not supported for time translate in the sequencer. */
       if (t->spacetype == SPACE_SEQ && t->mode_info == &TransMode_timetranslate) {
         return false;
       }
@@ -835,7 +833,6 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
       if (t->data_type == &TransConvertType_SequencerRetiming) {
         return false;
       }
-      /* Clamping is not supported for time translate. */
       if (t->mode_info == &TransMode_timetranslate) {
         return false;
       }
