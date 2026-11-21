@@ -1264,7 +1264,11 @@ static void rna_SpaceView3D_use_local_camera_set(PointerRNA *ptr, bool value)
   v3d->scenelock = !value;
 
   if (!value) {
-    Scene *scene = ED_screen_scene_find(screen, G_MAIN->wm.first());
+    const Main *bmain = screen->id.owner_bmain();
+    if (!bmain) {
+      return;
+    }
+    Scene *scene = ED_screen_scene_find(screen, bmain->wm.first());
     /* nullptr if the screen isn't in an active window (happens when setting from Python).
      * This could be moved to the update function, in that case the scene won't relate to the
      * screen so keep it working this way. */
@@ -1278,7 +1282,11 @@ static float rna_View3DOverlay_GridScaleUnit_get(PointerRNA *ptr)
 {
   View3D *v3d = static_cast<View3D *>(ptr->data);
   bScreen *screen = id_cast<bScreen *>(ptr->owner_id);
-  Scene *scene = ED_screen_scene_find(screen, G_MAIN->wm.first());
+  const Main *bmain = screen->id.owner_bmain();
+  if (!bmain) {
+    return 1.0f;
+  }
+  Scene *scene = ED_screen_scene_find(screen, bmain->wm.first());
   if (scene != nullptr) {
     return ED_view3d_grid_scale(scene, v3d, nullptr);
   }
@@ -1294,10 +1302,7 @@ static PointerRNA rna_SpaceView3D_region_3d_get(PointerRNA *ptr)
   ScrArea *area = rna_area_from_space(ptr);
   void *regiondata = nullptr;
   if (area) {
-    ListBaseT<ARegion> *regionbase = (area->spacedata.first_as<View3D>() == v3d) ?
-                                         &area->regionbase :
-                                         &v3d->regionbase;
-    ARegion *region = regionbase->last(); /* always last in list, weak. */
+    ARegion *region = ED_view3d_area_main_region(area, v3d);
     regiondata = region->regiondata;
   }
 
@@ -1344,9 +1349,7 @@ static void rna_SpaceView3D_region_quadviews_begin(CollectionPropertyIterator *i
   ScrArea *area = rna_area_from_space(ptr);
   int i = 3;
 
-  ARegion *region = static_cast<ARegion *>(
-      ((area && area->spacedata.first_as<View3D>() == v3d) ? &area->regionbase : &v3d->regionbase)
-          ->last());
+  ARegion *region = ED_view3d_area_main_region(area, v3d);
   ListBaseT<ARegion> lb = {nullptr, nullptr};
 
   if (region && region->alignment == RGN_ALIGN_QSPLIT) {
@@ -1584,7 +1587,11 @@ static Scene *rna_3DViewShading_scene(PointerRNA *ptr)
   }
   else {
     bScreen *screen = id_cast<bScreen *>(ptr->owner_id);
-    return WM_windows_scene_get_from_screen(G_MAIN->wm.first(), screen);
+    const Main *bmain = screen->id.owner_bmain();
+    if (!bmain) {
+      return nullptr;
+    }
+    return WM_windows_scene_get_from_screen(bmain->wm.first(), screen);
   }
 }
 
@@ -1601,7 +1608,11 @@ static ViewLayer *rna_3DViewShading_view_layer(PointerRNA *ptr)
   }
   else {
     bScreen *screen = id_cast<bScreen *>(ptr->owner_id);
-    return WM_windows_view_layer_get_from_screen(G_MAIN->wm.first(), screen);
+    const Main *bmain = screen->id.owner_bmain();
+    if (!bmain) {
+      return nullptr;
+    }
+    return WM_windows_view_layer_get_from_screen(bmain->wm.first(), screen);
   }
 }
 
@@ -2097,14 +2108,16 @@ static bool rna_SpaceImageEditor_show_uvedit_get(PointerRNA *ptr)
 {
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
   bScreen *screen = id_cast<bScreen *>(ptr->owner_id);
+  const Main *bmain = screen->id.owner_bmain();
+  if (!bmain) {
+    return false;
+  }
   Object *obedit = nullptr;
-  wmWindow *win = ED_screen_window_find(screen, G_MAIN->wm.first());
+  wmWindow *win = ED_screen_window_find(screen, bmain->wm.first());
   if (win != nullptr) {
     Scene *scene = WM_window_get_active_scene(win);
     ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-    /* FIXME Using G_MAIN is weak, but should work in practice given current context
-     * (code already relies on 'G_MAIN data'). */
-    BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
     obedit = BKE_view_layer_edit_object_get(view_layer);
   }
   return ED_space_image_show_uvedit(sima, obedit);
@@ -2114,14 +2127,16 @@ static bool rna_SpaceImageEditor_show_maskedit_get(PointerRNA *ptr)
 {
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
   bScreen *screen = id_cast<bScreen *>(ptr->owner_id);
+  const Main *bmain = screen->id.owner_bmain();
+  if (!bmain) {
+    return false;
+  }
   Object *obedit = nullptr;
-  wmWindow *win = ED_screen_window_find(screen, G_MAIN->wm.first());
+  wmWindow *win = ED_screen_window_find(screen, bmain->wm.first());
   if (win != nullptr) {
     Scene *scene = WM_window_get_active_scene(win);
     ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-    /* FIXME Using G_MAIN is weak, but should work in practice given current context
-     * (code already relies on 'G_MAIN data'). */
-    BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
     obedit = BKE_view_layer_edit_object_get(view_layer);
   }
   return ED_space_image_check_show_maskedit(sima, obedit);
@@ -2131,9 +2146,9 @@ static void rna_SpaceImageEditor_image_set(PointerRNA *ptr,
                                            PointerRNA value,
                                            ReportList * /*reports*/)
 {
-  BLI_assert(BKE_id_is_in_global_main(static_cast<ID *>(value.data)));
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
-  ED_space_image_set(G_MAIN, sima, static_cast<Image *>(value.data), false);
+  ED_space_image_set(
+      ptr->owner_id->owner_bmain_for_write(), sima, static_cast<Image *>(value.data), false);
 }
 
 static void rna_SpaceImageEditor_mask_set(PointerRNA *ptr,
@@ -2714,11 +2729,10 @@ static void rna_SpaceGraphEditor_normalize_update(bContext *C, PointerRNA * /*pt
   ANIM_animdata_filter(&ac, &anim_data, filter, ac.data, eAnimCont_Types(ac.datatype));
   for (bAnimListElem &ale : anim_data) {
     FCurve *fcu = static_cast<FCurve *>(ale.key_data);
-    float offset;
     /* Calling this function updates the cached values in the `FCurve`. Doing so makes it so that
      * the normalization will be correct after enabling the normalization, even with auto normalize
      * disabled. */
-    ANIM_unit_mapping_get_factor(ac.scene, ale.id, fcu, ANIM_UNITCONV_NORMALIZE, &offset);
+    ANIM_unit_mapping_get(ac.scene, ale.id, fcu, ANIM_UNITCONV_NORMALIZE);
   }
   ANIM_animdata_freelist(&anim_data);
 
@@ -2792,36 +2806,6 @@ static void rna_SequenceEditor_render_size_update(bContext *C, PointerRNA *ptr)
 
   seq_build_proxy(C, ptr);
   seq::cache_cleanup(scene, seq::CacheCleanup::All);
-}
-
-static bool rna_SequenceEditor_clamp_view_get(PointerRNA *ptr)
-{
-  SpaceSeq *sseq = static_cast<SpaceSeq *>(ptr->data);
-  return (sseq->flag & SEQ_CLAMP_VIEW) != 0;
-}
-
-static void rna_SequenceEditor_clamp_view_set(PointerRNA *ptr, bool value)
-{
-  SpaceSeq *sseq = static_cast<SpaceSeq *>(ptr->data);
-  ScrArea *area;
-  ARegion *region;
-
-  area = rna_area_from_space(ptr); /* can be nullptr */
-  if (area == nullptr) {
-    return;
-  }
-
-  region = BKE_area_find_region_type(area, RGN_TYPE_WINDOW);
-  if (region) {
-    if (value) {
-      sseq->flag |= SEQ_CLAMP_VIEW;
-      region->v2d.align &= ~V2D_ALIGN_NO_NEG_Y;
-    }
-    else {
-      sseq->flag &= ~SEQ_CLAMP_VIEW;
-      region->v2d.align |= V2D_ALIGN_NO_NEG_Y;
-    }
-  }
 }
 
 static void rna_Sequencer_view_type_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -6061,6 +6045,7 @@ static void rna_def_space_view3d(BlenderRNA *brna)
   prop = RNA_def_property(srna, "use_local_camera", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_negative_sdna(prop, nullptr, "scenelock", 1);
   RNA_def_property_boolean_funcs(prop, nullptr, "rna_SpaceView3D_use_local_camera_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_ui_text(prop,
                            "Use Local Camera",
                            "Use a local camera in this view, rather than scene's active camera");
@@ -6539,6 +6524,7 @@ static void rna_def_space_image(BlenderRNA *brna)
   prop = RNA_def_property(srna, "image", PROP_POINTER, PROP_NONE);
   RNA_def_property_pointer_funcs(
       prop, nullptr, "rna_SpaceImageEditor_image_set", nullptr, nullptr);
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_ui_text(prop, "Image", "Image displayed and edited in this space");
   RNA_def_property_flag(prop, PROP_EDITABLE);
   RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
@@ -7145,8 +7131,6 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "use_clamp_view", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_CLAMP_VIEW);
-  RNA_def_property_boolean_funcs(
-      prop, "rna_SequenceEditor_clamp_view_get", "rna_SequenceEditor_clamp_view_set");
   RNA_def_property_ui_text(
       prop, "Limit View to Contents", "Limit timeline height to maximum used channel slot");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);

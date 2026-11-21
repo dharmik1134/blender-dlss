@@ -69,6 +69,7 @@
 #include "RNA_access.hh"
 
 #include "BLO_read_write.hh"
+#include "BLO_readfile.hh"
 
 #include "atomic_ops.h"
 
@@ -310,6 +311,10 @@ static void propagate_status_to_embedded_ids(ID &id)
     embedded_id.flag |= (id.flag & FLAGS_TO_SYNC);
     embedded_id.tag &= ~TAGS_TO_SYNC;
     embedded_id.tag |= (id.tag & TAGS_TO_SYNC);
+
+    BKE_libblock_runtime_ensure(embedded_id);
+    BLI_assert(id.runtime);
+    embedded_id.runtime->owner_bmain = id.runtime->owner_bmain;
   };
 
   bNodeTree *ntree = bke::node_tree_from_id(&id);
@@ -1250,6 +1255,7 @@ void BKE_libblock_management_main_add(Main *bmain, void *idv)
   ListBaseT<ID> *lb = which_libbase(bmain, id->id_type());
   BKE_main_lock(bmain);
   BLI_addtail(lb, id);
+  BKE_libblock_owner_bmain_set(*id, bmain);
   /* We need to allow adding extra datablocks into libraries too, e.g. to support generating new
    * overrides for recursive resync. */
   BKE_id_new_name_validate(*bmain, *lb, *id, nullptr, IDNewNameMode::RenameExistingNever, true);
@@ -1275,6 +1281,7 @@ void BKE_libblock_management_main_remove(Main *bmain, void *idv)
   ListBaseT<ID> *lb = which_libbase(bmain, id->id_type());
   BKE_main_lock(bmain);
   BLI_remlink(lb, id);
+  BKE_libblock_owner_bmain_set(*id, nullptr);
   BKE_main_namemap_remove_id(*bmain, *id);
   id->tag |= ID_TAG_NO_MAIN;
   bmain->is_memfile_undo_written = false;
@@ -1306,7 +1313,7 @@ void BKE_libblock_management_usercounts_clear(Main *bmain, void *idv)
   id->tag |= ID_TAG_NO_USER_REFCOUNT;
 }
 
-void BKE_main_id_tag_listbase(ListBaseT<ID> *lb, const int tag, const bool value)
+void BKE_main_id_tag_listbase(ListBaseT<ID> *lb, const eID_Tag tag, const bool value)
 {
   ID *id;
   if (value) {
@@ -1315,21 +1322,20 @@ void BKE_main_id_tag_listbase(ListBaseT<ID> *lb, const int tag, const bool value
     }
   }
   else {
-    const int ntag = ~tag;
     for (id = lb->first(); id; id = static_cast<ID *>(id->next)) {
-      id->tag &= ntag;
+      id->tag &= ~tag;
     }
   }
 }
 
-void BKE_main_id_tag_idcode(Main *mainvar, const short type, const int tag, const bool value)
+void BKE_main_id_tag_idcode(Main *mainvar, const short type, const eID_Tag tag, const bool value)
 {
   ListBaseT<ID> *lb = which_libbase(mainvar, type);
 
   BKE_main_id_tag_listbase(lb, tag, value);
 }
 
-void BKE_main_id_tag_all(Main *mainvar, const int tag, const bool value)
+void BKE_main_id_tag_all(Main *mainvar, eID_Tag tag, const bool value)
 {
   MainListsArray lbarray = BKE_main_lists_get(*mainvar);
   int a = lbarray.size();
@@ -1338,23 +1344,22 @@ void BKE_main_id_tag_all(Main *mainvar, const int tag, const bool value)
   }
 }
 
-void BKE_main_id_flag_listbase(ListBaseT<ID> *lb, const int flag, const bool value)
+void BKE_main_id_flag_listbase(ListBaseT<ID> *lb, const eID_Flag flag, const bool value)
 {
   ID *id;
   if (value) {
     for (id = lb->first(); id; id = static_cast<ID *>(id->next)) {
-      id->tag |= flag;
+      id->flag |= flag;
     }
   }
   else {
-    const int nflag = ~flag;
     for (id = lb->first(); id; id = static_cast<ID *>(id->next)) {
-      id->tag &= nflag;
+      id->flag &= ~flag;
     }
   }
 }
 
-void BKE_main_id_flag_all(Main *bmain, const int flag, const bool value)
+void BKE_main_id_flag_all(Main *bmain, eID_Flag flag, const bool value)
 {
   MainListsArray lbarray = BKE_main_lists_get(*bmain);
   int a = lbarray.size();
@@ -1423,6 +1428,54 @@ void BKE_libblock_runtime_ensure(ID &id)
   if (!id.runtime) {
     id.runtime = MEM_new<bke::id::ID_Runtime>(__func__);
   }
+}
+
+void BKE_libblock_owner_bmain_set(ID &id, Main *bmain, const bool assert_contained)
+{
+  BKE_libblock_runtime_ensure(id);
+  /* Assert that the ID is actually in the given bmain by scanning it. This is fairly expensive and
+   * could slow down debug builds. If this turns out to be a problem, the assert can be removed.
+   * Until then, it's good to have the check to be more confident that the owner-bmain is set
+   * correctly. */
+  BLI_assert(!assert_contained || !bmain || BKE_id_is_in_main(bmain, &id));
+  UNUSED_VARS_NDEBUG(assert_contained);
+  id.runtime->owner_bmain = bmain;
+
+  if (BLO_readfile_id_runtime_tags(id).is_link_placeholder) {
+    return;
+  }
+
+  /* Update owner-id on embedded IDs too. */
+  bNodeTree *ntree = bke::node_tree_from_id(&id);
+  if (ntree != nullptr) {
+    BKE_libblock_owner_bmain_set(ntree->id, bmain, false);
+  }
+  if (id.id_type() == ID_SCE) {
+    Collection *master_collection = id_cast<Scene &>(id).master_collection;
+    if (master_collection != nullptr) {
+      BKE_libblock_owner_bmain_set(master_collection->id, bmain, false);
+    }
+  }
+}
+
+const Main *ID::owner_bmain() const
+{
+  BLI_assert(this->runtime);
+#ifndef NDEBUG
+  if (this->flag & ID_FLAG_EMBEDDED_DATA) {
+    if (const ID *owner_id = BKE_id_owner_get(const_cast<ID *>(this), false)) {
+      BLI_assert(owner_id->runtime);
+      BLI_assert(this->runtime->owner_bmain == owner_id->runtime->owner_bmain);
+    }
+  }
+#endif
+  return this->runtime->owner_bmain;
+}
+
+Main *ID::owner_bmain_for_write()
+{
+  BLI_assert(this->runtime);
+  return this->runtime->owner_bmain;
 }
 
 size_t BKE_libblock_get_alloc_info(short type, const char **r_name)
@@ -1513,6 +1566,7 @@ void *BKE_libblock_alloc_in_lib(Main *bmain,
 
       BKE_main_lock(bmain);
       BLI_addtail(lb, id);
+      BKE_libblock_owner_bmain_set(*id, bmain);
       BKE_id_new_name_validate(*bmain, *lb, *id, name, IDNewNameMode::RenameExistingNever, true);
       bmain->is_memfile_undo_written = false;
       /* alphabetic insertion: is in new_id */
@@ -1739,6 +1793,10 @@ void BKE_libblock_copy_in_lib(Main *bmain,
       if (*new_owner_id == nullptr) {
         /* If the new id does not have an owner, it's also not embedded. */
         new_id->flag &= ~ID_FLAG_EMBEDDED_DATA;
+      }
+      else if (new_id->flag & ID_FLAG_EMBEDDED_DATA) {
+        BKE_libblock_owner_bmain_set(
+            *new_id, const_cast<Main *>((*new_owner_id)->owner_bmain()), false);
       }
     }
   }
@@ -2772,11 +2830,6 @@ bool BKE_id_is_in_main(Main *bmain, ID *id)
   /* We do not want to fail when id is nullptr here, even though this is a bit strange behavior...
    */
   return (id == nullptr || BLI_findindex(which_libbase(bmain, id->id_type()), id) != -1);
-}
-
-bool BKE_id_is_in_global_main(ID *id)
-{
-  return BKE_id_is_in_main(G_MAIN, id);
 }
 
 bool BKE_id_can_be_asset(const ID *id)

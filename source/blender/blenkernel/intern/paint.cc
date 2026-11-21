@@ -84,6 +84,8 @@
 
 #include "IMB_colormanagement.hh"
 
+#include "WM_api.hh"
+
 #include "bmesh.hh"
 
 namespace blender {
@@ -726,6 +728,7 @@ bool BKE_paint_brush_set(Main *bmain,
     if (brush != nullptr) {
       BLI_assert(bke::asset_edit_weak_reference_from_id(brush->id) == brush_asset_reference);
       paint->brush_asset_reference = MEM_new<AssetWeakReference>(__func__, brush_asset_reference);
+      WM_main_add_notifier(NC_BRUSH | NA_SELECTED, nullptr);
     }
   }
 
@@ -999,7 +1002,7 @@ static void paint_brush_default_essentials_name_get(const bke::paint::AssetCateg
       }
       break;
     case bke::paint::AssetCategory::GPencilSculpt:
-      name = "Smooth";
+      name = "Pull";
       if (brush_type) {
         switch (eBrushGPSculptType(*brush_type)) {
           case GPSCULPT_BRUSH_TYPE_CLONE:
@@ -1555,7 +1558,7 @@ void BKE_paint_init(Main *bmain, Scene *sce, PaintMode mode, const bool ensure_b
     BKE_paint_cavity_curve_preset(paint, CURVE_PRESET_LINE);
   }
 
-  if (ELEM(mode, PaintMode::Sculpt, PaintMode::Vertex, PaintMode::Weight)) {
+  if (ELEM(mode, PaintMode::Sculpt, PaintMode::Vertex, PaintMode::Weight, PaintMode::Texture3D)) {
     BKE_paint_mesh_automasking_settings_ensure(*paint);
   }
 }
