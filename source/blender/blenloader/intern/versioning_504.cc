@@ -11,13 +11,17 @@
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_screen_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
 
+#include "BKE_brush.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_paint.hh"
+#include "BKE_screen.hh"
 
 #include "readfile.hh"
 
@@ -154,9 +158,39 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     version_float_socket_precision(*bmain);
   }
 
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 8)) {
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &sl : area.spacedata) {
+          if (sl.spacetype != SPACE_SEQ) {
+            continue;
+          }
+          ListBaseT<ARegion> *regionbase = (area.spacedata.first() == &sl) ? &area.regionbase :
+                                                                             &sl.regionbase;
+          if (ARegion *timeline_region = BKE_region_find_in_listbase_by_type(regionbase,
+                                                                             RGN_TYPE_WINDOW))
+          {
+            timeline_region->v2d.align &= ~V2D_ALIGN_NO_NEG_Y;
+          }
+        }
+      }
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 9)) {
+    for (Brush &brush : bmain->brushes) {
+      if ((brush.ob_mode & OB_MODE_TEXTURE_PAINT) != 0) {
+        BKE_brush_init_mesh_automasking_settings(&brush);
+      }
+    }
+    for (Scene &scene : bmain->scenes) {
+      BKE_paint_mesh_automasking_settings_ensure(scene.toolsettings->imapaint.paint);
+    }
+  }
+
   /* Brush-level rake is enabled by default, and the random angle defaults to a full turn. The
    * brush tip angle is now stored on the brush instead of the texture slots. */
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 8)) {
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 10)) {
     for (Brush &brush : bmain->brushes) {
       brush.tip_settings.flags |= BRUSH_TIP_RAKE;
       brush.tip_settings.random_angle = 2.0f * float(M_PI);
@@ -166,6 +200,7 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       }
     }
   }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
