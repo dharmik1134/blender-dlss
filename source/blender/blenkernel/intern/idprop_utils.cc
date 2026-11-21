@@ -98,6 +98,14 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
 
   switch (prop->type) {
     case IDP_STRING: {
+      if (prop->subtype == IDP_STRING_SUB_BYTE) {
+        STR_APPEND_STR("b'");
+        for (const int64_t i : IndexRange(prop->len)) {
+          STR_APPEND_FMT("\\x%02x", uint(uint8_t(IDP_string_get(prop)[i])));
+        }
+        STR_APPEND_STR("'");
+        break;
+      }
       STR_APPEND_STR_LEN_QUOTE(IDP_string_get(prop), uint(std::max(0, prop->len - 1)));
       break;
     }
@@ -162,15 +170,12 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
           }
           break;
         case IDP_BOOLEAN:
-          for (const double *v = static_cast<const double *>(prop->data.pointer),
-                            *v_end = v + prop->len;
-               v != v_end;
-               v++)
+          for (const int8_t *v = IDP_array_bool_get(prop), *v_end = v + prop->len; v != v_end; v++)
           {
             if (v != prop->data.pointer) {
               STR_APPEND_STR(", ");
             }
-            STR_APPEND_FMT("%s", IDP_bool_get(prop) ? "True" : "False");
+            STR_APPEND_FMT("%s", *v ? "True" : "False");
           }
           break;
       }
