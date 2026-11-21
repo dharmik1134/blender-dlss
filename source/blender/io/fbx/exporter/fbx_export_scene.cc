@@ -96,7 +96,7 @@ bool FbxHierarchyIterator::mark_as_weak_export(const Object *object) const
   {
     return true;
   }
-  return !ELEM(object->type, OB_MESH, OB_EMPTY, OB_CAMERA, OB_LAMP);
+  return !ELEM(object->type, OB_MESH, OB_EMPTY, OB_CAMERA, OB_LAMP, OB_ARMATURE);
 }
 
 bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
@@ -169,11 +169,6 @@ void create_export_nodes(FbxExportContext &ctx)
     record.fnode = ufbxw_create_node(ctx.fbx);
     ufbxw_set_name(ctx.fbx, record.fnode.id, record.name.c_str());
     ufbxw_node_set_inherit_type(ctx.fbx, record.fnode, UFBXW_INHERIT_TYPE_NORMAL);
-  }
-  for (FbxExportNode &record : ctx.nodes) {
-    const ufbxw_node parent = record.parent_index >= 0 ? ctx.nodes[record.parent_index].fnode :
-                                                         ufbxw_null_node;
-    ufbxw_node_set_parent(ctx.fbx, record.fnode, parent);
   }
 }
 

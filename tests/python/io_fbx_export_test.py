@@ -121,6 +121,55 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual(bpy.data.objects["Parent"].type, 'EMPTY')
         self.assertEqual(bpy.data.objects["Child"].parent.name, "Parent")
 
+    def test_static_armature_with_bone_parent(self):
+        armature = bpy.data.armatures.new("Rig")
+        rig = bpy.data.objects.new("Rig", armature)
+        bpy.context.scene.collection.objects.link(rig)
+        rig.location = (2, -1, 4)
+        rig.rotation_euler = (0.2, 0.3, -0.4)
+        rig.scale = (1.5, 1.5, 1.5)
+
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        root = armature.edit_bones.new("Root")
+        root.head = (0, 0, 1)
+        root.tail = (0, 2, 1)
+        root.roll = 0.2
+        tip = armature.edit_bones.new("Tip")
+        tip.parent = root
+        tip.head = root.tail
+        tip.tail = (1, 3, 2)
+        tip.roll = -0.4
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+        child = self.empty("Attachment")
+        child.parent = rig
+        child.parent_type = 'BONE'
+        child.parent_bone = "Tip"
+        child.location = (1, -0.5, 0.25)
+        child.rotation_euler = (0.1, -0.2, 0.3)
+        bpy.context.view_layer.update()
+        expected_rig = rig.matrix_world.copy()
+        expected_child = child.matrix_world.copy()
+        expected_bones = {bone.name: bone.matrix_local.copy() for bone in armature.bones}
+
+        self.export()
+        self.import_exported()
+
+        rig = bpy.data.objects["Rig"]
+        child = bpy.data.objects["Attachment"]
+        self.assertEqual(rig.type, 'ARMATURE')
+        self.assert_matrix_equal(rig.matrix_world, expected_rig)
+        self.assertEqual(set(rig.data.bones.keys()), expected_bones.keys())
+        self.assertIsNone(rig.data.bones["Root"].parent)
+        self.assertEqual(rig.data.bones["Tip"].parent.name, "Root")
+        for name, matrix in expected_bones.items():
+            self.assert_matrix_equal(rig.data.bones[name].matrix_local, matrix)
+        self.assertEqual(child.parent, rig)
+        self.assertEqual(child.parent_type, 'BONE')
+        self.assertEqual(child.parent_bone, "Tip")
+        self.assert_matrix_equal(child.matrix_world, expected_child)
+
     def test_collection_instances_share_geometry(self):
         collection = bpy.data.collections.new("Prototype")
         self.mesh_object("Source", collection=collection)
