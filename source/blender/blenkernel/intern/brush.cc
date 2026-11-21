@@ -403,9 +403,6 @@ static void brush_blend_read_data(BlendDataReader *reader, ID *id)
   if (brush->curve_hardness) {
     BKE_curvemapping_blend_read(reader, brush->curve_hardness);
   }
-  else {
-    brush->curve_hardness = BKE_paint_default_curve();
-  }
 
   BLO_read_struct(reader, CurveMapping, &brush->curve_auto_smooth);
   if (brush->curve_auto_smooth) {

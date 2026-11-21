@@ -15,11 +15,9 @@
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
 
-#include "BKE_brush.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
-#include "BKE_paint.hh"
 
 #include "readfile.hh"
 
@@ -105,39 +103,6 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
     for (Scene &scene : bmain->scenes) {
       scene.r.compositor_proxy_preview_scale = 50;
-    }
-  }
-
-  /* Missing brush curves used to be initialized while reading the file, but that should be done in
-   * versioning instead. */
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
-    for (Brush &brush : bmain->brushes) {
-      if (brush.curve_distance_falloff == nullptr) {
-        BKE_brush_curve_preset(&brush, CURVE_PRESET_SHARP);
-      }
-      if (brush.curve_rand_hue == nullptr) {
-        brush.curve_rand_hue = BKE_paint_default_curve();
-      }
-      if (brush.curve_rand_saturation == nullptr) {
-        brush.curve_rand_saturation = BKE_paint_default_curve();
-      }
-      if (brush.curve_rand_value == nullptr) {
-        brush.curve_rand_value = BKE_paint_default_curve();
-      }
-      if (brush.curve_size == nullptr) {
-        brush.curve_size = BKE_paint_default_curve();
-      }
-      if (brush.curve_strength == nullptr) {
-        brush.curve_strength = BKE_paint_default_curve();
-      }
-      if (brush.curve_jitter == nullptr) {
-        brush.curve_jitter = BKE_paint_default_curve();
-      }
-      if (brush.mesh_automasking_settings != nullptr &&
-          brush.mesh_automasking_settings->cavity_curve == nullptr)
-      {
-        brush.mesh_automasking_settings->cavity_curve = BKE_sculpt_default_cavity_curve();
-      }
     }
   }
 
