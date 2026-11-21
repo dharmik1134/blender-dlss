@@ -3307,6 +3307,14 @@ struct CodegenContext : NodeErrorHandler {
           content += comma.empty() ? "," : comma;
           designated = designated.next();
         }
+        else if (var->default_value.is_valid()) {
+          string val = expr(var->default_value, cls).str;
+          if (val.find(this_identifier) != string::npos) {
+            NOTE(list, Diag::NoteInDesignatedInitializerList, "");
+            error(var->default_value, Diag::InitializerListNoSelfReference);
+          }
+          content += val + ",";
+        }
         else {
           content += default_value(var->type) + ",";
         }
