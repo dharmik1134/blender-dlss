@@ -224,6 +224,8 @@ static void coords_orig_free(const bContext *C)
   }
 }
 
+using TransformPanelPartialUpdates = Vector<std::pair<Object *, BMPartialUpdate *>>;
+
 static void *transform_panel_interaction_begin_fn(bContext *C,
                                                   const ui::BlockInteraction_Params *params,
                                                   void *arg1)
@@ -247,42 +249,61 @@ static void *transform_panel_interaction_begin_fn(bContext *C,
   if (ob->type != OB_MESH) {
     return nullptr;
   }
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
-  if (bm == nullptr) {
-    return nullptr;
-  }
 
-  int verts_mask_count = 0;
-  BMIter iter;
-  BMVert *eve;
-  int i;
+  const Main *bmain = CTX_data_main(C);
+  const Scene *scene = CTX_data_scene(C);
+  ViewLayer *view_layer = CTX_data_view_layer(C);
+  const View3D *v3d = CTX_wm_view3d(C);
+  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+      *bmain, scene, view_layer, v3d);
 
-  BitVector<> verts_mask(bm->totvert);
-  BM_ITER_MESH_INDEX (eve, &iter, bm, BM_VERTS_OF_MESH, i) {
-    if (!BM_elem_flag_test(eve, BM_ELEM_SELECT)) {
+  TransformPanelPartialUpdates *partial_updates = nullptr;
+
+  for (Object *ob_iter : objects) {
+    BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob_iter);
+    if (bm == nullptr || bm->totvertsel == 0) {
       continue;
     }
-    verts_mask[i].set();
-    verts_mask_count += 1;
+
+    int verts_mask_count = 0;
+    BMIter iter;
+    BMVert *eve;
+    int i;
+
+    BitVector<> verts_mask(bm->totvert);
+    BM_ITER_MESH_INDEX (eve, &iter, bm, BM_VERTS_OF_MESH, i) {
+      if (!BM_elem_flag_test(eve, BM_ELEM_SELECT)) {
+        continue;
+      }
+      verts_mask[i].set();
+      verts_mask_count += 1;
+    }
+
+    BMPartialUpdate_Params update_params{};
+    update_params.do_tessellate = true;
+    update_params.do_normals = true;
+    /* Translation keeps the normals of faces inside the selection,
+     * a non-uniform scale doesn't, so every face touching the selection is needed. */
+    BMPartialUpdate *bmpinfo;
+    if (is_elem_dims) {
+      bmpinfo = BM_mesh_partial_create_from_verts(
+          *bm, update_params, verts_mask, verts_mask_count);
+    }
+    else {
+      /* The mask is looked up by vertex index. */
+      BM_mesh_elem_index_ensure(bm, BM_VERT);
+      bmpinfo = BM_mesh_partial_create_from_verts_group_single(
+          *bm, update_params, verts_mask, verts_mask_count);
+    }
+
+    if (partial_updates == nullptr) {
+      partial_updates = MEM_new<TransformPanelPartialUpdates>(__func__);
+    }
+    partial_updates->append({ob_iter, bmpinfo});
   }
 
-  BMPartialUpdate_Params update_params{};
-  update_params.do_tessellate = true;
-  update_params.do_normals = true;
-  /* Translation keeps the normals of faces inside the selection,
-   * a non-uniform scale doesn't, so every face touching the selection is needed. */
-  BMPartialUpdate *bmpinfo;
-  if (is_elem_dims) {
-    bmpinfo = BM_mesh_partial_create_from_verts(*bm, update_params, verts_mask, verts_mask_count);
-  }
-  else {
-    /* The mask is looked up by vertex index. */
-    BM_mesh_elem_index_ensure(bm, BM_VERT);
-    bmpinfo = BM_mesh_partial_create_from_verts_group_single(
-        *bm, update_params, verts_mask, verts_mask_count);
-  }
-
-  return bmpinfo;
+  return partial_updates;
 }
 
 static void transform_panel_interaction_end_fn(bContext *C,
@@ -292,20 +313,23 @@ static void transform_panel_interaction_end_fn(bContext *C,
 {
   coords_orig_free(C);
 
-  BMPartialUpdate *bmpinfo = static_cast<BMPartialUpdate *>(user_data);
-  if (bmpinfo == nullptr) {
+  auto *partial_updates = static_cast<TransformPanelPartialUpdates *>(user_data);
+  if (partial_updates == nullptr) {
     return;
   }
-  BM_mesh_partial_destroy(bmpinfo);
+  for (const auto &[ob, bmpinfo] : *partial_updates) {
+    BM_mesh_partial_destroy(bmpinfo);
+  }
+  MEM_delete(partial_updates);
 }
 
 static void transform_panel_interaction_update_fn(bContext *C,
                                                   const ui::BlockInteraction_Params * /*params*/,
-                                                  void *arg1,
+                                                  void * /*arg1*/,
                                                   void *user_data)
 {
-  BMPartialUpdate *bmpinfo = static_cast<BMPartialUpdate *>(user_data);
-  if (bmpinfo == nullptr) {
+  auto *partial_updates = static_cast<TransformPanelPartialUpdates *>(user_data);
+  if (partial_updates == nullptr) {
     return;
   }
 
@@ -316,10 +340,11 @@ static void transform_panel_interaction_update_fn(bContext *C,
   }
   tfp->tag_for_update = false;
 
-  Object *ob = static_cast<Object *>(arg1);
-  EditMesh *em = BKE_editmesh_from_object(ob);
-
-  BKE_editmesh_looptris_and_normals_calc_with_partial(em, BKE_editmesh_bmesh_ensure(ob), bmpinfo);
+  for (const auto &[ob_iter, bmpinfo] : *partial_updates) {
+    EditMesh *em = BKE_editmesh_from_object(ob_iter);
+    BKE_editmesh_looptris_and_normals_calc_with_partial(
+        em, BKE_editmesh_bmesh_ensure(ob_iter), bmpinfo);
+  }
 }
 
 /** \} */
@@ -363,12 +388,11 @@ static void median_bounds_add(float location[3],
                               const float4x4 *matrix,
                               const float co[3])
 {
-  add_v3_v3(location, co);
-
   float3 co_test(co);
   if (matrix) {
     co_test = math::transform_point(*matrix, co_test);
   }
+  add_v3_v3(location, co_test);
   math::min_max(co_test, bounds.min, bounds.max);
 }
 
@@ -1037,7 +1061,8 @@ static void calc_median_bmesh(BMesh &bm,
                               TransformMedian_Mesh &median,
                               Bounds<float3> &r_select_bounds,
                               int &tot,
-                              int &totedgedata)
+                              int &totedgedata,
+                              int &totskindata)
 {
   BMVert *eve;
   BMEdge *eed;
@@ -1072,6 +1097,7 @@ static void calc_median_bmesh(BMesh &bm,
           const float2 *radius = static_cast<const float2 *>(
               BM_ELEM_CD_GET_VOID_P(eve, cd_vert_skin_offset));
           add_v2_v2(median.skin, *radius);
+          totskindata++;
         }
       }
     }
@@ -1095,20 +1121,24 @@ static void calc_median_bmesh(BMesh &bm,
     }
   }
   else {
-    totedgedata = bm.totedgesel;
+    totedgedata += bm.totedgesel;
   }
 }
 
-static void apply_median_to_bmesh(BMesh &bm,
+static bool apply_median_to_bmesh(BMesh &bm,
                                   const TransformMedian_Mesh &median,
                                   const TransformMedian_Mesh &ve_median,
                                   const int tot,
+                                  const int totedgedata,
+                                  const int totskindata,
                                   const bool apply_vcos,
                                   const FunctionRef<void(float co[3])> apply_coord_fn)
 {
   BMIter iter;
   BMVert *eve;
   BMEdge *eed;
+
+  bool changed = false;
 
   int cd_vert_bweight_offset = -1;
   int cd_vert_crease_offset = -1;
@@ -1124,7 +1154,10 @@ static void apply_median_to_bmesh(BMesh &bm,
 
   /* Vertices */
 
-  if (apply_vcos || median.bv_weight || median.v_crease || median.skin[0] || median.skin[1]) {
+  if (bm.totvertsel &&
+      (apply_vcos || median.bv_weight || median.v_crease || median.skin[0] || median.skin[1]))
+  {
+    changed = true;
     if (median.bv_weight) {
       if (!CustomData_has_layer_named(&bm.vdata, CD_PROP_FLOAT, "bevel_weight_vert")) {
         BM_data_layer_add_named(&bm, &bm.vdata, CD_PROP_FLOAT, "bevel_weight_vert");
@@ -1146,14 +1179,14 @@ static void apply_median_to_bmesh(BMesh &bm,
       scale_v_crease = compute_scale_factor(ve_median.v_crease, median.v_crease);
     }
 
-    for (int i = 0; i < 2; i++) {
-      if (median.skin[i]) {
-        cd_vert_skin_offset = CustomData_get_offset_named(
-            &bm.vdata, CD_PROP_FLOAT2, "skin_modifier_radius");
-        BLI_assert(cd_vert_skin_offset != -1);
-
-        if (ve_median.skin[i] != median.skin[i]) {
-          scale_skin[i] = ve_median.skin[i] / (ve_median.skin[i] - median.skin[i]);
+    if (median.skin[0] || median.skin[1]) {
+      cd_vert_skin_offset = CustomData_get_offset_named(
+          &bm.vdata, CD_PROP_FLOAT2, "skin_modifier_radius");
+      if (cd_vert_skin_offset != -1) {
+        for (const int i : IndexRange(2)) {
+          if (median.skin[i] && (ve_median.skin[i] != median.skin[i])) {
+            scale_skin[i] = ve_median.skin[i] / (ve_median.skin[i] - median.skin[i]);
+          }
         }
       }
     }
@@ -1177,10 +1210,10 @@ static void apply_median_to_bmesh(BMesh &bm,
           float2 *radius = static_cast<float2 *>(BM_ELEM_CD_GET_VOID_P(eve, cd_vert_skin_offset));
 
           /* That one is not clamped to [0.0, 1.0]. */
-          for (int i = 0; i < 2; i++) {
+          for (const int i : IndexRange(2)) {
             if (median.skin[i] != 0.0f) {
               apply_scale_factor(
-                  &(*radius)[i], tot, ve_median.skin[i], median.skin[i], scale_skin[i]);
+                  &(*radius)[i], totskindata, ve_median.skin[i], median.skin[i], scale_skin[i]);
             }
           }
         }
@@ -1190,7 +1223,8 @@ static void apply_median_to_bmesh(BMesh &bm,
 
   /* Edges */
 
-  if (median.be_weight || median.e_crease) {
+  if (bm.totedgesel && (median.be_weight || median.e_crease)) {
+    changed = true;
     if (median.be_weight) {
       if (!CustomData_has_layer_named(&bm.edata, CD_PROP_FLOAT, "bevel_weight_edge")) {
         BM_data_layer_add_named(&bm, &bm.edata, CD_PROP_FLOAT, "bevel_weight_edge");
@@ -1217,16 +1251,18 @@ static void apply_median_to_bmesh(BMesh &bm,
         if (median.be_weight != 0.0f) {
           float *b_weight = static_cast<float *>(
               BM_ELEM_CD_GET_VOID_P(eed, cd_edge_bweight_offset));
-          apply_scale_factor_clamp(b_weight, tot, ve_median.be_weight, scale_be_weight);
+          apply_scale_factor_clamp(b_weight, totedgedata, ve_median.be_weight, scale_be_weight);
         }
 
         if (median.e_crease != 0.0f) {
           float *crease = static_cast<float *>(BM_ELEM_CD_GET_VOID_P(eed, cd_edge_crease_offset));
-          apply_scale_factor_clamp(crease, tot, ve_median.e_crease, scale_e_crease);
+          apply_scale_factor_clamp(crease, totedgedata, ve_median.e_crease, scale_e_crease);
         }
       }
     }
   }
+
+  return changed;
 }
 
 static void v3d_editvertex_buts(
@@ -1235,7 +1271,7 @@ static void v3d_editvertex_buts(
   ui::Block *block = (layout) ? layout->absolute().block() : nullptr;
   TransformProperties *tfp = v3d_transform_props_ensure(v3d);
   TransformMedian median_basis, ve_median_basis;
-  int tot, totedgedata, totcurvedata, totlattdata, totcurvebweight;
+  int tot, totedgedata, totskindata, totcurvedata, totlattdata, totcurvebweight;
   /* Knots whose handles move with them, storing three coordinates not one. */
   int totcurvebezt = 0;
   int total_curve_points_data = 0;
@@ -1244,156 +1280,195 @@ static void v3d_editvertex_buts(
   PointerRNA data_ptr;
 
   std::fill_n(reinterpret_cast<float *>(&median_basis), TRANSFORM_MEDIAN_ARRAY_LEN, 0.0f);
-  tot = totedgedata = totcurvedata = totlattdata = totcurvebweight = 0;
+  tot = totedgedata = totskindata = totcurvedata = totlattdata = totcurvebweight = 0;
+
+  const Main *bmain = CTX_data_main(C);
+  const Scene *scene = CTX_data_scene(C);
+  ViewLayer *view_layer = CTX_data_view_layer(C);
+  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+      *bmain, scene, view_layer, v3d);
 
   /* Measure the bounds in the space the dimensions are shown in, null for local. */
-  const float4x4 *bounds_matrix = (v3d->flag & V3D_GLOBAL_STATS) ? &ob->object_to_world() :
-                                                                   nullptr;
+  auto calc_bounds_matrix = [&](const Object *ob_iter) -> std::optional<float4x4> {
+    if (v3d->flag & V3D_GLOBAL_STATS) {
+      return ob_iter->object_to_world();
+    }
+    if (ob_iter != ob) {
+      return ob->world_to_object() * ob_iter->object_to_world();
+    }
+    return std::nullopt;
+  };
+
   Bounds<float3> select_bounds = median_bounds_init();
 
   if (ob->type == OB_MESH) {
     TransformMedian_Mesh &median = median_basis.mesh;
-    Mesh *mesh = id_cast<Mesh *>(ob->data);
-    BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
-    calc_median_bmesh(*bm, bounds_matrix, median, select_bounds, tot, totedgedata);
+    for (Object *ob_iter : objects) {
+      const std::optional<float4x4> bounds_mat = calc_bounds_matrix(ob_iter);
+      const float4x4 *bounds_matrix = bounds_mat ? &*bounds_mat : nullptr;
+      Mesh *mesh = id_cast<Mesh *>(ob_iter->data);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
+      calc_median_bmesh(*bm, bounds_matrix, median, select_bounds, tot, totedgedata, totskindata);
+    }
 
     has_meshdata = (tot || totedgedata);
-    has_skinradius = CustomData_has_layer_named(
-        &bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius");
+    has_skinradius = (totskindata != 0);
   }
   else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF)) {
     TransformMedian_Curve *median = &median_basis.curve;
-    Curve *cu = id_cast<Curve *>(ob->data);
-    BPoint *bp;
-    BezTriple *bezt;
-    int a;
-    ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
     StructRNA *seltype = nullptr;
     void *selp = nullptr;
+    ID *sel_id = nullptr;
 
-    for (Nurb &nu : *nurbs) {
-      if (nu.type == CU_BEZIER) {
-        bezt = nu.bezt;
-        a = nu.pntsu;
-        while (a--) {
-          if (bezt->f2 & SELECT) {
-            median_bounds_add(median->location, select_bounds, bounds_matrix, bezt->vec[1]);
-            tot++;
-            totcurvebezt++;
-            median->weight += bezt->weight;
-            median->radius += bezt->radius;
-            median->tilt += bezt->tilt;
-            if (!totcurvedata) { /* I.e. first time... */
-              selp = bezt;
-              seltype = RNA_BezierSplinePoint;
-            }
-            totcurvedata++;
-          }
-          else {
-            if (bezt->f1 & SELECT) {
-              median_bounds_add(median->location, select_bounds, bounds_matrix, bezt->vec[0]);
+    for (Object *ob_iter : objects) {
+      const std::optional<float4x4> bounds_mat = calc_bounds_matrix(ob_iter);
+      const float4x4 *bounds_matrix = bounds_mat ? &*bounds_mat : nullptr;
+      Curve *cu = id_cast<Curve *>(ob_iter->data);
+      BPoint *bp;
+      BezTriple *bezt;
+      int a;
+      ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+
+      for (Nurb &nu : *nurbs) {
+        if (nu.type == CU_BEZIER) {
+          bezt = nu.bezt;
+          a = nu.pntsu;
+          while (a--) {
+            if (bezt->f2 & SELECT) {
+              median_bounds_add(median->location, select_bounds, bounds_matrix, bezt->vec[1]);
               tot++;
+              totcurvebezt++;
+              median->weight += bezt->weight;
+              median->radius += bezt->radius;
+              median->tilt += bezt->tilt;
+              if (!totcurvedata) { /* I.e. first time... */
+                selp = bezt;
+                seltype = RNA_BezierSplinePoint;
+                sel_id = &cu->id;
+              }
+              totcurvedata++;
             }
-            if (bezt->f3 & SELECT) {
-              median_bounds_add(median->location, select_bounds, bounds_matrix, bezt->vec[2]);
-              tot++;
+            else {
+              if (bezt->f1 & SELECT) {
+                median_bounds_add(median->location, select_bounds, bounds_matrix, bezt->vec[0]);
+                tot++;
+              }
+              if (bezt->f3 & SELECT) {
+                median_bounds_add(median->location, select_bounds, bounds_matrix, bezt->vec[2]);
+                tot++;
+              }
             }
+            bezt++;
           }
-          bezt++;
         }
-      }
-      else {
-        bp = nu.bp;
-        a = nu.pntsu * nu.pntsv;
-        while (a--) {
-          if (bp->f1 & SELECT) {
-            median_bounds_add(median->location, select_bounds, bounds_matrix, bp->vec);
-            median->b_weight += bp->vec[3];
-            totcurvebweight++;
-            tot++;
-            median->weight += bp->weight;
-            median->radius += bp->radius;
-            median->tilt += bp->tilt;
-            if (!totcurvedata) { /* I.e. first time... */
-              selp = bp;
-              seltype = RNA_SplinePoint;
+        else {
+          bp = nu.bp;
+          a = nu.pntsu * nu.pntsv;
+          while (a--) {
+            if (bp->f1 & SELECT) {
+              median_bounds_add(median->location, select_bounds, bounds_matrix, bp->vec);
+              median->b_weight += bp->vec[3];
+              totcurvebweight++;
+              tot++;
+              median->weight += bp->weight;
+              median->radius += bp->radius;
+              median->tilt += bp->tilt;
+              if (!totcurvedata) { /* I.e. first time... */
+                selp = bp;
+                seltype = RNA_SplinePoint;
+                sel_id = &cu->id;
+              }
+              totcurvedata++;
             }
-            totcurvedata++;
+            bp++;
           }
-          bp++;
         }
       }
     }
 
     if (totcurvedata == 1) {
-      data_ptr = RNA_pointer_create_discrete(&cu->id, seltype, selp);
+      data_ptr = RNA_pointer_create_discrete(sel_id, seltype, selp);
     }
   }
   else if (ob->type == OB_LATTICE) {
-    Lattice *lt = id_cast<Lattice *>(ob->data);
     TransformMedian_Lattice *median = &median_basis.lattice;
-    BPoint *bp;
-    int a;
     StructRNA *seltype = nullptr;
     void *selp = nullptr;
+    ID *sel_id = nullptr;
 
-    a = lt->editlatt->latt->pntsu * lt->editlatt->latt->pntsv * lt->editlatt->latt->pntsw;
-    bp = lt->editlatt->latt->def;
-    while (a--) {
-      if (bp->f1 & SELECT) {
-        median_bounds_add(median->location, select_bounds, bounds_matrix, bp->vec);
-        tot++;
-        median->weight += bp->weight;
-        if (!totlattdata) { /* I.e. first time... */
-          selp = bp;
-          seltype = RNA_LatticePoint;
+    for (Object *ob_iter : objects) {
+      const std::optional<float4x4> bounds_mat = calc_bounds_matrix(ob_iter);
+      const float4x4 *bounds_matrix = bounds_mat ? &*bounds_mat : nullptr;
+      Lattice *lt = id_cast<Lattice *>(ob_iter->data);
+      BPoint *bp;
+      int a;
+
+      a = lt->editlatt->latt->pntsu * lt->editlatt->latt->pntsv * lt->editlatt->latt->pntsw;
+      bp = lt->editlatt->latt->def;
+      while (a--) {
+        if (bp->f1 & SELECT) {
+          median_bounds_add(median->location, select_bounds, bounds_matrix, bp->vec);
+          tot++;
+          median->weight += bp->weight;
+          if (!totlattdata) { /* I.e. first time... */
+            selp = bp;
+            seltype = RNA_LatticePoint;
+            sel_id = &lt->id;
+          }
+          totlattdata++;
         }
-        totlattdata++;
+        bp++;
       }
-      bp++;
     }
 
     if (totlattdata == 1) {
-      data_ptr = RNA_pointer_create_discrete(&lt->id, seltype, selp);
+      data_ptr = RNA_pointer_create_discrete(sel_id, seltype, selp);
     }
   }
   else if (ELEM(ob->type, OB_GREASE_PENCIL, OB_CURVES)) {
     CurvesPointSelectionStatus status;
 
-    if (ob->type == OB_GREASE_PENCIL) {
-      using namespace ed::greasepencil;
-      using namespace ed::curves;
-      Scene &scene = *CTX_data_scene(C);
-      GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
-      Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
+    for (Object *ob_iter : objects) {
+      const std::optional<float4x4> bounds_mat = calc_bounds_matrix(ob_iter);
+      const float4x4 *bounds_matrix = bounds_mat ? &*bounds_mat : nullptr;
 
-      status = threading::parallel_reduce(
-          drawings.index_range(),
-          1L,
-          CurvesPointSelectionStatus(),
-          [&](const IndexRange range, const CurvesPointSelectionStatus &acc) {
-            CurvesPointSelectionStatus value = acc;
-            for (const int drawing : range) {
-              const MutableDrawingInfo &info = drawings[drawing];
-              const float4x4 grease_pencil_layer_to_object =
-                  grease_pencil.layer(info.layer_index).to_object_space(*ob);
-              if (grease_pencil_layer_is_skipped(grease_pencil_layer_to_object)) {
-                continue;
+      if (ob_iter->type == OB_GREASE_PENCIL) {
+        using namespace ed::greasepencil;
+        using namespace ed::curves;
+        GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob_iter->data);
+        Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(*scene, grease_pencil);
+
+        const CurvesPointSelectionStatus ob_status = threading::parallel_reduce(
+            drawings.index_range(),
+            1L,
+            CurvesPointSelectionStatus(),
+            [&](const IndexRange range, const CurvesPointSelectionStatus &acc) {
+              CurvesPointSelectionStatus value = acc;
+              for (const int drawing : range) {
+                const MutableDrawingInfo &info = drawings[drawing];
+                const float4x4 grease_pencil_layer_to_object =
+                    grease_pencil.layer(info.layer_index).to_object_space(*ob_iter);
+                if (grease_pencil_layer_is_skipped(grease_pencil_layer_to_object)) {
+                  continue;
+                }
+                value = CurvesPointSelectionStatus::sum(
+                    value,
+                    init_curves_point_selection_status(
+                        info.drawing.strokes(), &grease_pencil_layer_to_object, bounds_matrix));
               }
-              value = CurvesPointSelectionStatus::sum(
-                  value,
-                  init_curves_point_selection_status(
-                      info.drawing.strokes(), &grease_pencil_layer_to_object, bounds_matrix));
-            }
-            return value;
-          },
-          CurvesPointSelectionStatus::sum);
-    }
-    else {
-      using namespace ed::curves;
-      const Curves &curves_id = *id_cast<Curves *>(ob->data);
-      status = init_curves_point_selection_status(
-          curves_id.geometry.wrap(), nullptr, bounds_matrix);
+              return value;
+            },
+            CurvesPointSelectionStatus::sum);
+        status = CurvesPointSelectionStatus::sum(status, ob_status);
+      }
+      else {
+        using namespace ed::curves;
+        const Curves &curves_id = *id_cast<Curves *>(ob_iter->data);
+        status = CurvesPointSelectionStatus::sum(
+            status,
+            init_curves_point_selection_status(curves_id.geometry.wrap(), nullptr, bounds_matrix));
+      }
     }
 
     TransformMedian_Curves &median = median_basis.curves;
@@ -1421,9 +1496,6 @@ static void v3d_editvertex_buts(
 
   /* Location, X/Y/Z */
   mul_v3_fl(median_basis.generic.location, 1.0f / float(tot));
-  if (v3d->flag & V3D_GLOBAL_STATS) {
-    mul_m4_v3(ob->object_to_world().ptr(), median_basis.generic.location);
-  }
 
   if (has_meshdata) {
     TransformMedian_Mesh *median = &median_basis.mesh;
@@ -1435,8 +1507,8 @@ static void v3d_editvertex_buts(
       median->bv_weight /= float(tot);
       median->v_crease /= float(tot);
       if (has_skinradius) {
-        median->skin[0] /= float(tot);
-        median->skin[1] /= float(tot);
+        median->skin[0] /= float(totskindata);
+        median->skin[1] /= float(totskindata);
       }
     }
   }
@@ -1683,7 +1755,7 @@ static void v3d_editvertex_buts(
         block_align_begin(block);
         but = uiDefButV(block,
                         ui::ButtonType::Num,
-                        tot == 1 ? IFACE_("Radius X:") : IFACE_("Mean Radius X:"),
+                        totskindata == 1 ? IFACE_("Radius X:") : IFACE_("Mean Radius X:"),
                         0,
                         yi -= buth + but_margin,
                         butw,
@@ -1697,7 +1769,7 @@ static void v3d_editvertex_buts(
         button_number_precision_set(but, 3);
         but = uiDefButV(block,
                         ui::ButtonType::Num,
-                        tot == 1 ? IFACE_("Radius Y:") : IFACE_("Mean Radius Y:"),
+                        totskindata == 1 ? IFACE_("Radius Y:") : IFACE_("Mean Radius Y:"),
                         0,
                         yi -= buth + but_margin,
                         butw,
@@ -1948,11 +2020,6 @@ static void v3d_editvertex_buts(
      * for each object type below). */
     memcpy(&ve_median_basis, &tfp->ve_median, sizeof(tfp->ve_median));
 
-    if (v3d->flag & V3D_GLOBAL_STATS) {
-      invert_m4_m4(ob->runtime->world_to_object.ptr(), ob->object_to_world().ptr());
-      mul_m4_v3(ob->world_to_object().ptr(), median_basis.generic.location);
-      mul_m4_v3(ob->world_to_object().ptr(), ve_median_basis.generic.location);
-    }
     sub_vn_vnvn(reinterpret_cast<float *>(&median_basis),
                 reinterpret_cast<float *>(&ve_median_basis),
                 reinterpret_cast<float *>(&median_basis),
@@ -1960,13 +2027,13 @@ static void v3d_editvertex_buts(
 
     /* None unless a dimension button was edited. The bounds check is paranoid, a non-zero `tot`
      * implies they're set, however an unset range reads as a negative (infinite) size. */
-    std::optional<float4x4> dims_mat;
+    bool any_dims_mat = false;
+    Array<std::optional<float4x4>> dims_mats(objects.size());
     TransformCoordsOrig *coords_orig = tfp->coords_orig ? &*tfp->coords_orig : nullptr;
     if (median_bounds_is_set(select_bounds)) {
       const float3 dims_new = tfp->ve_dims;
       if ((coords_orig == nullptr) && (dims_new != tfp->ve_dims_prev)) {
         /* The first update runs before anything is scaled, so this size is the original. */
-        const Scene *scene = CTX_data_scene(C);
         float3 pivot;
         if (ed::transform::calc_pivot_pos(C, scene->toolsettings->transform_pivot_point, pivot)) {
           coords_orig = &tfp->coords_orig.emplace();
@@ -1976,227 +2043,283 @@ static void v3d_editvertex_buts(
         }
       }
       if (coords_orig) {
-        dims_mat = median_dims_scale_matrix_calc(
-            *ob, bounds_matrix, coords_orig->pivot, coords_orig->dims, dims_new);
-        if (dims_mat) {
+        for (const int ob_index : objects.index_range()) {
+          Object *ob_iter = objects[ob_index];
+          const std::optional<float4x4> bounds_mat = calc_bounds_matrix(ob_iter);
+          dims_mats[ob_index] = median_dims_scale_matrix_calc(*ob_iter,
+                                                              bounds_mat ? &*bounds_mat : nullptr,
+                                                              coords_orig->pivot,
+                                                              coords_orig->dims,
+                                                              dims_new);
+          if (dims_mats[ob_index].has_value()) {
+            any_dims_mat = true;
+          }
+        }
+        if (any_dims_mat) {
           coords_orig->coords_index = 0;
         }
       }
     }
 
     /* Note with a single element selected, we always do. */
-    const bool apply_vcos = (tot == 1) || dims_mat.has_value() ||
+    const bool apply_vcos = (tot == 1) || any_dims_mat ||
                             (len_squared_v3(median_basis.generic.location) != 0.0f);
 
-    /* Scaling takes the coordinate from the drag start.
-     *
-     * NOTE(@ideasman42): dragging location & dimensions together isn't supported,
-     * dimensions take priority and location edits are ignored.
-     * Preventing both being dragged at once is possible, however the buttons are far apart
-     * so this is unlikely in practice and not worth the hassle. */
-    auto apply_coord_fn = [&](float co[3]) {
-      if (dims_mat) {
-        coords_orig->apply(*dims_mat, *reinterpret_cast<float3 *>(co));
-      }
-      else if (apply_vcos) {
-        apply_raw_diff_v3(
-            co, tot, ve_median_basis.generic.location, median_basis.generic.location);
-      }
-    };
-
-    if ((ob->type == OB_MESH) &&
-        (apply_vcos || median_basis.mesh.bv_weight || median_basis.mesh.v_crease ||
-         median_basis.mesh.skin[0] || median_basis.mesh.skin[1] || median_basis.mesh.be_weight ||
-         median_basis.mesh.e_crease))
-    {
-      const TransformMedian_Mesh &median = median_basis.mesh;
-      const TransformMedian_Mesh &ve_median = ve_median_basis.mesh;
-      Mesh *mesh = id_cast<Mesh *>(ob->data);
-      BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
-      apply_median_to_bmesh(*bm, median, ve_median, tot, apply_vcos, apply_coord_fn);
-
-      if (apply_vcos) {
-        /* Tell the update callback to run. */
-        tfp->tag_for_update = true;
+    for (const int ob_index : objects.index_range()) {
+      Object *ob_iter = objects[ob_index];
+      const std::optional<float4x4> bounds_mat = calc_bounds_matrix(ob_iter);
+      std::optional<float4x4> dims_mat;
+      if (any_dims_mat) {
+        dims_mat = dims_mats[ob_index].value_or(float4x4::identity());
       }
 
-      /* We basically want the same update as in #EDBM_update(), so keep in sync. */
-      WM_main_add_notifier(NC_GEOM | ND_DATA, &mesh->id);
-    }
-    else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF) &&
-             (apply_vcos || median_basis.curve.b_weight || median_basis.curve.weight ||
-              median_basis.curve.radius || median_basis.curve.tilt))
-    {
-      const TransformMedian_Curve *median = &median_basis.curve,
-                                  *ve_median = &ve_median_basis.curve;
-      Curve *cu = id_cast<Curve *>(ob->data);
-      BPoint *bp;
-      BezTriple *bezt;
-      int a;
-      ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
-      const float scale_w = compute_scale_factor(ve_median->weight, median->weight);
+      TransformMedian ob_median_basis = median_basis;
+      TransformMedian ob_ve_median_basis = ve_median_basis;
+      if (bounds_mat) {
+        const float4x4 measure_to_object = (v3d->flag & V3D_GLOBAL_STATS) ?
+                                               ob_iter->world_to_object() :
+                                               ob_iter->world_to_object() * ob->object_to_world();
+        copy_v3_v3(
+            ob_ve_median_basis.generic.location,
+            math::transform_point(measure_to_object, float3(ve_median_basis.generic.location)));
+        copy_v3_v3(
+            ob_median_basis.generic.location,
+            math::transform_direction(measure_to_object, float3(median_basis.generic.location)));
+      }
 
-      for (Nurb &nu : *nurbs) {
-        if (nu.type == CU_BEZIER) {
-          for (a = nu.pntsu, bezt = nu.bezt; a--; bezt++) {
-            if (bezt->f2 & SELECT) {
-              if (dims_mat) {
-                for (const int i : IndexRange(3)) {
-                  coords_orig->apply(*dims_mat, *reinterpret_cast<float3 *>(bezt->vec[i]));
+      /* Scaling takes the coordinate from the drag start.
+       *
+       * NOTE(@ideasman42): dragging location & dimensions together isn't supported,
+       * dimensions take priority and location edits are ignored.
+       * Preventing both being dragged at once is possible, however the buttons are far apart
+       * so this is unlikely in practice and not worth the hassle. */
+      auto apply_coord_fn = [&](float co[3]) {
+        if (dims_mat) {
+          coords_orig->apply(*dims_mat, *reinterpret_cast<float3 *>(co));
+        }
+        else if (apply_vcos) {
+          apply_raw_diff_v3(
+              co, tot, ob_ve_median_basis.generic.location, ob_median_basis.generic.location);
+        }
+      };
+
+      bool changed = false;
+
+      if ((ob_iter->type == OB_MESH) &&
+          (apply_vcos || median_basis.mesh.bv_weight || median_basis.mesh.v_crease ||
+           median_basis.mesh.skin[0] || median_basis.mesh.skin[1] || median_basis.mesh.be_weight ||
+           median_basis.mesh.e_crease))
+      {
+        const TransformMedian_Mesh &median = ob_median_basis.mesh;
+        const TransformMedian_Mesh &ve_median = ob_ve_median_basis.mesh;
+        Mesh *mesh = id_cast<Mesh *>(ob_iter->data);
+        BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
+        changed = apply_median_to_bmesh(
+            *bm, median, ve_median, tot, totedgedata, totskindata, apply_vcos, apply_coord_fn);
+        if (changed) {
+          if (bm->totvertsel != 0 && apply_vcos) {
+            /* Tell the update callback to run. */
+            tfp->tag_for_update = true;
+          }
+
+          /* We basically want the same update as in #EDBM_update(), so keep in sync. */
+          WM_main_add_notifier(NC_GEOM | ND_DATA, &mesh->id);
+        }
+      }
+      else if (ELEM(ob_iter->type, OB_CURVES_LEGACY, OB_SURF) &&
+               (apply_vcos || median_basis.curve.b_weight || median_basis.curve.weight ||
+                median_basis.curve.radius || median_basis.curve.tilt))
+      {
+        const TransformMedian_Curve *median = &ob_median_basis.curve,
+                                    *ve_median = &ob_ve_median_basis.curve;
+        Curve *cu = id_cast<Curve *>(ob_iter->data);
+        BPoint *bp;
+        BezTriple *bezt;
+        int a;
+        ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
+        const float scale_w = compute_scale_factor(ve_median->weight, median->weight);
+
+        for (Nurb &nu : *nurbs) {
+          if (nu.type == CU_BEZIER) {
+            for (a = nu.pntsu, bezt = nu.bezt; a--; bezt++) {
+              if (bezt->f2 & SELECT) {
+                if (dims_mat) {
+                  for (const int i : IndexRange(3)) {
+                    coords_orig->apply(*dims_mat, *reinterpret_cast<float3 *>(bezt->vec[i]));
+                  }
                 }
+                else if (apply_vcos) {
+                  /* Here we always have to use the diff... :/
+                   * Cannot avoid some glitches when going e.g. from 3 to 0.0001 (see #37327),
+                   * unless we use doubles.
+                   */
+                  add_v3_v3(bezt->vec[0], median->location);
+                  add_v3_v3(bezt->vec[1], median->location);
+                  add_v3_v3(bezt->vec[2], median->location);
+                }
+                if (median->weight) {
+                  apply_scale_factor_clamp(&bezt->weight, tot, ve_median->weight, scale_w);
+                }
+                if (median->radius) {
+                  apply_raw_diff(&bezt->radius, tot, ve_median->radius, median->radius);
+                }
+                if (median->tilt) {
+                  apply_raw_diff(&bezt->tilt, tot, ve_median->tilt, median->tilt);
+                }
+                changed = true;
               }
               else if (apply_vcos) {
-                /* Here we always have to use the diff... :/
-                 * Cannot avoid some glitches when going e.g. from 3 to 0.0001 (see #37327),
-                 * unless we use doubles.
-                 */
-                add_v3_v3(bezt->vec[0], median->location);
-                add_v3_v3(bezt->vec[1], median->location);
-                add_v3_v3(bezt->vec[2], median->location);
-              }
-              if (median->weight) {
-                apply_scale_factor_clamp(&bezt->weight, tot, ve_median->weight, scale_w);
-              }
-              if (median->radius) {
-                apply_raw_diff(&bezt->radius, tot, ve_median->radius, median->radius);
-              }
-              if (median->tilt) {
-                apply_raw_diff(&bezt->tilt, tot, ve_median->tilt, median->tilt);
+                /* Handles can only have their coordinates changed here. */
+                if (bezt->f1 & SELECT) {
+                  apply_coord_fn(bezt->vec[0]);
+                  changed = true;
+                }
+                if (bezt->f3 & SELECT) {
+                  apply_coord_fn(bezt->vec[2]);
+                  changed = true;
+                }
               }
             }
-            else if (apply_vcos) {
-              /* Handles can only have their coordinates changed here. */
-              if (bezt->f1 & SELECT) {
-                apply_coord_fn(bezt->vec[0]);
-              }
-              if (bezt->f3 & SELECT) {
-                apply_coord_fn(bezt->vec[2]);
+          }
+          else {
+            for (a = nu.pntsu * nu.pntsv, bp = nu.bp; a--; bp++) {
+              if (bp->f1 & SELECT) {
+                apply_coord_fn(bp->vec);
+                if (median->b_weight) {
+                  apply_raw_diff(&bp->vec[3], tot, ve_median->b_weight, median->b_weight);
+                }
+                if (median->weight) {
+                  apply_scale_factor_clamp(&bp->weight, tot, ve_median->weight, scale_w);
+                }
+                if (median->radius) {
+                  apply_raw_diff(&bp->radius, tot, ve_median->radius, median->radius);
+                }
+                if (median->tilt) {
+                  apply_raw_diff(&bp->tilt, tot, ve_median->tilt, median->tilt);
+                }
+                changed = true;
               }
             }
+          }
+          if (changed) {
+            if (CU_IS_2D(cu)) {
+              BKE_nurb_project_2d(&nu);
+            }
+            /* In the case of weight, tilt or radius (these don't change positions),
+             * don't change handle types. */
+            if ((nu.type == CU_BEZIER) && apply_vcos) {
+              BKE_nurb_handles_test(&nu, NURB_HANDLE_TEST_EACH, false); /* test for bezier too */
+            }
+          }
+        }
+        if (changed) {
+          /* We basically want the same update as in #rna_Curve_update_data_id(), so keep in sync.
+           */
+          WM_main_add_notifier(NC_GEOM | ND_DATA, &cu->id);
+        }
+      }
+      else if ((ob_iter->type == OB_LATTICE) && (apply_vcos || median_basis.lattice.weight)) {
+        const TransformMedian_Lattice *median = &ob_median_basis.lattice,
+                                      *ve_median = &ob_ve_median_basis.lattice;
+        Lattice *lt = id_cast<Lattice *>(ob_iter->data);
+        BPoint *bp;
+        int a;
+        const float scale_w = compute_scale_factor(ve_median->weight, median->weight);
+
+        a = lt->editlatt->latt->pntsu * lt->editlatt->latt->pntsv * lt->editlatt->latt->pntsw;
+        bp = lt->editlatt->latt->def;
+        while (a--) {
+          if (bp->f1 & SELECT) {
+            apply_coord_fn(bp->vec);
+            if (median->weight) {
+              apply_scale_factor_clamp(&bp->weight, tot, ve_median->weight, scale_w);
+            }
+            changed = true;
+          }
+          bp++;
+        }
+        if (changed) {
+          /* We basically want the same update as in #rna_Lattice_update_data(), so keep in sync.
+           */
+          WM_main_add_notifier(NC_GEOM | ND_DATA, &lt->id);
+        }
+      }
+      else if (ob_iter->type == OB_GREASE_PENCIL &&
+               (apply_vcos || median_basis.curves.nurbs_weight || median_basis.curves.radius ||
+                median_basis.curves.tilt))
+      {
+        using namespace ed::greasepencil;
+        using namespace ed::curves;
+        GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob_iter->data);
+        Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(*scene, grease_pencil);
+
+        auto apply_drawing = [&](const MutableDrawingInfo &info) {
+          bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
+          const float4x4 grease_pencil_layer_to_object =
+              grease_pencil.layer(info.layer_index).to_object_space(*ob_iter);
+          /* Must match the measurement, #tot and #coords_orig only count these points. */
+          if (grease_pencil_layer_is_skipped(grease_pencil_layer_to_object)) {
+            return;
+          }
+          if (apply_to_curves_point_selection(tot,
+                                              ob_median_basis.curves,
+                                              ob_ve_median_basis.curves,
+                                              dims_mat,
+                                              &grease_pencil_layer_to_object,
+                                              coords_orig,
+                                              curves))
+          {
+            info.drawing.tag_positions_changed();
+            changed = true;
+          }
+        };
+        if (dims_mat) {
+          /* `coords_orig` stores one coordinate per point in visit order, so `drawings`
+           * must be visited serially and in the same order on every update. */
+          for (const MutableDrawingInfo &info : drawings) {
+            apply_drawing(info);
           }
         }
         else {
-          for (a = nu.pntsu * nu.pntsv, bp = nu.bp; a--; bp++) {
-            if (bp->f1 & SELECT) {
-              apply_coord_fn(bp->vec);
-              if (median->b_weight) {
-                apply_raw_diff(&bp->vec[3], tot, ve_median->b_weight, median->b_weight);
-              }
-              if (median->weight) {
-                apply_scale_factor_clamp(&bp->weight, tot, ve_median->weight, scale_w);
-              }
-              if (median->radius) {
-                apply_raw_diff(&bp->radius, tot, ve_median->radius, median->radius);
-              }
-              if (median->tilt) {
-                apply_raw_diff(&bp->tilt, tot, ve_median->tilt, median->tilt);
-              }
-            }
-          }
+          threading::parallel_for_each(drawings, apply_drawing);
         }
-        if (CU_IS_2D(cu)) {
-          BKE_nurb_project_2d(&nu);
-        }
-        /* In the case of weight, tilt or radius (these don't change positions),
-         * don't change handle types. */
-        if ((nu.type == CU_BEZIER) && apply_vcos) {
-          BKE_nurb_handles_test(&nu, NURB_HANDLE_TEST_EACH, false); /* test for bezier too */
-        }
-        /* We basically want the same update as in #rna_Curve_update_data_id(), so keep in sync. */
-        WM_main_add_notifier(NC_GEOM | ND_DATA, &cu->id);
-      }
-    }
-    else if ((ob->type == OB_LATTICE) && (apply_vcos || median_basis.lattice.weight)) {
-      const TransformMedian_Lattice *median = &median_basis.lattice,
-                                    *ve_median = &ve_median_basis.lattice;
-      Lattice *lt = id_cast<Lattice *>(ob->data);
-      BPoint *bp;
-      int a;
-      const float scale_w = compute_scale_factor(ve_median->weight, median->weight);
-
-      a = lt->editlatt->latt->pntsu * lt->editlatt->latt->pntsv * lt->editlatt->latt->pntsw;
-      bp = lt->editlatt->latt->def;
-      while (a--) {
-        if (bp->f1 & SELECT) {
-          apply_coord_fn(bp->vec);
-          if (median->weight) {
-            apply_scale_factor_clamp(&bp->weight, tot, ve_median->weight, scale_w);
-          }
-        }
-        bp++;
-      }
-      /* We basically want the same update as in #rna_Lattice_update_data(), so keep in sync. */
-      WM_main_add_notifier(NC_GEOM | ND_DATA, &lt->id);
-    }
-    else if (ob->type == OB_GREASE_PENCIL &&
-             (apply_vcos || median_basis.curves.nurbs_weight || median_basis.curves.radius ||
-              median_basis.curves.tilt))
-    {
-      using namespace ed::greasepencil;
-      using namespace ed::curves;
-      Scene &scene = *CTX_data_scene(C);
-      GreasePencil &grease_pencil = *id_cast<GreasePencil *>(ob->data);
-      Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
-
-      auto apply_drawing = [&](const MutableDrawingInfo &info) {
-        bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
-        const float4x4 grease_pencil_layer_to_object =
-            grease_pencil.layer(info.layer_index).to_object_space(*ob);
-        /* Must match the measurement, #tot and #coords_orig only count these points. */
-        if (grease_pencil_layer_is_skipped(grease_pencil_layer_to_object)) {
-          return;
-        }
-        if (apply_to_curves_point_selection(tot,
-                                            median_basis.curves,
-                                            ve_median_basis.curves,
-                                            dims_mat,
-                                            &grease_pencil_layer_to_object,
-                                            coords_orig,
-                                            curves))
-        {
-          info.drawing.tag_positions_changed();
-        }
-      };
-      if (dims_mat) {
-        /* `coords_orig` stores one coordinate per point in visit order, so `drawings`
-         * must be visited serially and in the same order on every update. */
-        for (const MutableDrawingInfo &info : drawings) {
-          apply_drawing(info);
+        if (changed) {
+          /* We basically want the same update as in #rna_grease_pencil_update(), so keep in sync.
+           */
+          WM_main_add_notifier(NC_GPENCIL | NA_EDITED, &grease_pencil.id);
         }
       }
-      else {
-        threading::parallel_for_each(drawings, apply_drawing);
-      }
-      /* We basically want the same update as in #rna_grease_pencil_update(), so keep in sync. */
-      WM_main_add_notifier(NC_GPENCIL | NA_EDITED, &grease_pencil.id);
-    }
-    else if (ob->type == OB_CURVES && (apply_vcos || median_basis.curves.nurbs_weight ||
-                                       median_basis.curves.radius || median_basis.curves.tilt))
-    {
-      using namespace ed::curves;
-      Curves &curves_id = *id_cast<Curves *>(ob->data);
-      bke::CurvesGeometry &curves = curves_id.geometry.wrap();
-      if (apply_to_curves_point_selection(tot,
-                                          median_basis.curves,
-                                          ve_median_basis.curves,
-                                          dims_mat,
-                                          nullptr,
-                                          coords_orig,
-                                          curves))
+      else if (ob_iter->type == OB_CURVES &&
+               (apply_vcos || median_basis.curves.nurbs_weight || median_basis.curves.radius ||
+                median_basis.curves.tilt))
       {
-        curves.tag_positions_changed();
+        using namespace ed::curves;
+        Curves &curves_id = *id_cast<Curves *>(ob_iter->data);
+        bke::CurvesGeometry &curves = curves_id.geometry.wrap();
+        changed = apply_to_curves_point_selection(tot,
+                                                  ob_median_basis.curves,
+                                                  ob_ve_median_basis.curves,
+                                                  dims_mat,
+                                                  nullptr,
+                                                  coords_orig,
+                                                  curves);
+        if (changed) {
+          curves.tag_positions_changed();
+          /* We basically want the same update as in #rna_Curves_update_data(), so keep in sync. */
+          WM_main_add_notifier(NC_GEOM | ND_DATA, &curves_id.id);
+        }
       }
-      /* We basically want the same update as in #rna_Curves_update_data(), so keep in sync. */
-      WM_main_add_notifier(NC_GEOM | ND_DATA, &curves_id.id);
+
+      if (changed) {
+        DEG_id_tag_update(ob_iter->data, ID_RECALC_GEOMETRY);
+      }
     }
 
-    if (dims_mat) {
+    if (any_dims_mat) {
       /* A shortfall means an element type is measured but never scaled. */
       BLI_assert(coords_orig->coords_index == coords_orig->coords.size());
       coords_orig->is_stored = true;
     }
-
-    DEG_id_tag_update(ob->data, ID_RECALC_GEOMETRY);
   }
 
   // ED_undo_push(C, "Transform properties");
