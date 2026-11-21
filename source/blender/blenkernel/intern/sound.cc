@@ -1585,11 +1585,12 @@ static void sound_commit_automatic_scene_audio_animation(
   Scene *scene_eval = prepared.request.scene_eval;
   bke::SceneAudioRuntime &audio = scene_eval->runtime->audio;
   /* Scenes used by Scene strips are not evaluated at their own frames, so only the graph's Scene
-   * has values for its current frame. Other Scenes were written while holding the sound lock. */
+   * has values for its current frame. Other Scenes were written before. The caller holds the sound
+   * lock, so a playing device mixes either the outdated or the rewritten animation. */
   if (prepared.request.reset && scene_eval == DEG_get_evaluated_scene(depsgraph)) {
     const bke::AudioAnimationWriteState old_write_state = audio.animation_write_state;
     audio.animation_cache_dirty = true;
-    sound_reset_scene_audio_animation(scene_eval);
+    sound_reset_scene_audio_animation_no_lock(scene_eval);
     sound_write_reset_scene_audio_animation(prepared);
     audio.animation_write_state = bke::AudioAnimationWriteState::Bake;
     sound_write_scene_audio_properties_at_frame(
@@ -1774,12 +1775,11 @@ static void sound_prepare_scene_audio_animation(Depsgraph *depsgraph,
 
   /* Commit only after every Scene has been sampled, so a failed child cannot publish a
    * partially sampled animation. Frames are published at once under the sound lock. Resetting the
-   * graph's Scene also resets Speakers and the listener, that happens while playback is paused. */
+   * graph's Scene also resets Speakers and the listener, that happens under the same lock.
+   * Playback is not restarted for it: strip edits reset the cache at every playback step while
+   * they last, and a restart seeks the synchronizer of the device back to the current frame. */
   const Vector<Scene *> live_only_scenes = sound_live_only_scenes_with_cache(scene_eval);
-  const bool reset_scene = !prepared.is_empty() &&
-                           prepared.last().request.scene_eval == scene_eval &&
-                           prepared.last().request.reset;
-  const bool playback_was_playing = (reset_scene || !live_only_scenes.is_empty()) &&
+  const bool playback_was_playing = !live_only_scenes.is_empty() &&
                                     sound_animation_pause_playback(scene_eval);
   for (Scene *live_only_scene : live_only_scenes) {
     sound_discard_live_only_scene_audio_animation_cache(live_only_scene);
@@ -1794,10 +1794,10 @@ static void sound_prepare_scene_audio_animation(Depsgraph *depsgraph,
       sound_write_reset_scene_audio_animation(animation);
     }
   }
-  BKE_sound_unlock();
   for (const SoundPreparedAnimation &animation : prepared) {
     sound_commit_automatic_scene_audio_animation(depsgraph, animation, frame_change_handlers_hash);
   }
+  BKE_sound_unlock();
   sound_animation_resume_playback(scene_eval, playback_was_playing);
 }
 
