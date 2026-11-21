@@ -9,9 +9,6 @@ None
   "extensionsUsed": [
     "KHR_node_visibility"
   ],
-  "extensionsRequired": [
-    "KHR_node_visibility"
-  ],
   "scene": 0,
   "scenes": [
     {
