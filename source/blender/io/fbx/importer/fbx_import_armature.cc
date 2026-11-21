@@ -24,13 +24,15 @@
 
 namespace blender::io::fbx {
 
+static constexpr float auto_orient_min_length = 1.0e-5f;
+
 struct ArmatureImportContext {
   Main &bmain;
   const ufbx_scene &fbx;
   const FBXImportParams &params;
   FbxElementMapping &mapping;
 
-  /* Bone lengths calculated by automatic bone orientation. Use parent bone length if negative. */
+  /* Bone lengths calculated by automatic bone orientation. */
   Map<const ufbx_node *, float> auto_bone_length;
   /* Animated transform properties (translation, rotation, scale) of each node, in anim layer
    * order. Used to check whether a bone has translation animation. */
@@ -91,6 +93,11 @@ float3 ArmatureImportContext::calc_bone_incoming_dir(const ufbx_node *node,
   else {
     local_mtx = ufbx_transform_to_matrix(&node->local_transform);
   }
+  const ufbx_vec3 &pos = local_mtx.cols[3];
+  if (math::length(float3(pos.x, pos.y, pos.z)) < auto_orient_min_length) {
+    /* Coincident joints have no sensible incoming direction. */
+    return float3(0.0f);
+  }
   const ufbx_matrix local_inv = ufbx_matrix_invert(&local_mtx);
   const float3 dir = -float3(local_inv.cols[3].x, local_inv.cols[3].y, local_inv.cols[3].z);
   return math::normalize(dir);
@@ -144,8 +151,6 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
                                                    const Set<const ufbx_node *> &bone_nodes,
                                                    const ufbx_matrix &world_to_arm)
 {
-  static constexpr float auto_orient_min_length = 1.0e-5f;
-
   struct BoneDir {
     float3 dir = float3(0.0f); /* Normalized, or zero if unknown. */
     int child_count = 0;
@@ -188,9 +193,8 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
     else {
       info.dir = incoming;
       if (has_coincident_children) {
-        /* All children are at the bone head (e.g. twist bones); treat the
-         * bone like a leaf bone, instead of making it the minimum length. */
-        bone_lengths.add(node, -1.0f);
+        /* All children are at the bone head, minimum bone length clamp will handle this. */
+        bone_lengths.add(node, 0.0f);
       }
     }
     bone_dirs.add(node, info);
@@ -452,7 +456,7 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
     child_bone_count++;
   }
   if (const float *auto_length = this->auto_bone_length.lookup_ptr(node)) {
-    bone_size = *auto_length >= 0.0f ? *auto_length : parent_bone_size;
+    bone_size = *auto_length;
   }
   else if (child_bone_count > 0) {
     bone_size /= child_bone_count;
