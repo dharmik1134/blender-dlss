@@ -3274,16 +3274,16 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
   zero_v3(vec);
 
   if (par->type == OB_MESH) {
-    const BMesh *bm = BKE_editmesh_bmesh_get(par);
-    const Mesh *mesh_eval = (bm) ? BKE_object_get_editmesh_eval_final(par) :
-                                   BKE_object_get_evaluated_mesh(par);
+    const Mesh *mesh_eval = BKE_editmesh_bmesh_get(DEG_get_original(par)) ?
+                                BKE_object_get_editmesh_eval_final(par) :
+                                BKE_object_get_evaluated_mesh(par);
 
     if (mesh_eval) {
       const Span<float3> positions = mesh_eval->vert_positions();
       int count = 0;
       int numVerts = mesh_eval->verts_num;
 
-      if (bm && mesh_eval->runtime->wrapper_type == ME_WRAPPER_TYPE_BMESH) {
+      if (const BMesh *bm = BKE_editmesh_bmesh_get(mesh_eval)) {
         numVerts = bm->totvert;
         if (bm->elem_table_dirty & BM_VERT) {
 #ifdef VPARENT_THREADING_HACK
@@ -4823,6 +4823,7 @@ bool BKE_object_shapekey_remove(Main *bmain, Object *ob, KeyBlock *kb)
   }
 
   BKE_animdata_drivers_remove_for_rna_struct(key->id, *RNA_ShapeKey, kb);
+  DEG_relations_tag_update(bmain);
 
   kb_index = BLI_findindex(&key->block, kb);
   BLI_assert(kb_index != -1);
