@@ -430,7 +430,8 @@ static void do_paint_brush_task(const Depsgraph &depsgraph,
         depsgraph, object, *cache.automasking, node, verts, opacity_factors);
   }
 
-  calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, vert_positions, verts, flow_factors);
+  calc_brush_mask_texture_factors(
+      PaintMode::Sculpt, ss, brush, vert_positions, verts, flow_factors);
   /* TODO: This is technically not correct, the bstrength (strength pressure value) should affect
    * the overall capped stroke opacity, however, doing so requires further changes to avoid odd
    * behavior when going back over a painted stroke with less pressure. Keep the old behavior for
