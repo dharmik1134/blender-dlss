@@ -331,9 +331,9 @@ struct MTex {
   float ofs[3] = {0.0f, 0.0f, 0.0f};
   float size[3] = {1.0f, 1.0f, 1.0f};
   /* Deprecated, use BrushTipSettings.angle instead. */
-  float rot = 0;
+  float rot_legacy = 0;
   /* Deprecated, use BrushTipSettings.random_angle instead. */
-  float random_angle = 2.0f * float(M_PI);
+  float random_angle_legacy = 2.0f * float(M_PI);
 
   float r = 1.0, g = 0.0, b = 1.0, k = 1.0;
   float def_var = 1.0;

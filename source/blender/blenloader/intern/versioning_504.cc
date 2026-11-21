@@ -160,9 +160,9 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     for (Brush &brush : bmain->brushes) {
       brush.tip_settings.flags |= BRUSH_TIP_RAKE;
       brush.tip_settings.random_angle = 2.0f * float(M_PI);
-      brush.tip_settings.angle = brush.mtex.rot;
+      brush.tip_settings.angle = brush.mtex.rot_legacy;
       if (brush.tip_settings.angle == 0.0f) {
-        brush.tip_settings.angle = brush.mask_mtex.rot;
+        brush.tip_settings.angle = brush.mask_mtex.rot_legacy;
       }
     }
   }
