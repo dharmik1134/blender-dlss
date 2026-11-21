@@ -1,2 +1,3 @@
 Referenced by commit 14648d5fdf5, Fix: Correct Audaspace function visibility attributes
 Referenced by issue #166549, Fix: Correct Audaspace function visibility attributes
+Referenced by issue #166917, Moving strips causes playback to lock up
