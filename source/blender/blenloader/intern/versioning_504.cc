@@ -197,7 +197,7 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
           /* Update when DT_TYPE_VCOL was saved (prior to eae36be372a6).
            * Nowadays, (1 << 16) is DT_TYPE_MPROPCOL_VERT so that can be checked for (but in
            * _isolation_, if this is set together with DT_TYPE_MLOOPCOL_VERT it could mean a user
-           * chose choose to transfer "Colors" in the modifier "Vertex Data" and that should not
+           * chose to transfer "Colors" in the modifier "Vertex Data" and that should not
            * be overridden). */
           if (((dtmd.data_types & DT_TYPE_MPROPCOL_VERT) != 0) &&
               ((dtmd.data_types & DT_TYPE_MLOOPCOL_VERT) == 0))
