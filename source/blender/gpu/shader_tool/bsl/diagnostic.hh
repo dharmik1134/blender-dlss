@@ -223,6 +223,7 @@ enum class Diag {
   NoteDeclarationUnionRequested,
   NoteInDeclarationOfVariable,
   NoteInDesignatedInitializerList,
+  NoteInInitializerList,
   NoteInInliningOf,
   NoteInStorageBufferDeclaration,
   NoteInUniformBufferDeclaration,
@@ -269,6 +270,8 @@ enum class Diag {
 
   StructuredBindingNotEnoughNames,
   StructuredBindingTooManyNames,
+
+  StructInitializerExcessElement,
 
   SubscriptNotInt,
 
@@ -516,6 +519,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "In declaration of '{}' of type '{}'";
     case Diag::NoteInDesignatedInitializerList:
       return "In designated initializer list requested here";
+    case Diag::NoteInInitializerList:
+      return "In initializer list requested here";
     case Diag::NoteInInliningOf:
       return "In inlining of function '{}' requested here";
     case Diag::NoteInStorageBufferDeclaration:
@@ -610,6 +615,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Not enough names in structure binding";
     case Diag::StructuredBindingTooManyNames:
       return "Too many names in structure binding";
+    case Diag::StructInitializerExcessElement:
+      return "Excess elements in struct initializer";
     case Diag::SubscriptNotInt:
       return "Array subscript is not an integer";
     case Diag::TemplateInvalidArg:

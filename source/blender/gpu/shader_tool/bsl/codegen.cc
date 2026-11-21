@@ -1761,20 +1761,24 @@ struct CodegenContext : NodeErrorHandler {
     for (int i = 0; i < cls.size; i += 16) {
       int member_size = min(16, cls.size - i);
       SymbolClass *type = table.root.lookup_class(size_to_float_vec_type_str(member_size));
-      members += "r._" + to_string(i / 16) + "=" + default_value(*type) + ";";
+      members += "r._" + to_string(i / 16) + "=" + zero_value(*type) + ";";
     }
     return members;
   }
 
+  /* Default initialize. */
   string default_value(const SymbolVariable &var, const SymbolClass &parent)
   {
     if (var.default_value.is_valid()) {
+      /* Default initialize. */
       return expr(var.default_value, parent).cast(false, var.type, var.default_value, *this).str;
     }
-    return default_value(var.type);
+    /* Zero initialize. */
+    return zero_value(var.type);
   }
 
-  string default_value(const SymbolClass &type)
+  /* Zero initialize. */
+  string zero_value(const SymbolClass &type)
   {
     if (type.identifier == "float") {
       return "0.0f";
@@ -1865,7 +1869,7 @@ struct CodegenContext : NodeErrorHandler {
               SymbolClass *type = cls.lookup_class(type_id);
               string member_id = type_id + "_";
 
-              members += "r." + member_id + "=" + default_value(*type) + ";";
+              members += "r." + member_id + "=" + zero_value(*type) + ";";
             }
             ++class_id;
             break;
@@ -3294,8 +3298,7 @@ struct CodegenContext : NodeErrorHandler {
     close += trivia(list.back());
 
     string content;
-    DesignatedInitializer designated(list.child_first());
-    if (designated.is_valid()) {
+    if (DesignatedInitializer designated(list.child_first()); designated.is_valid()) {
       if (array_dim > 0) {
         error(designated, Diag::ExpectedArrayMemberInitializer);
       }
@@ -3310,20 +3313,16 @@ struct CodegenContext : NodeErrorHandler {
           content += comma.empty() ? "," : comma;
           designated = designated.next();
         }
-        else if (var->default_value.is_valid()) {
-          string val = expr(var->default_value, cls).str;
+        else {
+          /* Omitted members. */
+          string val = zero_value(var->type);
           if (val.find(this_identifier) != string::npos) {
             NOTE(list, Diag::NoteInDesignatedInitializerList, "");
             error(var->default_value, Diag::InitializerListNoSelfReference);
           }
           content += val + ",";
         }
-        else {
-          content += default_value(var->type) + ",";
-        }
       }
-
-      content = content.substr(0, content.rfind(","));
 
       if (designated.is_valid()) {
         if (auto *var = cls.lookup_variable(string(designated.identifier().str()));
@@ -3339,6 +3338,33 @@ struct CodegenContext : NodeErrorHandler {
         }
       }
     }
+    else if (array_dim == 0 && !is_empty && !cls.is_builtin()) {
+      Node child(list.child_first());
+      /* Iterate over the list of members, default initializing the omitted members. */
+      for (SymbolVariable *var : cls.non_static_variables_in_declaration_order()) {
+        if (child.is_valid()) {
+          content +=
+              init_expression_or_initializer_list(child.child_last(), scope, false, var->type).str;
+          string_view comma = opt_str(child.back().next(), Comma);
+          content += comma.empty() ? "," : comma;
+        }
+        else {
+          /* Omitted members. */
+          string val = default_value(*var, cls);
+          content += val + ",";
+          if (val.find(this_identifier) != string::npos) {
+            NOTE(list, Diag::NoteInInitializerList, "");
+            error(var->default_value, Diag::InitializerListNoSelfReference);
+          }
+        }
+
+        child = child.next();
+      }
+
+      if (child.is_valid()) {
+        error(child, Diag::StructInitializerExcessElement);
+      }
+    }
     else {
       for (Node child : list.children_range()) {
         content += init_expression_or_initializer_list(child.child_last(),
@@ -3351,6 +3377,9 @@ struct CodegenContext : NodeErrorHandler {
         content += opt_str(child.back().next(), Comma);
       }
     }
+
+    content = content.substr(0, content.rfind(","));
+
     return {open + content + close, cls};
   }
 
