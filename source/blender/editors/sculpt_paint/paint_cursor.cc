@@ -237,8 +237,8 @@ static int load_tex(Paint *paint, Brush *br, ViewContext *vc, float zoom, bool c
     ImagePool *pool = nullptr;
     /* Stencil is rotated later. */
     const float rotation = (mtex->brush_map_mode != MTEX_MAP_MODE_STENCIL) ?
-                              -br->tip_settings.angle :
-                              0.0f;
+                               -br->tip_settings.angle :
+                               0.0f;
     const float radius = BKE_brush_radius_get(paint, br) * zoom;
 
     make_tex_snap(target, vc, zoom);
