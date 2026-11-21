@@ -36,6 +36,9 @@ struct TooltipData;
 
 namespace ed::asset {
 
+std::string asset_library_tooltip_text(
+    const asset_system::AssetRepresentation &asset);
+
 void asset_tooltip(const asset_system::AssetRepresentation &asset,
                    ui::TooltipData &tip,
                    bool include_name = true);
