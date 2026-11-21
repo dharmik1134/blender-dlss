@@ -736,6 +736,30 @@ static void key_evaluate_relative_float3(Key *key,
   }
 }
 
+void BKE_key_evaluate_absolute_weights(const Key &key, MutableSpan<float> weights)
+{
+  BLI_assert(key.type == KEY_NORMAL);
+  weights.fill(0.0f);
+  if (key.block.is_empty()) {
+    return;
+  }
+
+  KeyBlock *blocks[4];
+  float factors[4];
+  if (get_keys_for_absolute_eval(key.ctime / 100.0f, &key.block, blocks, factors)) {
+    /* Simple copy of the third key. */
+    factors[0] = factors[1] = factors[3] = 0.0f;
+    factors[2] = 1.0f;
+  }
+  for (const auto [index, block] : key.block.enumerate()) {
+    for (const int i : IndexRange(4)) {
+      if (&block == blocks[i]) {
+        weights[index] += factors[i];
+      }
+    }
+  }
+}
+
 /**
  * Absolute interpolation between up to 4 shapekeys. The resulting data is stored in `r_target`.
  */

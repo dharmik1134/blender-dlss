@@ -15,11 +15,15 @@
 
 #include "BKE_material.hh"
 #include "BKE_mesh_types.hh"
+#include "BKE_modifier.hh"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
+#include "BLI_listbase.hh"
 #include "DEG_depsgraph_query.hh"
+#include "DNA_key_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
 #include "IO_mesh_utils.hh"
 
@@ -172,9 +176,22 @@ void create_export_nodes(FbxExportContext &ctx)
   }
 }
 
+static bool has_enabled_modifier(const FbxExportContext &ctx, Object &object)
+{
+  const Scene *scene = DEG_get_evaluated_scene(ctx.depsgraph);
+  const int mode = ctx.params.evaluation_mode == DAG_EVAL_RENDER ? eModifierMode_Render :
+                                                                   eModifierMode_Realtime;
+  for (ModifierData &modifier : object.modifiers) {
+    if (BKE_modifier_is_enabled(scene, &modifier, mode)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void export_object_data(FbxExportContext &ctx)
 {
-  Map<const ID *, ufbxw_mesh> meshes;
+  Map<const ID *, FbxExportMesh> meshes;
   Map<const Material *, ufbxw_material> materials;
 
   for (const int64_t i : ctx.nodes.index_range()) {
@@ -195,9 +212,20 @@ void export_object_data(FbxExportContext &ctx)
     if (object->type != OB_MESH) {
       continue;
     }
+    const Key *shape_keys = record.object->type == OB_MESH ?
+                                id_cast<const Mesh *>(record.object->data)->key :
+                                nullptr;
+    if (!shape_keys || shape_keys->block.is_empty() || shape_keys->block.is_single() ||
+        (ctx.params.apply_modifiers && has_enabled_modifier(ctx, *object)))
+    {
+      shape_keys = nullptr;
+    }
+
+    /* The evaluated mesh already includes the shape mix. Use Basis geometry for blend shapes. */
+    const bool apply_modifiers = ctx.params.apply_modifiers && !shape_keys;
     MeshCoerceForExport prepared;
     const Mesh *mesh = mesh_coerce_for_export_setup(
-        prepared, ctx.depsgraph, object, ctx.params.apply_modifiers);
+        prepared, ctx.depsgraph, object, apply_modifiers);
     if (!mesh) {
       ctx.report_error("FBX Export: No export mesh for " + record.name);
       return;
@@ -205,12 +233,21 @@ void export_object_data(FbxExportContext &ctx)
 
     /* Linked meshes can share geometry when modifiers are ignored or absent.
      * Modified meshes share only between instances of one source object. */
-    const ID *geometry_key = !ctx.params.apply_modifiers || record.object->modifiers.is_empty() ?
+    const ID *geometry_key = !apply_modifiers || record.object->modifiers.is_empty() ?
                                  record.object->data :
                                  &record.object->id;
-    const ufbxw_mesh fmesh = meshes.lookup_or_add_cb(
-        geometry_key, [&]() { return export_mesh(ctx.fbx, mesh, ctx.params); });
-    ufbxw_mesh_add_instance(ctx.fbx, fmesh, record.fnode);
+    const FbxExportMesh &fmesh = meshes.lookup_or_add_cb(geometry_key, [&]() {
+      const Key *evaluated_keys = shape_keys ? DEG_get_evaluated(ctx.depsgraph, shape_keys) :
+                                               nullptr;
+      return export_mesh(ctx.fbx, mesh, ctx.params, *object, evaluated_keys);
+    });
+    ufbxw_mesh_add_instance(ctx.fbx, fmesh.mesh, record.fnode);
+    if (fmesh.has_shapes) {
+      const ufbxw_bind_pose pose = ufbxw_create_bind_pose(ctx.fbx);
+      ufbxw_set_name(ctx.fbx, pose.id, record.name.c_str());
+      ufbxw_bind_pose_add_node(
+          ctx.fbx, pose, record.fnode, ufbxw_node_get_global_transform(ctx.fbx, record.fnode));
+    }
     for (int mi = 0; mi < mesh->totcol; mi++) {
       const Material *material = BKE_object_material_get_eval(*object, mesh->id, mi + 1);
       const ufbxw_material fmat = materials.lookup_or_add_cb(

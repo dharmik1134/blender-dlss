@@ -11,6 +11,8 @@
 #include <algorithm>
 
 #include "BKE_attribute.hh"
+#include "BKE_deform.hh"
+#include "BKE_key.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_mesh.hh"
 #include "BKE_mesh_mapping.hh"
@@ -18,8 +20,10 @@
 #include "BKE_mesh_types.hh"
 #include "BLI_color.hh"
 #include "BLI_hash.hh"
+#include "BLI_listbase.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_vector_set.hh"
+#include "DNA_key_types.h"
 #include "DNA_mesh_types.h"
 #include "GEO_mesh_triangulate.hh"
 #include "IO_fbx.hh"
@@ -370,7 +374,138 @@ static void export_material_indices(ufbxw_scene *fscene,
   }
 }
 
-ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportParams &params)
+static Array<float3> shape_vertex_normals(const Mesh &mesh, const Span<float3> positions)
+{
+  Array<float3> face_normals(mesh.faces_num);
+  Array<float3> vert_normals(mesh.verts_num);
+  bke::mesh::normals_calc_faces(positions, mesh.faces(), mesh.corner_verts(), face_normals);
+  bke::mesh::normals_calc_verts(positions,
+                                mesh.faces(),
+                                mesh.corner_verts(),
+                                mesh.vert_to_face_map(),
+                                face_normals,
+                                vert_normals);
+  return vert_normals;
+}
+
+static bool export_shape_keys(ufbxw_scene *fscene,
+                              const ufbxw_mesh fmesh,
+                              const Mesh &mesh,
+                              const Object &object,
+                              const Key &key)
+{
+  if (mesh.verts_num == 0 || !key.refkey) {
+    return false;
+  }
+
+  const Span<float3> basis_positions = mesh.vert_positions();
+  const Span<MDeformVert> deform_verts = mesh.deform_verts();
+  const bool is_relative = key.type == KEY_RELATIVE;
+  Array<float> absolute_weights;
+  if (!is_relative) {
+    /* FBX channels store weights, so convert the current evaluation time into a static mix. */
+    absolute_weights.reinitialize(key.block.count());
+    BKE_key_evaluate_absolute_weights(key, absolute_weights);
+  }
+  ufbxw_blend_deformer deformer = {};
+  for (const auto [index, block] : key.block.enumerate()) {
+    if (&block == key.refkey || block.totelem != mesh.verts_num || !block.data) {
+      continue;
+    }
+    const auto *reference = is_relative ? static_cast<const KeyBlock *>(
+                                              BLI_findlink(&key.block, block.relative)) :
+                                          key.refkey;
+    const bool relative_to_basis = reference == key.refkey;
+    if (!reference ||
+        (!relative_to_basis && (reference->totelem != mesh.verts_num || !reference->data)))
+    {
+      continue;
+    }
+    const Span<float3> positions(static_cast<const float3 *>(block.data), block.totelem);
+    const Span<float3> reference_positions = relative_to_basis ?
+                                                 basis_positions :
+                                                 Span(static_cast<const float3 *>(reference->data),
+                                                      reference->totelem);
+    Vector<int> indices;
+    Vector<float3> offsets, normals;
+    if (positions != reference_positions) {
+      const Array<float3> target_normals = shape_vertex_normals(mesh, positions);
+      Array<float3> relative_normals;
+      if (!relative_to_basis) {
+        relative_normals = shape_vertex_normals(mesh, reference_positions);
+      }
+      const Span<float3> reference_normals = relative_to_basis ? mesh.vert_normals() :
+                                                                 relative_normals.as_span();
+      for (const int i : positions.index_range()) {
+        const float3 offset = positions[i] - reference_positions[i];
+        const float3 normal = target_normals[i] - reference_normals[i];
+        if (offset != float3(0) || math::reduce_max(math::abs(normal)) > 1e-4f) {
+          indices.append(i);
+          offsets.append(offset);
+          normals.append(normal);
+        }
+      }
+    }
+    /* Keep empty keys without emitting an empty Shape (some Unity versions reject them). */
+    if (indices.is_empty()) {
+      indices.append(0);
+      offsets.append(float3(0));
+      normals.append(float3(0));
+    }
+    /* Unity may recalculate all-zero shape normals; match the workaround in Python exporter. */
+    constexpr float normal_epsilon = 1.1e-6f;
+    if (std::all_of(normals.begin(),
+                    normals.end(),
+                    [](const float3 normal) {
+                      return math::reduce_max(math::abs(normal)) < normal_epsilon;
+                    }))
+    {
+      normals.first().x = normal_epsilon;
+    }
+
+    if (!deformer.id) {
+      deformer = ufbxw_create_blend_deformer(fscene, fmesh);
+      ufbxw_set_name(fscene, deformer.id, BKE_id_name(mesh.id));
+    }
+    const ufbxw_blend_shape shape = ufbxw_create_blend_shape(fscene);
+    ufbxw_set_name(fscene, shape.id, block.name);
+    ufbxw_blend_shape_set_offsets(fscene,
+                                  shape,
+                                  ufbxw_copy_int_array(fscene, indices.data(), indices.size()),
+                                  float3_span_to_vec3_buffer(fscene, offsets));
+    ufbxw_blend_shape_set_normals(fscene, shape, float3_span_to_vec3_buffer(fscene, normals));
+
+    const ufbxw_blend_channel channel = ufbxw_create_blend_channel(fscene, deformer);
+    ufbxw_set_name(fscene, channel.id, block.name);
+    ufbxw_blend_channel_set_shape(fscene, channel, shape);
+    const float weight = is_relative ? ((block.flag & KEYBLOCK_MUTE) ? 0.0f : block.curval) :
+                                       absolute_weights[index];
+    const double percent = weight * 100.0;
+    ufbxw_blend_channel_set_weight(fscene, channel, percent);
+    if (ufbxw_get_prop_data_type(fscene, fmesh.id, block.name) == UFBXW_PROP_DATA_NONE) {
+      ufbxw_add_real(fscene, fmesh.id, block.name, UFBXW_PROP_TYPE_NUMBER, percent);
+    }
+
+    const int group = is_relative ? BKE_object_defgroup_name_index(&object, block.vgroup) : -1;
+    if (group >= 0) {
+      const ufbxw_real_buffer weights = ufbxw_create_real_buffer(fscene, indices.size());
+      const ufbxw_real_list dst = ufbxw_edit_real_buffer(fscene, weights);
+      for (const int i : indices.index_range()) {
+        dst.data[i] = deform_verts.is_empty() ?
+                          0.0 :
+                          BKE_defvert_find_weight(&deform_verts[indices[i]], group) * 100.0;
+      }
+      ufbxw_blend_channel_set_full_weights(fscene, channel, weights);
+    }
+  }
+  return deformer.id != 0;
+}
+
+FbxExportMesh export_mesh(ufbxw_scene *fscene,
+                          const Mesh *mesh,
+                          const FBXExportParams &params,
+                          const Object &object,
+                          const Key *shape_keys)
 {
   ufbxw_mesh fmesh = ufbxw_create_mesh(fscene);
   ufbxw_set_name(fscene, fmesh.id, BKE_id_name(mesh->id));
@@ -524,12 +659,13 @@ ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportPar
 
   export_material_indices(fscene, fmesh, *mesh, loose_edges.size());
 
-  //@TODO: shape keys
+  const bool has_shapes = shape_keys &&
+                          export_shape_keys(fscene, fmesh, *mesh, object, *shape_keys);
 
   if (triangulated) {
     BKE_id_free(nullptr, triangulated);
   }
-  return fmesh;
+  return {fmesh, has_shapes};
 }
 
 }  // namespace blender::io::fbx

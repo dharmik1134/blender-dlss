@@ -381,6 +381,79 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual(len(result.polygons), 0)
         self.assertEqual({tuple(sorted(edge.vertices)) for edge in result.edges}, {(0, 1), (1, 2)})
 
+    def test_static_shape_keys(self):
+        mesh = bpy.data.meshes.new('Mesh')
+        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
+        obj = self.mesh_object('Mesh', mesh)
+        self.mesh_object('Linked', mesh).location.x = 2
+        obj.shape_key_add(name='Basis')
+        lift = obj.shape_key_add(name='Lift')
+        lift.data[1].co.z = 1
+        lift.value = 0.5
+        masked = obj.shape_key_add(name='Masked', from_mix=False)
+        masked.relative_key = lift
+        masked.data[1].co.z = 3
+        masked.value = 0.25
+        group = obj.vertex_groups.new(name='Mask')
+        group.add([1], 0.4, 'REPLACE')
+        masked.vertex_group = group.name
+        obj.shape_key_add(name='Empty', from_mix=False)
+        muted = obj.shape_key_add(name='Muted', from_mix=False)
+        muted.data[1].co.z = 4
+        muted.value = 0.8
+        muted.mute = True
+        modifier = obj.modifiers.new('Array', 'ARRAY')
+        modifier.count = 2
+        modifier.show_render = False
+
+        text = self.export(ascii=True, evaluation_mode='VIEWPORT')
+        self.assertRegex(text, r'Vertices: \*24 \{')
+        # Only the linked object keeps its channels when the Array modifier runs.
+        self.assertEqual(len(re.findall(r'(?m)^\s*Deformer: \d+, [^\n]*"BlendShapeChannel"', text)), 4)
+        text = self.export(ascii=True, triangulate_meshes=True)
+        self.assertEqual(len(re.findall(r'(?m)^\s*Pose: \d+, [^\n]*"BindPose"', text)), 2)
+        self.export(triangulate_meshes=True)
+        self.import_exported()
+
+        obj = bpy.data.objects['Mesh']
+        mesh = obj.data
+        self.assertEqual(mesh, bpy.data.objects['Linked'].data)
+        self.assertEqual(len(mesh.polygons), 2)
+        self.assertEqual(mesh.vertices[1].co.z, 0)
+        keys = mesh.shape_keys.key_blocks
+        self.assertEqual(list(keys.keys()), ['Basis', 'Lift', 'Masked', 'Empty', 'Muted'])
+        self.assertEqual(keys['Lift'].data[1].co.z, 1)
+        self.assertEqual(keys['Lift'].value, 0.5)
+        self.assertEqual(keys['Masked'].data[1].co.z, 2)
+        self.assertEqual(keys['Masked'].value, 0.25)
+        self.assertAlmostEqual(obj.vertex_groups[keys['Masked'].vertex_group].weight(1), 0.4)
+        self.assertEqual(keys['Empty'].data[1].co.z, 0)
+        self.assertEqual(keys['Muted'].value, 0)
+        evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        self.assertAlmostEqual(evaluated.data.vertices[1].co.z, 0.7)
+
+    def test_static_absolute_shape_keys(self):
+        obj = self.mesh_object('Mesh')
+        obj.shape_key_add(name='Basis')
+        obj.data.shape_keys.use_relative = False
+        first = obj.shape_key_add(name='First', from_mix=False)
+        first.data[1].co.z = 2
+        second = obj.shape_key_add(name='Second', from_mix=False)
+        second.data[1].co.y = 2
+        obj.data.shape_keys.eval_time = (first.frame + second.frame) / 2
+        evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        expected = tuple(evaluated.data.vertices[1].co)
+        self.assertGreater(expected[1], 0)
+        self.assertGreater(expected[2], 0)
+
+        self.export(apply_modifiers=False)
+        self.import_exported()
+        obj = bpy.data.objects['Mesh']
+        self.assertEqual(list(obj.data.shape_keys.key_blocks.keys()), ['Basis', 'First', 'Second'])
+        evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        for actual, coordinate in zip(evaluated.data.vertices[1].co, expected):
+            self.assertAlmostEqual(actual, coordinate)
+
     def test_triangulation(self):
         mesh = bpy.data.meshes.new("Mesh")
         mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),

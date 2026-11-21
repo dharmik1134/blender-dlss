@@ -13,9 +13,20 @@
 namespace blender {
 struct Mesh;
 struct FBXExportParams;
+struct Key;
+struct Object;
 namespace io::fbx {
 
-ufbxw_mesh export_mesh(ufbxw_scene *fscene, const Mesh *mesh, const FBXExportParams &params);
+struct FbxExportMesh {
+  ufbxw_mesh mesh;
+  bool has_shapes;
+};
+
+FbxExportMesh export_mesh(ufbxw_scene *fscene,
+                          const Mesh *mesh,
+                          const FBXExportParams &params,
+                          const Object &object,
+                          const Key *shape_keys);
 
 }  // namespace io::fbx
 }  // namespace blender

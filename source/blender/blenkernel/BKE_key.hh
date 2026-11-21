@@ -141,6 +141,9 @@ void BKE_keyblock_update_from_mesh(const Mesh *mesh, KeyBlock *kb);
 void BKE_keyblock_convert_from_mesh(const Mesh *mesh, const Key *key, KeyBlock *kb);
 void BKE_keyblock_convert_to_mesh(const KeyBlock *kb, MutableSpan<float3> vert_positions);
 
+/** Return one interpolation weight per absolute key block at the current key time. */
+void BKE_key_evaluate_absolute_weights(const Key &key, MutableSpan<float> weights);
+
 /**
  * Computes normals (vertices, faces and/or loops ones) of given mesh for given shape key.
  *
