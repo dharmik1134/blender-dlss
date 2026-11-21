@@ -1439,6 +1439,10 @@ struct SymbolParser : NodeErrorHandler {
         }
       }
 
+      if (cls && sym.default_value.is_valid()) {
+        cls->is_default_initialized = true;
+      }
+
       if (sym.is_ptr) {
         /* We only support single indirection pointers. */
         if (decl.pointer().str().size() != 1) {

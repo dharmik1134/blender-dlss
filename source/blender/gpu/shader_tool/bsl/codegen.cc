@@ -3199,6 +3199,9 @@ struct CodegenContext : NodeErrorHandler {
     else if (var->is_ptr) {
       error(decl, Diag::PointerNeedsInitialization);
     }
+    else if (var->type.is_default_initialized) {
+      builder.ss << "=" + var->type.identifier + "_ctor_()";
+    }
   }
 
   void assignment(AssignStmt stmt, const SymbolScope &scope, const SymbolVariable *var)
