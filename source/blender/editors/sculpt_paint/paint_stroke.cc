@@ -250,9 +250,6 @@ bool PaintStroke::update(bContext *C,
   /* Use to perform all operations except applying the stroke,
    * needed for operations that require cursor motion (rake). */
   bool is_dry_run = false;
-  bool do_random = false;
-  bool do_random_mask = false;
-  bool do_random_tip = false;
   *r_location_is_set = false;
   /* XXX: Use pressure value from first brush step for brushes which don't
    *      support strokes (grab, thumb). They depends on initial state and
@@ -291,14 +288,6 @@ bool PaintStroke::update(bContext *C,
 
   if (paint_supports_dynamic_tex_coords(brush, mode)) {
 
-    if (ELEM(brush.mtex.brush_map_mode,
-             MTEX_MAP_MODE_VIEW,
-             MTEX_MAP_MODE_AREA,
-             MTEX_MAP_MODE_RANDOM))
-    {
-      do_random = true;
-    }
-
     if (brush.mtex.brush_map_mode == MTEX_MAP_MODE_RANDOM) {
       BKE_brush_randomize_texture_coords(paint, false);
     }
@@ -308,15 +297,6 @@ bool PaintStroke::update(bContext *C,
 
     /* take care of mask texture, if any */
     if (brush.mask_mtex.tex) {
-
-      if (ELEM(brush.mask_mtex.brush_map_mode,
-               MTEX_MAP_MODE_VIEW,
-               MTEX_MAP_MODE_AREA,
-               MTEX_MAP_MODE_RANDOM))
-      {
-        do_random_mask = true;
-      }
-
       if (brush.mask_mtex.brush_map_mode == MTEX_MAP_MODE_RANDOM) {
         BKE_brush_randomize_texture_coords(paint, true);
       }
@@ -390,15 +370,11 @@ bool PaintStroke::update(bContext *C,
   }
 
   if (brush.brush_tip_flags & BRUSH_TIP_RANDOM) {
-    do_random_tip = true;
-  }
+    if (!rng_) {
+      /* Lazy initialization. */
+      rng_ = RandomNumberGenerator::from_random_seed();
+    }
 
-  if ((do_random || do_random_mask || do_random_tip) && !rng_) {
-    /* Lazy initialization. */
-    rng_ = RandomNumberGenerator::from_random_seed();
-  }
-
-  if (do_random_tip) {
     const float random_rotation = -brush.random_angle / 2.0f +
                                   brush.random_angle * rng_->get_float();
     paint_runtime.brush_rotation += random_rotation;
