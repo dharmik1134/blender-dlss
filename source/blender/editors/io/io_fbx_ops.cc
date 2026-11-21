@@ -310,6 +310,7 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.ascii_format = RNA_boolean_get(op->ptr, "ascii_format");
   params.selected_objects_only = RNA_boolean_get(op->ptr, "selected_objects_only");
   params.visible_objects_only = RNA_boolean_get(op->ptr, "visible_objects_only");
+  params.export_custom_properties = RNA_boolean_get(op->ptr, "export_custom_properties");
   params.evaluation_mode = eEvaluationMode(RNA_enum_get(op->ptr, "evaluation_mode"));
   params.vertex_colors = eFBXVertexColorMode(RNA_enum_get(op->ptr, "export_colors"));
   params.smoothing = eFBXSmoothingMode(RNA_enum_get(op->ptr, "smoothing"));
@@ -341,11 +342,12 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     ui::Layout *sub = &col->column(false, IFACE_("Format"));
     sub->prop(ptr, "ascii_format", UI_ITEM_NONE, IFACE_("ASCII"), ICON_NONE);
     col->prop(ptr, "texture_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    sub = &col->column(true, IFACE_("Include"));
     if (CTX_wm_space_file(C)) {
-      sub = &col->column(true, IFACE_("Include"));
       sub->prop(ptr, "selected_objects_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
       sub->prop(ptr, "visible_objects_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     }
+    sub->prop(ptr, "export_custom_properties", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "evaluation_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   if (ui::Layout *panel = layout->panel(C, "FBX_export_geometry", false, IFACE_("Geometry"))) {
@@ -414,6 +416,11 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                   "Selection Only",
                   "Only export selected objects. Unselected parents of selected objects are "
                   "exported as empty transforms");
+  RNA_def_boolean(ot->srna,
+                  "export_custom_properties",
+                  true,
+                  "Custom Properties",
+                  "Export custom properties as FBX user properties");
   RNA_def_boolean(ot->srna,
                   "visible_objects_only",
                   false,

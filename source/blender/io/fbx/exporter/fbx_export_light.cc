@@ -8,6 +8,8 @@
 
 #include "fbx_export_light.hh"
 
+#include "fbx_export_custom_props.hh"
+
 #include "BKE_lib_id.hh"
 #include "DNA_light_types.h"
 #include "DNA_object_types.h"
@@ -61,7 +63,7 @@ void export_light(FbxExportContext &ctx, const FbxExportNode &record, const Obje
 
   /* TODO: Area size/shape, point radius, sun angle, light linking and node shaders need
    * FBX mappings and importer support. The importer currently treats area lights as points. */
-  /* TODO: Export light custom properties with the general object/data custom-property support. */
+  export_custom_properties(ctx, flight.id, light.id);
 }
 
 }  // namespace blender::io::fbx

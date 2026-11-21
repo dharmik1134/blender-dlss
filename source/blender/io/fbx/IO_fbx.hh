@@ -75,6 +75,7 @@ struct FBXExportParams {
   bool ascii_format = false;
   bool selected_objects_only = false;
   bool visible_objects_only = true;
+  bool export_custom_properties = true;
 
   eFBXSmoothingMode smoothing = eFBXSmoothingMode::Normals;
   bool apply_modifiers = true;
@@ -95,6 +96,7 @@ struct FBXExportParams {
     Texture Mode  Relative [Absolute, Copy, Embed]
     Include       Selection Only    OFF     Matches Alembic, OBJ, PLY, STL (FBX/glTF names "Limit To: Selected Objects")
                   Visible Only      ON      Note: USD/Alembic has removed it in 7c75651b, should we keep it?
+                  Custom Properties ON      Matches USD and Alembic
     Evaluation    [*Render*, Viewport]      {Alembic "Settings", OBJ "Properties", USD "Use Settings for"}
   Geometry: [expanded]
     Smoothing     Normals Only [Face, Edge, Smoothing Groups]

@@ -7,6 +7,8 @@
  */
 
 #include "fbx_export_camera.hh"
+
+#include "fbx_export_custom_props.hh"
 #include "fbx_export_transform.hh"
 
 #include "BKE_camera.h"
@@ -71,7 +73,7 @@ void export_camera(FbxExportContext &ctx, const FbxExportNode &record, const Obj
 
   /* TODO: Panorama projection, aperture shape/f-stop, background images and stereo settings
    * need ufbx mapping and importer support. */
-  /* TODO: Export camera custom properties with the general object/data custom-property support. */
+  export_custom_properties(ctx, id, camera.id);
 }
 
 }  // namespace blender::io::fbx

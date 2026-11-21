@@ -9,6 +9,7 @@
 #include "fbx_export_scene.hh"
 
 #include "fbx_export_camera.hh"
+#include "fbx_export_custom_props.hh"
 #include "fbx_export_light.hh"
 #include "fbx_export_material.hh"
 #include "fbx_export_mesh.hh"
@@ -201,6 +202,7 @@ void export_object_data(FbxExportContext &ctx)
     }
 
     Object *object = ctx.get_evaluated_object(i);
+    export_custom_properties(ctx, record.fnode.id, object->id);
     if (object->type == OB_CAMERA) {
       export_camera(ctx, record, *object);
       continue;
@@ -212,9 +214,10 @@ void export_object_data(FbxExportContext &ctx)
     if (object->type != OB_MESH) {
       continue;
     }
-    const Key *shape_keys = record.object->type == OB_MESH ?
-                                id_cast<const Mesh *>(record.object->data)->key :
-                                nullptr;
+    const Mesh *original_mesh = record.object->type == OB_MESH ?
+                                    id_cast<const Mesh *>(record.object->data) :
+                                    nullptr;
+    const Key *shape_keys = original_mesh ? original_mesh->key : nullptr;
     if (!shape_keys || shape_keys->block.is_empty() || shape_keys->block.is_single() ||
         (ctx.params.apply_modifiers && has_enabled_modifier(ctx, *object)))
     {
@@ -239,7 +242,11 @@ void export_object_data(FbxExportContext &ctx)
     const FbxExportMesh &fmesh = meshes.lookup_or_add_cb(geometry_key, [&]() {
       const Key *evaluated_keys = shape_keys ? DEG_get_evaluated(ctx.depsgraph, shape_keys) :
                                                nullptr;
-      return export_mesh(ctx.fbx, mesh, ctx.params, *object, evaluated_keys);
+      const FbxExportMesh result = export_mesh(ctx.fbx, mesh, ctx.params, *object, evaluated_keys);
+      const Mesh *property_mesh = original_mesh ? DEG_get_evaluated(ctx.depsgraph, original_mesh) :
+                                                  mesh;
+      export_custom_properties(ctx, result.mesh.id, property_mesh->id);
+      return result;
     });
     ufbxw_mesh_add_instance(ctx.fbx, fmesh.mesh, record.fnode);
     if (fmesh.has_shapes) {

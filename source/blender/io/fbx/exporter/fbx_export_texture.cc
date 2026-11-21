@@ -8,6 +8,8 @@
 
 #include "fbx_export_texture.hh"
 
+#include "fbx_export_custom_props.hh"
+
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -147,6 +149,7 @@ static ufbxw_video export_video(FbxExportContext &ctx, const Image &image)
     BLI_path_slash_forward_from_native(relative.data());
     ufbxw_video_set_filename(ctx.fbx, video, absolute.c_str());
     ufbxw_video_set_relative_filename(ctx.fbx, video, relative.c_str());
+    export_custom_properties(ctx, video.id, image.id);
     if (ctx.params.texture_mode == eFBXTextureMode::Embed) {
       const PackedFile *packed = image.packedfiles.is_empty() ?
                                      nullptr :

@@ -631,6 +631,55 @@ class FBXExportTest(unittest.TestCase):
                 self.assertAlmostEqual(light.spot_size, 1.1, places=4)
                 self.assertAlmostEqual(light.spot_blend, 0.35, places=4)
 
+    def test_custom_properties(self):
+        material, _ = self.material_object('Mesh')
+        mesh_obj = bpy.data.objects['Mesh']
+        mesh_obj.modifiers.new('Array', 'ARRAY').count = 2
+        empty = self.empty('Empty')
+        camera = bpy.data.cameras.new('CameraData')
+        light = bpy.data.lights.new('LightData', 'POINT')
+        for name, data in [('Camera', camera), ('Light', light)]:
+            bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, data))
+        for owner in (mesh_obj, mesh_obj.data, empty, material, camera, light):
+            owner['label'] = owner.name
+        mesh_obj.location.x = 3
+        mesh_obj['Lcl Translation'] = 'collision'
+        mesh_obj['integer'] = -42
+        mesh_obj['boolean'] = True
+        mesh_obj['number'] = 1.25
+        mesh_obj['vector'] = [1.25, 2.5, 3.75]
+        mesh_obj['list'] = [1, 2]
+        mesh_obj['group'] = {'enabled': [True, False]}
+        mesh_obj['bytes'] = b'\x00\xff'
+
+        default_filepath = self.filepath
+        self.export()
+        self.filepath = default_filepath.with_stem('no_custom_properties')
+        self.export(export_custom_properties=False)
+
+        for enabled, filepath in [(True, default_filepath), (False, self.filepath)]:
+            with self.subTest(export_custom_properties=enabled):
+                self.filepath = filepath
+                self.import_exported()
+                mesh_obj = bpy.data.objects['Mesh']
+                owners = (mesh_obj, mesh_obj.data, bpy.data.objects['Empty'],
+                          mesh_obj.data.materials[0], bpy.data.objects['Camera'].data,
+                          bpy.data.objects['Light'].data)
+                for owner, label in zip(owners, ('Mesh', 'MeshMesh', 'Empty', 'MeshMaterial',
+                                                 'CameraData', 'LightData')):
+                    self.assertEqual(owner.get('label'), label if enabled else None)
+                self.assertEqual(mesh_obj.location.x, 3)
+                self.assertNotIn('Lcl Translation', mesh_obj.keys())
+                if enabled:
+                    self.assertEqual(mesh_obj['integer'], -42)
+                    self.assertIs(type(mesh_obj['boolean']), int)
+                    self.assertEqual(mesh_obj['boolean'], 1)
+                    self.assertEqual(mesh_obj['number'], 1.25)
+                    self.assertEqual(mesh_obj['vector'].to_list(), [1.25, 2.5, 3.75])
+                    self.assertEqual(mesh_obj['list'], '[1, 2]')
+                    self.assertEqual(mesh_obj['group'], '{"enabled": [True, False]}')
+                    self.assertEqual(mesh_obj['bytes'], r"b'\x00\xff'")
+
     def test_material_values(self):
         _, shader = self.material_object('Mesh')
         values = {'Base Color': (0.2, 0.4, 0.6, 1), 'Roughness': 0.3, 'Metallic': 0.75,
@@ -680,6 +729,7 @@ class FBXExportTest(unittest.TestCase):
         material, shader = self.material_object('Mesh')
         tree = material.node_tree
         image = self.texture_image('SharedImage')
+        image['image_label'] = 'Shared texture'
         texture = tree.nodes.new('ShaderNodeTexImage')
         texture.image = image
         texture.extension = 'EXTEND'
@@ -702,6 +752,7 @@ class FBXExportTest(unittest.TestCase):
         tree.links.new(normal.outputs['Normal'], shader.inputs['Normal'])
         text = self.export(ascii=True, texture_mode='RELATIVE')
         self.assertEqual(len(re.findall(r'(?m)^\s*Video: \d+,', text)), 1)
+        self.assertIn('P: "image_label", "KString", "", "A+U", "Shared texture"', text)
         self.assertEqual(len(re.findall(r'(?m)^\s*Texture: \d+,', text)), 8)
         self.assertIn('"Detail UV"', text)
         self.assertIn('RelativeFilename: "source/SharedImage.png"', text)

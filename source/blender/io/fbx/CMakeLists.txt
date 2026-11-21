@@ -16,6 +16,7 @@ set(SRC
   IO_fbx.cc
   exporter/fbx_export.cc
   exporter/fbx_export_camera.cc
+  exporter/fbx_export_custom_props.cc
   exporter/fbx_export_light.cc
   exporter/fbx_export_material.cc
   exporter/fbx_export_mesh.cc
@@ -34,6 +35,7 @@ set(SRC
   exporter/fbx_export_camera.hh
   exporter/fbx_export_light.hh
   exporter/fbx_export_context.hh
+  exporter/fbx_export_custom_props.hh
   exporter/fbx_export_material.hh
   exporter/fbx_export_mesh.hh
   exporter/fbx_export_scene.hh

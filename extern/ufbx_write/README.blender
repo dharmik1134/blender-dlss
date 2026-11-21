@@ -4,4 +4,5 @@ License: SPDX:MIT
 Copyright: "Copyright (c) 2025 Samuli Raivio"
 Upstream version: 0.4.0 (3a428d9, 2026-11-18)
 Local modifications:
+* Allow setting and serializing user property flags.
 * Add a FullWeights override for Blender's per-vertex blend-shape weights.

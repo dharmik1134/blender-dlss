@@ -7,6 +7,7 @@
  */
 
 #include "fbx_export_material.hh"
+#include "fbx_export_custom_props.hh"
 #include "fbx_export_texture.hh"
 
 #include "BKE_lib_id.hh"
@@ -144,7 +145,9 @@ ufbxw_material export_material(FbxExportContext &ctx, const Material *mat)
     }
   }
   /* TODO: Export specular tint and other Principled BSDF inputs. */
-  /* TODO: Export material/image custom properties with the general custom-property support. */
+  if (mat) {
+    export_custom_properties(ctx, id, mat->id);
+  }
   return fmat;
 }
 
