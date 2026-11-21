@@ -1,2 +1,3 @@
 Referenced by issue #166937, Geometry Nodes: Nested zones lead to invalid links, although that's not yet clear
 Referenced by issue #166913, Cycles GPU: “Illegal address” in integrator_shade_light_nee with emissive mixed-material mesh on Blackwell GPUs (5.3.0 regression)
+Referenced by issue #166948, Crash purging unused data after deleting a World with an animated node tree
