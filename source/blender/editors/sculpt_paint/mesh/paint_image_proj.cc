@@ -5446,8 +5446,8 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
   LinkNode *node;
   ProjPixel *projPixel;
   Brush *brush = ps->brush;
-  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture3D);
-  const MTex *color_mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture3D);
+  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush);
+  const MTex *color_mtex = BKE_brush_color_texture_get(brush);
 
   int last_index = -1;
   ProjPaintImage *last_projIma = nullptr;

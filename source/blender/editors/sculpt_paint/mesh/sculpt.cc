@@ -967,7 +967,7 @@ static bool brush_uses_topology_rake(const SculptSession &ss, const Brush &brush
  */
 static int sculpt_brush_needs_normal(const SculptSession &ss, const Brush &brush)
 {
-  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush);
   return ((bke::brush::supports_normal_weight(brush) &&
            (bke::brush::normal_weight_get(brush, ss.cache->toggle_settings.invert) > 0.0f)) ||
           ELEM(brush.sculpt_brush_type,
@@ -2749,7 +2749,7 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
 
   if (cache->mirror_symmetry_pass == 0 && cache->radial_symmetry_pass == 0) {
     const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-    const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+    const MTex *mask_tex = BKE_brush_mask_texture_get(brush);
     const float3 tip_normal = eBrushFalloffShape(brush->falloff_shape) ==
                                       PAINT_FALLOFF_SHAPE_SPHERE ?
                                   cache->sculpt_normal_symm :
@@ -3631,7 +3631,7 @@ static void sculpt_fix_noise_tear(const Sculpt &sd, Object &ob)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, PaintMode::Sculpt);
+  const MTex *mtex = BKE_brush_mask_texture_get(&brush);
 
   if (ss.multires_modifier && mtex->tex && mtex->tex->type == TEX_NOISE) {
     multires_stitch_grids(&ob);
@@ -4767,7 +4767,7 @@ std::optional<float3> SculptPaintStroke::get_location(const float2 mouse, bool f
 static void brush_init_tex(const Sculpt &sd, SculptSession &ss)
 {
   const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(brush);
 
   /* Init mtex nodes. */
   if (mask_tex->tex && mask_tex->tex->nodetree) {
@@ -5560,7 +5560,7 @@ void SculptPaintStroke::update_step(wmOperator * /*op*/, const StrokeStep &strok
 static void brush_exit_tex(Sculpt &sd)
 {
   Brush *brush = BKE_paint_brush(&sd.paint);
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(brush);
 
   if (mask_tex->tex && mask_tex->tex->nodetree) {
     ntreeTexEndExecTree(mask_tex->tex->nodetree->runtime->execdata);
@@ -6612,7 +6612,7 @@ void calc_factors_common_mesh_indexed(const Depsgraph &depsgraph,
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, vert_positions, verts, factors);
+  calc_brush_mask_texture_factors(ss, brush, vert_positions, verts, factors);
 }
 
 void calc_factors_common_mesh(const Depsgraph &depsgraph,
@@ -6644,7 +6644,7 @@ void calc_factors_common_mesh(const Depsgraph &depsgraph,
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_cube_tip_factors_common_mesh_indexed(const Depsgraph &depsgraph,
@@ -6691,7 +6691,7 @@ void calc_cube_tip_factors_common_mesh_indexed(const Depsgraph &depsgraph,
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, vert_positions, verts, factors);
+  calc_brush_mask_texture_factors(ss, brush, vert_positions, verts, factors);
 }
 
 void calc_factors_common_grids(const Depsgraph &depsgraph,
@@ -6721,7 +6721,7 @@ void calc_factors_common_grids(const Depsgraph &depsgraph,
 
   auto_mask::calc_grids_factors(depsgraph, object, cache.automasking.get(), node, grids, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_cube_tip_factors_common_grids(const Depsgraph &depsgraph,
@@ -6769,7 +6769,7 @@ void calc_cube_tip_factors_common_grids(const Depsgraph &depsgraph,
 
   auto_mask::calc_grids_factors(depsgraph, object, cache.automasking.get(), node, grids, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_factors_common_bmesh(const Depsgraph &depsgraph,
@@ -6798,7 +6798,7 @@ void calc_factors_common_bmesh(const Depsgraph &depsgraph,
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_cube_tip_factors_common_bmesh(const Depsgraph &depsgraph,
@@ -6845,7 +6845,7 @@ void calc_cube_tip_factors_common_bmesh(const Depsgraph &depsgraph,
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_factors_common_from_orig_data_mesh(const Depsgraph &depsgraph,
@@ -6877,7 +6877,7 @@ void calc_factors_common_from_orig_data_mesh(const Depsgraph &depsgraph,
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_cube_tip_factors_common_from_orig_data_mesh(const Depsgraph &depsgraph,
@@ -6922,7 +6922,7 @@ void calc_cube_tip_factors_common_from_orig_data_mesh(const Depsgraph &depsgraph
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_factors_common_from_orig_data_grids(const Depsgraph &depsgraph,
@@ -6953,7 +6953,7 @@ void calc_factors_common_from_orig_data_grids(const Depsgraph &depsgraph,
 
   auto_mask::calc_grids_factors(depsgraph, object, cache.automasking.get(), node, grids, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_cube_tip_factors_common_from_orig_data_grids(const Depsgraph &depsgraph,
@@ -6997,7 +6997,7 @@ void calc_cube_tip_factors_common_from_orig_data_grids(const Depsgraph &depsgrap
 
   auto_mask::calc_grids_factors(depsgraph, object, cache.automasking.get(), node, grids, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_factors_common_from_orig_data_bmesh(const Depsgraph &depsgraph,
@@ -7027,7 +7027,7 @@ void calc_factors_common_from_orig_data_bmesh(const Depsgraph &depsgraph,
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void calc_cube_tip_factors_common_from_orig_data_bmesh(const Depsgraph &depsgraph,
@@ -7070,7 +7070,7 @@ void calc_cube_tip_factors_common_from_orig_data_bmesh(const Depsgraph &depsgrap
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
-  calc_brush_mask_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_brush_mask_texture_factors(ss, brush, positions, factors);
 }
 
 void fill_factor_from_hide(const Span<bool> hide_vert,
@@ -7509,8 +7509,7 @@ void calc_brush_strength_factors(const StrokeCache &cache,
                                factors);
 }
 
-void calc_brush_mask_texture_factors(const PaintMode paint_mode,
-                                     const SculptSession &ss,
+void calc_brush_mask_texture_factors(const SculptSession &ss,
                                      const Brush &brush,
                                      const Span<float3> vert_positions,
                                      const Span<int> verts,
@@ -7519,7 +7518,7 @@ void calc_brush_mask_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(verts.size() == factors.size());
 
-  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, paint_mode);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush);
   if (!mask_tex->tex) {
     return;
   }
@@ -7539,8 +7538,7 @@ void calc_brush_mask_texture_factors(const PaintMode paint_mode,
   }
 }
 
-void calc_brush_mask_texture_factors(const PaintMode paint_mode,
-                                     const SculptSession &ss,
+void calc_brush_mask_texture_factors(const SculptSession &ss,
                                      const Brush &brush,
                                      const Span<float3> positions,
                                      const MutableSpan<float> factors)
@@ -7548,7 +7546,7 @@ void calc_brush_mask_texture_factors(const PaintMode paint_mode,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(positions.size() == factors.size());
 
-  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, paint_mode);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush);
   if (!mask_tex->tex) {
     return;
   }

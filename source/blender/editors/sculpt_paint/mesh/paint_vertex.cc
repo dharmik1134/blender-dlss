@@ -536,7 +536,7 @@ static void paint_and_tex_color_alpha_intern(
     const VPaint &vp, const ViewContext *vc, const float3 &co, const int thread_id, float4 &r_rgba)
 {
   const Brush *brush = BKE_paint_brush_for_read(&vp.paint);
-  const MTex *mtex = BKE_brush_color_texture_get(brush, PaintMode::Vertex);
+  const MTex *mtex = BKE_brush_color_texture_get(brush);
   BLI_assert(mtex->tex != nullptr);
   if (mtex->brush_map_mode == MTEX_MAP_MODE_3D) {
     BKE_brush_sample_tex_3d(&vp.paint, brush, mtex, co, r_rgba, thread_id, nullptr);

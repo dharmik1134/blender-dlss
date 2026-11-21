@@ -236,7 +236,7 @@ static ushort *brush_painter_mask_ibuf_new(BrushPainter *painter,
   rctf mask_mapping = painter->mask_mapping;
   ImagePool *pool = painter->pool;
 
-  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture2D);
+  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush);
 
   float texco[3];
   ushort *mask, *m;
@@ -275,7 +275,7 @@ static void brush_painter_mask_imbuf_update(BrushPainter *painter,
   BrushPainterCache *cache = &tile->cache;
   rctf tex_mapping = painter->mask_mapping;
   ImagePool *pool = painter->pool;
-  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush, PaintMode::Texture2D);
+  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush);
   ushort res;
 
   bool use_texture_old = (tex_mask_old != nullptr);
@@ -413,7 +413,7 @@ static ImBuf *brush_painter_imbuf_new(
 
   const bool is_float = cache->is_float;
   const bool is_texbrush = cache->is_texbrush;
-  const MTex *mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture2D);
+  const MTex *mtex = BKE_brush_color_texture_get(brush);
 
   int x, y, thread = 0;
   float brush_rgb[3];
@@ -506,7 +506,7 @@ static void brush_painter_imbuf_update(BrushPainter *painter,
   const bool is_float = cache->is_float;
   const bool is_texbrush = cache->is_texbrush;
   const bool use_texture_old = (oldtexibuf != nullptr);
-  const MTex *mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture2D);
+  const MTex *mtex = BKE_brush_color_texture_get(brush);
 
   int x, y, thread = 0;
   float brush_rgb[3];
