@@ -121,9 +121,6 @@ VChar *BKE_vfontdata_char_from_freetypefont(VFont *vfont, uint character)
 
   VChar *che = MEM_new_zeroed<VChar>("objfnt_char");
 
-  /* need to set a size for embolden, etc. */
-  BLF_size(font_id, 16);
-
   if (!BLF_character_to_curves(font_id,
                                character,
                                &che->nurbsbase,
