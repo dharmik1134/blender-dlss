@@ -25,3 +25,4 @@ Referenced by issue #96895, GPU Subdivision destroys vertex color in Eevee
 Referenced by issue #96209, Smear tool painting vertex colors  corrupts color info: part 2
 Referenced by issue #94428, Geometry Nodes - Vertex Color Issues
 Referenced by pull request #166862, Fix #166815: Data Transfer "data_types_loops" wrong in pre-3.2 files
+Referenced by commit adc04d05b693a26fc6567357f4c456b60d0221a8, Fix #166815: Data Transfer "data_types_loops" wrong in pre-3.2 files
