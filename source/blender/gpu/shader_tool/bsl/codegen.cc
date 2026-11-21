@@ -1477,7 +1477,7 @@ struct CodegenContext : NodeErrorHandler {
     /* Emit static variables. */
     for (VarDecl decl : body.children_of_type<VarDecl>()) {
       if (decl.type().is_static()) {
-        var_decl(decl, cls);
+        var_decl(decl, cls, true, true);
       }
     }
 
@@ -1645,7 +1645,7 @@ struct CodegenContext : NodeErrorHandler {
         case NodeType::VarDecl: {
           VarDecl decl = node;
           if (!decl.type().is_static()) {
-            member_count += var_decl(decl, cls);
+            member_count += var_decl(decl, cls, true, true);
           }
           break;
         }
@@ -1766,6 +1766,14 @@ struct CodegenContext : NodeErrorHandler {
     return members;
   }
 
+  string default_value(const SymbolVariable &var, const SymbolClass &parent)
+  {
+    if (var.default_value.is_valid()) {
+      return expr(var.default_value, parent).cast(false, var.type, var.default_value, *this).str;
+    }
+    return default_value(var.type);
+  }
+
   string default_value(const SymbolClass &type)
   {
     if (type.identifier == "float") {
@@ -1784,7 +1792,7 @@ struct CodegenContext : NodeErrorHandler {
       return type.identifier + "(0)";
     }
     return type.identifier + "_ctor_()";
-  };
+  }
 
   /* Return temp variable name for a given index. */
   static string get_temp_name(size_t index)
@@ -1804,6 +1812,9 @@ struct CodegenContext : NodeErrorHandler {
   {
     const string &cls_id = cls.identifier;
 
+    const string original_this_identifier = this_identifier;
+    this_identifier = "r";
+
     string members;
     if (cls.is_union) {
       members = union_ctor(cls);
@@ -1820,7 +1831,6 @@ struct CodegenContext : NodeErrorHandler {
           case NodeType::VarDecl: {
             VarDecl decl = node;
             if (!decl.type().is_static()) {
-              const SymbolClass &type = id_type_lookup_resolved(decl.type().identifier(), cls);
               for (Declarator d : decl.children_of_type<Declarator>()) {
                 const SymbolVariable &var = cls.lookup_variable(table, d.identifier());
                 if (var.is_static || var.bit_offset != 0) {
@@ -1840,7 +1850,7 @@ struct CodegenContext : NodeErrorHandler {
                   access += "[" + var + "]";
                   sub = sub.next();
                 }
-                members += "r." + var.original + access + "=" + default_value(type) + ";";
+                members += "r." + var.original + access + "=" + default_value(var, cls) + ";";
                 members += close;
               }
             }
@@ -1870,6 +1880,8 @@ struct CodegenContext : NodeErrorHandler {
         members += "r._pad=0;";
       }
     }
+
+    this_identifier = original_this_identifier;
 
     return cls_id + " " + cls_id + "_ctor_() {" + cls_id + " r;" + members + "return r;}";
   }
@@ -3002,7 +3014,7 @@ struct CodegenContext : NodeErrorHandler {
   }
 
   /* Return true if declaration was issued. */
-  bool var_decl(VarDecl decl, SymbolScope &scope, bool jump = true)
+  bool var_decl(VarDecl decl, SymbolScope &scope, bool jump = true, bool skip_value = false)
   {
     auto attr = resource_type_from_attributes(decl.attributes()).unwrap(this);
 
@@ -3045,7 +3057,7 @@ struct CodegenContext : NodeErrorHandler {
     }
 
     for (Declarator d : decl.children_of_type<Declarator>()) {
-      declarator(*cls, d, scope);
+      declarator(*cls, d, scope, skip_value);
       match_if(',');
     }
     match_if(';');
