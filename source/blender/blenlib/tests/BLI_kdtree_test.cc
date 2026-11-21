@@ -124,6 +124,19 @@ TEST(kdtree, WithStartingDistance)
             0);
 }
 
+TEST(kdtree, NegativeRadius)
+{
+  const Array<float3> positions = {float3(1.0f, 2.0f, 3.0f)};
+  const KDTree<float3> tree(positions);
+  EXPECT_EQ(tree.count_in_radius(float3(1.0f, 2.0f, 3.0f), -1.0f), 0);
+  Vector<Nearest> found;
+  EXPECT_EQ(tree.find_in_radius(float3(1.0f, 2.0f, 3.0f), -1.0f, found), 0);
+  int visited = 0;
+  tree.foreach_in_radius(
+      float3(1.0f, 2.0f, 3.0f), -1.0f, [&](const int, const float) { visited++; });
+  EXPECT_EQ(visited, 0);
+}
+
 TEST(kdtree, FindNearest)
 {
   const Array<float3> positions = random_points(1000);

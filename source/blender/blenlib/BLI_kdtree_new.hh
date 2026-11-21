@@ -579,7 +579,7 @@ template<typename T>
 template<typename Fn>
 void KDTree<T>::foreach_in_radius(const T &position, const value_type radius, Fn &&fn) const
 {
-  if (this->is_empty()) {
+  if (this->is_empty() || radius < 0) {
     return;
   }
   kdtree::RadiusQuery<value_type, std::decay_t<Fn>> query(radius * radius, std::forward<Fn>(fn));
@@ -604,7 +604,7 @@ int KDTree<T>::find_in_radius(const T &position,
 template<typename T>
 int KDTree<T>::count_in_radius(const T &position, const value_type radius) const
 {
-  if (this->is_empty()) {
+  if (this->is_empty() || radius < 0) {
     return 0;
   }
   kdtree::RadiusQuery<value_type, decltype([](int, value_type) {})> query(radius * radius, {});
