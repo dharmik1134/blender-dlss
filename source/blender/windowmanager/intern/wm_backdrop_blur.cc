@@ -313,6 +313,19 @@ BackdropBlurResult backdrop_blur_chain(BackdropBlurCache &cache,
 {
   int levels;
   float offset;
+
+  /* Skip the chain when the radius is below 0.5 and sample the capture directly. 
+   * The composites must bind blur.texture instead of cache.level[0] for blur_tx. */
+  if (radius < 0.5f) {
+    const float2 tex = float2(GPU_texture_width(src), GPU_texture_height(src));
+    BackdropBlurResult r;
+    r.texture = src;
+    r.rect = src_uv;
+    r.clamp = float4(src_uv.x + 0.5f / tex.x, src_uv.y + 0.5f / tex.y,
+                    src_uv.x + src_uv.z - 0.5f / tex.x, src_uv.y + src_uv.w - 0.5f / tex.y);
+    return r;
+  }
+
   blur_levels_from_radius(radius, levels, offset);
 
   int2 content[BLUR_LEVELS_MAX];
@@ -521,9 +534,9 @@ BackdropBlurParams blur_params_from_theme_blur(const ThemeBlur &tb)
 
 /* Draw the blurred level through a rounded-rect mask. `rect` is in source px (origin 0), so
  * `gl_FragCoord` and the mask share a space. */
-static void blur_composite_rect(const BackdropBlurCache &cache,
-                                const BackdropBlurParams &p,
+static void blur_composite_rect(const BackdropBlurParams &p,
                                 gpu::Texture *capture_tx,
+                                gpu::Texture *blur_tx,
                                 const rcti &rect,
                                 const float4 &blur_rect,
                                 const float4 &blur_clamp)
@@ -559,8 +572,7 @@ static void blur_composite_rect(const BackdropBlurCache &cache,
   set4("blur_rect", blur_rect);
   /* The alpha-threshold path is unused here, but the sampler must still be bound. */
   GPU_texture_bind(capture_tx, GPU_shader_get_sampler_binding(sh, "region_tx"));
-  GPU_texture_bind(GPU_offscreen_color_texture(cache.level[0]),
-                   GPU_shader_get_sampler_binding(sh, "blur_tx"));
+  GPU_texture_bind(blur_tx,    GPU_shader_get_sampler_binding(sh, "blur_tx"));
 
   if (use_glass) {
     const LiquidGlassShapesAppearance a = liquidGlassAppearance(float2(half_x, half_y));
@@ -597,7 +609,7 @@ static void blur_composite_rect(const BackdropBlurCache &cache,
   GPU_batch_draw(quad);
 
   GPU_texture_unbind(capture_tx);
-  GPU_texture_unbind(GPU_offscreen_color_texture(cache.level[0]));
+  GPU_texture_unbind(blur_tx);
 }
 
 void WM_backdrop_blur_rect_begin(const ARegion *region)
@@ -614,7 +626,7 @@ void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float rad
                            const ThemeBlur *tb_in, GPUViewport *merge_source, const float *light_dir)
 {
   const ThemeBlur &tb = tb_in ? *tb_in : ui::theme::theme_get()->space_node.overlap_blur;
-  if (!tb.enable || tb.radius < 0.5f) {
+  if (!tb.enable || (tb.radius < 0.5f && tb.type != TH_BLUR_LIQUID_GLASS)) {
     return;
   }
   gpu::FrameBuffer *source_fb = GPU_framebuffer_active_get();
@@ -684,7 +696,7 @@ void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float rad
                        GPU_MATRIX_ORTHO_CLIP_FAR_DEFAULT);
 
   /* Mask with the node's own rect, not the padded one. */
-  blur_composite_rect(cache, p, cap_tx, rect_px, blur.rect, blur.clamp);
+  blur_composite_rect(p, cap_tx, blur.texture, rect_px, blur.rect, blur.clamp);
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();

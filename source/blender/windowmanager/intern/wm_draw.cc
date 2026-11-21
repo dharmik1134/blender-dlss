@@ -712,8 +712,10 @@ static void wm_draw_region_backdrop_blur(
   const float radius = p.radius;
   const Span<bke::RegionBlurRect> items = region->runtime->blur_rects.as_span();
 
-  if (radius < 0.5f || !region->runtime->draw_buffer || ED_region_blend_alpha(region) < 1.0f) {
-    return; /* Disabled, or slide animation (M1 limit). */
+  if ((radius < 0.5f && p.type != TH_BLUR_LIQUID_GLASS) ||
+      !region->runtime->draw_buffer ||
+      ED_region_blend_alpha(region) < 1.0f) {
+    return; /* Disabled, or slide animation. */
   }
   gpu::FrameBuffer *back = GPU_framebuffer_back_get();
   if (GPU_framebuffer_active_get() != back) {
@@ -818,10 +820,10 @@ static void wm_draw_region_backdrop_blur(
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_icon"), 4, 1, rectt);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_rect"), 4, 1, blur_rect);
 
-  gpu::Texture *region_tx = wm_draw_region_texture(region, view); // !!!
-  GPU_texture_bind(region_tx, GPU_shader_get_sampler_binding(sh, "region_tx"));
-  GPU_texture_bind(GPU_offscreen_color_texture(cache.level[0]),
-                   GPU_shader_get_sampler_binding(sh, "blur_tx"));
+  gpu::Texture *region_tx = wm_draw_region_texture(region, view);
+
+  GPU_texture_bind(region_tx,    GPU_shader_get_sampler_binding(sh, "region_tx"));
+  GPU_texture_bind(blur.texture, GPU_shader_get_sampler_binding(sh, "blur_tx"));
 
   if (use_glass) {
     const LiquidGlassShapesAppearance a = liquidGlassAppearance(float2(mask_rect[2], mask_rect[3]));
@@ -912,7 +914,7 @@ static void wm_draw_region_backdrop_blur(
   }
 
   GPU_texture_unbind(region_tx);
-  GPU_texture_unbind(GPU_offscreen_color_texture(cache.level[0]));
+  GPU_texture_unbind(blur.texture);
 }
 
 // TODO(Tri): Pies and tooltips record no rect & still use the alpha-threshold mask.
