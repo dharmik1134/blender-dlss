@@ -4767,9 +4767,14 @@ std::optional<float3> SculptPaintStroke::get_location(const float2 mouse, bool f
 static void brush_init_tex(const Sculpt &sd, SculptSession &ss)
 {
   const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
+  const MTex *color_tex = BKE_brush_color_texture_get(brush);
   const MTex *mask_tex = BKE_brush_mask_texture_get(brush);
 
   /* Init mtex nodes. */
+  if (color_tex->tex && color_tex->tex->nodetree) {
+    /* Has internal flag to detect it only does it once. */
+    ntreeTexBeginExecTree(color_tex->tex->nodetree);
+  }
   if (mask_tex->tex && mask_tex->tex->nodetree) {
     /* Has internal flag to detect it only does it once. */
     ntreeTexBeginExecTree(mask_tex->tex->nodetree);
@@ -5560,8 +5565,12 @@ void SculptPaintStroke::update_step(wmOperator * /*op*/, const StrokeStep &strok
 static void brush_exit_tex(Sculpt &sd)
 {
   Brush *brush = BKE_paint_brush(&sd.paint);
+  const MTex *color_tex = BKE_brush_color_texture_get(brush);
   const MTex *mask_tex = BKE_brush_mask_texture_get(brush);
 
+  if (color_tex->tex && color_tex->tex->nodetree) {
+    ntreeTexEndExecTree(color_tex->tex->nodetree->runtime->execdata);
+  }
   if (mask_tex->tex && mask_tex->tex->nodetree) {
     ntreeTexEndExecTree(mask_tex->tex->nodetree->runtime->execdata);
   }
