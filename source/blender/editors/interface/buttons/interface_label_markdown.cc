@@ -147,6 +147,7 @@ static void markdown_apply_item_font(const MarkdownItemText &item)
 static void markdown_disable_item_font(const MarkdownItemText &item)
 {
   BLF_disable(item.fontid, BLF_ITALIC);
+  BLF_character_weight(item.fontid, BLF_default_weight(item.fontid));
 }
 
 /**
@@ -271,6 +272,12 @@ class MarkdownLayouter {
         blf_mono_font, widget_style.points, widget_style.character_weight, 700);
     x_ = 0.0f;
     y_ = 0.0f;
+  }
+
+  ~MarkdownLayouter()
+  {
+    BLF_character_weight(main_font_.fontid, main_font_.default_weight);
+    BLF_character_weight(mono_font_.fontid, mono_font_.default_weight);
   }
 
   FontConfig make_font_config(const int fontid,
