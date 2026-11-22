@@ -475,6 +475,66 @@ static void block_region_popup_window_listener(const wmRegionListenerParams *par
   }
 }
 
+/**
+ * Torn off menus stay open while the user keeps working,
+ * refresh them when what they display may have changed.
+ */
+static void block_region_popup_refresh_listener(const wmRegionListenerParams *params)
+{
+  ARegion *region = params->region;
+  const wmNotifier *wmn = params->notifier;
+  bool refresh = false;
+
+  switch (wmn->category) {
+    case NC_WINDOW:
+    case NC_SCREEN:
+    case NC_WORKSPACE:
+    case NC_SPACE:
+    case NC_ID:
+      refresh = true;
+      break;
+    case NC_WM:
+      refresh = ELEM(wmn->data, ND_HISTORY, ND_FILEREAD);
+      break;
+    case NC_SCENE:
+      refresh = ELEM(wmn->data,
+                     ND_MODE,
+                     ND_OB_ACTIVE,
+                     ND_OB_SELECT,
+                     ND_LAYER,
+                     ND_LAYER_CONTENT,
+                     ND_TOOLSETTINGS);
+      break;
+    case NC_OBJECT:
+      refresh = ELEM(wmn->data, ND_MODIFIER, ND_CONSTRAINT, ND_PARENT);
+      break;
+    case NC_GEOM:
+      refresh = (wmn->data == ND_SELECT);
+      break;
+  }
+
+  if (refresh) {
+    ED_region_tag_refresh_ui(region);
+    ED_region_tag_redraw(region);
+  }
+}
+
+void popup_block_region_listen_for_refresh(ARegion *region)
+{
+  /* A copy of the type set in #popup_block_create since that one is shared by all popups. */
+  static ARegionType type;
+  static bool is_init = false;
+  if (!is_init) {
+    memset(&type, 0, sizeof(ARegionType));
+    type.draw = block_region_draw;
+    type.layout = block_region_refresh;
+    type.listener = block_region_popup_refresh_listener;
+    type.regionid = RGN_TYPE_TEMPORARY;
+    is_init = true;
+  }
+  region->runtime->type = &type;
+}
+
 static void popup_block_clip(wmWindow *window, Block *block)
 {
   const float xmin_orig = block->rect.xmin;

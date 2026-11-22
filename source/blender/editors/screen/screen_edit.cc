@@ -876,6 +876,11 @@ void ED_region_exit(bContext *C, ARegion *region)
   wmWindow *win = CTX_wm_window(C);
   ARegion *prevar = CTX_wm_region(C);
 
+  if (region->regiontype != RGN_TYPE_TEMPORARY) {
+    /* Menus torn off from this region use it for their context. */
+    ui::popup_menu_tearoff_close_by_context(C, nullptr, region);
+  }
+
   if (region->runtime->type && region->runtime->type->exit) {
     region->runtime->type->exit(wm, region);
   }
@@ -934,6 +939,9 @@ void ED_area_exit(bContext *C, ScrArea *area)
   wmWindowManager *wm = CTX_wm_manager(C);
   wmWindow *win = CTX_wm_window(C);
   ScrArea *prevsa = CTX_wm_area(C);
+
+  /* Menus torn off from this area use it for their context. */
+  ui::popup_menu_tearoff_close_by_context(C, area, nullptr);
 
   if (area->type && area->type->exit) {
     area->type->exit(wm, area);

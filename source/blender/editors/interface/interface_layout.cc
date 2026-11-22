@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fmt/format.h>
+#include <memory>
 
 #include "MEM_guardedalloc.h"
 
@@ -6359,6 +6360,61 @@ MenuType *button_menutype_get(const Button *but)
     return reinterpret_cast<MenuType *>(but->poin);
   }
   return nullptr;
+}
+
+std::optional<PopupMenuTearoffSource> menutype_tearoff_source_get(MenuType *mt)
+{
+  if (!(mt && mt->idname[0] && mt->draw)) {
+    return std::nullopt;
+  }
+  PopupMenuTearoffSource source;
+  const char *label = CTX_IFACE_(mt->translation_context, mt->label);
+  source.title = label[0] ? label : IFACE_("Menu");
+  source.draw_fn = [mt](bContext *C, Layout *layout) { item_menutype_func(C, layout, mt); };
+  source.srna_owner = mt->rna_ext.srna;
+  return source;
+}
+
+std::optional<PopupMenuTearoffSource> button_menu_tearoff_source_get(const Button *but)
+{
+  if (MenuType *mt = button_menutype_get(but)) {
+    return menutype_tearoff_source_get(mt);
+  }
+
+  if (but->menu_create_func == menu_item_enum_opname_menu) {
+    /* A menu of the options of an operator, see #menu_item_enum_opname_menu. */
+    const MenuItemLevel *lvl = static_cast<const MenuItemLevel *>(but->func_argN);
+    wmOperatorType *ot = WM_operatortype_find(lvl->opname, true);
+    if (ot == nullptr) {
+      return std::nullopt;
+    }
+
+    PopupMenuTearoffSource source;
+    /* The name without the shortcut. */
+    const StringRef name = but->str;
+    const int64_t sep_index = (but->flag & BUT_HAS_SEP_CHAR) ? name.rfind(UI_SEP_CHAR) :
+                                                               StringRef::not_found;
+    source.title = (sep_index != StringRef::not_found) ? name.substr(0, sep_index) : name;
+
+    /* The operator properties are owned by the button that opens the menu, keep a copy. */
+    std::shared_ptr<IDProperty> properties;
+    if (but->opptr && but->opptr->data) {
+      properties = std::shared_ptr<IDProperty>(
+          IDP_CopyProperty(but->opptr->data_as<IDProperty>()),
+          [](IDProperty *idprop) { IDP_FreeProperty(idprop); });
+    }
+    source.draw_fn = [opname = std::string(lvl->opname),
+                      propname = std::string(lvl->propname),
+                      opcontext = lvl->opcontext,
+                      properties](bContext * /*C*/, Layout *layout) {
+      layout->operator_context_set(opcontext);
+      layout->op_enum(opname, propname, properties.get(), opcontext, UI_ITEM_NONE);
+    };
+    source.srna_owner = ot->rna_ext.srna;
+    return source;
+  }
+
+  return std::nullopt;
 }
 
 PanelType *button_paneltype_get(const Button *but)

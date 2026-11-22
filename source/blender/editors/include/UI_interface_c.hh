@@ -606,6 +606,11 @@ enum class ButtonType : int8_t {
   Decorator,
   /** An item a view (see #ui::AbstractViewItem). */
   ViewItem,
+  /**
+   * In a menu: the line at the top which tears the menu off into a floating menu that stays open.
+   * In a torn off menu: the button that closes it.
+   */
+  TearOff,
 };
 
 inline char but_pointer_bit_max_index(ButPointerType pointer_type)
@@ -2449,6 +2454,11 @@ void popup_handlers_add(bContext *C,
                         char flag);
 void popup_handlers_remove(ListBaseT<wmEventHandler> *handlers, PopupBlockHandle *popup);
 void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers);
+/**
+ * Close torn off menus which were torn off from \a area or \a region (either may be null),
+ * to be called before these are freed or re-initialized.
+ */
+void popup_menu_tearoff_close_by_context(bContext *C, const ScrArea *area, const ARegion *region);
 
 /**
  * Tags for refresh popup/menu handlers referencing a #StructRNA that is being unregistered,

@@ -4216,6 +4216,121 @@ static void draw_separator(const uiWidgetColors *wcol, Button *but, const rcti *
   immUnbindProgram();
 }
 
+/**
+ * The handle at the top of a menu, to tear it off.
+ */
+static void draw_menu_tearoff_line(const uiWidgetColors *wcol, const Button *but, const rcti *rect)
+{
+  const bool is_hover = (but->flag & UI_HOVER) != 0;
+
+  if (is_hover) {
+    rctf rectf;
+    BLI_rctf_rcti_copy(&rectf, rect);
+    const float color[4] = {
+        wcol->inner_sel[0] / 255.0f,
+        wcol->inner_sel[1] / 255.0f,
+        wcol->inner_sel[2] / 255.0f,
+        wcol->inner_sel[3] / 255.0f,
+    };
+    draw_roundbox_corner_set(CNR_ALL);
+    draw_roundbox_4fv(&rectf, true, 0.25f * BLI_rctf_size_y(&rectf), color);
+  }
+
+  const uchar *text = is_hover ? wcol->text_sel : wcol->text;
+  const uchar col[4] = {text[0], text[1], text[2], uchar(is_hover ? 230 : 128)};
+
+  /* Two rows of dots like the grip to drag panels (#ICON_GRIP: 1 pixel dots, 3 pixels apart),
+   * drawn here instead of repeating the icon so the spacing stays even over any width.
+   * Sizes are whole pixels to keep the dots crisp. */
+  const int dot = std::max(1, int(roundf(UI_SCALE_FAC)));
+  const int pitch = std::max(dot + 1, int(roundf(3.0f * UI_SCALE_FAC)));
+  const int rows = 2;
+
+  /* The dots span this much of the width, centered. */
+  const float width_factor = 0.8f;
+  const int width = int(width_factor * BLI_rcti_size_x(rect));
+  const int columns = (width + (pitch - dot)) / pitch;
+  if (columns < 1) {
+    return;
+  }
+  const int xmin = BLI_rcti_cent_x(rect) - ((columns - 1) * pitch + dot) / 2;
+  const int ymin = BLI_rcti_cent_y(rect) - ((rows - 1) * pitch + dot) / 2;
+
+  const uint pos = GPU_vertformat_attr_add(
+      immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
+  immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
+
+  GPU_blend(GPU_BLEND_ALPHA);
+  immUniformColor4ubv(col);
+
+  immBegin(GPU_PRIM_TRIS, columns * rows * 6);
+  for (int row = 0; row < rows; row++) {
+    const float y0 = ymin + row * pitch;
+    const float y1 = y0 + dot;
+    for (int column = 0; column < columns; column++) {
+      const float x0 = xmin + column * pitch;
+      const float x1 = x0 + dot;
+      immVertex2f(pos, x0, y0);
+      immVertex2f(pos, x1, y0);
+      immVertex2f(pos, x1, y1);
+      immVertex2f(pos, x0, y0);
+      immVertex2f(pos, x1, y1);
+      immVertex2f(pos, x0, y1);
+    }
+  }
+  immEnd();
+
+  GPU_blend(GPU_BLEND_NONE);
+
+  immUnbindProgram();
+}
+
+/**
+ * The button at the top-right of a torn off menu, to close it.
+ *
+ * Drawn here instead of as a menu item so the icon is centered in a square highlight
+ * which lines up with the highlight of the menu's items.
+ */
+static void draw_menu_tearoff_close(const uiWidgetColors *wcol,
+                                    const Button *but,
+                                    const rcti *rect)
+{
+  const float zoom = 1.0f / but->block->aspect;
+  const bool is_hover = (but->flag & (UI_HOVER | UI_SELECT)) != 0;
+
+  /* The button is a square with the menu item padding added on the right. */
+  const int size = BLI_rcti_size_y(rect);
+  rcti box = *rect;
+  box.xmax = std::max(rect->xmin + size, rect->xmax - int(roundf(zoom * UI_MENU_ITEM_PADDING_X)));
+  box.xmin = box.xmax - size;
+
+  if (is_hover) {
+    rctf boxf;
+    BLI_rctf_rcti_copy(&boxf, &box);
+    const float color[4] = {
+        wcol->inner_sel[0] / 255.0f,
+        wcol->inner_sel[1] / 255.0f,
+        wcol->inner_sel[2] / 255.0f,
+        wcol->inner_sel[3] / 255.0f,
+    };
+    draw_roundbox_corner_set(CNR_ALL);
+    draw_roundbox_4fv(&boxf, true, widget_radius_from_zoom(zoom, wcol), color);
+  }
+
+  const float aspect = but->block->aspect * UI_INV_SCALE_FAC;
+  const float icon_size = ICON_DEFAULT_HEIGHT / aspect;
+  /* Pixel aligned so the icon is crisp. Round down: the cross is drawn half a pixel towards the
+   * top-right of the icon's bounds, so this centers it when the highlight's size is odd. */
+  const float xs = floorf(box.xmin + 0.5f * (size - icon_size));
+  const float ys = floorf(box.ymin + 0.5f * (size - icon_size));
+  const uchar *text = is_hover ? wcol->text_sel : wcol->text;
+  const uchar color[4] = {text[0], text[1], text[2], 255};
+
+  GPU_blend(GPU_BLEND_ALPHA);
+  icon_draw_ex(xs, ys, but->icon, aspect, is_hover ? 1.0f : 0.7f, 0.0f, color, false, nullptr);
+  GPU_blend(GPU_BLEND_NONE);
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -5009,7 +5124,7 @@ static void widget_menu_itembut(uiWidgetColors *wcol,
   widget_init(&wtb);
 
   /* Padding on the sides. */
-  const float padding = zoom * 0.125f * U.widget_unit;
+  const float padding = zoom * UI_MENU_ITEM_PADDING_X;
   rect->xmin += padding;
   rect->xmax -= padding;
 
@@ -5736,6 +5851,14 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
         /* Add horizontal padding between the line and menu sides. */
         BLI_rcti_pad(rect, int(-7.0f * UI_SCALE_FAC), 0);
         draw_separator(&tui->wcol_menu_item, but, rect);
+        break;
+      case ButtonType::TearOff:
+        if (but->icon == ICON_NONE) {
+          draw_menu_tearoff_line(&tui->wcol_menu_item, but, rect);
+        }
+        else {
+          draw_menu_tearoff_close(&tui->wcol_menu_item, but, rect);
+        }
         break;
       default: {
         const bool use_unpadded = (but->flag & BUT_ICON_PREVIEW) ||

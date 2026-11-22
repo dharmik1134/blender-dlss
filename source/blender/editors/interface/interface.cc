@@ -648,6 +648,45 @@ static void block_bounds_calc_popup(
   }
 }
 
+/**
+ * The line to tear off a menu spans the width of the menu,
+ * the button to close a torn off menu is placed at the right of its title.
+ *
+ * Do this once the menu's columns have their final size (see #block_bounds_calc_text).
+ */
+static void block_bounds_calc_tearoff_buttons(Block *block)
+{
+  float xmin = FLT_MAX;
+  float xmax = -FLT_MAX;
+  bool has_tearoff = false;
+  for (const Button &but : block->buttons()) {
+    if (but.type == ButtonType::TearOff) {
+      has_tearoff = true;
+    }
+    xmin = std::min(xmin, but.rect.xmin);
+    xmax = std::max(xmax, but.rect.xmax);
+  }
+  if (!has_tearoff) {
+    return;
+  }
+  for (Button &but : block->buttons()) {
+    if (but.type != ButtonType::TearOff) {
+      continue;
+    }
+    but.rect.xmax = xmax;
+    if (but.icon != ICON_NONE) {
+      /* Close button: a square, inset from the side of the menu like the menu items are
+       * (see #UI_MENU_ITEM_PADDING_X). */
+      const float size = BLI_rctf_size_y(&but.rect) + UI_MENU_ITEM_PADDING_X;
+      but.rect.xmin = std::max(xmin, xmax - size);
+    }
+    else {
+      but.rect.xmin = xmin;
+    }
+    button_update(&but);
+  }
+}
+
 void block_bounds_set_normal(Block *block, int addval)
 {
   if (block == nullptr) {
@@ -2264,6 +2303,10 @@ void block_end_ex(const bContext *C,
     case BLOCK_BOUNDS_POPUP_MENU:
       block_bounds_calc_popup(window, block, block->bounds_type, xy, r_xy);
       break;
+  }
+
+  if (block_is_menu(block)) {
+    block_bounds_calc_tearoff_buttons(block);
   }
 
   /* Update bounds of all views in this block. If this block is a panel, this will be done later in

@@ -13,6 +13,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <optional>
+#include <string>
 
 #include "MEM_guardedalloc.h"
 
@@ -130,7 +132,12 @@ static Button *popup_menu_memory__internal(Block *block, Button *but)
     /* Prevent labels (typically headings), from being returned in the case the text
      * happens to matches one of the menu items.
      * Skip separators too as checking them is redundant. */
-    if (ELEM(but_iter.type, ButtonType::Label, ButtonType::Sepr, ButtonType::SeprLine)) {
+    if (ELEM(but_iter.type,
+             ButtonType::Label,
+             ButtonType::Sepr,
+             ButtonType::SeprLine,
+             ButtonType::TearOff))
+    {
       continue;
     }
     if (mem[hash_mod] == popup_string_hash(but_iter.str, but_iter.flag & BUT_HAS_SEP_CHAR)) {
@@ -169,8 +176,73 @@ struct PopupMenu {
   int mx, my;
   bool popup, slideout;
 
+  /** A torn off menu, see #PopupBlockHandle::is_tearoff. */
+  bool tearoff = false;
+  /** Operator context & context of the menu that was torn off. */
+  wm::OpCallContext tearoff_opcontext = wm::OpCallContext::InvokeDefault;
+  std::optional<bContextStore> tearoff_context;
+
   std::function<void(bContext *C, Layout *layout)> menu_func;
 };
+
+/** Height of the line at the top of menus that tears them off. */
+#define UI_MENU_TEAROFF_HEIGHT int(0.4f * UI_UNIT_Y)
+
+/**
+ * Add the line at the top of a menu which tears it off, see #popup_menu_tearoff.
+ */
+static void popup_menu_tearoff_line_add(Layout &layout, PopupMenuTearoffSource source)
+{
+  Block *block = layout.block();
+  block_layout_set_current(block, &layout);
+  Button *but = uiDefBut(block,
+                         ButtonType::TearOff,
+                         "",
+                         0,
+                         0,
+                         UI_UNIT_X * 5,
+                         UI_MENU_TEAROFF_HEIGHT,
+                         nullptr,
+                         0.0,
+                         0.0,
+                         TIP_("Tear off this menu, keeping it open as a floating menu"));
+  /* Used when the button is pressed, see #apply_but_TEAROFF. */
+  if (but->func_argN && but->func_argN_free_fn) {
+    but->func_argN_free_fn(but->func_argN);
+  }
+  but->func_argN = MEM_new<PopupMenuTearoffSource>(__func__, std::move(source));
+  but->func_argN_free_fn = but_func_argN_free<PopupMenuTearoffSource>;
+  but->func_argN_copy_fn = but_func_argN_copy<PopupMenuTearoffSource>;
+  /* Store so the torn off menu runs operators the same way this menu does. */
+  but->opcontext = layout.operator_context();
+}
+
+/**
+ * Add the title of a torn off menu, with a button to close it.
+ * The title can be used to drag the menu, see #handle_menu_event.
+ */
+static void popup_menu_tearoff_header_add(Layout &layout, const StringRef title)
+{
+  Block *block = layout.block();
+  /* Overlap so the layout doesn't treat these as separate menu columns,
+   * the close button is moved to the right when calculating the block's bounds. */
+  Layout &overlap = layout.overlap();
+  overlap.label(title, ICON_NONE);
+  block_layout_set_current(block, &overlap);
+  uiDefIconBut(block,
+               ButtonType::TearOff,
+               ICON_X,
+               0,
+               0,
+               UI_UNIT_X,
+               UI_UNIT_Y,
+               nullptr,
+               0.0,
+               0.0,
+               TIP_("Close this menu"));
+  block_layout_set_current(block, &layout);
+  layout.separator();
+}
 
 /**
  * \param title: Optional. If set, it will be used to store recently opened menus so they can be
@@ -192,9 +264,11 @@ static void popup_menu_create_block(bContext *C,
    * `puphash` later (see `button_activate_exit`) though multiple menus without a label might fight
    * for the same storage of the menu memory. Using `idname` instead (or in combination with the
    * label) for the hash could be investigated to solve this. */
-  pup->block->flag |= BLOCK_POPUP_MEMORY;
-  if (!title.is_empty()) {
-    pup->block->puphash = popup_menu_hash(title);
+  if (!pup->tearoff) {
+    pup->block->flag |= BLOCK_POPUP_MEMORY;
+    if (!title.is_empty()) {
+      pup->block->puphash = popup_menu_hash(title);
+    }
   }
   pup->layout = &block_layout(pup->block,
                               LayoutDirection::Vertical,
@@ -211,8 +285,9 @@ static void popup_menu_create_block(bContext *C,
    * where having invoke doesn't make sense.
    * When the menu was opened from a button, use invoke still for compatibility. This used to be
    * the default and changing now could cause issues. */
-  const wm::OpCallContext opcontext = pup->but ? wm::OpCallContext::InvokeRegionWin :
-                                                 wm::OpCallContext::ExecRegionWin;
+  const wm::OpCallContext opcontext = pup->tearoff ? pup->tearoff_opcontext :
+                                      pup->but     ? wm::OpCallContext::InvokeRegionWin :
+                                                     wm::OpCallContext::ExecRegionWin;
 
   pup->layout->operator_context_set(opcontext);
 
@@ -220,6 +295,9 @@ static void popup_menu_create_block(bContext *C,
     if (pup->but->context) {
       pup->layout->context_copy(pup->but->context);
     }
+  }
+  else if (pup->tearoff && pup->tearoff_context) {
+    pup->layout->context_copy(&*pup->tearoff_context);
   }
 }
 
@@ -234,6 +312,14 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
 
     if (pup->menu_func) {
       pup->block->handle = handle;
+      if (pup->but) {
+        /* Pull-down menus and sub-menus, other menus add this with their title. */
+        if (std::optional<PopupMenuTearoffSource> source = button_menu_tearoff_source_get(
+                pup->but))
+        {
+          popup_menu_tearoff_line_add(*pup->layout, std::move(*source));
+        }
+      }
       pup->menu_func(C, pup->layout);
       pup->block->handle = nullptr;
     }
@@ -293,9 +379,30 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
 
   block_layout_resolve(block);
 
-  block_flag_enable(block, BLOCK_MOVEMOUSE_QUIT | BLOCK_NUMSELECT);
+  if (pup->tearoff) {
+    /* Stays open when moving the cursor away, see #PopupBlockHandle::is_tearoff. */
+    block_flag_enable(block, BLOCK_NUMSELECT);
+  }
+  else {
+    block_flag_enable(block, BLOCK_MOVEMOUSE_QUIT | BLOCK_NUMSELECT);
+  }
 
-  if (pup->popup) {
+  if (pup->tearoff) {
+    block_flag_enable(block, BLOCK_LOOP);
+    block_theme_style_set(block, BLOCK_THEME_STYLE_POPUP);
+    block_direction_set(block, direction);
+
+    if (!handle->refresh) {
+      /* Place the top-left corner at the requested location. When refreshing, this has been
+       * updated to match the actual location of the menu (it may have been dragged). */
+      handle->popup_create_vars.event_xy[0] = pup->mx;
+      handle->popup_create_vars.event_xy[1] = pup->my;
+    }
+
+    block->minbounds = minwidth;
+    block_bounds_set_menu(block, 1, nullptr);
+  }
+  else if (pup->popup) {
     int offset[2] = {0, 0};
 
     Button *but_activate = nullptr;
@@ -330,6 +437,11 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
         offset[1] = 2.1 * UI_UNIT_Y;
 
         for (Button &but_iter : block->buttons()) {
+          if (but_iter.type == ButtonType::TearOff) {
+            /* Don't place the cursor over the line that tears off the menu. */
+            offset[1] += BLI_rctf_size_y(&but_iter.rect);
+            continue;
+          }
           if (button_is_editable(&but_iter)) {
             but_activate = &but_iter;
             break;
@@ -615,6 +727,9 @@ static void popup_menu_create_from_menutype(bContext *C,
       nullptr,
       title,
       [mt, title, icon](bContext *C, Layout *layout) -> void {
+        if (std::optional<PopupMenuTearoffSource> source = menutype_tearoff_source_get(mt)) {
+          popup_menu_tearoff_line_add(*layout, std::move(*source));
+        }
         if (title && title[0]) {
           create_title_button(*layout, title, icon);
         }
@@ -631,6 +746,50 @@ static void popup_menu_create_from_menutype(bContext *C,
   else if (mt->idname[0]) {
     status.item(IFACE_("Search"), ICON_EVENT_SPACEKEY);
   }
+}
+
+void popup_menu_tearoff(bContext *C,
+                        const PopupMenuTearoffSource &source,
+                        const int xy[2],
+                        const wm::OpCallContext opcontext,
+                        const bContextStore *context)
+{
+  wmWindow *window = CTX_wm_window(C);
+  if (window == nullptr || CTX_wm_screen(C) == nullptr) {
+    return;
+  }
+
+  PopupMenu *pup = MEM_new<PopupMenu>(__func__);
+  pup->popup = true;
+  pup->tearoff = true;
+  pup->tearoff_opcontext = opcontext;
+  if (context) {
+    pup->tearoff_context = *context;
+  }
+  pup->mx = xy[0];
+  pup->my = xy[1];
+
+  pup->menu_func = [source](bContext *C, Layout *layout) -> void {
+    popup_menu_tearoff_header_add(*layout, source.title);
+    source.draw_fn(C, layout);
+  };
+
+  /* The menu outlives the popup it may have been torn off from. */
+  ARegion *region_popup_prev = CTX_wm_region_popup(C);
+  CTX_wm_region_popup_set(C, nullptr);
+
+  PopupBlockHandle *handle = popup_block_create(
+      C, nullptr, nullptr, nullptr, block_func_POPUP, pup, block_free_func_POPUP, true);
+  handle->popup = true;
+  handle->is_tearoff = true;
+  /* Close when the type that owns the menu is unregistered. */
+  handle->srna_owner = source.srna_owner;
+  popup_block_region_listen_for_refresh(handle->region);
+
+  CTX_wm_region_popup_set(C, region_popup_prev);
+
+  popup_handlers_add(C, &window->runtime->modalhandlers, handle, 0);
+  WM_event_add_mousemove(window);
 }
 
 wmOperatorStatus popup_menu_invoke(bContext *C, const char *idname, ReportList *reports)

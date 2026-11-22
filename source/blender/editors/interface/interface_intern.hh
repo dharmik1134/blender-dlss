@@ -11,6 +11,7 @@
 #include <functional>
 #include <optional>
 #include <ranges>
+#include <string>
 
 #include "BLI_compiler_attrs.hh"
 #include "BLI_enum_flags.hh"
@@ -1082,6 +1083,15 @@ struct PopupBlockHandle {
   bool can_refresh = false;
   bool refresh = false;
 
+  /**
+   * A menu that was torn off: it stays open until closed explicitly and only handles events
+   * while the cursor is over it (or while one of its buttons or sub-menus is in use),
+   * so the rest of the interface remains usable.
+   */
+  bool is_tearoff = false;
+  /** The cursor was over the torn off menu when the last event was handled. */
+  bool tearoff_is_inside = false;
+
   wmTimer *scrolltimer = nullptr;
   float scrolloffset = 0.0f;
   float scrollmin = 0.0f;
@@ -1232,6 +1242,40 @@ PopupBlockHandle *popup_menu_create(bContext *C,
                                     MenuCreateFunc menu_func,
                                     void *arg,
                                     bool can_refresh);
+/**
+ * What is needed to re-create a menu as a torn off menu, see #popup_menu_tearoff.
+ * The handle to tear off a menu is only added to menus which can provide this.
+ */
+struct PopupMenuTearoffSource {
+  std::string title;
+  /** Adds the contents of the menu, without depending on the button that opened the menu. */
+  std::function<void(bContext *C, Layout *layout)> draw_fn;
+  /** Optional type that owns the menu, the torn off menu is closed when it's unregistered. */
+  StructRNA *srna_owner = nullptr;
+};
+
+/**
+ * Open a torn off menu: a floating menu that stays open until it's closed,
+ * while the rest of the interface remains usable.
+ *
+ * \param xy: The top-left corner of the menu in window space.
+ * \param opcontext: The operator context of the menu that is torn off.
+ * \param context: Optional context of the menu that is torn off (copied).
+ */
+void popup_menu_tearoff(bContext *C,
+                        const PopupMenuTearoffSource &source,
+                        const int xy[2],
+                        wm::OpCallContext opcontext,
+                        const bContextStore *context);
+
+/* `interface_layout.cc` */
+
+std::optional<PopupMenuTearoffSource> menutype_tearoff_source_get(MenuType *mt);
+/**
+ * \return how to tear off the menu \a but opens, when this kind of menu supports it:
+ * menus from a menu type and menus of the options of an operator (#Layout::op_menu_enum).
+ */
+std::optional<PopupMenuTearoffSource> button_menu_tearoff_source_get(const Button *but);
 
 /* `interface_region_popover.cc` */
 
@@ -1265,6 +1309,14 @@ void pie_menu_level_create(Block *block,
 void popup_translate(ARegion *region, const int mdiff[2]);
 void popup_block_free(bContext *C, PopupBlockHandle *handle);
 void popup_block_scrolltest(Block *block);
+/** Padding between the side of a menu and the highlight of its items. */
+#define UI_MENU_ITEM_PADDING_X (0.125f * U.widget_unit)
+
+/**
+ * Make the popup region refresh when the state it displays may have changed,
+ * for popups that stay open while the user keeps working (torn off menus).
+ */
+void popup_block_region_listen_for_refresh(ARegion *region);
 
 /** \} */
 

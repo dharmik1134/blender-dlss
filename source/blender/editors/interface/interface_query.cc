@@ -559,12 +559,21 @@ Button *view_item_find_search_highlight(const ARegion *region)
 /** \name Button (#Button) Relations
  * \{ */
 
+/**
+ * Buttons to step over with key navigation. This skips the button to tear off menus so stepping
+ * down into a menu still starts at its first item.
+ */
+static bool button_is_key_navigable(const Button *but)
+{
+  return button_is_editable(but) && (but->type != ButtonType::TearOff);
+}
+
 Button *button_prev(Button *but)
 {
   for (Button &button :
        but->block->buttons() | std::views::take(but->block->but_index(but)) | std::views::reverse)
   {
-    if (button_is_editable(&button)) {
+    if (button_is_key_navigable(&button)) {
       return &button;
     }
   }
@@ -574,7 +583,7 @@ Button *button_prev(Button *but)
 Button *button_next(Button *but)
 {
   for (Button &button : but->block->buttons() | std::views::drop(but->block->but_index(but) + 1)) {
-    if (button_is_editable(&button)) {
+    if (button_is_key_navigable(&button)) {
       return &button;
     }
   }
@@ -584,7 +593,7 @@ Button *button_next(Button *but)
 Button *button_first(Block *block)
 {
   for (Button &but : block->buttons()) {
-    if (button_is_editable(&but)) {
+    if (button_is_key_navigable(&but)) {
       return &but;
     }
   }
@@ -594,7 +603,7 @@ Button *button_first(Block *block)
 Button *button_last(Block *block)
 {
   for (Button &but : block->buttons() | std::views::reverse) {
-    if (button_is_editable(&but)) {
+    if (button_is_key_navigable(&but)) {
       return &but;
     }
   }
@@ -707,7 +716,7 @@ static const Button *but_next_non_separator(const Button *but)
     return nullptr;
   }
   for (Button &button : but->block->buttons() | std::views::drop(but->block->but_index(but) + 1)) {
-    if (!ELEM(button.type, ButtonType::Sepr, ButtonType::SeprLine)) {
+    if (!ELEM(button.type, ButtonType::Sepr, ButtonType::SeprLine, ButtonType::TearOff)) {
       return &button;
     }
   }
@@ -737,7 +746,7 @@ bool block_can_add_separator(const Block *block)
 {
   if (block_is_menu(block) && !block_is_pie_menu(block)) {
     const Button *but = block->last_but();
-    return (but && !ELEM(but->type, ButtonType::SeprLine, ButtonType::Sepr));
+    return (but && !ELEM(but->type, ButtonType::SeprLine, ButtonType::Sepr, ButtonType::TearOff));
   }
   return true;
 }

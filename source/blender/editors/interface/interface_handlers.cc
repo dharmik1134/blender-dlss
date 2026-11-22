@@ -1281,6 +1281,40 @@ static void apply_but_BUT(bContext *C, Button *but, HandleButtonData *data)
   data->applied = true;
 }
 
+static void apply_but_TEAROFF(bContext *C, Button *but, HandleButtonData *data)
+{
+  Block *block = but->block;
+  PopupBlockHandle *menu = block->handle;
+
+  if (menu && menu->is_tearoff) {
+    /* The close button of a torn off menu. */
+    menu->menuretval = RETURN_CANCEL;
+  }
+  else if (const PopupMenuTearoffSource *source = static_cast<const PopupMenuTearoffSource *>(
+               but->func_argN))
+  {
+    /* Tear off once this menu (and its parents) have been closed,
+     * placing the torn off menu where this menu was. */
+    rctf rect;
+    block_to_window_rctf(data->region, block, &rect, &block->rect);
+    const int2 xy = {int(rect.xmin), int(rect.ymax)};
+    const wm::OpCallContext opcontext = but->opcontext;
+    std::optional<bContextStore> context;
+    if (but->context) {
+      context = *but->context;
+    }
+    but->apply_func =
+        [source = *source, xy, opcontext, context = std::move(context)](bContext &C) {
+          popup_menu_tearoff(&C, source, xy, opcontext, context ? &*context : nullptr);
+        };
+  }
+
+  apply_but_func(C, but);
+
+  data->retval = but->retval;
+  data->applied = true;
+}
+
 static void apply_but_BUTM(bContext *C, Button *but, HandleButtonData *data)
 {
   button_value_set(but, double(but->retval));
@@ -2462,6 +2496,9 @@ static void apply_but(
     case ButtonType::Decorator:
     case ButtonType::PreviewTile:
       apply_but_BUT(C, but, data);
+      break;
+    case ButtonType::TearOff:
+      apply_but_TEAROFF(C, but, data);
       break;
     case ButtonType::Text:
     case ButtonType::TextBox:
@@ -9200,6 +9237,7 @@ static int do_button(bContext *C, Block *block, Button *but, const wmEvent *even
   switch (but->type) {
     case ButtonType::But:
     case ButtonType::Decorator:
+    case ButtonType::TearOff:
       retval = do_but_BUT(C, but, data, event);
       break;
     case ButtonType::KeyEvent:
@@ -9866,7 +9904,7 @@ static void button_activate_exit(
   /* if this button is in a menu, this will set the button return
    * value to the button value and the menu return value to ok, the
    * menu return value will be picked up and the menu will close */
-  if (block->handle && !(block->flag & BLOCK_KEEP_OPEN)) {
+  if (block->handle && !(block->flag & BLOCK_KEEP_OPEN) && !block->handle->is_tearoff) {
     if (!data->cancel || data->escapecancel) {
       PopupBlockHandle *menu;
 
@@ -11787,7 +11825,7 @@ static int handle_menu_event(bContext *C,
         case RIGHTMOUSE:
           if (inside == false) {
             if (event->val == KM_PRESS && (block->flag & BLOCK_LOOP)) {
-              if (block->saferct.first()) {
+              if (block->saferct.first() && !menu->is_tearoff) {
                 /* Currently right clicking on a top level pull-down (typically in the header)
                  * just closes the menu and doesn't support immediately handling the RMB event.
                  *
@@ -11805,7 +11843,7 @@ static int handle_menu_event(bContext *C,
         /* Closing sub-levels of pull-downs. */
         case EVT_LEFTARROWKEY:
           if (event->val == KM_PRESS && (block->flag & BLOCK_LOOP)) {
-            if (block->saferct.first()) {
+            if (block->saferct.first() && !menu->is_tearoff) {
               menu->menuretval = RETURN_OUT;
             }
           }
@@ -12055,7 +12093,8 @@ static int handle_menu_event(bContext *C,
                         ButtonType::Label,
                         ButtonType::Sepr,
                         ButtonType::SeprLine,
-                        ButtonType::Image))
+                        ButtonType::Image,
+                        ButtonType::TearOff))
               {
                 count++;
               }
@@ -12186,7 +12225,7 @@ static int handle_menu_event(bContext *C,
        * Events handled above may have already set the return value,
        * don't overwrite them, see: #61015.
        */
-      if ((inside == false) && (menu->menuretval == 0)) {
+      if ((inside == false) && (menu->menuretval == 0) && !menu->is_tearoff) {
         SafetyRect *saferct = block->saferct.first();
 
         if (event->type == MOUSEMOVE) {
@@ -12268,7 +12307,7 @@ static int handle_menu_event(bContext *C,
         }
         /* enter will always close this block, we let the event
          * get handled by the button if it is activated, otherwise we cancel */
-        else if (but_active == nullptr) {
+        else if (but_active == nullptr && !menu->is_tearoff) {
           menu->menuretval = RETURN_CANCEL | RETURN_POPUP_OK;
         }
       }
@@ -12388,7 +12427,7 @@ static int handle_menu_return_submenu(bContext *C, const wmEvent *event, PopupBl
     /* first decide if we want to close our own menu cascading, if
      * so pass on the sub menu return value to our own menu handle */
     if ((submenu->menuretval & RETURN_OK) || (submenu->menuretval & RETURN_CANCEL)) {
-      if (!(block->flag & BLOCK_KEEP_OPEN)) {
+      if (!(block->flag & BLOCK_KEEP_OPEN) && !menu->is_tearoff) {
         menu->menuretval = submenu->menuretval;
       }
     }
@@ -13178,6 +13217,77 @@ static int handler_region_menu(bContext *C, const wmEvent *event, void * /*userd
   return WM_UI_HANDLER_BREAK;
 }
 
+/**
+ * Torn off menus stay open while the rest of the interface is used, so unlike other popups they
+ * must only handle events meant for them: when the cursor is over the menu, or while the menu
+ * is being interacted with (dragging the menu, an open sub-menu, a pressed button).
+ *
+ * \return false when the event should be passed on.
+ */
+static bool popup_tearoff_handle_event_poll(bContext *C,
+                                            const wmEvent *event,
+                                            PopupBlockHandle *menu)
+{
+  wmWindow *win = CTX_wm_window(C);
+  ARegion *region = menu->region;
+  Block *block = region->runtime->uiblocks.first();
+  if (block == nullptr) {
+    return false;
+  }
+
+  Button *but = region_find_active_but(region);
+  const bool is_interacting = menu->is_grab || menu->mmb_panning || menu->keep_open_timer ||
+                              (but &&
+                               (but->active->menu || button_modal_state(but->active->state) ||
+                                (but->active->state == BUTTON_STATE_WAIT_FLASH)));
+
+  int mx = event->xy[0];
+  int my = event->xy[1];
+  window_to_block(region, block, &mx, &my);
+  const bool inside = BLI_rctf_isect_pt(&block->rect, mx, my);
+
+  if (inside != menu->tearoff_is_inside) {
+    menu->tearoff_is_inside = inside;
+    if (inside) {
+      /* The state the menu shows may be outdated, e.g. which operators can run. */
+      ED_region_tag_refresh_ui(region);
+      if (!win->modalcursor) {
+        WM_cursor_set(win, WM_CURSOR_DEFAULT);
+      }
+    }
+    else if (!is_interacting) {
+      /* Restore the cursor of the region under the menu. */
+      win->tag_cursor_refresh = true;
+    }
+  }
+
+  if (is_interacting) {
+    return true;
+  }
+
+  if (inside) {
+    /* Keep shortcuts that are not used for navigating menus working,
+     * so it's possible to undo for example without moving the cursor away from the menu. */
+    if (ISKEYBOARD(event->type) && (event->modifier & (KM_CTRL | KM_SHIFT | KM_OSKEY))) {
+      return false;
+    }
+    return true;
+  }
+
+  /* Timers of the menu and its buttons (tool-tips, scrolling). */
+  if (event->type == TIMER) {
+    return (but != nullptr) || (event->customdata == menu->scrolltimer);
+  }
+
+  /* The cursor left the menu, remove the highlight. */
+  if (but) {
+    but->active->cancel = true;
+    button_activate_exit(C, but, but->active, false, false);
+  }
+
+  return false;
+}
+
 /* two types of popups, one with operator + enum, other with regular callbacks */
 static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
 {
@@ -13186,6 +13296,11 @@ static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
    * except for drop events which is described below */
   int retval = WM_UI_HANDLER_BREAK;
   bool reset_pie = false;
+
+  const bool is_tearoff = menu->is_tearoff;
+  if (is_tearoff && !popup_tearoff_handle_event_poll(C, event, menu)) {
+    return WM_UI_HANDLER_CONTINUE;
+  }
 
   ARegion *region_popup = CTX_wm_region_popup(C);
   CTX_wm_region_popup_set(C, menu->region);
@@ -13249,6 +13364,12 @@ static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
     {
       blocks_set_tooltips(menu->region, true);
     }
+  }
+
+  if (is_tearoff) {
+    /* Run operators as if the menu was closed, as it is when using regular menus.
+     * NOTE: `menu` may be freed by these callbacks (changing editor type for example). */
+    CTX_wm_region_popup_set(C, nullptr);
   }
 
   /* delayed apply callbacks */
@@ -13345,6 +13466,50 @@ void popup_handlers_remove(ListBaseT<wmEventHandler> *handlers, PopupBlockHandle
 void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers)
 {
   WM_event_free_ui_handler_all(C, handlers, popup_handler, popup_handler_remove);
+}
+
+void popup_menu_tearoff_close_by_context(bContext *C, const ScrArea *area, const ARegion *region)
+{
+  wmWindowManager *wm = CTX_wm_manager(C);
+  if (wm == nullptr) {
+    return;
+  }
+  for (wmWindow &win : wm->windows) {
+    if (win.runtime == nullptr) {
+      continue;
+    }
+    ListBaseT<wmEventHandler> *handlers = &win.runtime->modalhandlers;
+    for (wmEventHandler &handler_base : handlers->items_mutable()) {
+      if (handler_base.type != WM_HANDLER_TYPE_UI || (handler_base.flag & WM_HANDLER_DO_FREE)) {
+        continue;
+      }
+      wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(&handler_base);
+      if (handler->handle_fn != popup_handler || handler->remove_fn != popup_handler_remove) {
+        continue;
+      }
+      PopupBlockHandle *menu = static_cast<PopupBlockHandle *>(handler->user_data);
+      if (!menu->is_tearoff) {
+        continue;
+      }
+      if (!((area && menu->ctx_area == area) || (region && menu->ctx_region == region))) {
+        continue;
+      }
+      /* Freeing the popup looks up the screen from the context. */
+      wmWindow *win_prev = CTX_wm_window(C);
+      ScrArea *area_prev = CTX_wm_area(C);
+      ARegion *region_prev = CTX_wm_region(C);
+      if (win_prev != &win) {
+        CTX_wm_window_set(C, &win);
+      }
+      popup_block_free(C, menu);
+      popup_handlers_remove(handlers, menu);
+      if (win_prev != &win) {
+        CTX_wm_window_set(C, win_prev);
+        CTX_wm_area_set(C, area_prev);
+        CTX_wm_region_set(C, region_prev);
+      }
+    }
+  }
 }
 
 /**
