@@ -92,14 +92,17 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   }
   ObjectModeRestore restore(C);
   if (!ed::object::mode_set(C, OB_MODE_OBJECT)) {
-    BKE_report(params.reports, RPT_ERROR, "FBX Export: Could not leave the current object mode");
-    return;
+    if (restore.mode & OB_MODE_EDIT) {
+      BKE_report(params.reports, RPT_ERROR, "FBX Export: Could not leave Edit Mode");
+      return;
+    }
+    BKE_report(params.reports, RPT_WARNING, "FBX Export: Could not leave the current object mode");
   }
   BKE_scene_graph_update_tagged(depsgraph.get(), bmain);
 
   FbxExportContext ctx(bmain, depsgraph.get(), params);
   if (!ctx.fbx) {
-    ctx.report_error("FBX Export: Could not allocate the FBX scene");
+    BKE_report(params.reports, RPT_ERROR, "FBX Export: Could not allocate the FBX scene");
     return;
   }
   /* Geometry is in Blender coordinates. FBX expresses units in centimeters. */
@@ -111,16 +114,10 @@ void exporter_main(bContext *C, const FBXExportParams &params)
 
   FbxHierarchyIterator iterator(ctx);
   iterator.collect();
-  if (ctx.failed) {
-    return;
-  }
   find_skin_armatures(ctx);
   create_export_nodes(ctx);
   export_transforms(ctx);
   export_object_data(ctx);
-  if (ctx.failed) {
-    return;
-  }
   if (params.export_animation) {
     export_animation(ctx, iterator);
   }
@@ -153,9 +150,10 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   if (ufbxw_get_error(ctx.fbx, &error) ||
       !ufbxw_save_file(ctx.fbx, params.filepath, &opts, &error))
   {
-    ctx.report_error(std::string("FBX Export: ") + error.description);
+    BKE_reportf(params.reports, RPT_ERROR, "FBX Export: %s", error.description);
+    return;
   }
-  if (!ctx.failed && params.texture_mode == eFBXTextureMode::Copy) {
+  if (params.texture_mode == eFBXTextureMode::Copy) {
     path_reference_copy(ctx.texture_copies);
   }
 }

@@ -836,6 +836,22 @@ class FBXExportTest(unittest.TestCase):
         for actual, coordinate in zip(evaluated.data.vertices[1].co, expected):
             self.assertAlmostEqual(actual, coordinate)
 
+    def test_render_hidden_meshes(self):
+        scene = bpy.context.scene
+        hidden = bpy.data.collections.new('Hidden')
+        scene.collection.children.link(hidden)
+        hidden.hide_render = True
+        self.mesh_object('Widget', collection=hidden)
+        modified = self.mesh_object('Modified', collection=hidden)
+        modified.modifiers.new('Array', 'ARRAY').count = 2
+        self.mesh_object('Visible')
+
+        self.export()
+        self.import_exported()
+        for name, vertices in (('Widget', 3), ('Modified', 6), ('Visible', 3)):
+            with self.subTest(name=name):
+                self.assertEqual(len(bpy.data.objects[name].data.vertices), vertices)
+
     def test_triangulation(self):
         mesh = bpy.data.meshes.new("Mesh")
         mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),

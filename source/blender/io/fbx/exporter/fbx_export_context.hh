@@ -68,11 +68,8 @@ struct FbxExportContext : NonCopyable, NonMovable {
   Set<std::pair<std::string, std::string>> texture_copies;
   /* Reserved destination filenames (lowercase) mapped to absolute source paths. */
   Map<std::string, std::string> texture_copy_sources;
-  bool failed = false;
-
   FbxExportContext(Main *bmain, Depsgraph *depsgraph, const FBXExportParams &params);
   ~FbxExportContext();
-  void report_error(const std::string &message);
   Object *get_evaluated_object(int64_t node_index) const;
 };
 

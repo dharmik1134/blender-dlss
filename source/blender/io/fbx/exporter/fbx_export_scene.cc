@@ -16,6 +16,7 @@
 #include "fbx_export_skin.hh"
 
 #include "BKE_material.hh"
+#include "BKE_mesh.h"
 #include "BKE_mesh_types.hh"
 #include "BKE_modifier.hh"
 #include "BKE_object.hh"
@@ -44,12 +45,6 @@ FbxExportContext::~FbxExportContext()
   if (this->fbx) {
     ufbxw_free_scene(this->fbx);
   }
-}
-
-void FbxExportContext::report_error(const std::string &message)
-{
-  this->failed = true;
-  BKE_report(this->params.reports, RPT_ERROR, message.c_str());
 }
 
 Object *FbxExportContext::get_evaluated_object(int64_t node_index) const
@@ -123,9 +118,6 @@ void FbxHierarchyIterator::collect(const bool update_transforms_only)
 
 void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
 {
-  if (this->ctx.failed) {
-    return;
-  }
   const ObjectIdentifier key = source_identifier(context);
   int64_t index = this->ctx.node_indices.lookup_default(key, -1);
   if (this->update_transforms_only) {
@@ -220,13 +212,27 @@ static void export_mesh_data(FbxExportContext &ctx,
   /* Use Basis geometry when exporting blend shapes. The evaluated mesh already includes the
    * shape mix, so importing it with the exported shape weights would apply the shape keys twice.
    */
-  const bool apply_modifiers = ctx.params.apply_modifiers && !shape_keys &&
-                               (!skinned || apply_mesh_modifiers);
+  const bool apply_modifiers = original_mesh ? apply_mesh_modifiers : ctx.params.apply_modifiers;
   MeshCoerceForExport prepared;
   const Mesh *mesh = mesh_coerce_for_export_setup(
       prepared, ctx.depsgraph, &object, apply_modifiers);
+  if (!mesh && original_mesh && apply_modifiers) {
+    /* Objects in render-hidden collections may need their modifiers evaluated on demand. */
+    prepared.owned = BKE_mesh_new_from_object(ctx.depsgraph, &object, true, false, true);
+    mesh = prepared.owned;
+  }
+  if (!mesh && original_mesh) {
+    BKE_reportf(ctx.params.reports,
+                RPT_WARNING,
+                "FBX Export: Could not evaluate mesh for '%s', exporting original geometry",
+                record.name.c_str());
+    mesh = DEG_get_evaluated(ctx.depsgraph, original_mesh);
+  }
   if (!mesh) {
-    ctx.report_error("FBX Export: No export mesh for " + record.name);
+    BKE_reportf(ctx.params.reports,
+                RPT_WARNING,
+                "FBX Export: No export mesh for '%s', exporting transform only",
+                record.name.c_str());
     return;
   }
 
@@ -310,9 +316,6 @@ void export_object_data(FbxExportContext &ctx)
     }
     if (object->type == OB_MESH) {
       export_mesh_data(ctx, record, *object, meshes, materials);
-      if (ctx.failed) {
-        return;
-      }
     }
   }
 
@@ -325,9 +328,6 @@ void export_object_data(FbxExportContext &ctx)
     const FbxExportNode &record = ctx.nodes[i];
     export_custom_properties(ctx, record.fnode.id, object->id);
     export_mesh_data(ctx, record, *object, meshes, materials);
-    if (ctx.failed) {
-      return;
-    }
   }
   if (needs_bind_evaluation && ctx.params.export_animation) {
     /* Restore the evaluated pose before sampling animation. */
