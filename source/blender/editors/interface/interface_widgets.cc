@@ -3469,16 +3469,52 @@ static float widget_radius_from_rcti(const rcti *rect, const uiWidgetColors *wco
   return wcol->roundness * BLI_rcti_size_y(rect);
 }
 
+/** Falloff curve shared by the size-dependent liquid effect & corner logic.
+ * Returns 1 for `x` much smaller than `mid`, 0.5 at `mid`, approaching 0 for large `x`.
+ * The effect begins immediately for small sizes and fades off without a hard cutoff. */
+float size_falloff(const float x, const float mid, const float sharpness)
+{
+  return 1.0f / (1.0f + powf(max_ff(x, 0.0f) / max_ff(mid, 1e-4f), sharpness));
+}
+
 /* Panel/node-style corner radius: scales with roundness squared, never above half the short side. */
+// float relative_corner_radius(const float roundness,
+//                              const float short_side,
+//                              const float axis_ratio)
+// {
+//     // const float factor = 1.0f - 0.6f * clamp(axis_ratio, 0.0f, 1.0f);
+//     /* Smoothstep. */
+//     const float t = axis_ratio * axis_ratio * (3.0f - 2.0f * axis_ratio);  // smoothstep(0,1,x)
+//     const float factor = 1.0f - 0.6f * t;
+    
+//     const float result = min_ff(roundness * short_side / 3.0f * factor, 0.5f * short_side);
+
+//     return min_ff(roundness * short_side / 3.0f * factor, 0.5f * short_side);
+// }
 float relative_corner_radius(const float roundness,
                              const float short_side,
                              const float axis_ratio)
 {
-    // const float factor = 1.0f - 0.6f * clamp(axis_ratio, 0.0f, 1.0f);
-    /* Smoothstep. */
-    const float t = axis_ratio * axis_ratio * (3.0f - 2.0f * axis_ratio);  // smoothstep(0,1,x)
-    const float factor = 1.0f - 0.6f * t;
-    return min_ff(roundness * short_side / 3.0f * factor, 0.5f * short_side);
+  // /* Large popups (relative to the window) get proportionally smaller corners.
+  //  * The reduction ramps in between 3% and 22% of the window and bottoms out at 45%. */
+  // const float x = std::clamp((axis_ratio - 0.03f) / (0.22f - 0.03f), 0.0f, 1.0f);
+  // const float t = x * x * (3.0f - 2.0f * x);
+  // const float factor = 1.0f - 0.55f * t;
+
+  // const float k = powf(axis_ratio / 0.12f, 2.5f);
+  // const float factor = 0.45f + 0.55f / (1.0f + k);   /* 1.0 for small, 0.45 for huge */
+
+  /* Large popups (relative to the window) get smaller corners: factor goes from 1.0 (small)
+  * down to `floor` (huge). Midpoint at 10% of the window, sharpness 3. */
+  const float floor_f = 0.65f;
+  const float factor = floor_f + (1.0f - floor_f) * size_falloff(axis_ratio, 0.10f, 3.0f);
+
+  const float result = min_ff(roundness * short_side / 3.0f * factor, 0.5f * short_side);
+  // fprintf(stderr, "relative_corner_radius():"
+  //                 "roundness=%f short_side=%f axis_ratio=%f factor=%f result=%f\n\n",
+  //                 roundness, short_side, axis_ratio, factor, result);
+
+  return result;
 }
 
 /* Menu backgrounds scale the corner radius with the popup size, so big menus (splash screen,
@@ -6274,26 +6310,19 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
   const rcti inset_rect = draw_rect;
 
   wt->state(wt, &state, but->emboss);
-if (wt->wcol_theme == &tui->wcol_menu_item) {
-  fprintf(stderr, "menu item inner alpha=%d hover=%d\n", int(wt->wcol.inner[3]), int(but->flag & UI_HOVER));
-}
+// if (wt->wcol_theme == &tui->wcol_menu_item) {
+//   fprintf(stderr, "menu item inner alpha=%d hover=%d\n", int(wt->wcol.inner[3]), int(but->flag & UI_HOVER));
+// }
 
   if (wt->custom) {
     wt->custom(but, &wt->wcol, &draw_rect, &state, roundboxalign, zoom);
-    // wt->custom(but, &wt->wcol, rect, &state, roundboxalign, zoom); // OG
   }
   else if (wt->draw) {
     wt->draw(&wt->wcol, &draw_rect, &state, roundboxalign, zoom);
-    // wt->draw(&wt->wcol, rect, &state, roundboxalign, zoom); // OG
   }
 
   rect->xmin += draw_rect.xmin - inset_rect.xmin;
   rect->xmax += draw_rect.xmax - inset_rect.xmax;
-
-  // !!!: Changes other widgets as well... Creates artifacts
-  // if (but->type == ButtonType::Label && (but->block->flag & BLOCK_LOOP) && tui->wcol_menu_back.blur) {
-  //   but->drawflag &= ~BUT_NO_TEXT_PADDING;
-  // }
 
   if (wt->text) {
     if (use_alpha_blend) {
@@ -6306,16 +6335,6 @@ if (wt->wcol_theme == &tui->wcol_menu_item) {
       copy_v4_v4_uchar(wt->wcol.text, but->col);
     }
 
-    // !!!: Wrong
-    // rcti text_rect = *rect;
-    // if (but->type == ButtonType::Label && but->block->flag & BLOCK_LOOP &&
-    //     tui->wcol_menu_back.blur)
-    // {
-    //   fprintf(stderr, "labeled text before pad: xmin=%d\n", text_rect.xmin);
-    //   text_rect.xmin += int(0.5f * U.widget_unit * zoom);
-    //   fprintf(stderr, "labeled text padded to right: xmin=%d\n\n", text_rect.xmin);
-    // }
-    // wt->text(fstyle, &wt->wcol, but, &text_rect);
     wt->text(fstyle, &wt->wcol, but, rect);
 
     if (use_alpha_blend) {

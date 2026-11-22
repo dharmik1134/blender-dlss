@@ -705,6 +705,11 @@ static void wm_draw_callbacks(wmWindow *win)
 /** \name Backdrop blur
  * \{ */
 
+static float rcti_short_side(const rcti &r)
+{
+  return float(min(BLI_rcti_size_x(&r), BLI_rcti_size_y(&r)));
+}
+
 static void wm_draw_region_backdrop_blur(
   wmWindow *win, ARegion *region, int view, const BackdropBlurParams &p, const rcti *panel_inner)
 {
@@ -874,7 +879,9 @@ static void wm_draw_region_backdrop_blur(
   /* Popups and other regions with a single exact mask rect (menus, popovers). Per-item rects
    * recorded below are composited separately, in addition to this one. */
   if (panel_inner) {
-    composite(p, panel_inner, p.corner_radius, p.corners);
+    // TODO(Tri): Comment
+    composite(blur_params_size_boosted(p, rcti_short_side(*panel_inner)),
+              panel_inner, p.corner_radius, p.corners);
   }
   if (!items.is_empty()) {
     /* Overlap regions: one masked draw per recorded element (toolbar button, sidebar panel). */
@@ -903,8 +910,12 @@ static void wm_draw_region_backdrop_blur(
       /* Each draw covers the whole region, so clip it to this element (+1 px AA margin). */
       GPU_scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
 
-      composite(it.strength > 0.0f ? blur_params_intensified(p, it.strength) : p,
-                &it.rect, it.radius, it.corners);
+      // TODO(Tri): Comment
+      BackdropBlurParams ip = blur_params_size_boosted(p, rcti_short_side(it.rect));
+      if (it.strength > 0.0f) {
+        ip = blur_params_intensified(ip, it.strength);
+      }
+      composite(ip, &it.rect, it.radius, it.corners);
     }
     GPU_scissor_test(false);
   }
@@ -1533,6 +1544,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
           wants = tb->enable;
         }
 
+        // REmove extra
         // /* Headers draw no shadow, therefore only ignore near-zero alpha. */
         // if (ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER)) {
         //   p.alpha_threshold = 0.02f; /* Draw no shadow, so only ignore near-zero alpha. */

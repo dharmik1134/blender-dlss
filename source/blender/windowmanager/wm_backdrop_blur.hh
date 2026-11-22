@@ -56,8 +56,8 @@ struct BackdropBlurParams {
   float corner_radius = 0.0f;
   float corners[4] = {1, 1, 1, 1};
   int type = 0; /* #eThemeBlurType */
-  // TODO(Tri): Maybe use VP's matcap?
-  float light_dir[2] = {1.0f, 0.0f}; /* Key light, view space. */
+  /* Key light, view space. */
+  float light_dir[2] = {1.0f, 0.0f};
   /* Liquid Glass. */
   float glass_refraction = 0, glass_curve = 0, glass_aberration = 0, glass_highlight = 0,
         glass_edge = 0;
@@ -146,5 +146,9 @@ ThemeBlur WM_backdrop_blur_intensified(const ThemeBlur &tb, float factor);
 /** Copy of \a p with its effect strengthened by \a factor (0.1 = +10%): the same scaling as
  * #WM_backdrop_blur_intensified, for emphasized items recorded in #RegionBlurRect::strength. */
 BackdropBlurParams blur_params_intensified(const BackdropBlurParams &p, const float factor);
+
+/* Small elements get a stronger lens: glass settings are relative to the element size, so tiny
+ * elements would otherwise look like plain translucent panels. 1 + k at <=48px, none at >=200px. */
+BackdropBlurParams blur_params_size_boosted(const BackdropBlurParams &p, const float short_px);
 
 }  // namespace blender

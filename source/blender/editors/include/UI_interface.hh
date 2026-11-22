@@ -88,6 +88,8 @@ void context_path_add_generic(Vector<ContextPathItem> &path,
 
 void template_breadcrumbs(Layout &layout, Span<ContextPathItem> context_path);
 
+float size_falloff(const float x, const float mid, const float sharpness);
+
 float relative_corner_radius(const float roundness, const float short_side, const float axis_ratio = 0.0f);
 
 void attribute_search_add_items(StringRef str,

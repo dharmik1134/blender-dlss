@@ -69,8 +69,9 @@
 
 namespace blender {
 
+using math::max; // TODO(Tri): Drop this, dangerous!
+
 using std::min;
-using math::max;
 using std::clamp;
 using std::round;
 using std::make_unique;
@@ -547,11 +548,25 @@ static void blur_composite_rect(const BackdropBlurParams &p,
   const float material2[4] = {p.dispersion, 0.0f, 0.0f, 0.0f}; // TODO(Tri): Alpha? 
 
   const float half_x = 0.5f * rect_size.x, half_y = 0.5f * rect_size.y;
-  const float mask_rect[4] = {rect.xmin + half_x, rect.ymin + half_y, half_x, half_y};
-  const float mask_info[4] = {min(p.corner_radius, min(half_x, half_y)), 1.0f, rect_size.x, rect_size.y};
+  const float mask_rect[4] = {
+      rect.xmin + half_x,
+      rect.ymin + half_y,
+      half_x, half_y
+  };
+  const float mask_info[4] = {
+      min(p.corner_radius,
+      min(half_x, half_y)),
+      1.0f, rect_size.x,
+      rect_size.y
+  };
   const float mask_corners[4] = {1, 1, 1, 1};
 
-  const float rect_geom[4] = {float(rect.xmin), float(rect.ymin), float(rect.xmax + 1), float(rect.ymax + 1)};
+  const float rect_geom[4] = {
+      float(rect.xmin),
+      float(rect.ymin),
+      float(rect.xmax + 1),
+      float(rect.ymax + 1)
+  };
   const float rect_icon[4] = {0, 0, 1, 1};
 
   const bool use_glass = p.type == TH_BLUR_LIQUID_GLASS;
@@ -587,7 +602,12 @@ static void blur_composite_rect(const BackdropBlurParams &p,
       memcpy(layer_rim[i], rim, sizeof(rim));
     }
     const float min_dim = 2.0f * min(half_x, half_y);
-    const float params[4] = {0.0f, 0.0f, max(p.glass_edge * min_dim, 1.0f), a.rimDarkAppearanceScale};
+    const float params[4] = {
+        0.0f,
+        0.0f,
+        max(p.glass_edge * min_dim, 1.0f),
+        a.rimDarkAppearanceScale
+    };
     const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
                            p.glass_aberration * min_dim, p.glass_highlight};
     const float light[4] = {p.light_dir[0], p.light_dir[1], 0.0f, 0.0f};
@@ -596,8 +616,10 @@ static void blur_composite_rect(const BackdropBlurParams &p,
     set4("glass_lens", lens);
     set4("glass_gradient0", gradient);
     set4("glass_gradient1", gradient);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"), 4, 3, &layer_style[0][0]);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"), 4, 3, &layer_rim[0][0]);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"),
+                                4, 3, &layer_style[0][0]);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"),
+                                4, 3, &layer_rim[0][0]);
     set4("glass_params", params);
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_light"), 4, 1, light);
     set4("glass_shadow", shadow);
@@ -635,6 +657,8 @@ void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float rad
   }
   BackdropBlurParams p = blur_params_from_theme_blur(tb);
   p.corner_radius = radius_px;
+
+  p = blur_params_size_boosted(p, float(min(BLI_rcti_size_x(&rect_px), BLI_rcti_size_y(&rect_px))));
 
   if (light_dir) {
     p.light_dir[0] = light_dir[0];
@@ -701,6 +725,29 @@ void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float rad
   GPU_matrix_pop();
   GPU_matrix_pop_projection();
   GPU_blend(old_blend); /* node_draw_space() keeps ALPHA blending on for the whole pass. */
+}
+
+BackdropBlurParams blur_params_size_boosted(const BackdropBlurParams &p, const float short_px)
+{
+  // const float x = clamp((short_px - 48.0f) / (200.0f - 48.0f), 0.0f, 1.0f); // !!!: Smoothstep
+  // const float small = 1.0f - x * x * (3.0f - 2.0f * x);
+  // const float k = 1.0f + 1.5f * small;
+  /* Reciprocal: f(s) = 1 / (1 + (s / s0)^n) */
+//   const float small = 1.0f / (1.0f + powf(short_px / 128.0f, 3.0f));
+//   const float k = 1.0f + 1.5f * small;
+
+  /* Small elements get a stronger lens: boost k goes from 1+1.5 (tiny) to 1 (large). The glass
+  * settings are relative to element size, so tiny shapes otherwise look like plain alpha-blended panels. */
+  const float small = ui::size_falloff(short_px, 128.0f, 3.0f);
+  const float k = 1.0f + 1.5f * small;
+
+// fprintf(stderr, "blur_params_size_boosted(): small=%.3f k=%.3f\n", small, k);
+
+  BackdropBlurParams r = p;
+  r.glass_refraction *= k;
+  r.glass_curve *= k;
+  r.glass_aberration *= k;
+  return r;
 }
 
 } // namespace blender

@@ -577,7 +577,7 @@ void WM_window_decoration_style_flags_set(const wmWindow *win,
 void WM_window_decoration_style_apply(const wmWindow *win, const bScreen *screen = nullptr);
 
 // TODO(Tri): Find a more appropriate place in file?
-/** Start of a node-editor redraw: forget the previous capture. */
+/** Start of a blur pass over a region: forget the previous capture so the next blur re-captures. */
 void WM_backdrop_blur_rect_begin(const ARegion *region);
 /** Blur what is behind a node (\a rect_px and \a radius_px in region pixels). Call before the
  * node body is drawn, with the region's overlay framebuffer active. */
