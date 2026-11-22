@@ -22,11 +22,8 @@
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
 #include "BKE_paint.hh"
-#include "BKE_report.hh"
 #include "BKE_screen.hh"
 #include "BKE_texture.h"
-
-#include "BLO_read_write.hh"
 
 #include "readfile.hh"
 
@@ -103,7 +100,7 @@ static void version_brush_texture_slots_move(Brush &brush)
   BKE_texture_mtex_default(&brush.mtex);
 }
 
-void blo_do_versions_504(FileData *fd, Library * /*lib*/, Main *bmain)
+void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 {
   /* Disable "Set Background Value" input to keep old behavior of Deactivate Voxels node. */
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 1)) {
@@ -241,7 +238,8 @@ void blo_do_versions_504(FileData *fd, Library * /*lib*/, Main *bmain)
                            (brush.flag2 & BRUSH_USE_COLOR_AS_DISPLACEMENT) &&
                            brush.mtex.brush_map_mode == MTEX_MAP_MODE_AREA;
 
-      /* If texture was used as VDM on draw brush, then it should stay in the color texture slot.
+      /* If the mask texture was used as VDM on draw brush, then it should stay in the color
+       * texture slot.
        */
       if (was_vdm) {
         continue;
