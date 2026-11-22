@@ -109,7 +109,6 @@ class VIEW3D_HT_tool_header(Header):
 
             if tool_mode == 'PAINT_TEXTURE' or tool_mode == 'SCULPT':
                 layout.popover("VIEW3D_PT_tools_mask_texture")
-
             layout.popover("VIEW3D_PT_tools_brush_stroke")
             layout.popover("VIEW3D_PT_tools_brush_shape")
             layout.popover("VIEW3D_PT_tools_brush_display")

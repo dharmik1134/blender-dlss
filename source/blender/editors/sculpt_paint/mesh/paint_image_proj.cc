@@ -5446,8 +5446,6 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
   LinkNode *node;
   ProjPixel *projPixel;
   Brush *brush = ps->brush;
-  const MTex *mask_mtex = BKE_brush_mask_texture_get(brush);
-  const MTex *color_mtex = BKE_brush_color_texture_get(brush);
 
   int last_index = -1;
   ProjPaintImage *last_projIma = nullptr;
@@ -5687,20 +5685,21 @@ static void do_projectpaint_thread(TaskPool *__restrict /*pool*/, void *ph_v)
 
             /* Mask texture. */
             if (ps->is_maskbrush) {
-              float texmask = BKE_brush_sample_masktex(ps->paint,
-                                                       ps->brush,
-                                                       mask_mtex,
-                                                       projPixel->projCoSS,
-                                                       ps->pressure,
-                                                       thread_index,
-                                                       pool);
+              float texmask = BKE_brush_sample_masktex(
+                  ps->paint,
+                  ps->brush,
+                  BKE_brush_mask_texture_get(brush, PaintMode::Texture3D),
+                  projPixel->projCoSS,
+                  ps->pressure,
+                  thread_index,
+                  pool);
               CLAMP(texmask, 0.0f, 1.0f);
               custom_mask *= texmask;
             }
 
             /* Color texture (alpha used as mask). */
             if (ps->is_texbrush) {
-              const MTex *mtex = color_mtex;
+              const MTex *mtex = BKE_brush_color_texture_get(brush, PaintMode::Texture3D);
               float3 samplecos;
               float4 texrgba;
 

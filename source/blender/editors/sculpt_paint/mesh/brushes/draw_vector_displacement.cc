@@ -71,7 +71,8 @@ static void transform_directions(const float3x3 &mat, const MutableSpan<float3> 
   }
 }
 
-static void calc_brush_texture_colors(SculptSession &ss,
+static void calc_brush_texture_colors(const PaintMode paint_mode,
+                                      SculptSession &ss,
                                       const Brush &brush,
                                       const Span<float3> vert_positions,
                                       const Span<int> verts,
@@ -80,7 +81,7 @@ static void calc_brush_texture_colors(SculptSession &ss,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(verts.size() == r_colors.size());
 
-  const MTex *mtex = BKE_brush_color_texture_get(&brush);
+  const MTex *mtex = BKE_brush_color_texture_get(&brush, paint_mode);
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
 
   for (const int i : verts.index_range()) {
@@ -88,13 +89,14 @@ static void calc_brush_texture_colors(SculptSession &ss,
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
     apply_brush_texture(
-        ss, brush, mtex, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
+        ss, brush, *mtex, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
 
     r_colors[i] = float3(texture_rgba);
   }
 }
 
-static void calc_brush_texture_colors(SculptSession &ss,
+static void calc_brush_texture_colors(const PaintMode paint_mode,
+                                      SculptSession &ss,
                                       const Brush &brush,
                                       const Span<float3> positions,
                                       const MutableSpan<float3> r_colors)
@@ -102,14 +104,14 @@ static void calc_brush_texture_colors(SculptSession &ss,
   PRF_scope(ProfileCategory::Editor);
   BLI_assert(positions.size() == r_colors.size());
 
-  const MTex *mtex = BKE_brush_color_texture_get(&brush);
+  const MTex *mtex = BKE_brush_color_texture_get(&brush, paint_mode);
   const int thread_id = BLI_task_parallel_thread_id(nullptr);
 
   for (const int i : positions.index_range()) {
     float texture_value;
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(ss, brush, mtex, positions[i], thread_id, &texture_value, texture_rgba);
+    apply_brush_texture(ss, brush, *mtex, positions[i], thread_id, &texture_value, texture_rgba);
     r_colors[i] = float3(texture_rgba);
   }
 }
@@ -169,7 +171,7 @@ static void calc_faces(const Depsgraph &depsgraph,
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
   Array<float3, bke::pbvh::MESH_LEAF_LIMIT> translations(verts.size());
-  calc_brush_texture_colors(ss, brush, position_data.eval, verts, translations);
+  calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, position_data.eval, verts, translations);
   scale_translations(translations, factors);
   transform_directions(displacement_mat, translations);
 
@@ -234,7 +236,7 @@ static void calc_grids(const Depsgraph &depsgraph,
 
   tls.translations.resize(positions.size());
   const MutableSpan<float3> translations = tls.translations;
-  calc_brush_texture_colors(ss, brush, positions, translations);
+  calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, positions, translations);
   scale_translations(translations, factors);
   transform_directions(displacement_mat, translations);
 
@@ -298,7 +300,7 @@ static void calc_bmesh(const Depsgraph &depsgraph,
 
   tls.translations.resize(positions.size());
   const MutableSpan<float3> translations = tls.translations;
-  calc_brush_texture_colors(ss, brush, positions, translations);
+  calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, positions, translations);
   scale_translations(translations, factors);
   transform_directions(displacement_mat, translations);
 

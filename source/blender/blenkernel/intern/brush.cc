@@ -973,12 +973,12 @@ void BKE_brush_curve_preset(Brush *b, eCurveMappingPreset preset)
   BKE_brush_tag_unsaved_changes(b);
 }
 
-const MTex *BKE_brush_mask_texture_get(const Brush *brush)
+const MTex *BKE_brush_mask_texture_get(const Brush *brush, const PaintMode /*paint_mode*/)
 {
   return &brush->mask_mtex;
 }
 
-const MTex *BKE_brush_color_texture_get(const Brush *brush)
+const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode /*paint_mode*/)
 {
   return &brush->mtex;
 }
@@ -992,7 +992,10 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
                               ImagePool *pool)
 {
   const bke::PaintRuntime *paint_runtime = paint->runtime;
+
   /* Force sampler to use correct states. */
+  /* TODO: Find a better way to check if texture is mask. */
+  BLI_assert(mtex == &br->mtex || mtex == &br->mask_mtex);
   const bool is_mask = mtex == &br->mask_mtex;
   const float2 &tex_mouse = is_mask ? paint_runtime->mask_tex_mouse : paint_runtime->tex_mouse;
   const float rotation_offset = is_mask ? paint_runtime->brush_rotation_sec :
@@ -1117,13 +1120,11 @@ float BKE_brush_sample_masktex(const Paint *paint,
                                ImagePool *pool)
 {
   const bke::PaintRuntime *paint_runtime = paint->runtime;
-  const bool is_mask = mtex == &br->mask_mtex;
-  const float2 &tex_mouse = is_mask ? paint_runtime->mask_tex_mouse : paint_runtime->tex_mouse;
-  const float rotation_offset = is_mask ? paint_runtime->brush_rotation_sec :
-                                          paint_runtime->brush_rotation;
-  const float (*stencil_pos)[2] = is_mask ? &br->mask_stencil_pos : &br->stencil_pos;
-  const float (*stencil_dimension)[2] = is_mask ? &br->mask_stencil_dimension :
-                                                  &br->stencil_dimension;
+
+  const float2 &tex_mouse = paint_runtime->mask_tex_mouse;
+  const float rotation_offset = paint_runtime->brush_rotation_sec;
+  const float (*stencil_pos)[2] = &br->mask_stencil_pos;
+  const float (*stencil_dimension)[2] = &br->mask_stencil_dimension;
 
   float intensity;
   float4 dummy_rgba;

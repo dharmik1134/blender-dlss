@@ -789,13 +789,6 @@ float4x4 cube_tip_init(const Object &ob, const Brush &brush);
 /** Sample the brush's texture value. */
 void apply_brush_texture(const SculptSession &ss,
                          const Brush &brush,
-                         const MTex *mtex,
-                         const float brush_point[3],
-                         int thread_id,
-                         float *r_value,
-                         float4 &r_rgba);
-void apply_brush_texture(const SculptSession &ss,
-                         const Brush &brush,
                          const MTex &mtex,
                          const float brush_point[3],
                          int thread_id,

@@ -1034,7 +1034,8 @@ static void foreach_run(const PaintStepContext &ctx,
                 filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
                 apply_hardness_to_distances(cache, tri_distances);
                 calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
-                calc_brush_mask_texture_factors(ss, brush, tri_positions, tri_factors);
+                calc_brush_texture_factors(
+                    PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
                 scale_factors(tri_factors, cache.bstrength);
                 if (std::holds_alternative<Span<float4>>(mask_buffer)) {
                   calc_stencil_mask_factors<float4>(
@@ -1814,7 +1815,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
 {
   const float4 brush_color = brush_paint_color_get(
       paint_settings.paint, brush, *ob.runtime->sculpt_session->cache);
-  const MTex *color_mtex = BKE_brush_color_texture_get(&brush);
+  const MTex *color_mtex = BKE_brush_color_texture_get(&brush, PaintMode::Texture3D);
   if (color_mtex && color_mtex->tex) {
     paint_source_texture_color(depsgraph,
                                paint_settings,
