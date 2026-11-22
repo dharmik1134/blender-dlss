@@ -6076,6 +6076,10 @@ class VIEW3D_MT_edit_greasepencil_stroke(Menu):
 
         layout.separator()
 
+        layout.operator("grease_pencil.stroke_sweep")
+
+        layout.separator()
+
         layout.operator("grease_pencil.reset_uvs")
         layout.operator("grease_pencil.join_fills")
         layout.operator("grease_pencil.separate_fills")
