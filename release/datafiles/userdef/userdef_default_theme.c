@@ -36,7 +36,7 @@
   THEME_BLUR_GLASS_DEFAULTS
 
 #define THEME_BLUR_CRYSTAL \
-  .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, .saturation = 2.0f, \
+  .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 6.0f, .saturation = 2.0f, \
   .brightness = 0.9f, .contrast = 0.09, .dispersion = 0.01f, .bloom = 0.7f, \
   THEME_BLUR_GLASS_CRYSTAL
 
@@ -65,7 +65,7 @@
   WIDGET_GLASS_DEFAULTS
 
 #define WIDGET_BLUR_CRYSTAL \
-  .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 5.0f, .blur_saturation = 2.0f, \
+  .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 6.0f, .blur_saturation = 2.0f, \
   .blur_brightness = 0.9f, .blur_contrast = 0.09, .blur_dispersion = 0.01f, .blur_bloom = 0.75f, \
   WIDGET_GLASS_CRYSTAL
 
@@ -74,7 +74,6 @@
   .blur_brightness = 1.0f, .blur_contrast = 0.1, .blur_dispersion = 0.01f, .blur_bloom = 1.25f, \
   WIDGET_GLASS_DIAMOND
 
-// TODO(Tri): Increase roundness
 // TODO(Tri): Radial Gradient (Shaded effect)
 // TODO(Tri): Defs for common color-hexes
 
@@ -378,7 +377,7 @@ const bTheme U_theme_default = {
       .time_marker_selected = RGBA(0xffffffff),
     },
     .sidebars = {
-      .back = RGBA(0x30303000),
+      .back = RGBA(0x30303000), // TODO(Tri): NSVisualEffectView
       .tab_back = RGBA(0x18181800),
     },
   },
@@ -435,11 +434,12 @@ const bTheme U_theme_default = {
     .match = RGBA(0x4772b3ff),
   },
   .space_view3d = {
-    .back = RGBA(0x3d3d3dff),
-    .back_grad = RGBA(0x30303000),
+    .back = RGBA(0x4a4a4aff),
+    .back_grad = RGBA(0x3b3b3b00),
+    .background_type = 2,
     .text = RGBA(0xe6e6e6ff),
     .text_hi = RGBA(0xffffffff),
-    .header = RGBA(0x30303066),
+    .header = RGBA(0x30303059),
     .grid = RGBA(0x54545480),
     .grid_major = RGBA(0x545454ff),
     .grid_axis_brightness = 0.46f,
