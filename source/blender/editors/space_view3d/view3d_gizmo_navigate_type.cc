@@ -41,6 +41,8 @@
 namespace blender {
 
 using std::min;
+using std::max;
+using std::clamp;
 
 /* Radius of the entire background. */
 #define WIDGET_RADIUS ((U.gizmo_size_navigate_v3d / 2.0f) * UI_SCALE_FAC)
@@ -165,7 +167,7 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
     }
 
     /* Axes gizmo are way too small for default blur settings. */
-    const ThemeBlur ball_blur = WM_backdrop_blur_intensified(*tb, 0.667f);
+    const ThemeBlur ball_blur = WM_backdrop_blur_intensified(*tb, 0.3f);
 
     for (const auto &o : axis_order) {
       const bool is_behind = (o.depth <= (AXIS_DEPTH_BIAS * (o.is_pos ? -1 : 1)));
@@ -276,19 +278,19 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       GPU_blend(GPU_BLEND_ALPHA);
       immBindBuiltinProgram(GPU_SHADER_3D_POLYLINE_UNIFORM_COLOR);
       immUniform2fv("viewportSize", &viewport_size[2]);
-      immUniform1f("lineWidth", AXIS_RING_WIDTH * 0.333f);
+      immUniform1f("lineWidth", AXIS_RING_WIDTH * 0.35f);
       // immUniformColor4fv(ring_color);
 
       for (int plane = 0; plane < 3; plane++) {
         // immUniformColor4fv(ring_colors[plane]);
         // const int axis = 1 - plane;
-        const int axis = (plane == 0) ? 0 : 3 - plane;  // 0, 2, 1
+        const int axis = (plane == 0) ? 0 : 3 - plane; /* 0, 2, 1 */
         // TODO(Tri): apply ball alpha-based depth here?
         const float ring_color[4] = {
             axis_color[axis][0],
             axis_color[axis][1],
             axis_color[axis][2],
-            0.333f,
+            0.35f,
         };
         immUniformColor4fv(ring_color);
 
@@ -317,15 +319,22 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
 
   for (int axis_index = 0; axis_index < ARRAY_SIZE(axis_order); axis_index++) {
     const int index = axis_order[axis_index].index;
-    const int axis = axis_order[axis_index].axis;
+    const int axis  = axis_order[axis_index].axis;
     const bool is_pos = axis_order[axis_index].is_pos;
     const float depth = axis_order[axis_index].depth;
-    const bool is_behind = (depth <= (AXIS_DEPTH_BIAS * (is_pos ? -1 : 1)));
-    bool is_aligned_front = (axis_align != -1 && axis_align == axis && !is_behind);
-    bool is_aligned_back = (axis_align != -1 && axis_align == axis && is_behind);
 
-    const float v[3] = {0, 0, (1.0f - AXIS_HANDLE_SIZE) * (is_pos ? 1 : -1)};
-    const float v_final[3] = {v[(axis + 2) % 3], v[(axis + 1) % 3], v[axis]};
+    const bool is_behind  = (depth <= (AXIS_DEPTH_BIAS * (is_pos ? -1 : 1)));
+    bool is_aligned_front = (axis_align != -1 && axis_align == axis && !is_behind);
+    bool is_aligned_back  = (axis_align != -1 && axis_align == axis && is_behind);
+
+    const float v[3] = {
+        0, 0, (1.0f - AXIS_HANDLE_SIZE) * (is_pos ? 1 : -1)
+    };
+    const float v_final[3] = {
+        v[(axis + 2) % 3],
+        v[(axis + 1) % 3],
+        v[axis]
+    };
 
     bool is_highlight = index + 1 == gz->highlight_part;
     /* Check if highlight part is the other side when axis aligned. */
@@ -346,8 +355,13 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
 
     if (tb->enable) {
       /* Lines: Match the translucent balls. */
-      fading_color[3] *= is_pos ? 0.75f : 0.9f; /* Used by ball's fill as well. */
-      middle_color[3] *= 0.8f;
+      // fading_color[3] *= is_pos ? 0.75f : 0.9f; /* Used by ball's fill as well. */
+      // middle_color[3] *= 0.8f;
+
+      // fading_color[3] = max(fading_color[3], 0.35f);
+      fading_color[3] = is_pos ? clamp(fading_color[3], 0.4f, 0.75f) :
+                                 clamp(fading_color[3] * 0.5f, 0.2f, 0.5f);
+      middle_color[3] = max(middle_color[3], 0.35f);
     }
 
     GPU_blend(GPU_BLEND_ALPHA);
@@ -410,12 +424,27 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       float inner_rgba[4], outline_rgba[4];
       copy_v4_v4(inner_rgba, inner_color);
       copy_v4_v4(outline_rgba, outline_color);
-      if (blur_on) {
-        /* Same alpha for the ring as for the fill, so the ball doesn't get a solid edge. */
-        outline_rgba[3] = inner_rgba[3];
+      // if (blur_on) {
+      //   // /* Same alpha for the ring as for the fill, so the ball doesn't get a solid edge. */
+      //   // outline_rgba[3] = inner_rgba[3];
 
+      //   /* Floor so back balls stay visible and soften the fade. */
+      //   const float a = max(inner_rgba[3], 0.25f);
+      //   inner_rgba[3] = a;
+      //   outline_rgba[3] = a;
+
+      //   if (!is_pos && !is_aligned_front) {
+      //     copy_v3_v3(outline_rgba, inner_rgba); /* Negative ring takes the fill color too. */
+      //   }
+      // }
+      if (blur_on) {
+        /* Positive balls keep a floor, negative ones stay clearly lighter at any depth. */
+        const float a = is_pos ? clamp(inner_rgba[3], 0.4f, 0.75f) :
+                                 clamp(inner_rgba[3] * 0.5f, 0.2f, 0.5f);
+        inner_rgba[3]   = a;
+        outline_rgba[3] = a;
         if (!is_pos && !is_aligned_front) {
-          copy_v3_v3(outline_rgba, inner_rgba); /* Negative ring takes the fill color too. */
+          copy_v3_v3(outline_rgba, inner_rgba);
         }
       }
       ui::draw_roundbox_4fv_ex(
