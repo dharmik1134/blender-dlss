@@ -1021,8 +1021,8 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
   const OffsetIndices<int> segments_by_curve = offset_indices::accumulate_counts_to_offsets(
       all_segment_offset_data);
 
-  Array<bool> all_inside_left(all_segments.size());
-  Array<bool> all_inside_right(all_segments.size());
+  Array<bool> all_inside_left(all_segments.size(), false);
+  Array<bool> all_inside_right(all_segments.size(), false);
 
   for (const int mut_i : mut_segments.index_range()) {
     get_inside_states_for_segment(mut_i,
