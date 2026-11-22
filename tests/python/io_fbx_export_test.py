@@ -166,6 +166,27 @@ class FBXExportTest(unittest.TestCase):
         for name, matrix in zip(("Parent", "Child"), static_matrices):
             self.assert_matrix_equal(bpy.data.objects[name].matrix_world, matrix)
 
+    def test_baked_animation_subframe(self):
+        obj = self.empty('Animated')
+        scene = bpy.context.scene
+        scene.frame_start, scene.frame_end = 1, 2
+        for frame, x in ((1.0, 0), (1.5, 4), (2.0, 0)):
+            obj.location.x = x
+            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+
+        scene.frame_set(1, subframe=0.25)
+        self.export(animation_frame_step=0.5)
+        self.assertEqual(scene.frame_current, 1)
+        self.assertAlmostEqual(scene.frame_subframe, 0.25)
+
+        self.import_exported(anim_offset=0)
+        obj = bpy.data.objects['Animated']
+        scene = bpy.context.scene
+        for frame, subframe, x in ((1, 0.0, 0), (1, 0.5, 4), (2, 0.0, 0)):
+            with self.subTest(frame=frame, subframe=subframe):
+                scene.frame_set(frame, subframe=subframe)
+                self.assertAlmostEqual(obj.location.x, x)
+
     def test_selected_child_keeps_transform_only_parent(self):
         parent = self.mesh_object("Parent")
         child = self.mesh_object("Child")

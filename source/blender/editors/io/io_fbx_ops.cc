@@ -312,6 +312,7 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.visible_objects_only = RNA_boolean_get(op->ptr, "visible_objects_only");
   params.export_custom_properties = RNA_boolean_get(op->ptr, "export_custom_properties");
   params.export_animation = RNA_boolean_get(op->ptr, "export_animation");
+  params.animation_frame_step = RNA_float_get(op->ptr, "animation_frame_step");
   params.evaluation_mode = eEvaluationMode(RNA_enum_get(op->ptr, "evaluation_mode"));
   params.vertex_colors = eFBXVertexColorMode(RNA_enum_get(op->ptr, "export_colors"));
   params.smoothing = eFBXSmoothingMode(RNA_enum_get(op->ptr, "smoothing"));
@@ -360,7 +361,14 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     col->prop(ptr, "export_tangents", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_colors", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
-  layout->prop(ptr, "export_animation", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  ui::PanelLayout panel = layout->panel(C, "FBX_export_animation", true);
+  panel.header->use_property_split_set(false);
+  panel.header->prop(ptr, "export_animation", UI_ITEM_NONE, "", ICON_NONE);
+  panel.header->label(IFACE_("Animation"), ICON_NONE);
+  if (panel.body) {
+    panel.body->enabled_set(RNA_boolean_get(ptr, "export_animation"));
+    panel.body->prop(ptr, "animation_frame_step", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
 }
 
 static bool wm_fbx_export_check(bContext *C, wmOperator *op)
@@ -463,11 +471,17 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                   false,
                   "Tangent Space",
                   "Export tangents and binormals for each UV map");
-  RNA_def_boolean(ot->srna,
-                  "export_animation",
-                  true,
-                  "Animation",
-                  "Export baked keyframe animation");
+  RNA_def_boolean(
+      ot->srna, "export_animation", true, "Animation", "Export baked keyframe animation");
+  RNA_def_float(ot->srna,
+                "animation_frame_step",
+                1.0f,
+                0.01f,
+                100.0f,
+                "Sampling Rate",
+                "How often to evaluate animated values (in frames)",
+                0.1f,
+                10.0f);
 
   prop = RNA_def_string(ot->srna, "filter_glob", "*.fbx", 0, "Extension Filter", "");
   RNA_def_property_flag(prop, PROP_HIDDEN);

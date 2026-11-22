@@ -154,7 +154,8 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
   const int start = scene.r.sfra;
   const int end = scene.r.efra;
   const double fps = scene.frames_per_second();
-  if (start > end || fps <= 0.0) {
+  const double frame_step = ctx.params.animation_frame_step;
+  if (start > end || fps <= 0.0 || frame_step <= 0.0 || !std::isfinite(frame_step)) {
     return;
   }
 
@@ -198,14 +199,14 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
   });
 
   const double ticks_per_frame = UFBXW_KTIME_SECOND / fps;
+  const int64_t sample_count = int64_t((double(end) - start) / frame_step) + 1;
   Vector<ufbxw_ktime> times;
-  times.reserve(int64_t(end) - start + 1);
+  times.reserve(sample_count);
   Vector<float> shape_weights;
-  /* Depsgraph evaluation reads the subframe from the input scene. */
-  scene.r.subframe = 0.0f;
-  for (int frame = start; frame <= end; frame++) {
+  for (int64_t sample = 0; sample < sample_count; sample++) {
+    const double frame = start + double(sample) * frame_step;
     times.append(std::llround(frame * ticks_per_frame));
-    scene.r.cfra = frame;
+    BKE_scene_frame_set(&scene, float(frame));
     DEG_evaluate_on_framechange(ctx.depsgraph, float(frame));
     iterator.collect(true);
     for (TransformTrack &track : tracks) {
