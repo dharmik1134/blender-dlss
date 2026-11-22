@@ -21,6 +21,7 @@
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 #include "BLI_listbase.hh"
+#include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 #include "DNA_key_types.h"
 #include "DNA_layer_types.h"
@@ -237,7 +238,12 @@ static void export_mesh_data(FbxExportContext &ctx,
   const auto create_mesh = [&]() {
     const Key *evaluated_keys = shape_keys ? DEG_get_evaluated(ctx.depsgraph, shape_keys) :
                                              nullptr;
-    const FbxExportMesh result = export_mesh(ctx.fbx, mesh, ctx.params, object, evaluated_keys);
+    Vector<FbxExportShape> *shape_channels = shape_keys && ctx.params.export_animation ?
+                                                 &ctx.shape_channels.lookup_or_add_default(
+                                                     shape_keys) :
+                                                 nullptr;
+    const FbxExportMesh result = export_mesh(
+        ctx.fbx, mesh, ctx.params, object, evaluated_keys, shape_channels);
     const Mesh *property_mesh = original_mesh ? DEG_get_evaluated(ctx.depsgraph, original_mesh) :
                                                 mesh;
     export_custom_properties(ctx, result.mesh.id, property_mesh->id);
@@ -319,6 +325,10 @@ void export_object_data(FbxExportContext &ctx)
     if (ctx.failed) {
       return;
     }
+  }
+  if (needs_bind_evaluation && ctx.params.export_animation) {
+    /* Restore the evaluated pose before sampling animation. */
+    DEG_evaluate_on_refresh(ctx.depsgraph);
   }
 }
 

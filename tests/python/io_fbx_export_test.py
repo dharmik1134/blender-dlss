@@ -732,6 +732,67 @@ class FBXExportTest(unittest.TestCase):
         evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
         self.assertAlmostEqual(evaluated.data.vertices[1].co.z, 0.7)
 
+    def test_baked_shape_key_animation(self):
+        relative = self.mesh_object('Relative')
+        relative.shape_key_add(name='Basis')
+        lift = relative.shape_key_add(name='Lift', from_mix=False)
+        lift.data[1].co.z = 2
+        lift.slider_min = -1
+        lift.value = -0.25
+        lift.keyframe_insert(data_path='value', frame=1)
+        lift.value = 0.75
+        lift.keyframe_insert(data_path='value', frame=5)
+        self.mesh_object('Linked', relative.data)
+
+        absolute = self.mesh_object('Absolute')
+        absolute.shape_key_add(name='Basis')
+        keys = absolute.data.shape_keys
+        keys.use_relative = False
+        first = absolute.shape_key_add(name='First', from_mix=False)
+        first.data[1].co.z = 2
+        second = absolute.shape_key_add(name='Second', from_mix=False)
+        second.data[1].co.y = 2
+        for block in keys.key_blocks:
+            block.interpolation = 'KEY_LINEAR'
+        keys.eval_time = 0
+        keys.keyframe_insert(data_path='eval_time', frame=1)
+        keys.eval_time = second.frame
+        keys.keyframe_insert(data_path='eval_time', frame=5)
+
+        scene = bpy.context.scene
+        scene.frame_start, scene.frame_end = 1, 5
+        expected = {}
+        for frame in range(1, 6):
+            scene.frame_set(frame)
+            depsgraph = bpy.context.evaluated_depsgraph_get()
+            expected[frame] = (
+                lift.value,
+                tuple(relative.evaluated_get(depsgraph).data.vertices[1].co),
+                tuple(absolute.evaluated_get(depsgraph).data.vertices[1].co),
+            )
+        self.assertAlmostEqual(expected[1][0], -0.25)
+        self.assertAlmostEqual(expected[1][1][2], -0.5)
+
+        scene.frame_set(3)
+        self.export()
+        self.assertEqual(scene.frame_current, 3)
+        self.import_exported(anim_offset=0)
+        relative = bpy.data.objects['Relative']
+        absolute = bpy.data.objects['Absolute']
+        self.assertEqual(relative.data, bpy.data.objects['Linked'].data)
+        for frame, (lift_weight, relative_co, absolute_co) in expected.items():
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                depsgraph = bpy.context.evaluated_depsgraph_get()
+                self.assertAlmostEqual(relative.data.shape_keys.key_blocks['Lift'].value, lift_weight)
+                blocks = absolute.data.shape_keys.key_blocks
+                self.assertAlmostEqual(blocks['First'].value, absolute_co[2] / 2)
+                self.assertAlmostEqual(blocks['Second'].value, absolute_co[1] / 2)
+                for obj, expected_co in ((relative, relative_co), (absolute, absolute_co)):
+                    actual_co = obj.evaluated_get(depsgraph).data.vertices[1].co
+                    for actual, coordinate in zip(actual_co, expected_co):
+                        self.assertAlmostEqual(actual, coordinate)
+
     def test_static_absolute_shape_keys(self):
         obj = self.mesh_object('Mesh')
         obj.shape_key_add(name='Basis')

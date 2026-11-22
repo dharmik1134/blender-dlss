@@ -21,9 +21,12 @@
 #include "IO_fbx.hh"
 #include "ufbx_write.h"
 
+#include "fbx_export_mesh.hh"
+
 namespace blender {
 struct Bone;
 struct Image;
+struct Key;
 }  // namespace blender
 
 namespace blender::io::fbx {
@@ -53,6 +56,9 @@ struct FbxExportContext : NonCopyable, NonMovable {
 
   /* Armature index in nodes -> map from bone names to exported bones. */
   Map<int64_t, Map<StringRef, FbxExportBone>> armature_bones;
+
+  /* Original shape key datablock -> blend channels written for its meshes. */
+  Map<const Key *, Vector<FbxExportShape>> shape_channels;
 
   Map<const Image *, ufbxw_video> image_videos;
   /* Pending texture copies, as pairs of absolute source and destination paths. */

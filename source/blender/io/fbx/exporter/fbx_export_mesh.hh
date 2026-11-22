@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "BLI_vector.hh"
 #include "ufbx_write.h"
 
 namespace blender {
@@ -16,6 +17,13 @@ struct FBXExportParams;
 struct Key;
 struct Object;
 namespace io::fbx {
+
+struct FbxExportShape {
+  int64_t key_index;
+  ufbxw_blend_channel channel;
+  ufbxw_mesh mesh_property; /* Mesh carrying the matching shape weight property, if written. */
+  Vector<float> samples;
+};
 
 struct FbxExportMesh {
   ufbxw_mesh mesh;
@@ -26,7 +34,8 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
                           const Mesh *mesh,
                           const FBXExportParams &params,
                           const Object &object,
-                          const Key *shape_keys);
+                          const Key *shape_keys,
+                          Vector<FbxExportShape> *shape_channels);
 
 }  // namespace io::fbx
 }  // namespace blender

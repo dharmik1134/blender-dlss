@@ -392,7 +392,8 @@ static bool export_shape_keys(ufbxw_scene *fscene,
                               const ufbxw_mesh fmesh,
                               const Mesh &mesh,
                               const Object &object,
-                              const Key &key)
+                              const Key &key,
+                              Vector<FbxExportShape> *shape_channels)
 {
   if (mesh.verts_num == 0 || !key.refkey) {
     return false;
@@ -482,8 +483,13 @@ static bool export_shape_keys(ufbxw_scene *fscene,
                                        absolute_weights[index];
     const double percent = weight * 100.0;
     ufbxw_blend_channel_set_weight(fscene, channel, percent);
+    ufbxw_mesh mesh_property = {};
     if (ufbxw_get_prop_data_type(fscene, fmesh.id, block.name) == UFBXW_PROP_DATA_NONE) {
       ufbxw_add_real(fscene, fmesh.id, block.name, UFBXW_PROP_TYPE_NUMBER, percent);
+      mesh_property = fmesh;
+    }
+    if (shape_channels) {
+      shape_channels->append({index, channel, mesh_property, {}});
     }
 
     const int group = is_relative ? BKE_object_defgroup_name_index(&object, block.vgroup) : -1;
@@ -505,7 +511,8 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
                           const Mesh *mesh,
                           const FBXExportParams &params,
                           const Object &object,
-                          const Key *shape_keys)
+                          const Key *shape_keys,
+                          Vector<FbxExportShape> *shape_channels)
 {
   ufbxw_mesh fmesh = ufbxw_create_mesh(fscene);
   ufbxw_set_name(fscene, fmesh.id, BKE_id_name(mesh->id));
@@ -660,7 +667,8 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
   export_material_indices(fscene, fmesh, *mesh, loose_edges.size());
 
   const bool has_shapes = shape_keys &&
-                          export_shape_keys(fscene, fmesh, *mesh, object, *shape_keys);
+                          export_shape_keys(
+                              fscene, fmesh, *mesh, object, *shape_keys, shape_channels);
 
   if (triangulated) {
     BKE_id_free(nullptr, triangulated);

@@ -117,12 +117,12 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   find_skin_armatures(ctx);
   create_export_nodes(ctx);
   export_transforms(ctx);
-  if (params.export_animation) {
-    export_animation(ctx, iterator);
-  }
   export_object_data(ctx);
   if (ctx.failed) {
     return;
+  }
+  if (params.export_animation) {
+    export_animation(ctx, iterator);
   }
 
   ufbxw_save_info info = {};

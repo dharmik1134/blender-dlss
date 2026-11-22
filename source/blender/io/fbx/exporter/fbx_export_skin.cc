@@ -99,6 +99,9 @@ void evaluate_bind_meshes(const FbxExportContext &ctx)
   BLI_SCOPED_DEFER([&]() {
     for (bArmature *armature : changed) {
       armature->flag &= ~ARM_RESTPOS;
+      if (ctx.params.export_animation) {
+        DEG_graph_id_tag_update(ctx.bmain, ctx.depsgraph, &armature->id, 0);
+      }
     }
   });
 

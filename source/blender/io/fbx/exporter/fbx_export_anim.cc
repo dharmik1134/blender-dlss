@@ -11,12 +11,15 @@
 #include <algorithm>
 #include <cmath>
 
+#include "BKE_key.hh"
 #include "BKE_scene.hh"
+#include "BLI_listbase.hh"
 #include "BLI_math_constants.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_memory_utils.hh"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
+#include "DNA_key_types.h"
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
@@ -64,6 +67,54 @@ static void write_channel(ufbxw_scene *fbx,
   ufbxw_anim_finish_keyframes(fbx, property);
 }
 
+static void sample_shape_channels(const Key &key,
+                                  MutableSpan<FbxExportShape> channels,
+                                  Vector<float> &weights)
+{
+  weights.resize(key.block.count());
+  if (key.type == KEY_RELATIVE) {
+    for (const auto [index, block] : key.block.enumerate()) {
+      weights[index] = (block.flag & KEYBLOCK_MUTE) ? 0.0f : block.curval;
+    }
+  }
+  else {
+    BKE_key_evaluate_absolute_weights(key, weights);
+  }
+  for (FbxExportShape &shape : channels) {
+    shape.samples.append(weights[shape.key_index]);
+  }
+}
+
+static void write_shape_channels(ufbxw_scene *fbx,
+                                 ufbxw_anim_layer layer,
+                                 Span<ufbxw_ktime> times,
+                                 Span<FbxExportShape> channels)
+{
+  for (const FbxExportShape &shape : channels) {
+    const double initial = ufbxw_blend_channel_get_weight(fbx, shape.channel);
+    if (std::ranges::none_of(
+            shape.samples,
+            [initial](float weight) { return std::abs(weight * 100.0 - initial) > 1e-4; }))
+    {
+      continue;
+    }
+    const auto write_weight = [&](ufbxw_anim_prop property) {
+      for (const int64_t i : times.index_range()) {
+        ufbxw_anim_add_keyframe_real(
+            fbx, property, times[i], shape.samples[i] * 100.0, UFBXW_KEYFRAME_LINEAR);
+      }
+      ufbxw_anim_finish_keyframes(fbx, property);
+    };
+    write_weight(ufbxw_animate_prop(fbx, shape.channel.id, "DeformPercent", layer));
+    if (shape.mesh_property.id) {
+      /* Match the Python exporter by also keying the mesh property named after the shape. */
+      const ufbxw_string name = ufbxw_get_name(fbx, shape.channel.id);
+      write_weight(
+          ufbxw_animate_prop_len(fbx, shape.mesh_property.id, name.data, name.length, layer));
+    }
+  }
+}
+
 void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
 {
   Scene &scene = *DEG_get_input_scene(ctx.depsgraph);
@@ -93,7 +144,7 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
     const float4x4 local = export_local_matrix(ctx, record);
     tracks.append({i, record.fnode, nullptr, decompose_transform(local), {}});
   }
-  if (tracks.is_empty()) {
+  if (tracks.is_empty() && ctx.shape_channels.is_empty()) {
     return;
   }
 
@@ -112,6 +163,7 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
   const double ticks_per_frame = UFBXW_KTIME_SECOND / fps;
   Vector<ufbxw_ktime> times;
   times.reserve(int64_t(end) - start + 1);
+  Vector<float> shape_weights;
   /* Depsgraph evaluation reads the subframe from the input scene. */
   scene.r.subframe = 0.0f;
   for (int frame = start; frame <= end; frame++) {
@@ -127,6 +179,10 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
       const float3 &previous_rotation = track.samples.is_empty() ? track.initial.rotation :
                                                                    track.samples.last().rotation;
       track.samples.append(decompose_transform(local, &previous_rotation));
+    }
+    for (auto item : ctx.shape_channels.items()) {
+      const Key &key = *DEG_get_evaluated(ctx.depsgraph, item.key);
+      sample_shape_channels(key, item.value, shape_weights);
     }
   }
 
@@ -157,6 +213,10 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
     write_channel(
         ctx.fbx, node, layer, track, times, &FbxNodeTransform::scale, ufbxw_node_animate_scaling);
   }
+  for (const Vector<FbxExportShape> &channels : ctx.shape_channels.values()) {
+    write_shape_channels(ctx.fbx, layer, times, channels);
+  }
+  ctx.shape_channels.clear();
 }
 
 }  // namespace blender::io::fbx
