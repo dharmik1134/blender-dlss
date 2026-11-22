@@ -17,6 +17,7 @@
 #include "BLI_memory_utils.hh"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
+#include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
 #include "fbx_export_scene.hh"
@@ -25,7 +26,9 @@
 namespace blender::io::fbx {
 
 struct TransformTrack {
-  int64_t node_index;
+  int64_t object_index;
+  ufbxw_node node;
+  const Bone *bone;
   FbxNodeTransform initial;
   Vector<FbxNodeTransform> samples;
 };
@@ -80,15 +83,22 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
     if (!record.skin_armatures.is_empty()) {
       continue;
     }
+    if (const auto *bones = ctx.armature_bones.lookup_ptr(i)) {
+      const bPose *pose = ctx.get_evaluated_object(i)->pose;
+      for (const FbxExportBone &bone : bones->values()) {
+        const float4x4 bone_local = export_bone_local_matrix(*bone.bone, pose);
+        tracks.append({i, bone.node, bone.bone, decompose_transform(bone_local), {}});
+      }
+    }
     ufbxw_node parent;
     const float4x4 local = export_local_matrix(ctx, record, &parent);
-    /* Sampling a bone-parented object's local transform requires sampling its parent bone. */
+    /* Bone-parented objects follow the baked bone curves with their static local transform. */
     if (parent.id && record.parent_index >= 0 &&
         parent.id != ctx.nodes[record.parent_index].fnode.id)
     {
       continue;
     }
-    tracks.append({i, decompose_transform(local), {}});
+    tracks.append({i, record.fnode, nullptr, decompose_transform(local), {}});
   }
   if (tracks.is_empty()) {
     return;
@@ -117,11 +127,13 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
     DEG_evaluate_on_framechange(ctx.depsgraph, float(frame));
     iterator.collect(true);
     for (TransformTrack &track : tracks) {
-      const FbxExportNode &record = ctx.nodes[track.node_index];
+      const float4x4 local = track.bone ? export_bone_local_matrix(
+                                              *track.bone,
+                                              ctx.get_evaluated_object(track.object_index)->pose) :
+                                          export_local_matrix(ctx, ctx.nodes[track.object_index]);
       const float3 &previous_rotation = track.samples.is_empty() ? track.initial.rotation :
                                                                    track.samples.last().rotation;
-      track.samples.append(
-          decompose_transform(export_local_matrix(ctx, record), &previous_rotation));
+      track.samples.append(decompose_transform(local, &previous_rotation));
     }
   }
 
@@ -133,7 +145,7 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
   ufbxw_anim_stack_set_reference_time_range(ctx.fbx, stack, times.first(), times.last());
   const ufbxw_anim_layer layer = ufbxw_get_default_anim_layer(ctx.fbx);
   for (const TransformTrack &track : tracks) {
-    const ufbxw_node node = ctx.nodes[track.node_index].fnode;
+    const ufbxw_node node = track.node;
     write_channel(ctx.fbx,
                   node,
                   layer,

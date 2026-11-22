@@ -58,6 +58,24 @@ static void set_local_transform(ufbxw_scene *fbx, ufbxw_node node, const float4x
   ufbxw_node_set_scaling(fbx, node, {scale.x, scale.y, scale.z});
 }
 
+static float4x4 bone_pose_matrix(const Bone &bone, const bPose *pose)
+{
+  const bPoseChannel *pchan = BKE_pose_channel_find_name(pose, bone.name);
+  return float4x4(pchan ? pchan->pose_mat : bone.arm_mat);
+}
+
+float4x4 export_bone_local_matrix(const Bone &bone, const bPose *pose)
+{
+  const float4x4 matrix = bone_pose_matrix(bone, pose);
+  if (!bone.parent) {
+    return matrix;
+  }
+  const float4x4 parent_matrix = bone_pose_matrix(*bone.parent, pose);
+  float4x4 parent_inverse;
+  invert_m4_m4_safe(parent_inverse.ptr(), parent_matrix.ptr());
+  return parent_inverse * matrix;
+}
+
 static void export_bones(ufbxw_scene *fbx,
                          const ListBaseT<Bone> &bones,
                          const bPose *pose,
@@ -75,8 +93,7 @@ static void export_bones(ufbxw_scene *fbx,
     const ufbxw_bone attribute = ufbxw_create_bone(fbx, UFBXW_BONE_LIMB_NODE, node);
     ufbxw_set_name(fbx, attribute.id, bone.name);
 
-    const bPoseChannel *pchan = BKE_pose_channel_find_name(pose, bone.name);
-    const float4x4 pose_matrix(pchan ? pchan->pose_mat : bone.arm_mat);
+    const float4x4 pose_matrix = bone_pose_matrix(bone, pose);
     set_local_transform(fbx, node, parent_inverse * pose_matrix);
     bone_nodes.add_new(bone.name, {&bone, node, pose_matrix});
     export_bones(fbx, bone.childbase, pose, node, pose_matrix, bone_nodes);

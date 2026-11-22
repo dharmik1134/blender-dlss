@@ -310,6 +310,74 @@ class FBXExportTest(unittest.TestCase):
             for actual_pos, expected_pos in zip(actual, expected):
                 self.assertAlmostEqual((actual_pos - expected_pos).length, 0, places=4)
 
+    def test_baked_bone_animation(self):
+        scene = bpy.context.scene
+        scene.frame_end = 4
+        armature = bpy.data.armatures.new("Rig")
+        rig = bpy.data.objects.new("Rig", armature)
+        scene.collection.objects.link(rig)
+        rig.location = (2, -1, 4)
+        rig.rotation_euler.z = 0.3
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        root = armature.edit_bones.new("Root")
+        root.tail = (0, 1, 0)
+        tip = armature.edit_bones.new("Tip")
+        tip.parent = root
+        tip.head = root.tail
+        tip.tail = (0, 2, 0)
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+        mesh = self.mesh_object("Skin")
+        mesh.parent = rig
+        mesh.vertex_groups.new(name="Root").add([0], 1, 'REPLACE')
+        mesh.vertex_groups.new(name="Tip").add([1, 2], 1, 'REPLACE')
+        mesh.modifiers.new(name="Armature", type='ARMATURE').object = rig
+
+        attachment = self.empty("Attachment")
+        attachment.parent = rig
+        attachment.parent_type = 'BONE'
+        attachment.parent_bone = "Tip"
+        attachment.location = (0.25, -0.5, 0.1)
+
+        root = rig.pose.bones["Root"]
+        tip = rig.pose.bones["Tip"]
+        tip.rotation_mode = 'XYZ'
+        for frame, offset, angle in ((1, 0.0, 0.0), (4, 0.75, math.pi / 3)):
+            root.location.x = offset
+            tip.rotation_euler.z = angle
+            root.keyframe_insert("location", frame=frame)
+            tip.keyframe_insert("rotation_euler", frame=frame)
+
+        def evaluated_positions(obj):
+            evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            return [evaluated.matrix_world @ vertex.co for vertex in evaluated.data.vertices]
+
+        expected = {}
+        for frame in range(1, 5):
+            scene.frame_set(frame)
+            expected[frame] = (evaluated_positions(mesh), attachment.matrix_world.copy())
+
+        scene.frame_set(2)
+        self.export()
+        self.import_exported(anim_offset=0)
+
+        rig = bpy.data.objects["Rig"]
+        mesh = bpy.data.objects["Skin"]
+        attachment = bpy.data.objects["Attachment"]
+        self.assertEqual(mesh.modifiers[0].object, rig)
+        self.assertEqual(attachment.parent, rig)
+        self.assertEqual(attachment.parent_type, 'BONE')
+        self.assertEqual(attachment.parent_bone, "Tip")
+        for frame, (positions, matrix) in expected.items():
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assert_matrix_equal(attachment.matrix_world, matrix)
+                actual = evaluated_positions(mesh)
+                self.assertEqual(len(actual), len(positions))
+                for actual_pos, expected_pos in zip(actual, positions):
+                    self.assertAlmostEqual((actual_pos - expected_pos).length, 0, places=4)
+
     def test_mesh_skinned_to_two_armatures(self):
         obj = self.mesh_object("Skin")
         obj.parent = self.empty("Parent")
