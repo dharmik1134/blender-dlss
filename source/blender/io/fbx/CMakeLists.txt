@@ -15,6 +15,7 @@ set(INC_SYS
 set(SRC
   IO_fbx.cc
   exporter/fbx_export.cc
+  exporter/fbx_export_anim.cc
   exporter/fbx_export_camera.cc
   exporter/fbx_export_custom_props.cc
   exporter/fbx_export_light.cc
@@ -33,6 +34,7 @@ set(SRC
 
   IO_fbx.hh
   exporter/fbx_export.hh
+  exporter/fbx_export_anim.hh
   exporter/fbx_export_camera.hh
   exporter/fbx_export_light.hh
   exporter/fbx_export_context.hh

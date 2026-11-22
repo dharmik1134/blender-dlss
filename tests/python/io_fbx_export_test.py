@@ -109,6 +109,63 @@ class FBXExportTest(unittest.TestCase):
         for name, matrix in expected.items():
             self.assert_matrix_equal(bpy.data.objects[name].matrix_world, matrix)
 
+    def test_baked_object_animation(self):
+        scene = bpy.context.scene
+        scene.frame_start = 3
+        scene.frame_end = 7
+        scene.render.fps = 48
+        scene.render.fps_base = 1.25
+
+        parent = self.empty("Parent")
+        child = self.mesh_object("Child")
+        child.parent = parent
+        target = self.empty("Target")
+        constraint = child.constraints.new('COPY_LOCATION')
+        constraint.target = target
+
+        for frame, angle, x, scale in ((3, 170, 1, 1), (7, 250, 4, 2)):
+            parent.rotation_euler.z = math.radians(angle)
+            parent.scale = (scale, scale, scale)
+            target.location.x = x
+            parent.keyframe_insert("rotation_euler", frame=frame)
+            parent.keyframe_insert("scale", frame=frame)
+            target.keyframe_insert("location", frame=frame)
+
+        expected = {}
+        for frame in range(scene.frame_start, scene.frame_end + 1):
+            scene.frame_set(frame)
+            expected[frame] = (parent.matrix_world.copy(), child.matrix_world.copy())
+
+        scene.frame_set(5, subframe=0.25)
+        static_matrices = (parent.matrix_world.copy(), child.matrix_world.copy())
+        self.export()
+        self.assertEqual(scene.frame_current, 5)
+        self.assertAlmostEqual(scene.frame_subframe, 0.25)
+
+        animated_path = self.filepath
+        static_path = self.filepath.with_stem('static')
+        self.filepath = static_path
+        self.export(export_animation=False)
+
+        self.filepath = animated_path
+        self.import_exported(anim_offset=0)
+        scene = bpy.context.scene
+        self.assertAlmostEqual(scene.render.fps / scene.render.fps_base, 38.4, places=4)
+        parent = bpy.data.objects["Parent"]
+        child = bpy.data.objects["Child"]
+        self.assertEqual(child.parent, parent)
+        self.assertEqual(len(bpy.data.actions), 1)
+        for frame, (parent_matrix, child_matrix) in expected.items():
+            scene.frame_set(frame)
+            self.assert_matrix_equal(parent.matrix_world, parent_matrix)
+            self.assert_matrix_equal(child.matrix_world, child_matrix)
+
+        self.filepath = static_path
+        self.import_exported()
+        self.assertEqual(len(bpy.data.actions), 0)
+        for name, matrix in zip(("Parent", "Child"), static_matrices):
+            self.assert_matrix_equal(bpy.data.objects[name].matrix_world, matrix)
+
     def test_selected_child_keeps_transform_only_parent(self):
         parent = self.mesh_object("Parent")
         child = self.mesh_object("Child")

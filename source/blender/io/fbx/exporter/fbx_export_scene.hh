@@ -15,11 +15,12 @@ namespace blender::io::fbx {
 class FbxHierarchyIterator : public AbstractHierarchyIterator {
   FbxExportContext &ctx;
   Map<std::string, int64_t> path_to_node;
+  bool update_transforms_only = false;
 
  public:
   explicit FbxHierarchyIterator(FbxExportContext &ctx);
   ~FbxHierarchyIterator() override;
-  void collect();
+  void collect(bool update_transforms_only = false);
   void collect_node(const HierarchyContext &context);
 
  protected:

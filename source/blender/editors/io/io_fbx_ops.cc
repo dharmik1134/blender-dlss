@@ -311,6 +311,7 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.selected_objects_only = RNA_boolean_get(op->ptr, "selected_objects_only");
   params.visible_objects_only = RNA_boolean_get(op->ptr, "visible_objects_only");
   params.export_custom_properties = RNA_boolean_get(op->ptr, "export_custom_properties");
+  params.export_animation = RNA_boolean_get(op->ptr, "export_animation");
   params.evaluation_mode = eEvaluationMode(RNA_enum_get(op->ptr, "evaluation_mode"));
   params.vertex_colors = eFBXVertexColorMode(RNA_enum_get(op->ptr, "export_colors"));
   params.smoothing = eFBXSmoothingMode(RNA_enum_get(op->ptr, "smoothing"));
@@ -359,6 +360,7 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     col->prop(ptr, "export_tangents", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_colors", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
+  layout->prop(ptr, "export_animation", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
 static bool wm_fbx_export_check(bContext *C, wmOperator *op)
@@ -407,7 +409,7 @@ void WM_OT_fbx_export(wmOperatorType *ot)
 
   RNA_def_boolean(ot->srna,
                   "ascii_format",
-                  true,  //@TODO: make binary default before shipping
+                  false,
                   "ASCII Format",
                   "Export file in ASCII format, export as binary otherwise");
   RNA_def_boolean(ot->srna,
@@ -461,6 +463,11 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                   false,
                   "Tangent Space",
                   "Export tangents and binormals for each UV map");
+  RNA_def_boolean(ot->srna,
+                  "export_animation",
+                  true,
+                  "Animation",
+                  "Export baked keyframe animation");
 
   prop = RNA_def_string(ot->srna, "filter_glob", "*.fbx", 0, "Extension Filter", "");
   RNA_def_property_flag(prop, PROP_HIDDEN);

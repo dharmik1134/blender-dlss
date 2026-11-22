@@ -10,6 +10,7 @@
 
 #include <memory>
 
+#include "fbx_export_anim.hh"
 #include "fbx_export_scene.hh"
 #include "fbx_export_skin.hh"
 #include "fbx_export_transform.hh"
@@ -116,6 +117,9 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   find_skin_armatures(ctx);
   create_export_nodes(ctx);
   export_transforms(ctx);
+  if (params.export_animation) {
+    export_animation(ctx, iterator);
+  }
   export_object_data(ctx);
   if (ctx.failed) {
     return;

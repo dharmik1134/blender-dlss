@@ -14,6 +14,18 @@ namespace blender::io::fbx {
 
 float4x4 export_node_matrix(const FbxExportNode &record);
 
+struct FbxNodeTransform {
+  float3 translation;
+  float3 rotation;
+  float3 scale;
+};
+
+float4x4 export_local_matrix(const FbxExportContext &ctx,
+                             const FbxExportNode &record,
+                             ufbxw_node *r_parent = nullptr);
+FbxNodeTransform decompose_transform(const float4x4 &local,
+                                     const float3 *previous_rotation = nullptr);
+
 void export_transforms(FbxExportContext &ctx);
 
 }  // namespace blender::io::fbx

@@ -33,13 +33,27 @@ float4x4 export_node_matrix(const FbxExportNode &record)
   return matrix;
 }
 
+FbxNodeTransform decompose_transform(const float4x4 &local, const float3 *previous_rotation)
+{
+  FbxNodeTransform transform;
+  float3x3 rotation;
+  mat4_to_loc_rot_size(transform.translation, rotation.ptr(), transform.scale, local.ptr());
+  if (previous_rotation) {
+    mat3_to_compatible_eul(transform.rotation, *previous_rotation, rotation.ptr());
+  }
+  else {
+    mat3_to_eul(transform.rotation, rotation.ptr());
+  }
+  return transform;
+}
+
 static void set_local_transform(ufbxw_scene *fbx, ufbxw_node node, const float4x4 &local)
 {
-  float3 location, scale, euler;
-  float3x3 rotation;
-  mat4_to_loc_rot_size(location, rotation.ptr(), scale, local.ptr());
-  mat3_to_eul(euler, rotation.ptr());
-  ufbxw_node_set_translation(fbx, node, {location.x, location.y, location.z});
+  const FbxNodeTransform transform = decompose_transform(local);
+  const float3 &translation = transform.translation;
+  const float3 &euler = transform.rotation;
+  const float3 &scale = transform.scale;
+  ufbxw_node_set_translation(fbx, node, {translation.x, translation.y, translation.z});
   ufbxw_node_set_rotation(fbx, node, {RAD2DEGF(euler.x), RAD2DEGF(euler.y), RAD2DEGF(euler.z)});
   ufbxw_node_set_scaling(fbx, node, {scale.x, scale.y, scale.z});
 }
@@ -69,6 +83,38 @@ static void export_bones(ufbxw_scene *fbx,
   }
 }
 
+float4x4 export_local_matrix(const FbxExportContext &ctx,
+                             const FbxExportNode &record,
+                             ufbxw_node *r_parent)
+{
+  ufbxw_node parent = ufbxw_null_node;
+  float4x4 parent_world = float4x4::identity();
+
+  /* Skin clusters provide the link to the armature, other parents are kept. */
+  if (record.parent_index >= 0 && !record.skin_armatures.contains(record.parent_index)) {
+    const FbxExportNode &parent_record = ctx.nodes[record.parent_index];
+    parent = parent_record.fnode;
+    parent_world = export_node_matrix(parent_record);
+    if ((record.object->partype & PARTYPE) == PARBONE &&
+        record.object->parent == parent_record.object)
+    {
+      if (const auto *bones = ctx.armature_bones.lookup_ptr(record.parent_index)) {
+        if (const FbxExportBone *bone = bones->lookup_ptr(record.object->parsubstr)) {
+          parent = bone->node;
+          /* FBX children are relative to the bone head. */
+          parent_world = parent_world * bone->pose_matrix;
+        }
+      }
+    }
+  }
+  if (r_parent) {
+    *r_parent = parent;
+  }
+  float4x4 parent_inverse;
+  invert_m4_m4_safe(parent_inverse.ptr(), parent_world.ptr());
+  return parent_inverse * export_node_matrix(record);
+}
+
 void export_transforms(FbxExportContext &ctx)
 {
   for (const int64_t i : ctx.nodes.index_range()) {
@@ -85,30 +131,10 @@ void export_transforms(FbxExportContext &ctx)
   }
 
   for (const FbxExportNode &record : ctx.nodes) {
-    ufbxw_node parent = ufbxw_null_node;
-    float4x4 parent_world = float4x4::identity();
-
-    /* Skin clusters provide the link to the armature, other parents are kept. */
-    if (record.parent_index >= 0 && !record.skin_armatures.contains(record.parent_index)) {
-      const FbxExportNode &parent_record = ctx.nodes[record.parent_index];
-      parent = parent_record.fnode;
-      parent_world = export_node_matrix(parent_record);
-      if ((record.object->partype & PARTYPE) == PARBONE &&
-          record.object->parent == parent_record.object)
-      {
-        if (const auto *bones = ctx.armature_bones.lookup_ptr(record.parent_index)) {
-          if (const FbxExportBone *bone = bones->lookup_ptr(record.object->parsubstr)) {
-            parent = bone->node;
-            /* FBX children are relative to the bone head. */
-            parent_world = parent_world * bone->pose_matrix;
-          }
-        }
-      }
-    }
+    ufbxw_node parent;
+    const float4x4 local = export_local_matrix(ctx, record, &parent);
     ufbxw_node_set_parent(ctx.fbx, record.fnode, parent);
-    float4x4 parent_inverse;
-    invert_m4_m4_safe(parent_inverse.ptr(), parent_world.ptr());
-    set_local_transform(ctx.fbx, record.fnode, parent_inverse * export_node_matrix(record));
+    set_local_transform(ctx.fbx, record.fnode, local);
   }
 }
 

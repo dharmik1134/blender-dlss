@@ -76,6 +76,7 @@ struct FBXExportParams {
   bool selected_objects_only = false;
   bool visible_objects_only = true;
   bool export_custom_properties = true;
+  bool export_animation = true;
 
   eFBXSmoothingMode smoothing = eFBXSmoothingMode::Normals;
   bool apply_modifiers = true;
@@ -105,6 +106,7 @@ struct FBXExportParams {
                   Triangulate Faces OFF
                   Tangent Space     OFF
     Vertex Colors [None, *sRGB*, Linear]    Matches FBX, Note: effectively "Prioritize Active Color" from FBX always on
+  Animation                         ON
 
 
 

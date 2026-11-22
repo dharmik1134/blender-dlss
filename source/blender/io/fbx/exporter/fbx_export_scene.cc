@@ -113,8 +113,9 @@ bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
          context.is_object_visible(this->ctx.params.evaluation_mode);
 }
 
-void FbxHierarchyIterator::collect()
+void FbxHierarchyIterator::collect(const bool update_transforms_only)
 {
+  this->update_transforms_only = update_transforms_only;
   this->path_to_node.clear();
   this->iterate_and_write();
 }
@@ -126,6 +127,12 @@ void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
   }
   const ObjectIdentifier key = source_identifier(context);
   int64_t index = this->ctx.node_indices.lookup_default(key, -1);
+  if (this->update_transforms_only) {
+    if (index >= 0) {
+      this->ctx.nodes[index].matrix_world = context.matrix_world;
+    }
+    return;
+  }
   const int64_t parent_index = this->path_to_node.lookup_default(context.higher_up_export_path,
                                                                  -1);
   if (index < 0) {
