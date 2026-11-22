@@ -1240,7 +1240,7 @@ struct A {
 void f()
 {
   A a = {.c = 3};
-  A b = {1};
+  A b = {float3(2), 1, 2};
   A c = {};
   A d;
 }
@@ -1257,7 +1257,7 @@ A A_ctor_() {A r;r.a=float3(1);r.b=2;r.c=r.b;return r;}
 void f()
 {
   A a = _ctor(A)float3(1),2,3 _rotc();
-  A b = _ctor(A)1 _rotc();
+  A b = _ctor(A)float3(2), 1, 2 _rotc();
   A c = A_ctor_();
   A d=A_ctor_();
 }
@@ -1277,6 +1277,22 @@ struct A {
 void f()
 {
   A a = {.b = 3};
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Initializer list cannot call methods or access members");
+  }
+  {
+    string input = R"(
+struct A {
+  float3 a = float3(1);
+  float b = 2;
+  uint c = b;
+};
+
+void f()
+{
+  A a = {float3(3)};
 }
 )";
     auto [output, _, error] = process_test_string(input, Language::BSL);

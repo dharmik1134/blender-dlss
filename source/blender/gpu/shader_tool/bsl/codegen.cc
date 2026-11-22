@@ -3315,7 +3315,7 @@ struct CodegenContext : NodeErrorHandler {
         }
         else {
           /* Omitted members. */
-          string val = zero_value(var->type);
+          string val = default_value(*var, cls);
           if (val.find(this_identifier) != string::npos) {
             NOTE(list, Diag::NoteInDesignatedInitializerList, "");
             error(var->default_value, Diag::InitializerListNoSelfReference);
@@ -3374,7 +3374,8 @@ struct CodegenContext : NodeErrorHandler {
                                                                        *table.err_cls /* TODO */,
                                                        array_dim - 1)
                        .str;
-        content += opt_str(child.back().next(), Comma);
+        string_view comma = opt_str(child.back().next(), Comma);
+        content += comma.empty() ? "," : comma;
       }
     }
 
