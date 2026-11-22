@@ -440,7 +440,7 @@ void WM_OT_fbx_export(wmOperatorType *ot)
   RNA_def_enum(ot->srna,
                "evaluation_mode",
                fbx_evaluation_mode,
-               DAG_EVAL_RENDER,
+               DAG_EVAL_VIEWPORT,
                "Evaluation",
                "Determines visibility of objects, modifier settings, and other areas where there "
                "are different settings for viewport and rendering");

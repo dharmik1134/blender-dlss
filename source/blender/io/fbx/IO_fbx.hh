@@ -86,7 +86,7 @@ struct FBXExportParams {
   bool triangulate_meshes = false;
   eFBXTextureMode texture_mode = eFBXTextureMode::Relative;
 
-  eEvaluationMode evaluation_mode = DAG_EVAL_RENDER;
+  eEvaluationMode evaluation_mode = DAG_EVAL_VIEWPORT;
   eFBXVertexColorMode vertex_colors = eFBXVertexColorMode::sRGB;
   ReportList *reports = nullptr;
 
@@ -99,7 +99,7 @@ struct FBXExportParams {
     Include       Selection Only    OFF     Matches Alembic, OBJ, PLY, STL (FBX/glTF names "Limit To: Selected Objects")
                   Visible Only      ON      Note: USD/Alembic has removed it in 7c75651b, should we keep it?
                   Custom Properties ON      Matches USD and Alembic
-    Evaluation    [*Render*, Viewport]      {Alembic "Settings", OBJ "Properties", USD "Use Settings for"}
+    Evaluation    [Render, *Viewport*]      Defaults to Viewport since Python exporter was always viewport
   Geometry: [expanded]
     Smoothing     Normals Only [Face, Edge, Smoothing Groups]
                   Apply Modifiers   ON

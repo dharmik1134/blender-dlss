@@ -727,13 +727,13 @@ class FBXExportTest(unittest.TestCase):
         modifier.count = 2
         modifier.show_render = False
 
-        text = self.export(ascii=True, evaluation_mode='VIEWPORT')
+        text = self.export(ascii=True)
         self.assertRegex(text, r'Vertices: \*24 \{')
         # Only the linked object keeps its channels when the Array modifier runs.
         self.assertEqual(len(re.findall(r'(?m)^\s*Deformer: \d+, [^\n]*"BlendShapeChannel"', text)), 4)
-        text = self.export(ascii=True, triangulate_meshes=True)
+        text = self.export(ascii=True, triangulate_meshes=True, evaluation_mode='RENDER')
         self.assertEqual(len(re.findall(r'(?m)^\s*Pose: \d+, [^\n]*"BindPose"', text)), 2)
-        self.export(triangulate_meshes=True)
+        self.export(triangulate_meshes=True, evaluation_mode='RENDER')
         self.import_exported()
 
         obj = bpy.data.objects['Mesh']
@@ -846,7 +846,7 @@ class FBXExportTest(unittest.TestCase):
         modified.modifiers.new('Array', 'ARRAY').count = 2
         self.mesh_object('Visible')
 
-        self.export()
+        self.export(evaluation_mode='RENDER')
         self.import_exported()
         for name, vertices in (('Widget', 3), ('Modified', 6), ('Visible', 3)):
             with self.subTest(name=name):
