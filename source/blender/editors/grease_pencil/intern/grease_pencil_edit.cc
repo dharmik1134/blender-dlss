@@ -5793,6 +5793,8 @@ static wmOperatorStatus grease_pencil_stroke_sweep_exec(bContext *C, wmOperator 
 
 static void GREASE_PENCIL_OT_stroke_sweep(wmOperatorType *ot)
 {
+  PropertyRNA *prop;
+
   static const EnumPropertyItem prop_sweep_modes[] = {
       {int(SweepMode::Extend), "EXTEND", 0, "Extend", "TODO"},
       {int(SweepMode::External), "EXTERNAL", 0, "External", "TODO"},
@@ -5809,19 +5811,22 @@ static void GREASE_PENCIL_OT_stroke_sweep(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  ot->prop = RNA_def_float_vector(ot->srna,
-                                  "offset_direction",
-                                  2,
-                                  nullptr,
-                                  -FLT_MAX,
-                                  FLT_MAX,
-                                  "Offset Direction",
-                                  "",
-                                  -FLT_MAX,
-                                  FLT_MAX);
-  RNA_def_property_ui_range(ot->prop, -FLT_MAX, FLT_MAX, 0.1, 4);
+  prop = RNA_def_float_vector(ot->srna,
+                              "offset_direction",
+                              2,
+                              nullptr,
+                              -FLT_MAX,
+                              FLT_MAX,
+                              "Offset Direction",
+                              "",
+                              -FLT_MAX,
+                              FLT_MAX);
+  RNA_def_property_ui_range(prop, -FLT_MAX, FLT_MAX, 0.1, 4);
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 
-  RNA_def_float(ot->srna, "scale_factor", 1.0f, 0.0f, FLT_MAX, "Scale Factor", "", 0.0f, 2.0f);
+  prop = RNA_def_float(
+      ot->srna, "scale_factor", 1.0f, 0.0f, FLT_MAX, "Scale Factor", "", 0.0f, 2.0f);
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 
   RNA_def_enum(ot->srna,
                "sweep_mode",
