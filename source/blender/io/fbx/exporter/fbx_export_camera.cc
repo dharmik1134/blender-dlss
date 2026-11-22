@@ -21,7 +21,9 @@
 
 namespace blender::io::fbx {
 
-void export_camera(FbxExportContext &ctx, const FbxExportNode &record, const Object &object)
+ufbxw_camera export_camera(FbxExportContext &ctx,
+                           const FbxExportNode &record,
+                           const Object &object)
 {
   const Camera &camera = *id_cast<const Camera *>(object.data);
   const RenderData &render = DEG_get_evaluated_scene(ctx.depsgraph)->r;
@@ -74,6 +76,7 @@ void export_camera(FbxExportContext &ctx, const FbxExportNode &record, const Obj
   /* TODO: Panorama projection, aperture shape/f-stop, background images and stereo settings
    * need ufbx mapping and importer support. */
   export_custom_properties(ctx, id, camera.id);
+  return fcamera;
 }
 
 }  // namespace blender::io::fbx

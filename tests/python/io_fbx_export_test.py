@@ -902,6 +902,35 @@ class FBXExportTest(unittest.TestCase):
             self.assertTrue(camera.dof.use_dof)
             self.assertAlmostEqual(camera.dof.focus_distance, 12, places=4)
 
+    def test_baked_camera_animation(self):
+        camera = bpy.data.cameras.new('Camera')
+        obj = bpy.data.objects.new('Camera', camera)
+        scene = bpy.context.scene
+        scene.collection.objects.link(obj)
+        scene.frame_start, scene.frame_end = 1, 5
+        scene.unit_settings.scale_length = 0.25
+        camera.dof.use_dof = True
+        for frame, lens, focus_distance in ((1, 35, 8), (5, 70, 20)):
+            camera.lens = lens
+            camera.dof.focus_distance = focus_distance
+            camera.keyframe_insert(data_path='lens', frame=frame)
+            camera.keyframe_insert(data_path='dof.focus_distance', frame=frame)
+
+        expected = {}
+        for frame in range(1, 6):
+            scene.frame_set(frame)
+            expected[frame] = (camera.lens, camera.dof.focus_distance * scene.unit_settings.scale_length)
+
+        scene.frame_set(3)
+        self.export()
+        self.import_exported(anim_offset=0)
+        camera = bpy.data.objects['Camera'].data
+        for frame, (lens, focus_distance) in expected.items():
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assertAlmostEqual(camera.lens, lens, places=4)
+                self.assertAlmostEqual(camera.dof.focus_distance, focus_distance, places=4)
+
     def test_camera_light_hierarchy_and_instances(self):
         parent = self.empty('Parent')
         parent.location = (1, 2, 3)

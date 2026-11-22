@@ -12,6 +12,8 @@
 
 namespace blender::io::fbx {
 
-void export_camera(FbxExportContext &ctx, const FbxExportNode &record, const Object &object);
+ufbxw_camera export_camera(FbxExportContext &ctx,
+                           const FbxExportNode &record,
+                           const Object &object);
 
 }  // namespace blender::io::fbx

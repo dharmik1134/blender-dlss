@@ -298,7 +298,10 @@ void export_object_data(FbxExportContext &ctx)
     Object *object = ctx.get_evaluated_object(i);
     export_custom_properties(ctx, record.fnode.id, object->id);
     if (object->type == OB_CAMERA) {
-      export_camera(ctx, record, *object);
+      const ufbxw_camera camera = export_camera(ctx, record, *object);
+      if (ctx.params.export_animation) {
+        ctx.cameras.add_new(i, camera);
+      }
       continue;
     }
     if (object->type == OB_LAMP) {

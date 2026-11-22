@@ -57,6 +57,9 @@ struct FbxExportContext : NonCopyable, NonMovable {
   /* Armature index in nodes -> map from bone names to exported bones. */
   Map<int64_t, Map<StringRef, FbxExportBone>> armature_bones;
 
+  /* Object index in nodes -> exported camera attribute. */
+  Map<int64_t, ufbxw_camera> cameras;
+
   /* Original shape key datablock -> blend channels written for its meshes. */
   Map<const Key *, Vector<FbxExportShape>> shape_channels;
 

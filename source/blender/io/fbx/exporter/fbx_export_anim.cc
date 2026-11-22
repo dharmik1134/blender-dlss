@@ -11,7 +11,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include "BKE_camera.h"
 #include "BKE_key.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_scene.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_constants.hh"
@@ -19,6 +21,7 @@
 #include "BLI_memory_utils.hh"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
+#include "DNA_camera_types.h"
 #include "DNA_key_types.h"
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
@@ -34,6 +37,13 @@ struct TransformTrack {
   const Bone *bone;
   FbxNodeTransform initial;
   Vector<FbxNodeTransform> samples;
+};
+
+struct CameraTrack {
+  int64_t object_index;
+  ufbxw_camera camera;
+  Vector<float> focal_lengths;
+  Vector<float> focus_distances;
 };
 
 static void write_channel(ufbxw_scene *fbx,
@@ -63,6 +73,29 @@ static void write_channel(ufbxw_scene *fbx,
         times[i],
         {value.x * value_scale, value.y * value_scale, value.z * value_scale},
         UFBXW_KEYFRAME_LINEAR);
+  }
+  ufbxw_anim_finish_keyframes(fbx, property);
+}
+
+static void write_camera_channel(ufbxw_scene *fbx,
+                                 ufbxw_camera camera,
+                                 ufbxw_anim_layer layer,
+                                 const char *name,
+                                 Span<ufbxw_ktime> times,
+                                 Span<float> samples,
+                                 double value_scale = 1.0)
+{
+  const double initial = ufbxw_get_real(fbx, camera.id, name);
+  if (std::ranges::none_of(samples,
+                           [initial](float value) { return std::abs(value - initial) > 1e-6; }))
+  {
+    return;
+  }
+  const ufbxw_anim_prop property = ufbxw_animate_prop(fbx, camera.id, name, layer);
+  ufbxw_anim_set_default_value(fbx, property, 0, initial * value_scale);
+  for (const int64_t i : times.index_range()) {
+    ufbxw_anim_add_keyframe_real(
+        fbx, property, times[i], samples[i] * value_scale, UFBXW_KEYFRAME_LINEAR);
   }
   ufbxw_anim_finish_keyframes(fbx, property);
 }
@@ -144,7 +177,11 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
     const float4x4 local = export_local_matrix(ctx, record);
     tracks.append({i, record.fnode, nullptr, decompose_transform(local), {}});
   }
-  if (tracks.is_empty() && ctx.shape_channels.is_empty()) {
+  Vector<CameraTrack> camera_tracks;
+  for (const auto item : ctx.cameras.items()) {
+    camera_tracks.append({item.key, item.value, {}, {}});
+  }
+  if (tracks.is_empty() && camera_tracks.is_empty() && ctx.shape_channels.is_empty()) {
     return;
   }
 
@@ -179,6 +216,12 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
       const float3 &previous_rotation = track.samples.is_empty() ? track.initial.rotation :
                                                                    track.samples.last().rotation;
       track.samples.append(decompose_transform(local, &previous_rotation));
+    }
+    for (CameraTrack &track : camera_tracks) {
+      const Object &object = *ctx.get_evaluated_object(track.object_index);
+      const Camera &camera = *id_cast<const Camera *>(object.data);
+      track.focal_lengths.append(camera.lens);
+      track.focus_distances.append(BKE_camera_object_dof_distance(&object));
     }
     for (auto item : ctx.shape_channels.items()) {
       const Key &key = *DEG_get_evaluated(ctx.depsgraph, item.key);
@@ -215,6 +258,12 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
   }
   for (const Vector<FbxExportShape> &channels : ctx.shape_channels.values()) {
     write_shape_channels(ctx.fbx, layer, times, channels);
+  }
+  for (const CameraTrack &track : camera_tracks) {
+    write_camera_channel(ctx.fbx, track.camera, layer, "FocalLength", times, track.focal_lengths);
+    /* Match the Python exporter by multiplying animated focus distances by 1000. */
+    write_camera_channel(
+        ctx.fbx, track.camera, layer, "FocusDistance", times, track.focus_distances, 1000.0);
   }
   ctx.shape_channels.clear();
 }
