@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 import bpy
+from mathutils import Matrix
 
 
 class FBXExportTest(unittest.TestCase):
@@ -169,6 +170,127 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual(child.parent_type, 'BONE')
         self.assertEqual(child.parent_bone, "Tip")
         self.assert_matrix_equal(child.matrix_world, expected_child)
+
+    def test_static_mesh_skinning(self):
+        armature = bpy.data.armatures.new("Rig")
+        rig = bpy.data.objects.new("Rig", armature)
+        bpy.context.scene.collection.objects.link(rig)
+        rig.location = (2, -1, 4)
+        rig.rotation_euler.z = 0.3
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        root = armature.edit_bones.new("Root")
+        root.head = (0, 0, 0)
+        root.tail = (0, 1, 0)
+        tip = armature.edit_bones.new("Tip")
+        tip.parent = root
+        tip.head = root.tail
+        tip.tail = (0, 2, 0)
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+        obj = self.mesh_object("Skin")
+        obj.parent = rig
+        obj.location = (0.2, 0.5, 0)
+        obj.rotation_euler.z = -0.4
+        root_group = obj.vertex_groups.new(name="Root")
+        root_group.add([0], 1.0, 'REPLACE')
+        root_group.add([2], 0.25, 'REPLACE')
+        tip_group = obj.vertex_groups.new(name="Tip")
+        tip_group.add([1], 1.0, 'REPLACE')
+        tip_group.add([2], 0.75, 'REPLACE')
+        obj.modifiers.new(name="Array", type='ARRAY').count = 2
+        obj.modifiers.new(name="Armature", type='ARMATURE').object = rig
+
+        attachment = self.empty("Attachment")
+        attachment.parent = rig
+        attachment.parent_type = 'BONE'
+        attachment.parent_bone = "Tip"
+        attachment.location = (0.3, 0.2, 0.1)
+
+        def evaluated_positions(obj):
+            bpy.context.view_layer.update()
+            evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            return [evaluated.matrix_world @ vertex.co for vertex in evaluated.data.vertices]
+
+        rest_positions = evaluated_positions(obj)
+        rest_attachment = attachment.matrix_world.copy()
+        rest_bones = {bone.name: bone.matrix_local.copy() for bone in armature.bones}
+        rig.pose.bones["Root"].location.x = 0.5
+        rig.pose.bones["Tip"].rotation_mode = 'XYZ'
+        rig.pose.bones["Tip"].rotation_euler.z = math.pi / 3
+        posed_positions = evaluated_positions(obj)
+        posed_attachment = attachment.matrix_world.copy()
+        posed_bones = {bone.name: bone.matrix.copy() for bone in rig.pose.bones}
+        self.assertGreater((posed_positions[2] - rest_positions[2]).length, 0.1)
+        self.export()
+        self.assertEqual(armature.pose_position, 'POSE')
+        self.import_exported()
+
+        rig = bpy.data.objects["Rig"]
+        obj = bpy.data.objects["Skin"]
+        attachment = bpy.data.objects["Attachment"]
+        self.assertEqual(len(obj.modifiers), 1)
+        self.assertEqual(obj.modifiers[0].type, 'ARMATURE')
+        self.assertEqual(obj.modifiers[0].object, rig)
+        weights = [{"Root": 1.0}, {"Tip": 1.0}, {"Root": 0.25, "Tip": 0.75}]
+        self.assertEqual(
+            [{obj.vertex_groups[g.group].name: g.weight for g in v.groups} for v in obj.data.vertices],
+            weights * 2,
+        )
+        self.assertEqual(attachment.parent, rig)
+        self.assertEqual(attachment.parent_type, 'BONE')
+        self.assertEqual(attachment.parent_bone, "Tip")
+        actual_posed = evaluated_positions(obj)
+        self.assert_matrix_equal(attachment.matrix_world, posed_attachment)
+        for bone in rig.pose.bones:
+            self.assert_matrix_equal(bone.bone.matrix_local, rest_bones[bone.name])
+            self.assert_matrix_equal(bone.matrix, posed_bones[bone.name])
+            bone.matrix_basis = Matrix.Identity(4)
+        actual_rest = evaluated_positions(obj)
+        self.assert_matrix_equal(attachment.matrix_world, rest_attachment)
+        for actual, expected in ((actual_rest, rest_positions), (actual_posed, posed_positions)):
+            self.assertEqual(len(actual), len(expected))
+            for actual_pos, expected_pos in zip(actual, expected):
+                self.assertAlmostEqual((actual_pos - expected_pos).length, 0, places=4)
+
+    def test_mesh_skinned_to_two_armatures(self):
+        obj = self.mesh_object("Skin")
+        obj.parent = self.empty("Parent")
+        obj.parent.location = (3, -2, 1)
+        bindings = (("RigA", "BoneA", 0, 0.25), ("RigB", "BoneB", 1, 0.75))
+        for rig_name, bone_name, vertex, blend_weight in bindings:
+            armature = bpy.data.armatures.new(rig_name)
+            rig = bpy.data.objects.new(rig_name, armature)
+            bpy.context.scene.collection.objects.link(rig)
+            bpy.context.view_layer.objects.active = rig
+            bpy.ops.object.mode_set(mode='EDIT')
+            armature.edit_bones.new(bone_name).tail = (0, 1, 0)
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+            group = obj.vertex_groups.new(name=bone_name)
+            group.add([vertex], 1.0, 'REPLACE')
+            group.add([2], blend_weight, 'REPLACE')
+            obj.modifiers.new(name=rig_name, type='ARMATURE').object = rig
+
+        bpy.context.view_layer.update()
+        expected_matrix = obj.matrix_world.copy()
+        text = self.export(ascii=True)
+        # Blender's importer reparents skinned meshes to a rig, so check the FBX connection.
+        models = re.findall(r'(?m)^\s*Model: (\d+), "Model::([^"]+)"', text)
+        model_ids = {name: model_id for model_id, name in models}
+        self.assertRegex(text, rf'(?m)^\s*C: "OO",\s*{model_ids["Skin"]},\s*{model_ids["Parent"]}\s*$')
+        self.import_exported()
+
+        obj = bpy.data.objects["Skin"]
+        self.assert_matrix_equal(obj.matrix_world, expected_matrix)
+        self.assertCountEqual(
+            [(modifier.type, modifier.object) for modifier in obj.modifiers],
+            [('ARMATURE', bpy.data.objects[rig_name]) for rig_name, _, _, _ in bindings],
+        )
+        self.assertEqual(
+            [{obj.vertex_groups[g.group].name: g.weight for g in v.groups} for v in obj.data.vertices],
+            [{"BoneA": 1.0}, {"BoneB": 1.0}, {"BoneA": 0.25, "BoneB": 0.75}],
+        )
 
     def test_collection_instances_share_geometry(self):
         collection = bpy.data.collections.new("Prototype")

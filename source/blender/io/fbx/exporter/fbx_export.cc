@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "fbx_export_scene.hh"
+#include "fbx_export_skin.hh"
 #include "fbx_export_transform.hh"
 
 #include "BKE_blender_version.h"
@@ -112,6 +113,7 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   if (ctx.failed) {
     return;
   }
+  find_skin_armatures(ctx);
   create_export_nodes(ctx);
   export_transforms(ctx);
   export_object_data(ctx);

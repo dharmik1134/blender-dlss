@@ -14,6 +14,7 @@
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_set.hh"
+#include "BLI_string_ref.hh"
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
 #include "IO_abstract_hierarchy_iterator.h"
@@ -21,10 +22,17 @@
 #include "ufbx_write.h"
 
 namespace blender {
+struct Bone;
 struct Image;
-}
+}  // namespace blender
 
 namespace blender::io::fbx {
+
+struct FbxExportBone {
+  const Bone *bone;
+  ufbxw_node node;
+  float4x4 pose_matrix; /* Evaluated pose in armature space. */
+};
 
 struct FbxExportNode {
   Object *object = nullptr; /* Original object, also for instances. */
@@ -33,6 +41,7 @@ struct FbxExportNode {
   bool export_data = false;
   float4x4 matrix_world = float4x4::identity();
   ufbxw_node fnode = {};
+  Vector<int64_t> skin_armatures; /* Indices into FbxExportContext::nodes. */
 };
 
 struct FbxExportContext : NonCopyable, NonMovable {
@@ -42,6 +51,10 @@ struct FbxExportContext : NonCopyable, NonMovable {
   ufbxw_scene *fbx;
   Vector<FbxExportNode> nodes;
   Map<ObjectIdentifier, int64_t> node_indices;
+
+  /* Armature index in nodes -> map from bone names to exported bones. */
+  Map<int64_t, Map<StringRef, FbxExportBone>> armature_bones;
+
   Map<const Image *, ufbxw_video> image_videos;
   /* Pending texture copies, as pairs of absolute source and destination paths. */
   Set<std::pair<std::string, std::string>> texture_copies;
