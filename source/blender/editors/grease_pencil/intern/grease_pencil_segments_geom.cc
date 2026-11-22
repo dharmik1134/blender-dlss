@@ -57,12 +57,16 @@ IndexRange Segment::point_range() const
     return src_points;
   }
 
-  if (!this->has_intersection(Side::Start) && this->has_intersection(Side::End)) {
-    return IndexRange::from_begin_end_inclusive(src_points.first(), points[Side::End]);
+  if (!this->has_intersection(Side::Start)) {
+    if (this->has_intersection(Side::End)) {
+      return IndexRange::from_begin_end_inclusive(src_points.first(), points[Side::End]);
+    }
+
+    return src_points;
   }
 
-  if (!this->has_intersection(Side::Start) && !this->has_intersection(Side::End)) {
-    return src_points;
+  if (!this->has_intersection(Side::End)) {
+    return IndexRange::from_begin_end_inclusive(points[Side::Start] + 1, src_points.last());
   }
 
   /* If both intersection points are on the same edge, there's ether no points between or
