@@ -649,7 +649,7 @@ static void block_bounds_calc_popup(
 }
 
 /**
- * The line to tear off a menu spans the width of the menu,
+ * The handle to tear off a menu spans the width of the menu,
  * the button to close a torn off menu is placed at the right of its title.
  *
  * Do this once the menu's columns have their final size (see #block_bounds_calc_text).

@@ -185,13 +185,13 @@ struct PopupMenu {
   std::function<void(bContext *C, Layout *layout)> menu_func;
 };
 
-/** Height of the line at the top of menus that tears them off. */
+/** Height of the handle at the top of menus that tears them off. */
 #define UI_MENU_TEAROFF_HEIGHT int(0.4f * UI_UNIT_Y)
 
 /**
- * Add the line at the top of a menu which tears it off, see #popup_menu_tearoff.
+ * Add the handle at the top of a menu which tears it off, see #popup_menu_tearoff.
  */
-static void popup_menu_tearoff_line_add(Layout &layout, PopupMenuTearoffSource source)
+static void popup_menu_tearoff_handle_add(Layout &layout, PopupMenuTearoffSource source)
 {
   Block *block = layout.block();
   block_layout_set_current(block, &layout);
@@ -317,7 +317,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
         if (std::optional<PopupMenuTearoffSource> source = button_menu_tearoff_source_get(
                 pup->but))
         {
-          popup_menu_tearoff_line_add(*pup->layout, std::move(*source));
+          popup_menu_tearoff_handle_add(*pup->layout, std::move(*source));
         }
       }
       pup->menu_func(C, pup->layout);
@@ -438,7 +438,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
 
         for (Button &but_iter : block->buttons()) {
           if (but_iter.type == ButtonType::TearOff) {
-            /* Don't place the cursor over the line that tears off the menu. */
+            /* Don't place the cursor over the handle that tears off the menu. */
             offset[1] += BLI_rctf_size_y(&but_iter.rect);
             continue;
           }
@@ -728,7 +728,7 @@ static void popup_menu_create_from_menutype(bContext *C,
       title,
       [mt, title, icon](bContext *C, Layout *layout) -> void {
         if (std::optional<PopupMenuTearoffSource> source = menutype_tearoff_source_get(mt)) {
-          popup_menu_tearoff_line_add(*layout, std::move(*source));
+          popup_menu_tearoff_handle_add(*layout, std::move(*source));
         }
         if (title && title[0]) {
           create_title_button(*layout, title, icon);

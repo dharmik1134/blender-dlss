@@ -20,6 +20,7 @@
 #include "DNA_userdef_types.h"
 
 #include "BLI_color_types.hh"
+#include "BLI_index_range.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_color_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -4219,19 +4220,15 @@ static void draw_separator(const uiWidgetColors *wcol, Button *but, const rcti *
 /**
  * The handle at the top of a menu, to tear it off.
  */
-static void draw_menu_tearoff_line(const uiWidgetColors *wcol, const Button *but, const rcti *rect)
+static void draw_menu_tearoff_handle(const uiWidgetColors *wcol, const Button *but, const rcti *rect)
 {
   const bool is_hover = (but->flag & UI_HOVER) != 0;
 
   if (is_hover) {
     rctf rectf;
     BLI_rctf_rcti_copy(&rectf, rect);
-    const float color[4] = {
-        wcol->inner_sel[0] / 255.0f,
-        wcol->inner_sel[1] / 255.0f,
-        wcol->inner_sel[2] / 255.0f,
-        wcol->inner_sel[3] / 255.0f,
-    };
+    float color[4];
+    rgba_uchar_to_float(color, wcol->inner_sel);
     draw_roundbox_corner_set(CNR_ALL);
     draw_roundbox_4fv(&rectf, true, 0.25f * BLI_rctf_size_y(&rectf), color);
   }
@@ -4264,10 +4261,10 @@ static void draw_menu_tearoff_line(const uiWidgetColors *wcol, const Button *but
   immUniformColor4ubv(col);
 
   immBegin(GPU_PRIM_TRIS, columns * rows * 6);
-  for (int row = 0; row < rows; row++) {
+  for (const int row : IndexRange(rows)) {
     const float y0 = ymin + row * pitch;
     const float y1 = y0 + dot;
-    for (int column = 0; column < columns; column++) {
+    for (const int column : IndexRange(columns)) {
       const float x0 = xmin + column * pitch;
       const float x1 = x0 + dot;
       immVertex2f(pos, x0, y0);
@@ -4307,12 +4304,8 @@ static void draw_menu_tearoff_close(const uiWidgetColors *wcol,
   if (is_hover) {
     rctf boxf;
     BLI_rctf_rcti_copy(&boxf, &box);
-    const float color[4] = {
-        wcol->inner_sel[0] / 255.0f,
-        wcol->inner_sel[1] / 255.0f,
-        wcol->inner_sel[2] / 255.0f,
-        wcol->inner_sel[3] / 255.0f,
-    };
+    float color[4];
+    rgba_uchar_to_float(color, wcol->inner_sel);
     draw_roundbox_corner_set(CNR_ALL);
     draw_roundbox_4fv(&boxf, true, widget_radius_from_zoom(zoom, wcol), color);
   }
@@ -5854,7 +5847,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
         break;
       case ButtonType::TearOff:
         if (but->icon == ICON_NONE) {
-          draw_menu_tearoff_line(&tui->wcol_menu_item, but, rect);
+          draw_menu_tearoff_handle(&tui->wcol_menu_item, but, rect);
         }
         else {
           draw_menu_tearoff_close(&tui->wcol_menu_item, but, rect);

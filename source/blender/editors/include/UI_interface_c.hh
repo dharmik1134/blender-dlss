@@ -607,7 +607,7 @@ enum class ButtonType : int8_t {
   /** An item a view (see #ui::AbstractViewItem). */
   ViewItem,
   /**
-   * In a menu: the line at the top which tears the menu off into a floating menu that stays open.
+   * In a menu: the handle at the top which tears the menu off into a floating menu that stays open.
    * In a torn off menu: the button that closes it.
    */
   TearOff,
