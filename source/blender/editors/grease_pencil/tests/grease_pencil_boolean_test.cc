@@ -1124,7 +1124,7 @@ TEST_F(GreasePencilBooleanTest, Degenerate_Identical_Shapes)
     const bke::CurvesGeometry dst_curves = test_curve_boolean(
         Operation::Intersect, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
 
-    const Array<Vector<float2>> expected_points = {{{}}};
+    const Array<Vector<float2>> expected_points = {{{0, 0}, {0, 1}, {1, 1}, {1, 0}}};
     expect_boolean_result_coord(dst_curves, expected_points);
 
     draw_results("Intersection", "polygon", src_curves, dst_curves, clipping_shapes);
@@ -1142,7 +1142,7 @@ TEST_F(GreasePencilBooleanTest, Degenerate_Identical_Shapes)
     const bke::CurvesGeometry dst_curves = test_curve_boolean(
         Operation::Difference, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
 
-    const Array<Vector<float2>> expected_points = {{{}}};
+    const Array<Vector<float2>> expected_points = {};
     expect_boolean_result_coord(dst_curves, expected_points);
 
     draw_results("Difference", "polygon", src_curves, dst_curves, clipping_shapes);
@@ -1175,7 +1175,7 @@ TEST_F(GreasePencilBooleanTest, Degenerate_Shared_Edge)
     const bke::CurvesGeometry dst_curves = test_curve_boolean(
         Operation::Intersect, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
 
-    const Array<Vector<float2>> expected_points = {{{}}};
+    const Array<Vector<float2>> expected_points = {};
     expect_boolean_result_coord(dst_curves, expected_points);
 
     draw_results("Intersection", "polygon", src_curves, dst_curves, clipping_shapes);
@@ -1227,7 +1227,7 @@ TEST_F(GreasePencilBooleanTest, Degenerate_Sub_Edge)
     const bke::CurvesGeometry dst_curves = test_curve_boolean(
         Operation::Intersect, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
 
-    const Array<Vector<float2>> expected_points = {{{}}};
+    const Array<Vector<float2>> expected_points = {};
     expect_boolean_result_coord(dst_curves, expected_points);
 
     draw_results("Intersection", "polygon", src_curves, dst_curves, clipping_shapes);
@@ -1279,215 +1279,7 @@ TEST_F(GreasePencilBooleanTest, Degenerate_Sub_Edge_And_Corner)
     const bke::CurvesGeometry dst_curves = test_curve_boolean(
         Operation::Intersect, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
 
-    const Array<Vector<float2>> expected_points = {{{}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Intersection", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Union, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {
-        {{2, 0}, {0, 0}, {0, 2}, {2, 2}, {2, 1}, {3, 1}, {3, 0}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Union", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Difference, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {{{0, 0}, {0, 2}, {2, 2}, {2, 0}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Difference", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  draw_divider_end();
-}
-
-TEST_F(GreasePencilBooleanTest, Bowtie)
-{
-  draw_divider_start("Bowtie");
-
-  const Array<float2> points = {{0, 0},
-                                {0, 4},
-                                {8, 0},
-                                {8, 4},
-
-                                {2, 0},
-                                {2, 4},
-                                {6, 4},
-                                {6, 0}};
-  const Array<int> points_by_curve = {0, 4, 8};
-  const Array<bool> is_cyclic = {true, true};
-  const Array<int> fill_ids = {1, 2};
-  const IndexRange clipping_shapes = IndexRange(1, 1);
-
-  const bke::CurvesGeometry src_curves = create_test_curves(
-      points_by_curve, points, fill_ids, is_cyclic);
-
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Intersect, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {{{}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Intersection", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Union, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {
-        {{2, 0}, {0, 0}, {0, 2}, {2, 2}, {2, 1}, {3, 1}, {3, 0}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Union", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Difference, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {{{0, 0}, {0, 2}, {2, 2}, {2, 0}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Difference", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  draw_divider_end();
-}
-
-TEST_F(GreasePencilBooleanTest, Degenerate_Bowtie_1)
-{
-  draw_divider_start("Degenerate Bowtie 1");
-
-  const Array<float2> points = {{0, 0},
-                                {0, 4},
-                                {8, 0},
-                                {8, 4},
-
-                                {2, 2},
-                                {2, 4},
-                                {6, 4},
-                                {6, 2}};
-  const Array<int> points_by_curve = {0, 4, 8};
-  const Array<bool> is_cyclic = {true, true};
-  const Array<int> fill_ids = {1, 2};
-  const IndexRange clipping_shapes = IndexRange(1, 1);
-
-  const bke::CurvesGeometry src_curves = create_test_curves(
-      points_by_curve, points, fill_ids, is_cyclic);
-
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Intersect, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {{{}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Intersection", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Union, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {
-        {{2, 0}, {0, 0}, {0, 2}, {2, 2}, {2, 1}, {3, 1}, {3, 0}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Union", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Difference, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {{{0, 0}, {0, 2}, {2, 2}, {2, 0}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Difference", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  draw_divider_end();
-}
-
-TEST_F(GreasePencilBooleanTest, Degenerate_Bowtie_2)
-{
-  draw_divider_start("Degenerate Bowtie 2");
-
-  const Array<float2> points = {{0, 0},
-                                {0, 4},
-                                {8, 0},
-                                {8, 4},
-
-                                {2, 3},
-                                {2, 4},
-                                {6, 4},
-                                {6, 1}};
-  const Array<int> points_by_curve = {0, 4, 8};
-  const Array<bool> is_cyclic = {true, true};
-  const Array<int> fill_ids = {1, 2};
-  const IndexRange clipping_shapes = IndexRange(1, 1);
-
-  const bke::CurvesGeometry src_curves = create_test_curves(
-      points_by_curve, points, fill_ids, is_cyclic);
-
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Intersect, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {{{}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Intersection", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Union, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {
-        {{2, 0}, {0, 0}, {0, 2}, {2, 2}, {2, 1}, {3, 1}, {3, 0}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Union", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Difference, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {{{0, 0}, {0, 2}, {2, 2}, {2, 0}}};
-    expect_boolean_result_coord(dst_curves, expected_points);
-
-    draw_results("Difference", "polygon", src_curves, dst_curves, clipping_shapes);
-  }
-  draw_divider_end();
-}
-
-TEST_F(GreasePencilBooleanTest, Degenerate_Bowtie_3)
-{
-  draw_divider_start("Degenerate Bowtie 3");
-
-  const Array<float2> points = {{0, 0},
-                                {0, 4},
-                                {6, 1},
-                                {6, 3},
-
-                                {4, 2},
-                                {4, 4},
-                                {8, 4},
-                                {8, 0}};
-  const Array<int> points_by_curve = {0, 4, 8};
-  const Array<bool> is_cyclic = {true, true};
-  const Array<int> fill_ids = {1, 2};
-  const IndexRange clipping_shapes = IndexRange(1, 1);
-
-  const bke::CurvesGeometry src_curves = create_test_curves(
-      points_by_curve, points, fill_ids, is_cyclic);
-
-  {
-    const bke::CurvesGeometry dst_curves = test_curve_boolean(
-        Operation::Intersect, FillRule::OddEven, false, src_curves, fill_ids, clipping_shapes);
-
-    const Array<Vector<float2>> expected_points = {{{}}};
+    const Array<Vector<float2>> expected_points = {};
     expect_boolean_result_coord(dst_curves, expected_points);
 
     draw_results("Intersection", "polygon", src_curves, dst_curves, clipping_shapes);

@@ -33,6 +33,11 @@ namespace blender::ed::greasepencil::boolean {
 
 using namespace segment;
 
+/* Treat multiple segments as one when overlapping. */
+struct MultiSegment {
+  Vector<int> segments;
+};
+
 /* Calculate the winding order of a point when compared against a triangle. */
 static float point_in_tri_winding(const float2 pt,
                                   const float2 v1,
@@ -345,28 +350,31 @@ static std::pair<WindingState, WindingState> LR_states_from_segment(
 /* Detriment if a point is within the final result. */
 using BooleanInsideFunc = FunctionRef<bool(const int, const WindingState)>;
 
-/* Check the left and right of a curve `k` */
-static void get_inside_states_for_segments(const int curve_k,
-                                           const Span<float2> points,
-                                           const GroupedSpan<int> shapes,
-                                           const OffsetIndices<int> points_by_curve,
-                                           const IndexMask &mask_shapes,
-                                           const BooleanInsideFunc result_func,
-                                           const Span<Segment> all_segments,
-                                           const OffsetIndices<int> segments_by_curve,
-                                           const VArray<bool> &is_fill,
-                                           MutableSpan<bool> all_inside_left,
-                                           MutableSpan<bool> all_inside_right)
+/* Check the left and right of a segment */
+static void get_inside_states_for_segment(const int mut_i,
+                                          const Span<float2> points,
+                                          const GroupedSpan<int> shapes,
+                                          const OffsetIndices<int> points_by_curve,
+                                          const IndexMask &mask_shapes,
+                                          const BooleanInsideFunc result_func,
+                                          const Span<Segment> all_segments,
+                                          const Span<MultiSegment> mut_segments,
+                                          const OffsetIndices<int> /*segments_by_curve*/,
+                                          const VArray<bool> &is_fill,
+                                          MutableSpan<bool> all_inside_left,
+                                          MutableSpan<bool> all_inside_right)
 {
-  for (const int seg_i : segments_by_curve[curve_k]) {
-    const Segment &this_segment = all_segments[seg_i];
+  const MultiSegment &mu_seg = mut_segments[mut_i];
+  const int seg_i = mu_seg.segments.first();
+  const Segment &this_segment = all_segments[seg_i];
 
-    auto [state_L, state_R] = LR_states_from_segment(
-        this_segment, points, points_by_curve, shapes, mask_shapes, is_fill);
+  const int curve_k = this_segment.curve;
 
-    all_inside_left[seg_i] = result_func(curve_k, state_L);
-    all_inside_right[seg_i] = result_func(curve_k, state_R);
-  }
+  auto [state_L, state_R] = LR_states_from_segment(
+      this_segment, points, points_by_curve, shapes, mask_shapes, is_fill);
+
+  all_inside_left[seg_i] = result_func(curve_k, state_L);
+  all_inside_right[seg_i] = result_func(curve_k, state_R);
 }
 
 /**
@@ -912,29 +920,124 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
     }
   });
 
+  Vector<MultiSegment> mut_segments;
+
+  auto is_points_close = [&](const float2 v1, const float2 v2) {
+    return math::distance(v1, v2) < 0.0001f;
+  };
+
+  auto start_or_end_point = [&](const int seg_i, const Side side) {
+    const Segment &seg = all_segments[seg_i];
+
+    if (seg.has_intersection(side)) {
+      return math::interpolate(
+          points[seg.edge(side)[0]], points[seg.edge(side)[1]], seg.intersection_factor[side]);
+    }
+
+    if (side == Side::Start) {
+      return points[seg.src_points.first()];
+    }
+    return points[seg.src_points.last()];
+  };
+
+  auto other_side = [](const Side side) { return side == Side::Start ? Side::End : Side::Start; };
+
+  auto is_one_dir_segments_the_same =
+      [&](const int seg1_i, const int seg2_i, const Side seg2_side) {
+        if (!is_points_close(start_or_end_point(seg1_i, Side::Start),
+                             start_or_end_point(seg2_i, seg2_side)))
+        {
+          return false;
+        }
+
+        if (!is_points_close(start_or_end_point(seg1_i, Side::End),
+                             start_or_end_point(seg2_i, other_side(seg2_side))))
+        {
+          return false;
+        }
+
+        const Segment &seg1 = all_segments[seg1_i];
+        const Segment &seg2 = all_segments[seg2_i];
+
+        if (seg1.points_num() != seg2.points_num()) {
+          return false;
+        }
+
+        const IndexRange seg1_range = seg1.point_range();
+        const IndexRange seg2_range = seg2.point_range();
+
+        for (const int i : seg1_range.index_range()) {
+          int p1 = seg1_range[i];
+
+          int p2;
+          if (seg2_side == Side::End) {
+            p2 = seg2_range[i];
+          }
+          else {
+            p2 = seg2_range[seg1_range.size() - 1 - i];
+          }
+
+          p1 = seg1.wrap_index(p1);
+          p2 = seg2.wrap_index(p2);
+
+          if (!is_points_close(points[p1], points[p2])) {
+            return false;
+          }
+        }
+
+        return true;
+      };
+
+  auto is_segment_the_same = [&](const int seg1, const int seg2) {
+    if (is_one_dir_segments_the_same(seg1, seg2, Side::Start)) {
+      return true;
+    }
+    if (is_one_dir_segments_the_same(seg1, seg2, Side::End)) {
+      return true;
+    }
+    return false;
+  };
+
+  /* TODO. */
+  auto add_seg = [&](const int i) {
+    for (const int j : mut_segments.index_range()) {
+      MultiSegment &mut_j = mut_segments[j];
+      if (is_segment_the_same(i, mut_j.segments.first())) {
+        mut_j.segments.append(i);
+        return;
+      }
+    }
+
+    MultiSegment mu_seg;
+    mu_seg.segments.append(i);
+    mut_segments.append(mu_seg);
+  };
+
+  for (const int i : all_segments.index_range()) {
+    add_seg(i);
+  }
+
   store_segment_map_on_intersections(all_segments, intersections);
   const OffsetIndices<int> segments_by_curve = offset_indices::accumulate_counts_to_offsets(
       all_segment_offset_data);
 
-  Array<bool> all_inside_left(all_segments.size());
-  Array<bool> all_inside_right(all_segments.size());
+  Array<bool> all_inside_left(all_segments.size(), false);
+  Array<bool> all_inside_right(all_segments.size(), false);
 
-  shape_mask.foreach_index([&](const int clip_shape_id) {
-    const Span<int> curves_j = shapes[clip_shape_id];
-    for (const int curve_j : curves_j) {
-      get_inside_states_for_segments(curve_j,
-                                     points,
-                                     shapes,
-                                     points_by_curve,
-                                     shape_mask,
-                                     result_func,
-                                     all_segments,
-                                     segments_by_curve,
-                                     is_fill,
-                                     all_inside_left,
-                                     all_inside_right);
-    }
-  });
+  for (const int mut_i : mut_segments.index_range()) {
+    get_inside_states_for_segment(mut_i,
+                                  points,
+                                  shapes,
+                                  points_by_curve,
+                                  shape_mask,
+                                  result_func,
+                                  all_segments,
+                                  mut_segments,
+                                  segments_by_curve,
+                                  is_fill,
+                                  all_inside_left,
+                                  all_inside_right);
+  }
 
   Array<bool> segments_to_keep(all_segments.size(), true);
   for (const int segment_i : all_segments.index_range()) {
