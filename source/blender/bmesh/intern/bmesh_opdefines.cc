@@ -557,6 +557,8 @@ static BMOpDefine bmo_circularize_def = {
         {"flatten", BMO_OP_SLOT_FLT},
         /* Distributes vertices at constant distances, otherwise preserves original spacing. */
         {"regular", BMO_OP_SLOT_BOOL},
+        /* Circularize inner edge loops as well as the outer edge loop. */
+        {"include_interior", BMO_OP_SLOT_BOOL},
         /* Lock X-axis editing. */
         {"lock_x", BMO_OP_SLOT_BOOL},
         /* Lock Y-axis editing. */

@@ -544,6 +544,7 @@ void bmo_circularize_exec(BMesh *bm, BMOperator *op)
   const int fit_method = BMO_slot_int_get(op->slots_in, "fit_method");
   const float flatten = BMO_slot_float_get(op->slots_in, "flatten");
   const bool regular = BMO_slot_bool_get(op->slots_in, "regular");
+  const bool include_interior = BMO_slot_bool_get(op->slots_in, "include_interior");
 
   const bool check_axis[3] = {
       BMO_slot_bool_get(op->slots_in, "mirror_x"),
@@ -567,8 +568,48 @@ void bmo_circularize_exec(BMesh *bm, BMOperator *op)
     if (!extract_wire_edges && bm->totface == 0) {
       continue;
     }
-    bm_vert_chain_extract_from_boundary_edges(
-        bm, chains, BM_ELEM_TAG, check_axis, extract_wire_edges);
+    /* On dense meshes, when the corners of the boundary edge loop are pulled inwards to form a
+     * circle, they intersect with the inner faces of the selection. In that case, this is a second
+     * option to also circularize the internal edge loops. */
+    if (!extract_wire_edges && include_interior) {
+      while (true) {
+        const int prev_chains_num = chains.size();
+        bm_vert_chain_extract_from_boundary_edges(
+            bm, chains, BM_ELEM_TAG, check_axis, extract_wire_edges);
+
+        Vector<BMFace *> boundary_faces;
+        for (const int i : chains.index_range().drop_front(prev_chains_num)) {
+          for (BMVert *v : chains[i].verts) {
+            BMIter fiter;
+            BMFace *f;
+            BM_ITER_ELEM (f, &fiter, v, BM_FACES_OF_VERT) {
+              if (BM_elem_flag_test(f, BM_ELEM_TAG)) {
+                BM_elem_flag_disable(f, BM_ELEM_TAG);
+                boundary_faces.append(f);
+              }
+            }
+          }
+        }
+
+        if (boundary_faces.is_empty()) {
+          break;
+        }
+
+        for (BMFace *f : boundary_faces) {
+          BMIter eiter;
+          BMEdge *e;
+          BM_ITER_ELEM (e, &eiter, f, BM_EDGES_OF_FACE) {
+            if (!BM_edge_is_any_face_flag_test(e, BM_ELEM_TAG)) {
+              BM_elem_flag_disable(e, BM_ELEM_TAG);
+            }
+          }
+        }
+      }
+    }
+    else {
+      bm_vert_chain_extract_from_boundary_edges(
+          bm, chains, BM_ELEM_TAG, check_axis, extract_wire_edges);
+    }
   }
 
   /* Builds a BVH tree when flatten is disabled. Without this we would have to iterate
