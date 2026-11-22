@@ -42,6 +42,7 @@ class COLLECTION_PT_collection_flags(CollectionButtonsPanel, Panel):
 
         col = layout.column(heading="Show In", align=True)
         col.prop(collection, "hide_render", text="Renders", toggle=False, invert_checkbox=True)
+        col.prop(collection, "hide_viewport", text="Viewports", toggle=False, invert_checkbox=True)
 
 
 class COLLECTION_PT_viewlayer_flags(CollectionButtonsPanel, Panel):
