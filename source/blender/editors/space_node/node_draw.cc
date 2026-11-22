@@ -1087,8 +1087,8 @@ static void tag_final_panel(bNode &node, const Span<FlatNodeItem> items)
 static float node_corner_radius()
 {
   const float roundness = ui::theme::theme_get()->space_node.node_roundness;
-  /* Clamp the radius to the header height. */
-  return min_ff(ui::relative_corner_radius(roundness, 100.0f, 0.0f), 0.5f * NODE_DY);
+  /* Roundness-driven radius in view units; callers cap it to their own shape. */
+  return ui::relative_corner_radius(roundness, 100.0f, 0.0f);
 }
 
 static float node_bottom_padding()
@@ -2932,12 +2932,14 @@ static void node_draw_basis(const bContext &C,
     return;
   }
 
+  const rctf &rct = node.runtime->draw_bounds;
+  /* Corner radius can't exceed half the whole node's height. */
+  const float corner_radius = min_ff(node_corner_radius(), 0.5f * BLI_rctf_size_y(&rct));
+
   /* Shadow. */
   if (!bke::all_zone_node_types().contains(node.type_legacy)) {
-    node_draw_shadow(snode, node, node_corner_radius(), 1.0f);
+    node_draw_shadow(snode, node, corner_radius, 1.0f);
   }
-
-  const rctf &rct = node.runtime->draw_bounds;
 
   // !!!(Tri): The undefined-node warning color is always opaque, so blurring it only wastes a pass which should be fine
   /* Backdrop blur behind translucent nodes. */
@@ -2953,7 +2955,7 @@ static void node_draw_basis(const bContext &C,
       const float px_scale = float(BLI_rcti_size_x(&px)) /
                              max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
 
-      WM_backdrop_blur_rect(tree_draw_ctx.region, px, node_corner_radius() * px_scale);
+      WM_backdrop_blur_rect(tree_draw_ctx.region, px, corner_radius * px_scale);
     }
   }
 
@@ -2996,24 +2998,51 @@ static void node_draw_basis(const bContext &C,
   }
 
   const float padding = 0.5f;
-  const float corner_radius = node_corner_radius() + padding;
   const float outline_width = U.pixelsize;
   // const bool blur_enabled = ui::theme::theme_get()->space_node.overlap_blur.enable;
 
+  /* Draws the node's full rounded silhouette in `col`, clipped to the vertical band
+   * [y_min, y_max] (view space), so the radius is independent of the band's own height. */
+  const rctf full_rect = {
+      rct.xmin - padding,
+      rct.xmax + padding,
+      rct.ymin - padding,
+      rct.ymax + padding
+  };
+  const auto draw_band = [&](const float y_min, const float y_max, const int corners,
+                             const auto &col) {
+    const rctf band = {
+        full_rect.xmin,
+        full_rect.xmax,
+        y_min, y_max
+    };
+    const rcti px = node_draw_bounds_region_px(v2d, band);
+    const ARegion *reg = tree_draw_ctx.region;
+
+    /* Clamp to the region: a negative scissor origin asserts on Metal. */
+    const int x0 = max(px.xmin - 1, 0), y0 = max(px.ymin - 1, 0);
+    const int x1 = std::min(px.xmax + 2, int(reg->winx));
+    const int y1 = std::min(px.ymax + 2, int(reg->winy));
+    if (x1 <= x0 || y1 <= y0) {
+      return;
+    }
+
+    int sc[4];
+    GPU_scissor_get(sc);
+    GPU_scissor_test(true);
+    GPU_scissor(x0, y0, x1 - x0, y1 - y0);
+    ui::draw_roundbox_corner_set(corners);
+    ui::draw_roundbox_4fv(&full_rect, true, corner_radius, col);
+
+    GPU_scissor_test(false);
+    GPU_scissor(sc[0], sc[1], sc[2], sc[3]);
+  };
+
   /* Header. */
   {
-    /* Add some padding to prevent transparent gaps with the outline. */
-    const rctf rect = {
-        rct.xmin - padding,
-        rct.xmax + padding,
-        rct.ymax - NODE_DY - padding,
-        rct.ymax + padding,
-    };
-
     const ColorTheme4f color_header = node_header_color_get(ntree, node, color_id);
-
-    ui::draw_roundbox_corner_set(ui::CNR_TOP_LEFT | ui::CNR_TOP_RIGHT);
-    ui::draw_roundbox_4fv(&rect, true, corner_radius, color_header);
+    draw_band(rct.ymax - NODE_DY - padding, rct.ymax + padding,
+              ui::CNR_TOP_LEFT | ui::CNR_TOP_RIGHT, color_header);
   }
 
   /* Show/hide icons. */
@@ -3260,8 +3289,8 @@ static void node_draw_basis(const bContext &C,
       node_draw_node_group_indicator(snode, node, rect, corner_radius, color);
     }
 
-    ui::draw_roundbox_corner_set(ui::CNR_BOTTOM_LEFT | ui::CNR_BOTTOM_RIGHT);
-    ui::draw_roundbox_4fv(&rect, true, corner_radius, color);
+    draw_band(rct.ymin - padding, rct.ymax - NODE_DY + padding,
+              ui::CNR_BOTTOM_LEFT | ui::CNR_BOTTOM_RIGHT, color);
 
     if (is_node_panels_supported(node)) {
       node_draw_panels_background(node);
@@ -3291,8 +3320,9 @@ static void node_draw_basis(const bContext &C,
     else {
       ui::theme::get_color_4fv(TH_NODE_OUTLINE, color_outline);
     }
+
     ui::draw_roundbox_corner_set(ui::CNR_ALL);
-    ui::draw_roundbox_4fv(&rect_node, false, node_corner_radius() + outline_width, color_outline);
+    ui::draw_roundbox_4fv(&rect_node, false, corner_radius - padding + outline_width, color_outline);
   }
 
   /* Skip slow socket drawing if zoom is small. */
@@ -3325,6 +3355,8 @@ static void node_draw_collapsed(const bContext &C,
   const rctf &rct = node.runtime->draw_bounds;
   float centy = BLI_rctf_cent_y(&rct);
 
+  const float corner_radius = min_ff(node_corner_radius(), 0.5f * BLI_rctf_size_y(&rct));
+
   float scale;
   ui::view2d_scale_get(&v2d, &scale, nullptr);
 
@@ -3333,7 +3365,7 @@ static void node_draw_collapsed(const bContext &C,
   node_draw_extra_info_panel(C, tree_draw_ctx, snode, node, nullptr, block);
 
   /* Shadow. */
-  node_draw_shadow(snode, node, node_corner_radius(), 1.0f);
+  node_draw_shadow(snode, node, corner_radius, 1.0f);
 
   /* Wire across the node when muted/disabled. */
   if (node.is_muted()) {
@@ -3346,8 +3378,9 @@ static void node_draw_collapsed(const bContext &C,
   if (color.a < 1.0f) {
     const rcti px = node_draw_bounds_region_px(v2d, node.runtime->draw_bounds);
     const float px_scale = float(BLI_rcti_size_x(&px)) /
-                           std::max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
-    WM_backdrop_blur_rect(tree_draw_ctx.region, px, node_corner_radius() * px_scale);
+                           max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
+
+    WM_backdrop_blur_rect(tree_draw_ctx.region, px, corner_radius * px_scale);
   }
 
   /* Body. */
@@ -3363,11 +3396,11 @@ static void node_draw_collapsed(const bContext &C,
 
     /* Node Group indicator. */
     if (draw_node_details(snode)) {
-      node_draw_node_group_indicator(snode, node, rect, node_corner_radius() + padding, color);
+      node_draw_node_group_indicator(snode, node, rect, corner_radius + padding, color);
     }
 
     draw_roundbox_corner_set(ui::CNR_ALL);
-    ui::draw_roundbox_4fv(&rect, true, node_corner_radius() + padding, color);
+    ui::draw_roundbox_4fv(&rect, true, corner_radius + padding, color);
   }
 
   /* Title. */
@@ -3458,7 +3491,7 @@ static void node_draw_collapsed(const bContext &C,
     }
 
     draw_roundbox_corner_set(ui::CNR_ALL);
-    ui::draw_roundbox_4fv(&rect, false, node_corner_radius() + outline_width, color_outline);
+    ui::draw_roundbox_4fv(&rect, false, corner_radius + outline_width, color_outline);
   }
 
   if (node.is_muted()) {
@@ -3967,6 +4000,9 @@ static void frame_node_draw_background(const ARegion &region,
     return;
   }
 
+  const rctf &rct = node.runtime->draw_bounds;
+  const float corner_radius = min_ff(node_corner_radius(), 0.5f * BLI_rctf_size_y(&rct));
+
   /* Use opacity from theme, but color from the frame. */
   float temp_theme_color[4];
   ui::theme::get_color_4fv(TH_NODE_FRAME, temp_theme_color);
@@ -3976,11 +4012,10 @@ static void frame_node_draw_background(const ARegion &region,
   node_frame_get_color(node, color);
   color[3] = alpha;
 
-  node_draw_shadow(snode, node, node_corner_radius(), alpha);
+  node_draw_shadow(snode, node, corner_radius, alpha);
 
-  const rctf &rct = node.runtime->draw_bounds;
   draw_roundbox_corner_set(ui::CNR_ALL);
-  ui::draw_roundbox_4fv(&rct, true, node_corner_radius(), color);
+  ui::draw_roundbox_4fv(&rct, true, corner_radius, color);
 }
 
 static void frame_node_draw_outline(const ARegion &region,
@@ -3992,6 +4027,8 @@ static void frame_node_draw_outline(const ARegion &region,
   if (BLI_rctf_isect(&rct, &region.v2d.cur, nullptr) == false) {
     return;
   }
+
+  const float corner_radius = min_ff(node_corner_radius(), 0.5f * BLI_rctf_size_y(&rct));
 
   ColorTheme4f outline_color;
   bool draw_outline = false;
@@ -4011,7 +4048,7 @@ static void frame_node_draw_outline(const ARegion &region,
   }
 
   if (draw_outline) {
-    ui::draw_roundbox_aa(&rct, false, node_corner_radius(), outline_color);
+    ui::draw_roundbox_aa(&rct, false, corner_radius, outline_color);
   }
 }
 
@@ -4294,7 +4331,9 @@ static void node_draw_comment(const bContext &C,
     return;
   }
 
-  node_draw_shadow(snode, node, node_corner_radius(), 1.0f);
+  const float corner_radius = min_ff(node_corner_radius(), 0.5f * BLI_rctf_size_y(&rct));
+
+  node_draw_shadow(snode, node, corner_radius, 1.0f);
 
   const bool is_edit = comment_node_is_edit(snode, node);
 
@@ -4302,7 +4341,7 @@ static void node_draw_comment(const bContext &C,
     ColorTheme4f color;
     node_frame_get_color(node, color);
     ui::draw_roundbox_corner_set(ui::CNR_ALL);
-    ui::draw_roundbox_4fv(&rct, true, node_corner_radius(), color);
+    ui::draw_roundbox_4fv(&rct, true, corner_radius, color);
   }
 
   block_end_ex(&C,
@@ -4322,7 +4361,7 @@ static void node_draw_comment(const bContext &C,
     else {
       ui::theme::get_color_shade_alpha_4fv(TH_SELECT, 0, -40, outline_color);
     }
-    ui::draw_roundbox_4fv(&rct, false, node_corner_radius(), outline_color);
+    ui::draw_roundbox_4fv(&rct, false, corner_radius, outline_color);
   }
 }
 
