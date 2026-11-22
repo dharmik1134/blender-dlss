@@ -513,6 +513,18 @@ class FBXExportTest(unittest.TestCase):
                 self.assertNotIn('"Material::' + unexpected + '"', text)
                 self.assertRegex(text, r'PolygonVertexIndex: \*' + str(corners) + r' \{')
 
+    def test_mesh_visibility(self):
+        self.mesh_object('ViewportHidden').hide_viewport = True
+        self.mesh_object('RenderHidden').hide_render = True
+
+        self.export()
+        self.import_exported()
+
+        hidden = bpy.data.objects['ViewportHidden']
+        self.assertTrue(hidden.hide_viewport)
+        self.assertEqual(len(hidden.data.polygons), 1)
+        self.assertFalse(bpy.data.objects['RenderHidden'].hide_viewport)
+
     def test_visible_child_keeps_hidden_parent(self):
         parent = self.mesh_object("Parent")
         parent.hide_render = True

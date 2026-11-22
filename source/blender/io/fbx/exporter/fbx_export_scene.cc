@@ -170,6 +170,8 @@ void create_export_nodes(FbxExportContext &ctx)
     record.fnode = ufbxw_create_node(ctx.fbx);
     ufbxw_set_name(ctx.fbx, record.fnode.id, record.name.c_str());
     ufbxw_node_set_inherit_type(ctx.fbx, record.fnode, UFBXW_INHERIT_TYPE_NORMAL);
+    ufbxw_node_set_visibility(
+        ctx.fbx, record.fnode, !(record.object->visibility_flag & OB_HIDE_VIEWPORT));
   }
 }
 
