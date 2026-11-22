@@ -58,3 +58,4 @@ Referenced by issue #165593, Linux Wayland: Clicking on N panel transform button
 Referenced by issue #165595, Headless glTF export crashes the process at exit (0xC0000005) when a file-loaded material links a Value node into Material Output.Thickness
 Referenced by issue #165570, Cycles Metal: intermittent SIGABRT in `ccl::path_cache_get` while ShaderCache threads load kernels at the first render
 Referenced by issue #165554, Displace Hair Curves node group doesn't work properly if the `Surface Normal` option is enabled
+Referenced by issue #167012, Crash when enabling SpaceView3D.show_region_hud from a bpy.app.timers callback
