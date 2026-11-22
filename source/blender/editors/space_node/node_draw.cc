@@ -3826,6 +3826,7 @@ static void frame_node_draw_label(const bNode &node, const SpaceNode &snode)
   BLF_enable(fontid, BLF_ASPECT);
   BLF_aspect(fontid, aspect, aspect, 1.0f);
   BLF_size(fontid, data->label_size * UI_SCALE_FAC / aspect);
+  BLF_character_weight(fontid, ui::style_get()->widget.character_weight);
 
   const FrameNodeLayout frame_layout = frame_node_layout(node);
 
