@@ -95,7 +95,7 @@ static void export_bones(ufbxw_scene *fbx,
 
     const float4x4 pose_matrix = bone_pose_matrix(bone, pose);
     set_local_transform(fbx, node, parent_inverse * pose_matrix);
-    bone_nodes.add_new(bone.name, {&bone, node, pose_matrix});
+    bone_nodes.add_new(bone.name, {&bone, node});
     export_bones(fbx, bone.childbase, pose, node, pose_matrix, bone_nodes);
   }
 }
@@ -119,7 +119,8 @@ float4x4 export_local_matrix(const FbxExportContext &ctx,
         if (const FbxExportBone *bone = bones->lookup_ptr(record.object->parsubstr)) {
           parent = bone->node;
           /* FBX children are relative to the bone head. */
-          parent_world = parent_world * bone->pose_matrix;
+          const bPose *pose = ctx.get_evaluated_object(record.parent_index)->pose;
+          parent_world = parent_world * bone_pose_matrix(*bone->bone, pose);
         }
       }
     }

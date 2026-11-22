@@ -334,7 +334,7 @@ class FBXExportTest(unittest.TestCase):
         mesh.vertex_groups.new(name="Tip").add([1, 2], 1, 'REPLACE')
         mesh.modifiers.new(name="Armature", type='ARMATURE').object = rig
 
-        attachment = self.empty("Attachment")
+        attachment = self.mesh_object("Attachment")
         attachment.parent = rig
         attachment.parent_type = 'BONE'
         attachment.parent_bone = "Tip"
@@ -346,8 +346,12 @@ class FBXExportTest(unittest.TestCase):
         for frame, offset, angle in ((1, 0.0, 0.0), (4, 0.75, math.pi / 3)):
             root.location.x = offset
             tip.rotation_euler.z = angle
+            attachment.location.y = -0.5 + offset
+            attachment.rotation_euler.x = angle * 0.5
             root.keyframe_insert("location", frame=frame)
             tip.keyframe_insert("rotation_euler", frame=frame)
+            attachment.keyframe_insert("location", frame=frame)
+            attachment.keyframe_insert("rotation_euler", frame=frame)
 
         def evaluated_positions(obj):
             evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())

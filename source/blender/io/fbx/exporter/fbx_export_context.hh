@@ -31,7 +31,6 @@ namespace blender::io::fbx {
 struct FbxExportBone {
   const Bone *bone;
   ufbxw_node node;
-  float4x4 pose_matrix; /* Evaluated pose in armature space. */
 };
 
 struct FbxExportNode {

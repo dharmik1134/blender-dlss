@@ -90,14 +90,7 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
         tracks.append({i, bone.node, bone.bone, decompose_transform(bone_local), {}});
       }
     }
-    ufbxw_node parent;
-    const float4x4 local = export_local_matrix(ctx, record, &parent);
-    /* Bone-parented objects follow the baked bone curves with their static local transform. */
-    if (parent.id && record.parent_index >= 0 &&
-        parent.id != ctx.nodes[record.parent_index].fnode.id)
-    {
-      continue;
-    }
+    const float4x4 local = export_local_matrix(ctx, record);
     tracks.append({i, record.fnode, nullptr, decompose_transform(local), {}});
   }
   if (tracks.is_empty()) {
