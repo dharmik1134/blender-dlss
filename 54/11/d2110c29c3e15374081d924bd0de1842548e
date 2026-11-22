@@ -1,2 +1,3 @@
 Referenced by issue #156815, Crash refreshing asset browser then trying to use node tool in 3D viewport
 Referenced by issue #129108, Unable to run node tools from external asset libraries
+Referenced by issue #166997, UI stalls after opening any file while many asset libraries load
