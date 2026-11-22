@@ -2441,7 +2441,7 @@ IDProperty *node_create_asset_meta_data_properties(const bNodeTree &node_tree)
     auto panel_props = idprop::create_group(open_identifier);
     IDP_AddToGroup(
         panels.get(),
-        idprop::create_bool(open_identifier, panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED)
+        idprop::create_bool(open_identifier, !(panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED))
             .release());
   }
   IDP_AddToGroup(properties.get(), panels.release());
