@@ -17,3 +17,4 @@ Referenced by issue #160394, ImBuf: Memory leak on image_mapping_udim.blend test
 Referenced by issue #160263, 5.3a: Drawing doesn't work in Image Editor
 Referenced by issue #160219, Fix #160201: Render Result image not updating for compositing
 Referenced by issue #160201, 5.3.0 a: Compositor does not affect Render Result
+Referenced by issue #167004, gl_load(frame_index) not updating video current frame
