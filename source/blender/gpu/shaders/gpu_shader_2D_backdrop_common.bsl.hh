@@ -13,9 +13,7 @@ struct VertOut {
 };
 
 /* Full-screen-style quad from a triangle strip, no vertex buffer: the corner is chosen by vertex
- * id. `rect_geom` is (xmin, ymin, xmax, ymax) in the pixel space of the bound projection.
- * Corner order: top-left, bottom-left, top-right, bottom-right; `uv` is the matching texture
- * coordinate (v up). */
+ * id. `rect_geom` is (xmin, ymin, xmax, ymax) in the pixel space of the bound projection. */
 inline void quad_corner(const float4 rect_geom, const int vertex_id, float2 &co, float2 &uv)
 {
   if (vertex_id == 0) {

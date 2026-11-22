@@ -1,11 +1,15 @@
 /* SPDX-FileCopyrightText: 2026 Blender Authors
  *
- * SPDX-License-Identifier: GPL-2.0-or-later */
+ * SPDX-License-Identifier: GPL-2.0-or-later 
+ *
+ * https://www.shadertoy.com/view/fft3Dj */
 
 #pragma once
 
 #include "gpu_shader_compat.hh"
 #include "gpu_shader_2D_backdrop_common.bsl.hh"
+
+#define AA_WIDTH_PX 1.5
 
 namespace builtin::liquid_glass {
 
@@ -30,7 +34,6 @@ struct Resource {
   [[push_constant]] float4 glass_layer_rim[3];
   [[push_constant]] float4 glass_params;
   [[push_constant]] float4 glass_light; /* xy: key light direction (view space), zw: unused. */
-  // TODO(Tri): Make shadow follow light
   [[push_constant]] float4 glass_shadow;
   [[push_constant]] float4 glass_lens;
 };
@@ -54,7 +57,7 @@ float liquidGlassSaturate(float x)
 float liquidGlassCoverage(float distance)
 {
   // return liquidGlassSaturate(distance + 0.5f); // 1 px linear edge
-  return liquidGlassSaturate(distance / 1.5 + 0.5); // softer 1.5px edge
+  return liquidGlassSaturate(distance / AA_WIDTH_PX + 0.5); // softer 1.5px edge
 }
 
 // MARK: - Uniform Helpers
@@ -177,81 +180,6 @@ struct FragOut {
   [[frag_color(0)]] float4 color;
 };
 
-// void main()
-// {
-//   const float pixelsPerPoint = 1.0f; /* Everything is already in window pixels. */
-
-//   float2 t = (texCoord_interp - rect_icon.xy) / (rect_icon.zw - rect_icon.xy);
-//   LiquidGlassShapeSample shape = liquidGlassShape();
-//   float coverage = liquidGlassCoverage(shape.distance, pixelsPerPoint);
-
-
-
-/* Saturation */
-//   float luma = dot(backdrop, float3(0.2126f, 0.7152f, 0.0722f));
-//   backdrop = mix(float3(luma), backdrop, material.x);
-//   backdrop *= material.y;
-//   float n = fract(sin(dot(frag_coord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
-//   backdrop += n * material.z;
-
-//   /* liquidGlassComposite: accumulate dst * multiplier + addend. */
-//   float gradientLength = glass_shadow.w;
-//   float3 gradient = mix(glass_gradient0.rgb,
-//                         glass_gradient1.rgb,
-//                         liquidGlassSaturate((t.x * mask_info.z) / gradientLength));
-//   float3 multiplier = float3(1.0f);
-//   float3 addend = float3(0.0f);
-
-
-
-
-//   /* Fill and matte per layer. */
-//   for (int i = 0; i < 3; i++) {
-//     float4 style = glass_layer_style[i];
-//     float fillAlpha = style.x * style.y;
-//     float matteAlpha = style.w * style.x;
-//     float3 groupColor = gradient * fillAlpha * (1.0f - matteAlpha) + matteAlpha;
-//     float groupAlpha = fillAlpha + matteAlpha - fillAlpha * matteAlpha;
-//     multiplier *= 1.0f - groupAlpha * coverage;
-//     addend = addend * (1.0f - groupAlpha * coverage) + groupColor * coverage;
-//   }
-//   /* Saturation / tint per layer. */
-//   for (int i = 0; i < 3; i++) {
-//     float amount = glass_layer_style[i].z * coverage;
-//     float3 factor = 1.0f - amount * (1.0f - gradient);
-//     multiplier *= factor;
-//     addend *= factor;
-//   }
-//   /* Rim light per layer. */
-//   // for (int i = 0; i < 3; i++) {
-//   //   float rim = glass_layer_rim[i].x * glass_params.w;
-//   //   float line = liquidGlassSaturate((0.5f * glass_params.z - abs(shape.distance)) *
-//   //                                        pixelsPerPoint + 0.5f);
-//   //   float alpha = rim * line;
-//   //   multiplier *= 1.0f - alpha;
-//   //   addend = addend * (1.0f - alpha) + float3(alpha);
-//   // }
-//   for (int i = 0; i < 3; i++) {
-//     float rim = glass_layer_rim[i].x * glass_params.w;
-//     /* Band of rimWidth pixels measured inward from the edge; never outside the shape. */
-//     float line = liquidGlassSaturate((glass_params.z - shape.distance) * pixelsPerPoint + 0.5f) *
-//                  coverage;
-//     float alpha = rim * line;
-//     multiplier *= 1.0f - alpha;
-//     addend = addend * (1.0f - alpha) + float3(alpha);
-//   }
-
-//   /* Output for premultiplied blending (out = src + dst * (1 - a)):
-//    * inside the shape the glass replaces the window, outside only shadow/rim apply to it. */
-//   float mask = coverage; /* liquidGlassShapesMaskFragment. */
-//   float3 color = addend + mask * backdrop * multiplier;
-//   float alpha = 1.0f - (1.0f - mask) * multiplier.r;
-
-//   // fragColor = float4(color, alpha);
-//   fragColor = float4(0.5f + 0.5f * shape.inwardNormal, // DEBUG ONLY
-//                      liquidGlassSaturate(1.0f - shape.distance / glass_params.x), 1.0f);
-// }
-
 [[fragment]] void main_frag([[resource_table]] const Resource &srt,
                             [[in]] const backdrop::VertOut &v_out,
                             [[frag_coord]] const float4 frag_co,
@@ -289,7 +217,7 @@ struct FragOut {
   float3 backdrop;
   if (hasSplit) {
     float edgeWeight = depth * depth;
-    // /* +pi/12; + to follow dispersion's direction. */
+    /* -pi/12 ~ -0.2617993878; + to follow dispersion's direction. */
     /* negative: rotate outward so R (long wavelength) shifts toward the edge, matching dispersion. */
     float2 aberrationDir = liquidGlassRotate(shape.inwardNormal, -0.2617994f);
     /* Edge-weighted. */
@@ -315,16 +243,6 @@ struct FragOut {
   /* Saturation + Contrast + Brightness + Bloom. */
   backdrop = backdrop::grade(backdrop, srt.material);
 
-  /* Glow: a soft lift as if the glass were lit from above. Screen blend avoids clipping. */
-  // float up = clamp(0.5f + 0.5f * (frag_co.y - srt.mask_rect.y) / max(srt.mask_rect.w, 1.0f), 0.0f, 1.0f);
-  // float glow = srt.material.z * mix(0.5f, 1.0f, up);
-  // backdrop = 1.0f - (1.0f - backdrop) * (1.0f - glow);
-  /* Glow: light catching the glass near its edge, fading toward the center. Not a global
-   * brightness change, so it stays distinct from the Brightness slider. */
-  // float glow_band = max(srt.glass_params.z * 4.0f, 1.0f);
-  // float glow_edge = 1.0f - liquidGlassSaturate(shape.distance / glow_band);
-  // backdrop += srt.material.z * glow_edge * glow_edge;
-
 //   /* Shadow (liquidGlassApplyOver with black). */
 //   if (glass_shadow.x > 0.0f) { // !!!(Tri): Would cause dual shadowing
 //     float shadowDistance = shape.distance - glass_shadow.z * shape.inwardNormal.y;
@@ -339,7 +257,7 @@ struct FragOut {
                         srt.glass_gradient1.rgb,
                         liquidGlassSaturate((t.x * srt.mask_info.z) / gradientLength));
   float3 multiplier = float3(1.0f);
-  float3 addend = float3(0.0f);
+  float3 addend     = float3(0.0f);
 
   for (int i = 0; i < 3; i++) {
     float4 style = srt.glass_layer_style[i];
@@ -359,7 +277,7 @@ struct FragOut {
   float edgeSmooth = 1.0f - liquidGlassSaturate(shape.distance / rimBand);
   edgeSmooth = edgeSmooth * edgeSmooth * coverage;
 
-  /* Rim/edgeLighting (light located on the top-left). */ // TODO(Tri): Match UI shadow position
+  /* Rim/edgeLighting (light located on the top-left). */
   float rimAmount = (srt.glass_layer_rim[0].x + srt.glass_layer_rim[1].x + srt.glass_layer_rim[2].x) *
                      srt.glass_params.w;
   // float rim = rimAmount * edgeSmooth * abs(dot(outward, normalize(float2(-1.0f, -1.0f))));
@@ -367,25 +285,22 @@ struct FragOut {
   /* Rim: soft, direction-aware, using the light axis. */
   float rim = rimAmount * edgeSmooth * (0.35f + 0.65f * abs(dot(outward, keyDir)));
 
-  
-// !!!(Tri): >>> Experimental crisp rim
-  // float crispLine = liquidGlassSaturate((glass_params.z - shape.distance) + 0.5f) * coverage;
-  // rim += rimAmount * crispLine * 0.5f;
-// <<<
+  /* Elongated shapes follow their own axis (Light across the longer edges: l/r for tall shapes, t/b for wide ones.)
+   * Near-square masks keep the rotating light diretion. */
+  float aspect = max(srt.mask_rect.z, srt.mask_rect.w) / max(min(srt.mask_rect.z, srt.mask_rect.w), 1.0f);
+  float w = smoothstep(1.2f, 2.0f, aspect);
+  float2 axisDir = (srt.mask_rect.z >= srt.mask_rect.w) ? float2(0.0f, 1.0f) : float2(1.0f, 0.0f);
+  axisDir *= (dot(axisDir, keyDir) < 0.0f) ? -1.0f : 1.0f; /* Same side, so they can't cancel. */
+  keyDir = normalize(mix(keyDir, axisDir, w));
 
 // >>> None-directed highlight
-  // // !!!(Tri): Key/fill highlight. key at 0, fill at pi, spread 80 degrees.
+  // !!!(Tri): Key/fill highlight. key at 0, fill at pi, spread 80 degrees.
   // const float spread = 1.3962634f;
   // float highlight = srt.glass_lens.w * edgeSmooth *
   //                   (liquidGlassLight(outward, 0.0f, spread) +
   //                   liquidGlassLight(outward, 3.1415927f, spread));
 // <<<
-  // const float spreadCos = cos(1.3962634f);
-  // float2 keyDir = srt.glass_light.xy;
-  // float highlight = srt.glass_lens.w * edgeSmooth *
-  //                   (liquidGlassLightDir(outward, keyDir, spreadCos) +
-  //                    liquidGlassLightDir(outward, -keyDir, spreadCos));
-  const float spreadCos = cos(1.1f); // !!!(Tri): Narrower lobes (was 80 deg) -> less bleed into top/bottom.
+  const float spreadCos = cos(0.93962634f); // !!!(Tri): Narrower lobes (was 80 deg) -> less bleed into top/bottom.
   float highlight = srt.glass_lens.w * edgeSmooth * 0.8f *
                     (liquidGlassLightDir(outward, keyDir, spreadCos) +
                      liquidGlassLightDir(outward, -keyDir, spreadCos));
