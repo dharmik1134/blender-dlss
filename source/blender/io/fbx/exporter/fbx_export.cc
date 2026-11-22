@@ -134,8 +134,10 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   ufbxw_save_opts opts = {};
   opts.format = params.ascii_format ? UFBXW_SAVE_FORMAT_ASCII : UFBXW_SAVE_FORMAT_BINARY;
 
-  /* ufbx looks for the Blender version after the second hyphen. */
-  const std::string creator = fmt::format("Blender (ufbx_write) -- {}",
+  const std::string creator = fmt::format("Blender (ufbx_write) - {}.{}.{} - {}",
+                                          ufbxw_version_major(UFBXW_VERSION),
+                                          ufbxw_version_minor(UFBXW_VERSION),
+                                          ufbxw_version_patch(UFBXW_VERSION),
                                           BKE_blender_version_string_compact());
   opts.enable_override_creator = true;
   opts.override_creator = ufbxw_str(creator.c_str());

@@ -89,8 +89,9 @@ void export_custom_properties(const FbxExportContext &ctx, const ufbxw_id elemen
       MEM_delete(value);
     }
 
-    ufbxw_set_prop_flags(
-        ctx.fbx, element, name, UFBXW_PROP_FLAG_ANIMATABLE | UFBXW_PROP_FLAG_USER);
+    /* Match Python exporter A+U flags. */
+    ufbxw_override_prop_flags(
+        ctx.fbx, element, name, UFBXW_PROP_FLAG_ANIMATED | UFBXW_PROP_FLAG_USER_DEFINED);
   }
 }
 

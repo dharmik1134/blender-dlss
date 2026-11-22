@@ -495,7 +495,7 @@ static bool export_shape_keys(ufbxw_scene *fscene,
                           0.0 :
                           BKE_defvert_find_weight(&deform_verts[indices[i]], group) * 100.0;
       }
-      ufbxw_blend_channel_set_full_weights(fscene, channel, weights);
+      ufbxw_blend_channel_set_custom_full_weights(fscene, channel, weights);
     }
   }
   return deformer.id != 0;
