@@ -168,7 +168,7 @@ static void stats_object(Object *ob,
                          SceneStats *stats,
                          Set<const ID *> &objects_gset)
 {
-  if (v3d->overlay.stats_type == V3D_STATS_EVALUATED) {
+  if (v3d->overlay.stats_type_flag & V3D_STATS_EVALUATED) {
     if (!objects_gset.add(static_cast<ID *>(ob->data))) {
       stats->totinstances++;
     }
@@ -194,7 +194,7 @@ static void stats_object(Object *ob,
       /* we assume evaluated mesh is already built, this strictly does stats now. */
       const Mesh *mesh_eval = BKE_object_get_evaluated_mesh_no_subsurf(ob);
       if (!objects_gset.add(&mesh_eval->id)) {
-        if (v3d->overlay.stats_type == V3D_STATS_ORIGINAL) {
+        if ((v3d->overlay.stats_type_flag & V3D_STATS_EVALUATED) == 0) {
           break;
         }
       }
@@ -1007,7 +1007,7 @@ void ED_info_draw_stats(
     stats_row(col1, labels[FACES], col2, stats_fmt.totfacesel, stats_fmt.totface, y, height);
     stats_row(col1, labels[TRIS], col2, stats_fmt.tottrisel, stats_fmt.tottri, y, height);
   }
-  if (v3d->overlay.stats_type == V3D_STATS_EVALUATED) {
+  if (v3d->overlay.stats_type_flag & V3D_STATS_EVALUATED) {
     stats_row(col1, labels[INSTANCES], col2, stats_fmt.totinstances, nullptr, y, height);
   }
 }

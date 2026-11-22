@@ -357,9 +357,8 @@ enum eView3DOverlay_WPaintFlag : int {
 };
 ENUM_OPERATORS(eView3DOverlay_WPaintFlag)
 
-enum eView3DOverlayStatsType : char {
-  V3D_STATS_ORIGINAL = 0,
-  V3D_STATS_EVALUATED = 1,
+enum eView3DOverlayStatsType : int {
+  V3D_STATS_EVALUATED = (1 << 0),
 };
 ENUM_OPERATORS(eView3DOverlayStatsType)
 
@@ -680,8 +679,8 @@ struct View3DOverlay {
   /** Curves sculpt mode settings. */
   float sculpt_curves_cage_opacity = 0;
 
-  eView3DOverlayStatsType stats_type = V3D_STATS_ORIGINAL;
-  char _pad[7] = {};
+  int stats_type_flag = 0;
+  char _pad[4] = {};
 };
 
 struct View3D_Runtime {
