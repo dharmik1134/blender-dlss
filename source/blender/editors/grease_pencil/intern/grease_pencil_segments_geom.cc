@@ -84,11 +84,21 @@ IndexRange Segment::point_range() const
     return IndexRange(0);
   }
 
+  /* Prevent duplicate end points. The end point is already handled by the intersection point */
+  const bool skip_last_point = math::abs(intersection_factor[Side::End]) < 0.0001f;
+
   if (points[Side::Start] > points[Side::End]) {
+    if (skip_last_point) {
+      return IndexRange::from_begin_end(points[Side::Start] + 1,
+                                        points[Side::End] + src_points.size());
+    }
     return IndexRange::from_begin_end_inclusive(points[Side::Start] + 1,
                                                 points[Side::End] + src_points.size());
   }
 
+  if (skip_last_point) {
+    return IndexRange::from_begin_end(points[Side::Start] + 1, points[Side::End]);
+  }
   return IndexRange::from_begin_end_inclusive(points[Side::Start] + 1, points[Side::End]);
 }
 
