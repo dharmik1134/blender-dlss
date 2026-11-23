@@ -53,6 +53,11 @@ struct Subsurface {
   float weight;
   packed_float3 radius;
   float anisotropy;
+
+  bool valid() const
+  {
+    return weight > CLOSURE_WEIGHT_CUTOFF;
+  }
 };
 
 ccl_device_forceinline Subsurface openpbr_subsurface(const ccl_global SVMNodeOpenPBRBsdfData &data,
@@ -62,36 +67,34 @@ ccl_device_forceinline Subsurface openpbr_subsurface(const ccl_global SVMNodeOpe
   Subsurface subsurface = {zero_spectrum(), 0.0f, zero_float3(), 0.0f};
 #ifdef __SUBSURFACE__
   subsurface.weight = saturatef(stack_load(stack, data.subsurface_weight));
-  if (subsurface.weight > CLOSURE_WEIGHT_CUTOFF) {
-    subsurface.color = saturate(stack_load(stack, data.subsurface_color));
-    subsurface.anisotropy = clamp(
-        stack_load(stack, data.subsurface_scatter_anisotropy), -1.0f, 1.0f);
-    if (!stack_load(stack, data.geometry_thin_walled)) {
-      const float subsurface_radius = max(stack_load(stack, data.subsurface_radius), 0.0f);
-      const float3 subsurface_radius_scale = saturate(
-          stack_load(stack, data.subsurface_radius_scale));
-      subsurface.radius = subsurface_radius_scale * subsurface_radius;
-    }
+  if (!subsurface.valid()) {
+    return subsurface;
+  }
+
+  subsurface.color = saturate(stack_load(stack, data.subsurface_color));
+  subsurface.anisotropy = clamp(
+      stack_load(stack, data.subsurface_scatter_anisotropy), -1.0f, 1.0f);
+  if (!stack_load(stack, data.geometry_thin_walled)) {
+    const float subsurface_radius = max(stack_load(stack, data.subsurface_radius), 0.0f);
+    const float3 subsurface_radius_scale = saturate(
+        stack_load(stack, data.subsurface_radius_scale));
+    subsurface.radius = subsurface_radius_scale * subsurface_radius;
   }
 #endif
   return subsurface;
 }
 
-/* Struct for base, specular and coat. */
-struct Closure {
-  Spectrum color;
+struct Base {
+  PackedSpectrum color;
   float weight;
-  union {
-    float ior;
-    float metalness;
-  };
+  float metalness;
   float roughness;
 };
 
-ccl_device_forceinline Closure openpbr_base(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                            ccl_private float *ccl_restrict stack)
+ccl_device_forceinline Base openpbr_base(const ccl_global SVMNodeOpenPBRBsdfData &data,
+                                         ccl_private float *ccl_restrict stack)
 {
-  Closure base;
+  Base base;
   base.weight = saturatef(stack_load(stack, data.base_weight));
   base.color = saturate(stack_load(stack, data.base_color)) * base.weight;
   base.metalness = saturatef(stack_load(stack, data.base_metalness));
@@ -100,14 +103,37 @@ ccl_device_forceinline Closure openpbr_base(const ccl_global SVMNodeOpenPBRBsdfD
   return base;
 }
 
-ccl_device_forceinline Closure openpbr_coat(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                            ccl_private float *ccl_restrict stack)
+ccl_device_forceinline float3
+openpbr_geometry_normal(const ccl_private ShaderData *sd,
+                        const ccl_global SVMNodeOpenPBRBsdfData &data,
+                        const ccl_private float *ccl_restrict stack)
 {
-  Closure coat;
-  coat.color = saturate(stack_load(stack, data.coat_color));
+  const float3 N = stack_load_float3_default(stack, data.geometry_normal_offset, sd->N);
+  return safe_normalize_fallback(N, sd->N);
+}
+
+ccl_device_forceinline Coat openpbr_coat(const ccl_global SVMNodeOpenPBRBsdfData &data,
+                                         const ccl_private float *ccl_restrict stack,
+                                         const float3 N)
+{
+  Coat coat;
   coat.weight = saturatef(stack_load(stack, data.coat_weight));
-  coat.roughness = saturatef(stack_load(stack, data.coat_roughness));
+  if (!coat.valid()) {
+    return coat;
+  }
+
+  coat.tint = saturate(stack_load(stack, data.coat_color));
   coat.ior = max(stack_load(stack, data.coat_ior), CLOSURE_EPS);
+  coat.N = safe_normalize_fallback(
+      stack_load_float3_default(stack, data.geometry_coat_normal_offset, N), N);
+  coat.roughness = saturatef(stack_load(stack, data.coat_roughness));
+  coat.darkening = saturatef(stack_load(stack, data.coat_darkening));
+  coat.anisotropy = saturatef(stack_load(stack, data.coat_roughness_anisotropy));
+
+  const SVMStackOffset coat_tangent_offset = data.geometry_coat_tangent_offset;
+  if (coat.anisotropy > 0.0f && stack_valid(coat_tangent_offset)) {
+    coat.T = stack_load_float3(stack, coat_tangent_offset);
+  }
 
   /* FIXME(OpenPBR): simply invert ior is incorrect, probably should do the same as thin film?
    * Didn't find in the spec how to address backface. Principled BSDF uses original coat IOR
@@ -116,6 +142,13 @@ ccl_device_forceinline Closure openpbr_coat(const ccl_global SVMNodeOpenPBRBsdfD
 
   return coat;
 }
+
+struct Specular {
+  PackedSpectrum color;
+  float weight;
+  float ior;
+  float roughness;
+};
 
 /* Modulate the IOR so that the reflectivity at normal incidence is scaled by `weight`.
  * OpenPBR Surface specification v1.1, Eq. (25,26).  */
@@ -129,12 +162,12 @@ ccl_device_forceinline float openpbr_modulate_ior(const float ior, const float w
   return (ior < 1.0f) ? 1.0f / modulated_ior : modulated_ior;
 }
 
-ccl_device_inline Closure openpbr_specular(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                           ccl_private float *ccl_restrict stack,
-                                           const ccl_private Closure &coat,
-                                           const bool backfacing)
+ccl_device_inline Specular openpbr_specular(const ccl_global SVMNodeOpenPBRBsdfData &data,
+                                            ccl_private float *ccl_restrict stack,
+                                            const ccl_private Coat &coat,
+                                            const bool backfacing)
 {
-  Closure specular;
+  Specular specular;
   specular.color = rgb_to_spectrum(saturate(stack_load(stack, data.specular_color)));
   specular.weight = max(stack_load(stack, data.specular_weight), 0.0f);
   specular.ior = max(stack_load(stack, data.specular_ior), CLOSURE_EPS);
@@ -142,7 +175,7 @@ ccl_device_inline Closure openpbr_specular(const ccl_global SVMNodeOpenPBRBsdfDa
 
   /* We need to figure out what we should do with the coat_ior and specular_ior when coming from
    * the inside of the object. */
-  if (coat.weight > CLOSURE_WEIGHT_CUTOFF) {
+  if (coat.valid()) {
     /* Fixing the ratio to compensate for total internal reflections (TIR).
      * OpenPBR Surface specification v1.1, Eq. (74) */
     const float tir_fixed_ratio = (coat.ior > specular.ior) ? (coat.ior / specular.ior) :
@@ -163,9 +196,9 @@ ccl_device_inline float2 openpbr_specular_roughness(const ccl_global SVMNodeOpen
                                                     ccl_private float *ccl_restrict stack,
                                                     ccl_private float3 *tangent,
                                                     ccl_private float specular_roughness,
-                                                    const ccl_private Closure &coat)
+                                                    const ccl_private Coat &coat)
 {
-  if ((coat.weight > CLOSURE_WEIGHT_CUTOFF) && (coat.roughness > 0.0f)) {
+  if (coat.valid() && (coat.roughness > 0.0f)) {
     /* Coat roughening, OpenPBR Surface specification v1.1, Eq. (73). */
     const float min_coated_roughness = min(
         1.0f, powf(sqr(sqr(specular_roughness)) + 2.0f * sqr(sqr(coat.roughness)), 0.25f));
@@ -190,13 +223,13 @@ ccl_device_inline float3 openpbr_coat_darkening(const ccl_global SVMNodeOpenPBRB
                                                 ccl_private float *ccl_restrict stack,
                                                 const float3 N,
                                                 const float3 wi,
-                                                const ccl_private Closure &base,
-                                                const ccl_private Closure &coat,
+                                                const ccl_private Base &base,
+                                                const ccl_private Coat &coat,
                                                 const ccl_private Transmission &transmission,
-                                                const ccl_private Closure &specular,
+                                                const ccl_private Specular &specular,
                                                 const ccl_private Subsurface &subsurface)
 {
-  if (!(coat.weight > 0.0f)) {
+  if (!coat.valid()) {
     return one_float3();
   }
 

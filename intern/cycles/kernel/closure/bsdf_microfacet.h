@@ -135,10 +135,15 @@ struct Coat {
   float ior;
   packed_float3 N;
   float roughness;
-  PackedSpectrum weight;
-  float darkening;
+  float weight = 0.0f;
+  float darkening = 0.0f;
   packed_float3 T = zero_float3();
   float anisotropy = 0.0f;
+
+  bool valid() const
+  {
+    return weight > CLOSURE_WEIGHT_CUTOFF;
+  }
 };
 
 /* -------------------------------------------------------------------- */
@@ -1664,7 +1669,8 @@ ccl_device_inline Spectrum slab_color_at_angle(const float3 color,
 ccl_device Spectrum bsdf_coat_setup(KernelGlobals kg,
                                     ccl_private ShaderData *sd,
                                     const PathRayVisibility ray_visibility,
-                                    ccl_private Coat &coat)
+                                    ccl_private Coat &coat,
+                                    const float3 weight)
 
 {
 #ifdef __CAUSTICS_TRICKS__
@@ -1690,7 +1696,8 @@ ccl_device Spectrum bsdf_coat_setup(KernelGlobals kg,
   Spectrum albedo = zero_spectrum();
   if (reflective_caustics) {
     MicrofacetBsdf coat_bsdf;
-    ccl_private MicrofacetBsdf *bsdf = bsdf_alloc_maybe_emission(sd, &coat_bsdf, coat.weight);
+    ccl_private MicrofacetBsdf *bsdf = bsdf_alloc_maybe_emission(
+        sd, &coat_bsdf, coat.weight * weight);
     if (bsdf) {
       bsdf->N = coat.N;
       bsdf->T = coat.T;
@@ -1711,7 +1718,7 @@ ccl_device Spectrum bsdf_coat_setup(KernelGlobals kg,
   }
 
   /* Attenuate lower layers. */
-  return (1.0f - coat.tint * (1.0f - albedo)) * coat.weight;
+  return (1.0f - coat.tint * (1.0f - albedo)) * coat.weight * weight;
 }
 
 CCL_NAMESPACE_END

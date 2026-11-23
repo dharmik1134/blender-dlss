@@ -290,12 +290,12 @@ ccl_device void osl_closure_coat_bsdf_setup(KernelGlobals kg,
   coat.ior = closure->ior;
   coat.N = maybe_ensure_valid_specular_reflection(sd, safe_normalize_fallback(closure->N, sd->N));
   coat.roughness = closure->roughness;
-  coat.weight = rgb_to_spectrum(weight);
+  coat.weight = 1.0f;
   coat.darkening = closure->darkening;
   coat.T = closure->T;
   coat.anisotropy = closure->anisotropy;
 
-  const Spectrum albedo = bsdf_coat_setup(kg, sd, path_visibility, coat);
+  const Spectrum albedo = bsdf_coat_setup(kg, sd, path_visibility, coat, rgb_to_spectrum(weight));
 
   if (layer_albedo) {
     *layer_albedo = spectrum_to_rgb(albedo);

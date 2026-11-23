@@ -148,9 +148,9 @@ principled_bsdf_emission(KernelGlobals kg,
     coat.N = safe_normalize_fallback(stack_load_float3_default(stack, data.coat_normal_offset, *N),
                                      sd->N);
     coat.roughness = saturatef(stack_load(stack, data.coat_roughness));
-    coat.weight = coat_weight * weight;
+    coat.weight = coat_weight;
 
-    const Spectrum albedo = bsdf_coat_setup(kg, sd, ray_visibility, coat);
+    const Spectrum albedo = bsdf_coat_setup(kg, sd, ray_visibility, coat, weight);
 
     weight = closure_layering_weight(albedo, weight);
   }
@@ -169,17 +169,15 @@ principled_bsdf_emission(KernelGlobals kg,
  * layers after emission. */
 ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
                                                  ccl_private ShaderData *sd,
-                                                 ccl_private float *ccl_restrict stack,
+                                                 const ccl_private float *ccl_restrict stack,
                                                  const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                                 ccl_private float3 *N,
+                                                 ccl_private Coat &coat,
+                                                 const float3 N,
                                                  const PathRayVisibility ray_visibility,
                                                  const uint32_t path_flag,
                                                  const float mix_weight)
 {
   Spectrum weight = make_spectrum(mix_weight);
-
-  *N = stack_load_float3_default(stack, data.geometry_normal_offset, sd->N);
-  *N = safe_normalize_fallback(*N, sd->N);
 
   /* Before any actual shader components, apply transparency. */
   const float geometry_opacity = saturatef(stack_load(stack, data.geometry_opacity));
@@ -188,17 +186,13 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
     weight *= geometry_opacity;
   }
 
-  const float coat_weight = saturatef(stack_load(stack, data.coat_weight));
-  const float3 coat_normal = safe_normalize_fallback(
-      stack_load_float3_default(stack, data.geometry_coat_normal_offset, *N), sd->N);
-
   /* First layer: Fuzz */
   const float fuzz_weight = saturatef(stack_load(stack, data.fuzz_weight));
   if (fuzz_weight > CLOSURE_WEIGHT_CUTOFF) {
     const Spectrum fuzz_tint = rgb_to_spectrum(
         max(stack_load(stack, data.fuzz_color), zero_float3()));
     const float fuzz_roughness = saturatef(stack_load(stack, data.fuzz_roughness));
-    const float3 fuzz_N = safe_normalize(mix(*N, coat_normal, saturatef(coat_weight)));
+    const float3 fuzz_N = safe_normalize(mix(N, float3(coat.N), coat.weight));
     const Spectrum closure_weight = fuzz_weight * weight;
 
     const Spectrum albedo = bsdf_sheen_setup(
@@ -209,25 +203,8 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
   }
 
   /* Second layer: Coat */
-  if (coat_weight > CLOSURE_WEIGHT_CUTOFF) {
-    Coat coat;
-    coat.tint = saturate(stack_load(stack, data.coat_color));
-    coat.ior = max(stack_load(stack, data.coat_ior), CLOSURE_EPS);
-    /* FIXME(OpenPBR): simply invert ior is incorrect, probably should do the same as thin film?
-     * Didn't find in the spec how to address backface. Principled BSDF uses original coat IOR
-     * without modification. */
-    // coat.ior = (sd->runtime_flag & SR_BACKFACING) ? 1.0f / coat.ior : coat.ior;
-    coat.N = coat_normal;
-    coat.roughness = saturatef(stack_load(stack, data.coat_roughness));
-    coat.weight = coat_weight * weight;
-    coat.darkening = saturatef(stack_load(stack, data.coat_darkening));
-    coat.anisotropy = saturatef(stack_load(stack, data.coat_roughness_anisotropy));
-    const SVMStackOffset coat_tangent_offset = data.geometry_coat_tangent_offset;
-    if (coat.anisotropy > 0.0f && stack_valid(coat_tangent_offset)) {
-      coat.T = stack_load_float3(stack, coat_tangent_offset);
-    }
-
-    const Spectrum albedo = bsdf_coat_setup(kg, sd, ray_visibility, coat);
+  if (coat.valid()) {
+    const Spectrum albedo = bsdf_coat_setup(kg, sd, ray_visibility, coat, weight);
 
     /* Attenuate lower layers */
     weight = closure_layering_weight(albedo, weight);
@@ -293,8 +270,9 @@ ccl_device
         const ccl_global SVMNodeOpenPBRBsdfData &data = svm_node_get<SVMNodeOpenPBRBsdfData>(
             kg, &offset);
 
-        float3 N;
-        openpbr_bsdf_emission(kg, sd, stack, data, &N, ray_visibility, path_flag, mix_weight);
+        const float3 N = openpbr_geometry_normal(sd, data, stack);
+        Coat coat = openpbr_coat(data, stack, N);
+        openpbr_bsdf_emission(kg, sd, stack, data, coat, N, ray_visibility, path_flag, mix_weight);
         break;
       }
       default:
@@ -564,9 +542,10 @@ ccl_device
       const ccl_global SVMNodeOpenPBRBsdfData &data = svm_node_get<SVMNodeOpenPBRBsdfData>(
           kg, &offset);
 
-      float3 N;
+      const float3 N = openpbr_geometry_normal(sd, data, stack);
+      Coat coat = openpbr_coat(data, stack, N);
       Spectrum weight = openpbr_bsdf_emission(
-          kg, sd, stack, data, &N, ray_visibility, path_flag, mix_weight);
+          kg, sd, stack, data, coat, N, ray_visibility, path_flag, mix_weight);
 
       const bool is_multiggx = true;
 
@@ -580,10 +559,9 @@ ccl_device
       const bool thin_wall = stack_load(stack, data.geometry_thin_walled);
       const bool backfacing = (sd->runtime_flag & SR_BACKFACING) && !thin_wall;
 
-      const Closure base = openpbr_base(data, stack);
-      const Closure coat = openpbr_coat(data, stack);
+      const Base base = openpbr_base(data, stack);
       const Transmission transmission = openpbr_transmission(data, stack);
-      const Closure specular = openpbr_specular(data, stack, coat, backfacing);
+      const Specular specular = openpbr_specular(data, stack, coat, backfacing);
       const Subsurface subsurface = openpbr_subsurface(data, stack);
 
       weight *= openpbr_coat_darkening(
@@ -679,7 +657,7 @@ ccl_device
                 adjust_thin_film_ior_at_backface(thinfilm.ior, specular.ior);
               }
 
-              const Spectrum specular_tint = backfacing ? white : specular.color;
+              const Spectrum specular_tint = backfacing ? white : Spectrum(specular.color);
 
               ccl_private FresnelDielectricTint *fresnel = (ccl_private FresnelDielectricTint *)
                   closure_alloc_extra(sd, sizeof(FresnelDielectricTint));
@@ -725,6 +703,7 @@ ccl_device
           weight = closure_layering_weight(albedo, weight);
         }
       }
+
 #ifdef __SUBSURFACE__
       /* Subsurface Scattering Component */
       if (subsurface.weight > CLOSURE_WEIGHT_CUTOFF) {
@@ -754,6 +733,7 @@ ccl_device
         }
       }
 #endif
+
       if (base.weight > CLOSURE_WEIGHT_CUTOFF) {
         /* Diffuse Component*/
         const Spectrum base_spectrum_color = rgb_to_spectrum(base.color);
