@@ -22,6 +22,7 @@
 #include "BKE_blendfile.hh"
 #include "BKE_compositor.hh"
 #include "BKE_context.hh"
+#include "BKE_global.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
@@ -543,7 +544,7 @@ static void workspace_add_menu(bContext * /*C*/, ui::Layout *layout, void *templ
   bool has_startup_items = false;
 
   wmOperatorType *ot_append = WM_operatortype_find("WORKSPACE_OT_append_activate", true);
-  WorkspaceConfigFileData *startup_config = workspace_config_file_read(app_template);
+  WorkspaceConfigFileData *startup_config = G.factory_startup ? nullptr : workspace_config_file_read(app_template);
   WorkspaceConfigFileData *builtin_config = workspace_system_file_read(app_template);
 
   if (startup_config) {
