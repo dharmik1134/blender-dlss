@@ -756,8 +756,8 @@ static wmOperatorStatus actkeys_box_select_exec(bContext *C, wmOperator *op)
     if (SEL_OP_USE_PRE_DESELECT(sel_op)) {
       change_selection_on_all(channels, SEL_DESELECT);
     }
-    SummaryChannel *root = channels.root();
-    if (root) {
+
+    if (SummaryChannel *root = channels.root()) {
       SelectionMode selection_mode = SelectionMode::ADD;
       if (sel_op == SEL_OP_SUB) {
         selection_mode = SelectionMode::SUBTRACT;
