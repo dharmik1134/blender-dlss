@@ -1,2 +1,3 @@
 Referenced by issue #166240, EEVEE: optimize VSM fragment invocations on clean pages with shading rate page culling
 Referenced by issue #158838, EEVEE: Performance regression Linux/AMD in shader balls
+Referenced by pull request #166240, EEVEE: optimize VSM fragment invocations on clean pages with shading rate page culling
