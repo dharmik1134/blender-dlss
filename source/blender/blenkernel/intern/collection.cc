@@ -311,7 +311,10 @@ void BKE_collection_blend_write_nolib(BlendWriter *writer, Collection *collectio
     writer->write_struct(&child);
   }
 
-  writer->write_struct(collection->importer);
+  writer->write_struct(collection->importer,
+                       [](BlendStructWriter<CollectionImport> &struct_writer) {
+                         struct_writer.shallow_data.runtime = nullptr;
+                       });
   if (collection->importer && collection->importer->import_properties) {
     IDP_BlendWrite(writer, collection->importer->import_properties);
   }
@@ -372,6 +375,9 @@ void BKE_collection_blend_read_data(BlendDataReader *reader, Collection *collect
   collection->flag &= ~COLLECTION_FLAG_ALL_RUNTIME;
 
   collection->owner_id = owner_id;
+  if (owner_id != nullptr) {
+    BKE_libblock_owner_bmain_set(collection->id, owner_id->owner_bmain_for_write(), false);
+  }
 
   BLO_read_struct_list(reader, CollectionObject, &collection->gobject);
   BLO_read_struct_list(reader, CollectionChild, &collection->children);
@@ -438,7 +444,7 @@ static void collection_blend_read_after_liblink(BlendLibReader * /*reader*/, ID 
 IDTypeInfo IDType_ID_GR = {
     .id_code = Collection::id_type,
     .id_filter = FILTER_ID_GR,
-    .dependencies_id_types = FILTER_ID_OB | FILTER_ID_GR,
+    .dependencies_id_types = FILTER_ID_OB | FILTER_ID_GR | FILTER_ID_LI,
     .main_listbase_index = INDEX_ID_GR,
     .struct_size = sizeof(Collection),
     .name = "Collection",
@@ -1071,6 +1077,7 @@ Collection *BKE_collection_master_add(Scene *scene)
   master_collection->owner_id = &scene->id;
   master_collection->flag |= COLLECTION_IS_MASTER;
   master_collection->color_tag = COLLECTION_COLOR_NONE;
+  BKE_libblock_owner_bmain_set(master_collection->id, scene->id.owner_bmain_for_write(), false);
 
   BLI_assert(scene->id.lib == master_collection->id.lib);
   master_collection->runtime = MEM_new<bke::CollectionRuntime>(__func__);
@@ -1561,6 +1568,7 @@ static void collection_object_remove_no_gobject_hash(Main *bmain,
   BKE_collection_object_cache_free(bmain, collection, id_create_flag);
 
   if (free_us) {
+    BLI_assert(bmain);
     BKE_id_free_us(bmain, ob);
   }
   else {
@@ -1812,10 +1820,11 @@ bool BKE_collection_object_replace(Main *bmain,
     collection->runtime->gobject_hash->add(cob->ob, cob);
   }
   else {
-    collection_object_remove_no_gobject_hash(bmain, collection, cob, 0, false);
+    collection_object_remove_no_gobject_hash(
+        bmain, collection, cob, bmain ? 0 : LIB_ID_CREATE_NO_DEG_TAG, false);
   }
 
-  if (BKE_collection_is_in_scene(collection)) {
+  if (bmain && BKE_collection_is_in_scene(collection)) {
     BKE_main_collection_sync(bmain);
   }
 
