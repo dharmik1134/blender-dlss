@@ -1204,6 +1204,14 @@ static bool but_update_from_old_block(Block *block,
     matched_old_buttons.add(oldbut);
     int64_t flag_copy = BUT_DRAG_MULTI;
 
+    /* Keep the color picker's cached HSV values across block rebuilds while the
+     * popup is closed. Active buttons are moved over above and keep them anyway. */
+    if (but->type == ButtonType::Color) {
+      ButtonColor *color_but = static_cast<ButtonColor *>(but);
+      const ButtonColor *old_color_but = static_cast<const ButtonColor *>(oldbut);
+      color_but->hsv_cache = old_color_but->hsv_cache;
+    }
+
     /* Stupid special case: The active button may be inside (as in, overlapped on top) a row
      * button which we also want to keep highlighted then. */
     if (ELEM(but->type, ButtonType::ViewItem, ButtonType::ListRow)) {

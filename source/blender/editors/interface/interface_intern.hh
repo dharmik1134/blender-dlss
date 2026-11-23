@@ -435,8 +435,48 @@ struct ButtonNumberSlider : public Button {
 
 /** Derived struct for #ButtonType::Color */
 struct ButtonColor : public Button {
+  /**
+   * HSV or HSL values of the color picker that was last opened from this button.
+   *
+   * The button only stores RGB, which cannot represent the hue at zero saturation,
+   * or the hue and saturation at zero value. Keeping these values around allows
+   * the picker to restore them when the popup is reopened with an unchanged color.
+   */
+  struct HSVCache {
+    /**
+     * Whether the fields below were filled in. Needed because a black color would
+     * otherwise match the zero-initialized #rgb_scene_linear.
+     */
+    bool valid = false;
+
+    /** Matching #ColorPicker::hsv_perceptual. */
+    float perceptual[3] = {};
+    /** Matching #ColorPicker::hsv_perceptual_slider. */
+    float perceptual_slider[3] = {};
+    /** Matching #ColorPicker::hsv_linear_slider. */
+    float linear_slider[3] = {};
+
+    /** Scene linear RGB the values above were derived from, to detect changes. */
+    float rgb_scene_linear[3] = {};
+
+    /** Gamma corrected (#PROP_COLOR_GAMMA) rather than scene linear (#PROP_COLOR). */
+    bool is_gamma = false;
+
+    /**
+     * Picker mode (#eColorPicker_Types). Only #USER_CP_CIRCLE_HSL changes the
+     * cached components from HSV to HSL, so it must invalidate the cache.
+     */
+    int user_picker_type = 0;
+  };
+
   bool is_palette_color = false;
   int palette_color_index = -1;
+
+  /**
+   * Preserve HSV/HSL components that RGB cannot represent at gray or black:
+   * the hue at zero saturation, and the hue and saturation at zero value.
+   */
+  HSVCache hsv_cache;
 };
 
 /** Derived struct for #ButtonType::Tab */
@@ -599,6 +639,16 @@ struct ButtonExtraOpIcon {
 
 struct ColorPicker {
   ColorPicker *next, *prev;
+
+  /**
+   * The color button this popup was opened from, used to store and restore
+   * #ButtonColor::hsv_cache. Null for pickers that are not backed by a button.
+   *
+   * Valid for the whole popup lifetime: the button is active while the popup is
+   * open, so block rebuilds move it to the new block instead of freeing it, and
+   * the picker itself is freed together with the popup block.
+   */
+  ButtonColor *color_but;
 
   /**
    * Color in HSV or HSL, in color picking color space. Used for HSV cube,

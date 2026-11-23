@@ -224,6 +224,19 @@ static void color_picker_update_from_rgb_linear(ColorPicker *cpicker,
   }
 
   cpicker->is_init = true;
+
+  /* Keep the values on the button so they can be restored when the popup is
+   * reopened, see #ButtonColor::hsv_cache. */
+  if (cpicker->color_but != nullptr) {
+    ButtonColor *color_but = cpicker->color_but;
+    copy_v3_v3(color_but->hsv_cache.perceptual, cpicker->hsv_perceptual);
+    copy_v3_v3(color_but->hsv_cache.perceptual_slider, cpicker->hsv_perceptual_slider);
+    copy_v3_v3(color_but->hsv_cache.linear_slider, cpicker->hsv_linear_slider);
+    copy_v3_v3(color_but->hsv_cache.rgb_scene_linear, rgb_scene_linear);
+    color_but->hsv_cache.is_gamma = is_gamma;
+    color_but->hsv_cache.user_picker_type = U.color_picker_type;
+    color_but->hsv_cache.valid = true;
+  }
 }
 
 void button_hsv_set(Button *but)
@@ -687,6 +700,30 @@ static void block_colorpicker(const bContext * /*C*/,
   RNA_property_float_ui_range(ptr, prop, &softmin, &softmax, &step, &precision);
   RNA_property_float_range(ptr, prop, &hardmin, &hardmax);
   RNA_property_float_get_array_at_most(ptr, prop, rgba_scene_linear, 4);
+
+  /* The color picker can only be opened from a color button. */
+  BLI_assert(from_but->type == ButtonType::Color);
+  cpicker->color_but = static_cast<ButtonColor *>(from_but);
+
+  /* Restore the HSV values from the previous time this popup was opened, but only
+   * if nothing that affects them has changed since. Without this, the hue at zero
+   * saturation and the hue/saturation at zero value would be lost, as they cannot
+   * be reconstructed from the RGB value alone. */
+  const ButtonColor::HSVCache &cache = cpicker->color_but->hsv_cache;
+  if (cache.valid && cache.is_gamma == block->is_color_gamma_picker &&
+      cache.user_picker_type == U.color_picker_type &&
+      equals_v3v3(cache.rgb_scene_linear, rgba_scene_linear))
+  {
+    copy_v3_v3(cpicker->hsv_perceptual, cache.perceptual);
+    /* Restore the initial value as well, so closing the popup without any changes
+     * still counts as a cancel. */
+    copy_v3_v3(cpicker->hsv_perceptual_init, cache.perceptual);
+    copy_v3_v3(cpicker->hsv_perceptual_slider, cache.perceptual_slider);
+    copy_v3_v3(cpicker->hsv_linear_slider, cache.linear_slider);
+    /* Make the conversion below use the "compatible" variant, which keeps the
+     * restored hue and saturation instead of deriving them from the RGB value. */
+    cpicker->is_init = true;
+  }
 
   color_picker_update_from_rgb_linear(
       cpicker, block->is_color_gamma_picker, false, rgba_scene_linear);
