@@ -692,7 +692,9 @@ static void write_jpeg(jpeg_compress_struct *cinfo, ImBuf *ibuf)
   if (colorspace && cinfo->in_color_space == JCS_RGB) {
     Vector<char> icc_profile = IMB_colormanagement_space_to_icc_profile(colorspace);
     if (!icc_profile.is_empty()) {
-      icc_profile.prepend({'I', 'C', 'C', '_', 'P', 'R', 'O', 'F', 'I', 'L', 'E', 0, 0, 1});
+      /* ICC specification (ICC.1 Annex B.4) requires 1-based chunk sequence number:
+       * "ICC_PROFILE\0" (12 bytes), sequence number (1 byte: 1..N), total chunks (1 byte: N). */
+      icc_profile.prepend({'I', 'C', 'C', '_', 'P', 'R', 'O', 'F', 'I', 'L', 'E', 0, 1, 1});
       jpeg_write_marker(cinfo,
                         JPEG_APP0 + 2,
                         reinterpret_cast<const JOCTET *>(icc_profile.data()),
