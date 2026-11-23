@@ -1,3 +1,4 @@
 Referenced by issue #154058, [Grease Pencil] - Fill with Surface Stroke Placement no longer ignores unselectable objects, possible regression
 Referenced by issue #152633, Blender 5.0.1 struggles and crashes with high amount of objects that is high in tris count.
 Referenced by issue #150242, Surface picking blocks selection and also behaves strangely
+Referenced by issue #167032, Image Empty ignores disabled Surface Picking for scene navigation
