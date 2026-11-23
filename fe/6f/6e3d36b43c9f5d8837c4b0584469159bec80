@@ -1,2 +1,3 @@
 Referenced by issue #166741, Collection creation, children all go to [scene collection] instead of the active collection
 Referenced by issue #167014, Cannot make Sub-Collections in the outliner
+Referenced by pull request #167076, Fix: UI: Outliner: Corrected bindings, nesting, selection and auto-renaming behavior for new collections
