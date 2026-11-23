@@ -1064,9 +1064,6 @@ Vector<InferenceValue> get_input_inference_values(ValueInferenceContext inferenc
     if (!stype) {
       continue;
     }
-    if (!stype->base_cpp_type) {
-      continue;
-    }
     bke::SocketSrnaToInferenceValueFunction get_inference_value_fn = nullptr;
     switch (inference_context) {
       case ValueInferenceContext::GeometryNodesModifier:
