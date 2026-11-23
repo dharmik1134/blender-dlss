@@ -835,13 +835,12 @@ int f(decltype(1 + 2.0) i, A j)
 }
 )";
     string expect = R"(
-#line 2
 struct A {
   float2 i;
 };
 #line 2
 A A_ctor_() {A r;r.i=float2(0);return r;}
-#line 4
+#line 6
 int f(float i, A j)
 {
 
