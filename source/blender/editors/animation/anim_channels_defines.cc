@@ -5166,7 +5166,7 @@ float ANIM_UI_get_channel_skip()
   return floor(0.1f * UI_UNIT_Y);
 }
 
-float ANIM_UI_get_first_channel_top(View2D *v2d)
+float ANIM_UI_get_first_channel_top(const View2D *v2d)
 {
   return floor(ui::view2d_scale_get_y(v2d) * -UI_TIME_SCRUB_MARGIN_Y - ANIM_UI_get_channel_skip());
 }
@@ -5191,7 +5191,7 @@ float ANIM_UI_get_channel_button_width()
   return 0.8f * U.widget_unit;
 }
 
-int ANIM_UI_get_channel_index(View2D &v2d, const int view_y)
+int ANIM_UI_get_channel_index(const View2D &v2d, const int view_y)
 {
   const float channel_step = ANIM_UI_get_channel_step();
   const float first_channel = ANIM_UI_get_first_channel_top(&v2d);

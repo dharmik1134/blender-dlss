@@ -1219,6 +1219,14 @@ void draw_dopesheet_key_area(SummaryChannel &root,
                              View2D &v2d,
                              const KeyDrawSettings &key_draw_settings);
 
+/**
+ * Find the channel and keypoint that are closest to the given position.
+ *
+ * \param region_position position in region space, such as mouse cursor x/y coordinates.
+ */
+std::pair<AnimationChannel *, const KeyPoint *> dopesheet_key_area_closest_to_pos(
+    const SummaryChannel &root, const View2D &v2d, int2 region_position);
+
 /* The row_index is the depth first number of the row accounting for child channels. */
 using ForEachChannelIndexCallback = FunctionRef<void(AnimationChannel &channel, int row_index)>;
 using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel)>;
@@ -1240,7 +1248,9 @@ int foreach_expanded(AnimationChannel &root,
  *
  * \returns the channel with the given `search_index` or nullptr if that index does not exist.
  */
-AnimationChannel *get_channel_by_index(ChannelArena &arena, bool visit_root, int search_index);
+AnimationChannel *get_channel_by_index(const SummaryChannel *root,
+                                       bool visit_root,
+                                       int search_index);
 
 struct AnimfilterSpaceRuntime {
   /* Store the UI states of channels so it is remembered across recreations of

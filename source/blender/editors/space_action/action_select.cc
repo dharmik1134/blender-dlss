@@ -2179,15 +2179,6 @@ static wmOperatorStatus mouse_action_keys(bAnimContext *ac,
   return ret_value;
 }
 
-static ed::animfilter::AnimationChannel *find_channel_under_cursor(
-    ed::animfilter::ChannelArena &arena, View2D &v2d, const int channel_y)
-{
-  using namespace ed::animfilter;
-  const bool visit_root = true;
-  const int index = ANIM_UI_get_channel_index(v2d, channel_y);
-  return get_channel_by_index(arena, visit_root, index);
-}
-
 enum class ClickSelectRange : int8_t {
   SINGLE,
   COLUMN,
@@ -2219,33 +2210,19 @@ static wmOperatorStatus handle_channel_keys_click(ed::animfilter::ChannelArena &
 {
   using namespace ed::animfilter;
 
+  if (!channels.root()) {
+    /* Nothing to (de)select, so trivially done. */
+    return OPERATOR_FINISHED;
+  }
+
   if (extend) {
-    /* This is for handling selection on mouse-down. The clicked key can get selected immediately;
-     * other side-effects have to wait until it it clear what the user is actuall doing, since
-     * deselecting other keys should happen on click but not on drag or when extending the
-     * selection. This is why wait_to_deselect_others was introduced. */
     wait_to_deselect_others = false;
   }
 
-  AnimationChannel *channel_under_cursor = find_channel_under_cursor(
-      channels, v2d, ui::view2d_region_to_view_y(&v2d, mval.y));
-  if (!channel_under_cursor) {
-    /* If there is no channel, there can be no key. Jump straight into deselection logic if
-     * applicable. */
-    return handle_no_key_under_cursor(channels, deselect_all, wait_to_deselect_others);
-  }
+  auto [channel_under_cursor,
+        closest_datapoint] = dopesheet_key_area_closest_to_pos(*channels.root(), v2d, mval);
 
-  const float key_size = ANIM_UI_get_key_size();
-  /* The range in which to look for keyframes. Calculated from the v2d so it depends on the zoom
-   * level. */
-  const Bounds<float> select_range = {
-      ui::view2d_region_to_view_x(&v2d, mval.x - int(key_size / 2.0)),
-      ui::view2d_region_to_view_x(&v2d, mval.x + int(key_size / 2.0)),
-  };
-  const KeyPoint *closest_datapoint = channel_under_cursor->closest_datapoint(
-      ui::view2d_region_to_view_x(&v2d, mval.x), select_range);
-
-  if (!closest_datapoint) {
+  if (!channel_under_cursor || !closest_datapoint) {
     return handle_no_key_under_cursor(channels, deselect_all, wait_to_deselect_others);
   }
 

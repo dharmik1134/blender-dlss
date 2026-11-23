@@ -4564,9 +4564,9 @@ void foreach_channel(SummaryChannel &root, const ForEachChannelCallback callback
   foreach_channel_recursive(root, callback);
 }
 
-static AnimationChannel *get_channel_by_index_recursive(AnimationChannel &channel,
-                                                        int &current_index,
-                                                        const int search_index)
+static const AnimationChannel *get_channel_by_index_recursive(const AnimationChannel &channel,
+                                                              int &current_index,
+                                                              const int search_index)
 {
   if (current_index == search_index) {
     return &channel;
@@ -4576,12 +4576,12 @@ static AnimationChannel *get_channel_by_index_recursive(AnimationChannel &channe
     return nullptr;
   }
 
-  SummaryChannel &summary = static_cast<SummaryChannel &>(channel);
+  const SummaryChannel &summary = static_cast<const SummaryChannel &>(channel);
   if (summary.is_collapsed()) {
     return nullptr;
   }
-  AnimationChannel *result = nullptr;
-  for (AnimationChannel *child : summary.children()) {
+  const AnimationChannel *result = nullptr;
+  for (const AnimationChannel *child : summary.children()) {
     result = get_channel_by_index_recursive(*child, current_index, search_index);
     if (result) {
       break;
@@ -4590,27 +4590,29 @@ static AnimationChannel *get_channel_by_index_recursive(AnimationChannel &channe
   return result;
 }
 
-AnimationChannel *get_channel_by_index(ChannelArena &arena,
+AnimationChannel *get_channel_by_index(const SummaryChannel *root,
                                        const bool visit_root,
                                        const int search_index)
 {
-  if (search_index < 0 || !arena.root()) {
+  if (search_index < 0 || !root) {
     return nullptr;
   }
   int current_index = 0;
-  AnimationChannel *channel;
+  const AnimationChannel *channel;
   if (visit_root) {
-    channel = get_channel_by_index_recursive(*arena.root(), current_index, search_index);
+    channel = get_channel_by_index_recursive(*root, current_index, search_index);
   }
   else {
-    for (AnimationChannel *child : arena.root()->children()) {
+    for (AnimationChannel *child : root->children()) {
       channel = get_channel_by_index_recursive(*child, current_index, search_index);
       if (channel) {
         break;
       }
     }
   }
-  return channel;
+  /* Just because this function wasn't allowed to change `root`, doesn't mean the caller isn't
+   * allowed to change the channel itself. */
+  return const_cast<AnimationChannel *>(channel);
 }
 
 void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to)

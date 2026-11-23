@@ -769,7 +769,7 @@ float ANIM_UI_get_channel_scale_factor();
 float ANIM_UI_get_key_size();
 float ANIM_UI_get_channel_height();
 float ANIM_UI_get_channel_skip();
-float ANIM_UI_get_first_channel_top(View2D *v2d);
+float ANIM_UI_get_first_channel_top(const View2D *v2d);
 float ANIM_UI_get_channel_step();
 float ANIM_UI_get_channels_total_height(View2D *v2d, int item_count);
 float ANIM_UI_get_channel_name_width();
@@ -778,7 +778,7 @@ float ANIM_UI_get_channel_button_width();
  * Returns the index of the channel at the given `view_y`.
  * \param view_y has to be in view coordinates. See ui::view2d_region_to_view_y.
  */
-int ANIM_UI_get_channel_index(View2D &v2d, const int view_y);
+int ANIM_UI_get_channel_index(const View2D &v2d, const int view_y);
 
 /** \} */
 

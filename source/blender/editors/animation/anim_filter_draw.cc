@@ -931,4 +931,38 @@ void draw_dopesheet_key_area(SummaryChannel &root,
       });
 }
 
+static AnimationChannel *find_channel_under_cursor(const SummaryChannel &root,
+                                                   const View2D &v2d,
+                                                   const int channel_y)
+{
+  const bool visit_root = true;
+  const int index = ANIM_UI_get_channel_index(v2d, channel_y);
+  return get_channel_by_index(&root, visit_root, index);
+}
+
+std::pair<AnimationChannel *, const KeyPoint *> dopesheet_key_area_closest_to_pos(
+    const SummaryChannel &root, const View2D &v2d, const int2 region_position)
+{
+  DrawSettings settings;
+
+  AnimationChannel *channel_under_cursor = find_channel_under_cursor(
+      root, v2d, ui::view2d_region_to_view_y(&v2d, region_position.y));
+  if (!channel_under_cursor) {
+    /* If there is no channel, there can be no key. */
+    return {nullptr, nullptr};
+  }
+
+  const float key_size = ANIM_UI_get_key_size();
+  /* The range in which to look for keyframes. Calculated from the v2d so it depends on the zoom
+   * level. */
+  const Bounds<float> select_range = {
+      ui::view2d_region_to_view_x(&v2d, region_position.x - int(key_size / 2.0)),
+      ui::view2d_region_to_view_x(&v2d, region_position.x + int(key_size / 2.0)),
+  };
+  const KeyPoint *closest_datapoint = channel_under_cursor->closest_datapoint(
+      ui::view2d_region_to_view_x(&v2d, region_position.x), select_range);
+
+  return {channel_under_cursor, closest_datapoint};
+}
+
 }  // namespace blender::ed::animfilter
