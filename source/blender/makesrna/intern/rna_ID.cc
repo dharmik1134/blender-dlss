@@ -1802,7 +1802,6 @@ static void rna_IDProperty_type_set(PointerRNA *ptr, int value)
 {
   IDProperty *prop = static_cast<IDProperty *>(ptr->data);
   char type = -1, subtype = 0;
-  eIDPropertyUIDataType ui_data_type = IDP_UI_DATA_TYPE_FLOAT;
 
   if (value == IDP_UI_DATA_PYTHON && !IDP_ui_data_supported(prop)) {
     return;
@@ -1811,49 +1810,40 @@ static void rna_IDProperty_type_set(PointerRNA *ptr, int value)
   switch (value) {
     case IDP_UI_DATA_INT:
       type = IDP_INT;
-      ui_data_type = IDP_UI_DATA_TYPE_INT;
       break;
     case IDP_UI_DATA_FLOAT:
       type = IDP_DOUBLE;
-      ui_data_type = IDP_UI_DATA_TYPE_FLOAT;
       break;
     case IDP_UI_DATA_BOOL:
       type = IDP_BOOLEAN;
-      ui_data_type = IDP_UI_DATA_TYPE_BOOLEAN;
       break;
     case IDP_UI_DATA_STRING:
       type = IDP_STRING;
-      ui_data_type = IDP_UI_DATA_TYPE_STRING;
       break;
     case IDP_UI_DATA_INT_ARRAY:
       type = IDP_ARRAY;
       subtype = IDP_INT;
-      ui_data_type = IDP_UI_DATA_TYPE_INT;
       break;
     case IDP_UI_DATA_FLOAT_ARRAY:
       type = IDP_ARRAY;
       subtype = IDP_DOUBLE;
-      ui_data_type = IDP_UI_DATA_TYPE_FLOAT;
       break;
     case IDP_UI_DATA_BOOL_ARRAY:
       type = IDP_ARRAY;
       subtype = IDP_BOOLEAN;
-      ui_data_type = IDP_UI_DATA_TYPE_BOOLEAN;
       break;
     case IDP_UI_DATA_DATABLOCK:
       type = IDP_ID;
-      ui_data_type = IDP_UI_DATA_TYPE_ID;
       break;
     case IDP_UI_DATA_PYTHON:
       type = IDP_GROUP;
-      ui_data_type = IDP_UI_DATA_TYPE_UNSUPPORTED;
       break;
     default:
       BLI_assert_unreachable();
       return;
   }
 
-  IDP_TryConvertProperty(prop, IDP_ui_data_type(prop), ui_data_type, type, subtype);
+  IDP_TryConvertProperty(prop, IDP_ui_data_type(prop), type, subtype);
 
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
 }

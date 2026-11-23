@@ -2499,7 +2499,6 @@ static void init_values(IDProperty *src, Span<double> value, const int array_len
 
 void IDP_TryConvertProperty(IDProperty *src,
                             const eIDPropertyUIDataType src_type,
-                            const eIDPropertyUIDataType dst_type,
                             const char type,
                             const char sub_type)
 {
@@ -2585,6 +2584,8 @@ void IDP_TryConvertProperty(IDProperty *src,
   src->subtype = sub_type;
   src->len = 0;
   src->totallen = 0;
+
+  const eIDPropertyUIDataType dst_type = IDP_ui_data_type(src);
 
   switch (dst_type) {
     case IDP_UI_DATA_TYPE_INT: {
