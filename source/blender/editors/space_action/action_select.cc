@@ -384,7 +384,7 @@ static bool is_any_data_selected(ed::animfilter::DataChannel &channel)
       if (!fcurve->bezt) {
         return false;
       }
-      for (int i = 0; i < fcurve->totvert; i++) {
+      for (uint i = 0; i < fcurve->totvert; i++) {
         if (BEZT_ISSEL_ANY(&fcurve->bezt[i])) {
           return true;
         }
