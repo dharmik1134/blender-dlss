@@ -844,13 +844,14 @@ static void draw_seq_text_get_source(const Strip *strip, MutableCStr r_source)
   }
 }
 
+static const char *text_sep = " | ";
+
 static size_t draw_seq_text_get_overlay_string(const StripDrawContext &strip_ctx,
                                                const eSpaceSeq_SequencerTimelineOverlay_Flag flag,
                                                MutableCStr r_overlay_string)
 {
   const Strip *strip = strip_ctx.strip;
 
-  const char *text_sep = " | ";
   const char *text_array[7];
   int i = 0;
 
@@ -1142,6 +1143,23 @@ static void draw_seq_text_overlay(const TimelineDrawContext &ctx,
   {
     overlay_string_len = draw_seq_text_get_overlay_string(
         strip_ctx, flag & ~SEQ_TIMELINE_SHOW_STRIP_DURATION, overlay_string);
+  }
+
+  /* Hide separators that would be drawn without any text after them. */
+  const float max_width = BLI_rctf_size_x(&rect) / ctx.pixelx;
+  while (true) {
+    const int64_t sep_pos = StringRef(overlay_string, overlay_string_len).rfind(text_sep);
+    if (sep_pos == -1) {
+      break;
+    }
+    const char *next_char = overlay_string + sep_pos + strlen(text_sep);
+    const size_t visible_len = std::min<size_t>(
+        next_char - overlay_string + BLI_str_utf8_size_safe(next_char), overlay_string_len);
+    if (BLF_width(BLF_default(), overlay_string, visible_len) <= max_width) {
+      break;
+    }
+    overlay_string_len = sep_pos;
+    overlay_string[overlay_string_len] = '\0';
   }
 
   if (overlay_string_len == 0) {
