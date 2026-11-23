@@ -382,9 +382,6 @@ class DeferredLayer : DeferredLayerBase {
    * NOTE: Not to be confused with the render passes.
    */
   TextureFromPool direct_radiance_txs_ = {"direct_radiance"};
-  /* Light picked per pixel by light sampling. */
-  TextureFromPool light_sample_tx_ = {"light_sample"};
-  PassSimple light_sample_debug_ps_ = {"LightSample.Debug"};
   /* Used when there is no indirect radiance buffer. */
   Texture dummy_black = {"dummy_black"};
   /* Reference to ray-tracing results. */
@@ -399,7 +396,7 @@ class DeferredLayer : DeferredLayerBase {
   RayTraceResult indirect_result_;
 
   bool use_split_radiance_ = true;
-  /* Only used by the debug view for now. */
+  /* Debug only for now. */
   bool use_light_sampling_ = false;
   /* Output radiance from the combine shader instead of copy. Allow passing unclamped result. */
   bool use_feedback_output_ = false;

@@ -281,28 +281,3 @@ bool light_linking_affects_receiver(uint2 light_set_membership, uchar receiver_l
 }  // namespace eevee::light
 
 /** \} */
-
-/* ---------------------------------------------------------------------- */
-/** \name Light Sampling
- * \{ */
-
-/* Light picked by light sampling. */
-struct LightSample {
-  uint light_id;
-  /* Inverse of the chance this light had to be picked. Zero if nothing was picked. */
-  float weight;
-
-  /* Light index in the low 16 bits and weight in the high 16 bits. */
-  uint pack() const
-  {
-    /* Clamp to half float max. */
-    return (packHalf2x16(float2(min(weight, 65504.0f), 0.0f)) << 16u) | light_id;
-  }
-
-  static LightSample unpack(uint data)
-  {
-    return {.light_id = data & 0xFFFFu, .weight = unpackHalf2x16(data >> 16u).x};
-  }
-};
-
-/** \} */

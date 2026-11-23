@@ -163,6 +163,13 @@ float sample_weight(LightEvalData &srt,
   return irradiance * lobes;
 }
 
+/* Light picked by light sampling. */
+struct LightSample {
+  uint light_id;
+  /* Inverse of the chance this light had to be picked. Zero if nothing was picked. */
+  float weight;
+};
+
 struct LightSampleList {
   LightSample samples[LIGHT_SAMPLE_COUNT];
 };
@@ -327,5 +334,34 @@ LightSampleList sample(LightRenderData &lrd,
   foreach_visible(lrd, pixel, linear_view_z, walk, lrt);
   return walk.list;
 }
+
+/* Same as eval_reflection() and eval_transmission() but only for the picked lights. */
+template<bool is_transmission>
+void eval_samples(EvalCtx<is_transmission> &ctx,
+                  LightEvalData &lrt,
+                  LightRenderData &lrd,
+                  LightSampleList list)
+{
+  for (int i = 0; i < LIGHT_SAMPLE_COUNT; i++) {
+    LightSample light_sample = list.samples[i];
+    if (!(light_sample.weight > 0.0f)) {
+      continue;
+    }
+    LightData light = lrd.light_buf[light_sample.light_id];
+    /* Directional lights are stored after the local ones. */
+    const bool is_directional = light_sample.light_id >= lrd.light_cull_buf.local_lights_len;
+    light.color *= light_sample.weight;
+    ctx.light_eval_single(lrt, light, is_directional);
+  }
+}
+
+template void eval_samples<true>(EvalCtx<true> &,
+                                 LightEvalData &,
+                                 LightRenderData &,
+                                 LightSampleList);
+template void eval_samples<false>(EvalCtx<false> &,
+                                  LightEvalData &,
+                                  LightRenderData &,
+                                  LightSampleList);
 
 }  // namespace eevee::light

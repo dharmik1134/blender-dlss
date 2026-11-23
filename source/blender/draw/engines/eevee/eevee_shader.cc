@@ -422,8 +422,6 @@ const char *ShaderModule::static_shader_create_info_name_get(eShaderType shader_
       return "eevee_debug_irradiance_grid";
     case DEBUG_GBUFFER:
       return "eevee_debug_gbuffer";
-    case DEBUG_LIGHT_SAMPLE:
-      return "eevee_debug_light_sample";
     case DISPLAY_PROBE_VOLUME:
       return "eevee_display_lightprobe_volume";
     case DISPLAY_PROBE_SPHERE:

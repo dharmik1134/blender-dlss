@@ -642,42 +642,6 @@ void frag_main([[resource_table]] Resources &srt,
 PipelineGraphic eevee_debug_gbuffer(eevee::debug_fullscreen_vert,
                                     eevee::debug::gbuffer::frag_main);
 
-namespace eevee::debug::light_sample {
-
-struct Resources {
-  [[sampler(0)]] usampler2DArray light_sample_tx;
-};
-
-/* Average color of the picked lights, one color per light. */
-[[fragment]]
-void frag_main([[resource_table]] Resources &srt,
-               [[frag_coord]] const float4 frag_co,
-               [[out]] DualBlendFragOut &frag_out)
-{
-  float3 color = float3(0.0f);
-  float picked_count = 0.0f;
-  for (int i = 0; i < LIGHT_SAMPLE_COUNT; i++) {
-    uint data = texelFetch(srt.light_sample_tx, int3(int2(frag_co.xy), i), 0).x;
-    LightSample light_sample = LightSample::unpack(data);
-    if (light_sample.weight > 0.0f) {
-      color += hue_gradient(fract(float(light_sample.light_id) * 0.618034f));
-      picked_count += 1.0f;
-    }
-  }
-  if (picked_count == 0.0f) {
-    /* Nothing picked or pixel from another layer. */
-    gpu_discard_fragment();
-    return;
-  }
-  frag_out.color_add = float4(color / picked_count, 0.0f);
-  frag_out.color_mul = float4(0.0f);
-}
-
-}  // namespace eevee::debug::light_sample
-
-PipelineGraphic eevee_debug_light_sample(eevee::debug_fullscreen_vert,
-                                         eevee::debug::light_sample::frag_main);
-
 namespace eevee::debug::hiz {
 
 /**

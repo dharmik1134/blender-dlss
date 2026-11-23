@@ -971,9 +971,6 @@ void DeferredLayer::end_sync(bool is_first_pass,
           gpu::Shader *sh = inst_.shaders.static_shader_get(eShaderType(sh_type + i));
           set_specialization_constants(sub, sh, false);
           sub.shader_set(sh);
-          if (use_light_sampling_) {
-            sub.bind_image("light_sample_img", &light_sample_tx_);
-          }
           sub.bind_image("direct_radiance_imgs", &direct_radiance_txs_);
           sub.bind_image("indirect_radiance_1_img", &indirect_result_.closures[0]);
           sub.bind_image("indirect_radiance_2_img", &indirect_result_.closures[1]);
@@ -1055,15 +1052,6 @@ void DeferredLayer::end_sync(bool is_first_pass,
       pass.bind_resources(inst_.uniform_data);
       pass.bind_resources(inst_.hiz_buffer.front);
       pass.barrier(GPU_BARRIER_TEXTURE_FETCH | GPU_BARRIER_SHADER_IMAGE_ACCESS);
-      pass.draw_procedural(GPU_PRIM_TRIS, 1, 3);
-    }
-    if (use_light_sampling_) {
-      PassSimple &pass = light_sample_debug_ps_;
-      pass.init();
-      pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_CUSTOM);
-      pass.shader_set(inst_.shaders.static_shader_get(DEBUG_LIGHT_SAMPLE));
-      pass.bind_texture("light_sample_tx", &light_sample_tx_);
-      pass.barrier(GPU_BARRIER_TEXTURE_FETCH);
       pass.draw_procedural(GPU_PRIM_TRIS, 1, 3);
     }
   }
@@ -1165,13 +1153,6 @@ gpu::Texture *DeferredLayer::render(View &render_view,
     indirect_result_ = inst_.raytracing.alloc_dummy(rt_buffer);
   }
 
-  if (use_light_sampling_) {
-    light_sample_tx_.acquire_2d_array(
-        extent, LIGHT_SAMPLE_COUNT, gpu::TextureFormat::UINT_32, usage_rw);
-    /* Pixels from other layers are ignored. */
-    light_sample_tx_.clear(uint4(0u));
-  }
-
   GPU_framebuffer_bind(combined_fb);
   inst_.manager->submit(eval_light_ps_, render_view);
 
@@ -1197,10 +1178,7 @@ gpu::Texture *DeferredLayer::render(View &render_view,
   }
 
   if (use_light_sampling_) {
-    inst_.info_append("Debug Mode: Light Samples");
-    GPU_framebuffer_bind(combined_fb);
-    inst_.manager->submit(light_sample_debug_ps_, render_view);
-    light_sample_tx_.release();
+    inst_.info_append("Debug Mode: Light Sampling");
   }
 
   indirect_result_.release();

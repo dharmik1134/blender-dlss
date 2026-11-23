@@ -72,7 +72,7 @@ enum eDebugMode : uint32_t {
    */
   DEBUG_DOF_PLANES = 16u,
   /**
-   * Color each pixel by the light picked by light sampling.
+   * Shade only the lights picked by light sampling.
    */
   DEBUG_LIGHT_SAMPLES = 18u,
 };

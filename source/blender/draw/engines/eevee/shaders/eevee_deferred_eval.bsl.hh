@@ -80,7 +80,7 @@ struct LightEval {
   [[specialization_constant(-1)]] int render_pass_shadow_id;
   [[specialization_constant(1)]] int shadow_ray_count;
   [[specialization_constant(6)]] int shadow_ray_step_count;
-  /* Output the picked light. Evaluation is unchanged. */
+  /* Shade only the lights picked by light sampling. */
   [[compilation_constant]] bool use_light_sampling;
 
   /* Chaining to next pass. */
@@ -89,8 +89,6 @@ struct LightEval {
   [[image(3, write, RAYTRACE_RADIANCE_FORMAT)]] image2D indirect_radiance_1_img;
   [[image(4, write, RAYTRACE_RADIANCE_FORMAT)]] image2D indirect_radiance_2_img;
   [[image(5, write, RAYTRACE_RADIANCE_FORMAT)]] image2D indirect_radiance_3_img;
-  /* See LightSample::pack(). */
-  [[image(6, write, UINT_32), condition(use_light_sampling)]] uimage2DArray light_sample_img;
 
   void write_radiance_direct(uchar layer_index, int2 texel, float3 radiance)
   {
@@ -216,7 +214,12 @@ void light_eval_frag([[resource_table]] LightEval &srt,
 
   /* TODO(fclem): If transmission (no SSS) is present, we could reduce LIGHT_CLOSURE_EVAL_COUNT
    * by 1 for this evaluation and skip evaluating the transmission closure twice. */
-  lights.eval_reflection(ctx, vPz);
+  if (srt.use_light_sampling) [[static_branch]] {
+    light::eval_samples(ctx, lrt, lrd, light_samples);
+  }
+  else {
+    lights.eval_reflection(ctx, vPz);
+  }
 
   if (srt.use_transmission) {
     light::EvalCtx<true> ctx_tr = light::init_from_reflect_ctx(ctx);
@@ -226,7 +229,12 @@ void light_eval_frag([[resource_table]] LightEval &srt,
         util_tx, cl_transmit, V, thickness);
 
     /* NOTE: Only evaluates `stack.cl[0]`. */
-    lights.eval_transmission(ctx_tr, vPz);
+    if (srt.use_light_sampling) [[static_branch]] {
+      light::eval_samples(ctx_tr, lrt, lrd, light_samples);
+    }
+    else {
+      lights.eval_transmission(ctx_tr, vPz);
+    }
 
     if (cl_transmit.type == CLOSURE_BSSRDF_BURLEY_ID) {
       /* Apply transmission profile onto transmitted light and sum with reflected light. */
@@ -240,13 +248,6 @@ void light_eval_frag([[resource_table]] LightEval &srt,
     else {
       ctx.stack.cl[0].light_shadowed = ctx_tr.stack.cl[0].light_shadowed;
       ctx.stack.cl[0].light_unshadowed = ctx_tr.stack.cl[0].light_unshadowed;
-    }
-  }
-
-  if (srt.use_light_sampling) [[static_branch]] {
-    for (int i = 0; i < LIGHT_SAMPLE_COUNT; i++) {
-      uint data = light_samples.samples[i].pack();
-      imageStore(srt.light_sample_img, int3(texel, i), uint4(data, 0u, 0u, 0u));
     }
   }
 
