@@ -11,7 +11,6 @@
 #include <optional>
 
 #include "BLI_compiler_compat.hh"
-#include "BLI_resource_scope.hh"
 #include "BLI_span.hh"
 
 #include "BKE_node_socket_value_fwd.hh"
@@ -58,6 +57,7 @@ struct bNodeTree;
 struct bNodeTreeExec;
 
 class CPPType;
+class ResourceScope;
 namespace nodes {
 struct GeneratedTreeSrnaData;
 class NodeMultiFunctionBuilder;
