@@ -1065,7 +1065,8 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
   Button *but = nullptr;
   const bool editable_prop = RNA_property_editable(&ptr, prop);
 
-  if (PointerRNA idptr = CTX_data_pointer_get_type(C, "id", RNA_ID); idptr.has_data()) {
+  PointerRNA idptr = CTX_data_pointer_get_type(C, "id", RNA_ID);
+  if (idptr.has_data()) {
     ID *idfrom = ptr.owner_id;
     ID *id = static_cast<ID *>(idptr.data);
     const bool prop_flag = RNA_property_flag(pprop.prop);
@@ -1107,10 +1108,9 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
     }
 
     layout.separator();
-    if (std::optional<StringRefNull> unlink_opname = CTX_store_string_lookup(
-            CTX_store_get(C), "template_id_unlinkop");
-        unlink_opname)
-    {
+    const std::optional<StringRefNull> unlink_opname = CTX_store_string_lookup(
+        CTX_store_get(C), "template_id_unlinkop");
+    if (unlink_opname.has_value()) {
       layout.op(unlink_opname.value(), {}, ICON_X);
     }
     else {

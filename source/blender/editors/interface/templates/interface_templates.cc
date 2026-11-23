@@ -107,7 +107,8 @@ void template_add_button_search_menu(const bContext *C,
                          tip,
                          func_argN_free_fn,
                          func_argN_copy_fn);
-    if (int users = id ? ID_REAL_USERS(id) : 0; use_new_datablock_id_selector && users > 1) {
+    const int users = id ? ID_REAL_USERS(id) : 0;
+    if (use_new_datablock_id_selector && users > 1) {
       button_icon_indicator_number_set(but, users);
     }
     if (use_preview_icon) {
@@ -138,7 +139,8 @@ void template_add_button_search_menu(const bContext *C,
                          tip,
                          func_argN_free_fn,
                          func_argN_copy_fn);
-    if (int users = id ? ID_REAL_USERS(id) : 0; use_new_datablock_id_selector && users > 1) {
+    const int users = id ? ID_REAL_USERS(id) : 0;
+    if (use_new_datablock_id_selector && users > 1) {
       button_icon_indicator_number_set(but, users);
     }
     if (live_icon) {
