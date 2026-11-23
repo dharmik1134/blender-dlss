@@ -626,8 +626,8 @@ static void box_select_action(bAnimContext *ac,
   ui::view2d_region_to_view(v2d, rect.xmax, rect.ymax - 2, &rectf.xmax, &rectf.ymax);
 
   /* filter data */
-  eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE |
-                              ANIMFILTER_LIST_CHANNELS);
+  const eAnimFilter_Flags filter = (ANIMFILTER_DATA_VISIBLE | ANIMFILTER_LIST_VISIBLE |
+                                    ANIMFILTER_LIST_CHANNELS);
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
   ANIM_animdata_filter(ac, &anim_data, filter, ac->data, eAnimCont_Types(ac->datatype));
 
@@ -747,9 +747,9 @@ static wmOperatorStatus actkeys_box_select_exec(bContext *C, wmOperator *op)
   }
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
-    /* Note that a lack of ANIM_UI_get_key_size padding to the rctf x-axis means that the box *has
-     * to* overlap the frame of the key, not just the shape. That is consistent with the behavior
-     * of the previous selection code. */
+    /* Note that a lack of ANIM_UI_get_key_size padding to the rctf x-axis means that the box MUST
+     * overlap the frame of the key, not just the shape. That is consistent with the behavior of
+     * the previous selection code. */
 
     using namespace ed::animfilter;
     ChannelArena &channels = ed::action::get_summary_tree(*C);
