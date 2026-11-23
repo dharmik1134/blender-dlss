@@ -138,6 +138,7 @@ set(SRC
   intern/string.cc
   intern/string_cursor_utf8.cc
   intern/string_ref.cc
+  intern/string_search_parser.cc
   intern/string_search.cc
   intern/string_utf8.cc
   intern/string_utils.cc
@@ -380,6 +381,7 @@ set(SRC
   BLI_string.hh
   BLI_string_cursor_utf8.hh
   BLI_string_ref.hh
+  BLI_string_search_parser.hh
   BLI_string_search.hh
   BLI_string_utf8.hh
   BLI_string_utf8_symbols.hh
@@ -599,6 +601,7 @@ if(WITH_GTESTS)
     tests/BLI_stack_cxx_test.cc
     tests/BLI_stack_test.cc
     tests/BLI_string_ref_test.cc
+    tests/BLI_string_search_parser_test.cc
     tests/BLI_string_search_test.cc
     tests/BLI_string_test.cc
     tests/BLI_string_utf8_test.cc

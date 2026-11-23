@@ -594,7 +594,7 @@ constexpr StringRef StringRef::drop_suffix(const int64_t n) const
 
 /**
  * Return a new StringRef with the given suffix being skipped. This invokes undefined behavior if
- * the string does not begin with the given suffix.
+ * the string does not end with the given suffix.
  */
 constexpr StringRef StringRef::drop_known_suffix(StringRef suffix) const
 {
