@@ -1204,13 +1204,13 @@ static int wm_drag_preview_icon_size_get()
 static void wm_drag_draw_icon(bContext * /*C*/, wmWindow * /*win*/, wmDrag *drag, const int xy[2])
 {
   int x, y;
+  const uchar *text_col = ui::theme::theme_get()->tui.wcol_tooltip.text;
 
   if (const int64_t path_count = WM_drag_get_paths(drag).size(); path_count > 1) {
     /* Custom scale to improve path count readability. */
     const float scale = UI_SCALE_FAC * 1.15f;
     x = xy[0] - int(8.0f * scale);
     y = xy[1] - int(scale);
-    const uchar text_col[] = {255, 255, 255, 255};
     ui::IconTextOverlay text_overlay;
     icon_text_overlay_init_from_count(&text_overlay, path_count);
     icon_draw_ex(x, y, ICON_DOCUMENTS, 1.0f / scale, 1.0f, 0.0f, text_col, false, &text_overlay);
@@ -1249,7 +1249,6 @@ static void wm_drag_draw_icon(bContext * /*C*/, wmWindow * /*win*/, wmDrag *drag
     x = xy[0] - 2 * padding;
     y = xy[1] - 2 * UI_SCALE_FAC;
 
-    const uchar text_col[] = {255, 255, 255, 255};
     ui::icon_draw_ex(
         x, y, drag->icon, UI_INV_SCALE_FAC, 0.8, 0.0f, text_col, false, UI_NO_ICON_OVERLAY_TEXT);
   }
@@ -1258,7 +1257,7 @@ static void wm_drag_draw_icon(bContext * /*C*/, wmWindow * /*win*/, wmDrag *drag
 static void wm_drag_draw_item_name(wmDrag *drag, const int x, const int y)
 {
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
-  const uchar text_col[] = {255, 255, 255, 255};
+  const uchar *text_col = ui::theme::theme_get()->tui.wcol_tooltip.text;
   ui::fontstyle_draw_simple(fstyle, x, y, WM_drag_get_item_name(drag).c_str(), text_col);
 }
 
