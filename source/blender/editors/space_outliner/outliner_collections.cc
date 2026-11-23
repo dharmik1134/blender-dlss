@@ -261,26 +261,33 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
 
   Collection *new_collection = BKE_collection_add(bmain, collection, nullptr);
   new_collection->color_tag = collection->color_tag;
-  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-  if (LayerCollection *layer_collection = BKE_layer_collection_first_from_scene_collection(
-          view_layer, new_collection))
-  {
-    BKE_layer_collection_activate(view_layer, layer_collection);
-    ED_outliner_select_sync_from_collection_tag(C);
-    ED_outliner_select_sync_flag_outliners(C);
-  }
 
+  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  /* Tag region for redraw to ensure tree rebuilding isn't skipped in #outliner_build_tree(). */
+  ED_region_tag_redraw(region);
   outliner_build_tree(bmain, workspace, scene, view_layer, space_outliner, region);
-  bool is_textbut_set = false;
+
+  TreeElement *new_collection_te = nullptr;
   tree_iterator::all(space_outliner->runtime->tree, [&](TreeElement *te) {
-    TreeStoreElem *tselem = TREESTORE(te);
-    if (Collection *collection = outliner_collection_from_tree_element(te)) {
-      if ((new_collection == collection) && !is_textbut_set) {
-        tselem->flag |= TSE_TEXTBUT;
-        is_textbut_set = true;
-      }
+    if (!new_collection_te && outliner_collection_from_tree_element(te) == new_collection) {
+      new_collection_te = te;
     }
   });
+
+  if (new_collection_te) {
+    if (RNA_boolean_get(op->ptr, "rename")) {
+      TREESTORE(new_collection_te)->flag |= TSE_TEXTBUT;
+    }
+    /* Only *select* the new collection, do not make it active. This allows keeping the
+     * current active collection as the parent for subsequent nested collection creation. */
+    outliner_item_select(C, space_outliner, new_collection_te, OL_ITEM_SELECT);
+
+    /* Manually scroll to the newly created collection. Not using the more common
+     * ED_outliner_select_sync_* tagging logic, which relies on the element being active. */
+    if (space_outliner->flag & SO_SCROLL_TO_ACTIVE) {
+      outliner_scroll_to_element(space_outliner, region, new_collection_te);
+    }
+  }
 
   DEG_id_tag_update(&collection->id, ID_RECALC_SYNC_TO_EVAL);
   DEG_relations_tag_update(bmain);
@@ -305,8 +312,12 @@ void OUTLINER_OT_collection_new(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   /* properties */
-  PropertyRNA *prop = RNA_def_boolean(
-      ot->srna, "nested", true, "Nested", "Add as child of selected collection");
+  PropertyRNA *prop;
+
+  prop = RNA_def_boolean(ot->srna, "nested", true, "Nested", "Add as child of selected collection");
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+
+  prop = RNA_def_boolean(ot->srna, "rename", true, "Rename", "Rename collection on creation");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
