@@ -203,7 +203,7 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
   }
 
   /* Second layer: Coat */
-  if (coat.valid()) {
+  if (coat.weight > 0.0f) {
     const Spectrum albedo = bsdf_coat_setup(kg, sd, ray_visibility, coat, weight);
 
     /* Attenuate lower layers */
@@ -549,12 +549,7 @@ ccl_device
 
       const bool is_multiggx = true;
 
-      const float thin_film_weight = saturatef(stack_load(stack, data.thin_film_weight));
-      float thin_film_thickness = stack_load(stack, data.thin_film_thickness);
-      /* OpenPBR uses micro meters as unit for the thin film thickness and we need convert it to
-       * nano meters. */
-      thin_film_thickness *= 1000.0f;
-      const float thin_film_ior = stack_load(stack, data.thin_film_ior);
+      const FresnelThinFilm thin_film = openpbr_thinfilm(data, stack);
 
       const bool thin_wall = stack_load(stack, data.geometry_thin_walled);
       const bool backfacing = (sd->runtime_flag & SR_BACKFACING) && !thin_wall;
@@ -583,7 +578,7 @@ ccl_device
 #endif
 
       /* Metallic component */
-      if (base.metalness > CLOSURE_WEIGHT_CUTOFF) {
+      if (base.metalness > 0.0f) {
         if (reflective_caustics) {
           /* NOTE: OpenPBR v1.1 mentioned that specular_weight can go above 1 for modulating the
            * IOR, but it was not clear enough about the metal case. v1.2 explicitly said that this
@@ -604,9 +599,7 @@ ccl_device
 
             fresnel->f0 = rgb_to_spectrum(base.color);
             const Spectrum f82 = min(specular.color, white);
-            fresnel->thin_film.thickness = thin_film_thickness;
-            fresnel->thin_film.ior = thin_film_ior;
-            fresnel->thin_film.weight = thin_film_weight;
+            fresnel->thin_film = thin_film;
 
             /* setup bsdf */
             sd->runtime_flag |= bsdf_microfacet_ggx_setup(bsdf);
@@ -619,10 +612,9 @@ ccl_device
       }
 
       /* Translucent Component*/
-      if (transmission.weight > CLOSURE_WEIGHT_CUTOFF) {
+      if (transmission.weight > 0.0f) {
         if (reflective_caustics || refractive_caustics) {
           const float3 transmission_color = saturate(stack_load(stack, data.transmission_color));
-          FresnelThinFilm thinfilm = {thin_film_thickness, thin_film_ior, thin_film_weight};
           if (thin_wall) {
             bsdf_thin_glass_setup(kg,
                                   sd,
@@ -634,7 +626,7 @@ ccl_device
                                   valid_reflection_N,
                                   len(specular_alpha) * M_SQRT1_2F,
                                   specular.ior,
-                                  thinfilm,
+                                  thin_film,
                                   ray_visibility,
                                   path_flag);
           }
@@ -652,10 +644,6 @@ ccl_device
               bsdf->T = geometry_tangent;
               bsdf->alpha_x = specular_alpha.x;
               bsdf->alpha_y = specular_alpha.y;
-              if (backfacing) {
-                /* TODO(OpenPBR): do we need to modulate thin film IOR too? */
-                adjust_thin_film_ior_at_backface(thinfilm.ior, specular.ior);
-              }
 
               const Spectrum specular_tint = backfacing ? white : Spectrum(specular.color);
 
@@ -663,7 +651,11 @@ ccl_device
                   closure_alloc_extra(sd, sizeof(FresnelDielectricTint));
 
               if (fresnel) {
-                fresnel->thin_film = thinfilm;
+                fresnel->thin_film = thin_film;
+                if (backfacing) {
+                  /* TODO(OpenPBR): do we need to modulate thin film IOR too? */
+                  adjust_thin_film_ior_at_backface(fresnel->thin_film.ior, specular.ior);
+                }
                 fresnel->tint = {specular_tint, transmission_color};
                 bsdf_dielectric_tint_setup(
                     kg, bsdf, sd, fresnel, reflective_caustics, refractive_caustics);
@@ -676,9 +668,7 @@ ccl_device
       }
 
       /* Specular Component */
-      if (specular.weight > CLOSURE_WEIGHT_CUTOFF &&
-          (reflective_caustics && (specular.ior != 1.0f /* || thinfilm_thickness > 0.1f*/)))
-      {
+      if (reflective_caustics && (specular.ior != 1.0f || thin_film.valid())) {
         ccl_private MicrofacetBsdf *bsdf = (ccl_private MicrofacetBsdf *)bsdf_alloc(
             sd, sizeof(MicrofacetBsdf), weight);
         ccl_private FresnelDielectricTint *fresnel =
@@ -693,7 +683,7 @@ ccl_device
           bsdf->alpha_x = specular_alpha.x;
           bsdf->alpha_y = specular_alpha.y;
 
-          fresnel->thin_film = {thin_film_thickness, thin_film_ior, thin_film_weight};
+          fresnel->thin_film = thin_film;
           fresnel->tint = {specular.color, black};
           bsdf_dielectric_tint_setup(
               kg, bsdf, sd, fresnel, reflective_caustics, refractive_caustics);
@@ -706,7 +696,7 @@ ccl_device
 
 #ifdef __SUBSURFACE__
       /* Subsurface Scattering Component */
-      if (subsurface.weight > CLOSURE_WEIGHT_CUTOFF) {
+      if (subsurface.weight > 0.0f) {
         const Spectrum closure_weight = subsurface.weight * subsurface.color * weight;
         if (thin_wall) {
           bsdf_thin_subsurface_setup(
@@ -734,7 +724,7 @@ ccl_device
       }
 #endif
 
-      if (base.weight > CLOSURE_WEIGHT_CUTOFF) {
+      if (base.weight > 0.0f) {
         /* Diffuse Component*/
         const Spectrum base_spectrum_color = rgb_to_spectrum(base.color);
         const Spectrum diffuse_weight = base_spectrum_color * (1.0f - subsurface.weight) * weight;

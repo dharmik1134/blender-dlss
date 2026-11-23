@@ -38,11 +38,21 @@ struct Transmission {
   float weight;
 };
 
+/* Remove closures with low weight. */
+ccl_device_forceinline float closure_weight_cutoff(const float weight)
+{
+  if (weight > CLOSURE_WEIGHT_CUTOFF) {
+    return weight;
+  }
+  return 0.0f;
+}
+
 ccl_device_forceinline Transmission openpbr_transmission(
-    const ccl_global SVMNodeOpenPBRBsdfData &data, ccl_private float *ccl_restrict stack)
+    const ccl_global SVMNodeOpenPBRBsdfData &data, const ccl_private float *ccl_restrict stack)
 {
   Transmission transmission;
-  transmission.weight = saturatef(stack_load(stack, data.transmission_weight));
+  transmission.weight = closure_weight_cutoff(
+      saturatef(stack_load(stack, data.transmission_weight)));
   transmission.color = saturate(stack_load(stack, data.transmission_color));
 
   return transmission;
@@ -53,21 +63,16 @@ struct Subsurface {
   float weight;
   packed_float3 radius;
   float anisotropy;
-
-  bool valid() const
-  {
-    return weight > CLOSURE_WEIGHT_CUTOFF;
-  }
 };
 
 ccl_device_forceinline Subsurface openpbr_subsurface(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                                     ccl_private float *ccl_restrict stack)
+                                                     const ccl_private float *ccl_restrict stack)
 {
 
   Subsurface subsurface = {zero_spectrum(), 0.0f, zero_float3(), 0.0f};
 #ifdef __SUBSURFACE__
-  subsurface.weight = saturatef(stack_load(stack, data.subsurface_weight));
-  if (!subsurface.valid()) {
+  subsurface.weight = closure_weight_cutoff(saturatef(stack_load(stack, data.subsurface_weight)));
+  if (subsurface.weight == 0.0f) {
     return subsurface;
   }
 
@@ -92,12 +97,12 @@ struct Base {
 };
 
 ccl_device_forceinline Base openpbr_base(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                         ccl_private float *ccl_restrict stack)
+                                         const ccl_private float *ccl_restrict stack)
 {
   Base base;
-  base.weight = saturatef(stack_load(stack, data.base_weight));
+  base.weight = closure_weight_cutoff(saturatef(stack_load(stack, data.base_weight)));
   base.color = saturate(stack_load(stack, data.base_color)) * base.weight;
-  base.metalness = saturatef(stack_load(stack, data.base_metalness));
+  base.metalness = closure_weight_cutoff(saturatef(stack_load(stack, data.base_metalness)));
   base.roughness = saturatef(stack_load(stack, data.base_diffuse_roughness));
 
   return base;
@@ -117,8 +122,8 @@ ccl_device_forceinline Coat openpbr_coat(const ccl_global SVMNodeOpenPBRBsdfData
                                          const float3 N)
 {
   Coat coat;
-  coat.weight = saturatef(stack_load(stack, data.coat_weight));
-  if (!coat.valid()) {
+  coat.weight = closure_weight_cutoff(saturatef(stack_load(stack, data.coat_weight)));
+  if (coat.weight == 0.0f) {
     return coat;
   }
 
@@ -169,13 +174,13 @@ ccl_device_inline Specular openpbr_specular(const ccl_global SVMNodeOpenPBRBsdfD
 {
   Specular specular;
   specular.color = rgb_to_spectrum(saturate(stack_load(stack, data.specular_color)));
-  specular.weight = max(stack_load(stack, data.specular_weight), 0.0f);
+  specular.weight = closure_weight_cutoff(stack_load(stack, data.specular_weight));
   specular.ior = max(stack_load(stack, data.specular_ior), CLOSURE_EPS);
   specular.roughness = saturatef(stack_load(stack, data.specular_roughness));
 
   /* We need to figure out what we should do with the coat_ior and specular_ior when coming from
    * the inside of the object. */
-  if (coat.valid()) {
+  if (coat.weight > 0.0f) {
     /* Fixing the ratio to compensate for total internal reflections (TIR).
      * OpenPBR Surface specification v1.1, Eq. (74) */
     const float tir_fixed_ratio = (coat.ior > specular.ior) ? (coat.ior / specular.ior) :
@@ -193,12 +198,12 @@ ccl_device_inline Specular openpbr_specular(const ccl_global SVMNodeOpenPBRBsdfD
 }
 
 ccl_device_inline float2 openpbr_specular_roughness(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                                    ccl_private float *ccl_restrict stack,
+                                                    const ccl_private float *ccl_restrict stack,
                                                     ccl_private float3 *tangent,
                                                     ccl_private float specular_roughness,
                                                     const ccl_private Coat &coat)
 {
-  if (coat.valid() && (coat.roughness > 0.0f)) {
+  if ((coat.weight > 0.0f) && (coat.roughness > 0.0f)) {
     /* Coat roughening, OpenPBR Surface specification v1.1, Eq. (73). */
     const float min_coated_roughness = min(
         1.0f, powf(sqr(sqr(specular_roughness)) + 2.0f * sqr(sqr(coat.roughness)), 0.25f));
@@ -220,7 +225,7 @@ ccl_device_inline float2 openpbr_specular_roughness(const ccl_global SVMNodeOpen
  * the following coat darkening factor.
  * OpenPBR Surface specification v1.1, Eq. (64-70).  */
 ccl_device_inline float3 openpbr_coat_darkening(const ccl_global SVMNodeOpenPBRBsdfData &data,
-                                                ccl_private float *ccl_restrict stack,
+                                                const ccl_private float *ccl_restrict stack,
                                                 const float3 N,
                                                 const float3 wi,
                                                 const ccl_private Base &base,
@@ -229,7 +234,7 @@ ccl_device_inline float3 openpbr_coat_darkening(const ccl_global SVMNodeOpenPBRB
                                                 const ccl_private Specular &specular,
                                                 const ccl_private Subsurface &subsurface)
 {
-  if (!coat.valid()) {
+  if (coat.weight == 0.0f) {
     return one_float3();
   }
 
@@ -291,6 +296,19 @@ ccl_device_inline float3 openpbr_coat_darkening(const ccl_global SVMNodeOpenPBRB
   const float3 Delta = (1.0f - K) / (1.0f - E_b * K);
 
   return mix(one_float3(), Delta, coat.weight * coat_darkening);
+}
+
+ccl_device_forceinline FresnelThinFilm openpbr_thinfilm(
+    const ccl_global SVMNodeOpenPBRBsdfData &data, const ccl_private float *ccl_restrict stack)
+{
+  FresnelThinFilm thin_film;
+  thin_film.weight = closure_weight_cutoff(saturatef(stack_load(stack, data.thin_film_weight)));
+  /* OpenPBR uses micrometers as unit for the thin film thickness and we need convert it to
+   * nanometers. */
+  thin_film.thickness = stack_load(stack, data.thin_film_thickness) * 1000.0f;
+  thin_film.ior = max(stack_load(stack, data.thin_film_ior), CLOSURE_EPS);
+
+  return thin_film;
 }
 
 CCL_NAMESPACE_END

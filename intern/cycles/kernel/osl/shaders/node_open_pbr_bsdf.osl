@@ -189,7 +189,6 @@ BSDF_T openpbr_subsurface(Subsurface sss, int thin_walled, float roughness, norm
     return sss.tint * thin_subsurface(N, vector(0.0), sss.tint, sss.anisotropy, roughness);
   }
 
-  /* FIXME(OpenPBR): subsurface seems different than SVM, according to Sebastian's test. */
   /* OpenPBR Surface Specification v1.1, Section 3.2.3. */
 #if OSL_VERSION >= 11401
   return subsurface_bssrdf(N, sss.tint, sss.radius, sss.anisotropy);
@@ -457,11 +456,10 @@ shader node_open_pbr_spec_bsdf(float BaseWeight = 1.0,
   /* Remove closures with low weight. */
   base.metalness = closure_weight_cutoff(base.metalness);
   transmission.weight = closure_weight_cutoff(transmission.weight);
-  /* TODO(weizhen): in SVM specular weight is only clamp for the gloss component, should make the
-   * two behave the same. */
   specular.weight = closure_weight_cutoff(specular.weight);
   sss.weight = closure_weight_cutoff(sss.weight);
   base.weight = closure_weight_cutoff(base.weight);
+  coat.weight = closure_weight_cutoff(coat.weight);
 
   /* Adjust parameters. */
   specular.ior = openpbr_specular_ior(specular.ior, specular.weight, coat.weight, coat.ior);

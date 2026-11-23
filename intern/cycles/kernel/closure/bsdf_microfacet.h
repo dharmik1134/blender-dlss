@@ -92,6 +92,7 @@ struct FresnelConductor {
 
 struct FresnelGeneralizedSchlick {
   FresnelThinFilm thin_film;
+
   FresnelCoeff tint;
   /* Reflectivity at perpendicular (F0) and glancing (F90) angles. */
   Spectrum f0, f90;
@@ -103,6 +104,7 @@ struct FresnelGeneralizedSchlick {
  * plus a cosI*(1-cosI)^6 term that modulates reflectivity around acos(1/7) (~82°). */
 struct FresnelF82Tint {
   FresnelThinFilm thin_film;
+
   /* Perpendicular reflectivity. */
   Spectrum f0;
   /* Precomputed (1-cos)^6 factor for edge tint. */
@@ -139,11 +141,6 @@ struct Coat {
   float darkening = 0.0f;
   packed_float3 T = zero_float3();
   float anisotropy = 0.0f;
-
-  bool valid() const
-  {
-    return weight > CLOSURE_WEIGHT_CUTOFF;
-  }
 };
 
 /* -------------------------------------------------------------------- */
@@ -204,7 +201,7 @@ generalized_schlick_setup(const float ior,
 {
   FresnelCoeff tint(reflective_caustics, refractive_caustics);
   tint.transmittance *= transmission_tint;
-  return {/* .thin_film = */ {thinfilm},
+  return {/* .thin_film = */ thinfilm,
           /* .tint = */ tint,
           /* .f0 = */ F0_from_ior(ior) * reflection_tint,
           /* .f90 = */ one_spectrum(),
@@ -386,7 +383,7 @@ ccl_device_inline float bsdf_glass_ior(ccl_private ShaderData *sd, float ior, co
 #endif
 }
 
-/* Computes Fresnel reflectance and transmittance of the Generalized Schlick Model. */
+/* Computes Fresnel reflectance of the Generalized Schlick Model. */
 ccl_device_forceinline Spectrum
 fresnel_generalized_schlick(const ccl_private FresnelGeneralizedSchlick *fresnel,
                             const float ior,
