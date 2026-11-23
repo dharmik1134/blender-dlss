@@ -190,13 +190,18 @@ class ConstraintButtonsPanel:
         else:
             layout.prop(con, "offset")
 
-        layout.prop(con, "forward_axis", expand=True)
-        layout.prop(con, "up_axis", expand=True)
-
         col = layout.column()
         col.prop(con, "use_fixed_location")
         col.prop(con, "use_curve_radius")
         col.prop(con, "use_curve_follow")
+
+        row = layout.row()
+        row.prop(con, "forward_axis", expand=True)
+        row.enabled = con.use_curve_follow
+
+        row = layout.row()
+        row.prop(con, "up_axis", expand=True)
+        row.enabled = con.use_curve_follow
 
         layout.operator("constraint.followpath_path_animate", text="Animate Path", icon='ANIM_DATA')
 
