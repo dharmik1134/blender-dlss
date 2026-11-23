@@ -855,6 +855,7 @@ struct EraseOperationExecutor {
                     const Span<float2> /*screen_space_positions*/,
                     const float4x4 &projection,
                     const float4x4 &layer_to_world,
+                    const int layer_index,
                     bke::CurvesGeometry &dst,
                     const bool keep_caps) const
   {
@@ -895,13 +896,13 @@ struct EraseOperationExecutor {
 
     const Span<float3> normals = drawing.curve_plane_normals();
 
-    Array<float4> normal_planes(src.curves_num());
+    Array<float4> curve_planes(src.curves_num());
     threading::parallel_for(src.curves_range(), 4096, [&](const IndexRange src_curves) {
       for (const int src_curve : src_curves) {
         const float3 &normal = normals[src_curve];
         const IndexRange points = src_points_by_curve[src_curve];
         const float3 &point = deformation.positions[points.first()];
-        normal_planes[src_curve] = float4(normal, -math::dot(point, normal));
+        curve_planes[src_curve] = float4(normal, -math::dot(point, normal));
       }
     });
 
@@ -951,15 +952,29 @@ struct EraseOperationExecutor {
     const GroupedSpan<int> shapes = shapes_data.shapes();
     const IndexRange clipping_shapes = IndexRange::from_single(shapes.size() - 1);
 
-    dst = boolean::curve_boolean_with_planes(op_params,
-                                             input_curves,
-                                             project_fn,
-                                             shapes,
-                                             normal_planes,
-                                             shapes.index_range(),
-                                             clipping_shapes,
-                                             layer_to_world,
-                                             region);
+    IndexMaskMemory memory;
+    const IndexMask editable_strokes = ed::greasepencil::retrieve_editable_strokes(
+        obact, drawing, layer_index, memory);
+    const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+        editable_strokes, shapes, memory);
+
+    boolean::CurveBooleanResult result = boolean::curve_boolean(
+        op_params, input_curves, project_fn, shapes, editable_shapes, clipping_shapes);
+
+    project_clipping_points_to_curve_planes(
+        result, curve_planes, layer_to_world, region, project_fn);
+
+    const Span<float4x2> src_matrices = drawing.texture_matrices();
+    const IndexMask changed_curve_mask = IndexMask::from_bools_inverse(result.unchanged_curves,
+                                                                       memory);
+    Array<float4x2> dst_matrices(changed_curve_mask.size());
+
+    changed_curve_mask.foreach_index([&](const int dst_curve_i, const int pos) {
+      const int src_curve_i = result.dst_to_src_curves[dst_curve_i];
+      dst_matrices[pos] = src_matrices[src_curve_i];
+    });
+
+    dst = result.curves;
 
     return true;
   }
@@ -1054,6 +1069,7 @@ struct EraseOperationExecutor {
                                     screen_space_positions,
                                     projection,
                                     layer_to_world,
+                                    layer_index,
                                     dst,
                                     self.keep_caps_);
               break;
