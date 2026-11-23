@@ -7,16 +7,11 @@
 #include <cstring>
 
 #include "DNA_camera_types.h"
-#include "DNA_color_types.h"
-#include "DNA_listBase.h"
 #include "DNA_object_types.h"
 #include "DNA_screen_types.h"
-#include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
 #include "DNA_view3d_types.h"
 #include "DNA_windowmanager_types.h"
-
-#include "MEM_guardedalloc.h"
 
 #include "BLI_math_vector.hh"
 
@@ -30,7 +25,6 @@
 #include "BKE_context.hh"
 #include "BKE_image.hh"
 #include "BKE_layer.hh"
-#include "BKE_scene.hh"
 #include "BKE_screen.hh"
 
 #include "GPU_batch_presets.hh"
@@ -46,30 +40,19 @@
 
 #include "PRF_profile.hh"
 
-#include "RE_engine.h"
-
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
-#include "wm.hh"
 #include "wm_draw.hh"
 #include "wm_event_system.hh"
 #include "wm_surface.hh"
-#include "wm_window.hh"
-#include "wm_window_private.hh"
 
 #include "UI_resources.hh"
 #include "UI_interface.hh"
 
-
-
-#include "BLI_map.hh"
-#include <memory>
 #include "wm_backdrop_blur.hh"
 
 namespace blender {
-
-using math::max; // TODO(Tri): Drop this, dangerous!
 
 using std::min;
 using std::clamp;
@@ -81,32 +64,6 @@ using std::unique_ptr;
 /* -------------------------------------------------------------------- */
 /** \name Backdrop blur
  * \{ */
-
-namespace {
-
-// namespace gpu {
-// class Texture;
-// class FrameBuffer;
-// }
-
-// // constexpr int BLUR_LEVELS_MAX = 5;
-
-// // struct BackdropBlurCache {
-// //   int2 win_size = int2(0);
-// //   int2 level_size[BLUR_LEVELS_MAX] = {};
-// //   GPUOffScreen *capture = nullptr;
-// //   GPUOffScreen *level[BLUR_LEVELS_MAX] = {};
-// // };
-// // BackdropBlurCache g_blur;
-
-// // /* Capture bookkeeping: rects blended into the window since `g_blur.capture` was last updated. */
-// // bool g_capture_valid = false;
-// // Vector<rcti> g_blended_since_capture;
-
-// }  // namespace
-
-// !!!: ---------------------------------------------------------------------------------
-}  // namespace
 
 // MARK: - WCOL
 
@@ -121,16 +78,6 @@ BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w)
   p.glass_edge = w.glass_edge;
   return p;
 }
-
-// // /* Floating regions (menus, popovers, tooltips, pies) only need blur when one of their theme
-// //  * backgrounds is translucent. */
-// // static bool wm_floating_region_wants_blur()
-// // {
-// //   const ThemeUI &tui = ui::theme::theme_get()->tui;
-// //   return (tui.wcol_menu_back.blur && tui.wcol_menu_back.inner[3] < 255) ||
-// //          (tui.wcol_tooltip.blur && tui.wcol_tooltip.inner[3] < 255) ||
-// //          (tui.wcol_pie_menu.blur && tui.wcol_pie_menu.inner[3] < 255);
-// // }
 
 // TODO(Tri): Complete
 /* Which theme widget style a floating region uses. \a r_rect_mask is true only for regions
@@ -148,79 +95,6 @@ const uiWidgetColors *wm_floating_region_wcol(const ARegion *region, bool *r_rec
   *r_rect_mask = true;
   return &tui.wcol_menu_back; /* Menus, popovers. */
 }
-
-// static bool blur_capture_stale(const rcti &r)
-// {
-//   if (!g_capture_valid) {
-//     return true;
-//   }
-//   for (const rcti &b : g_blended_since_capture) {
-//     if (BLI_rcti_isect(&b, &r, nullptr)) {
-//       return true;
-//     }
-//   }
-//   return false;
-// }
-
-// static void wm_backdrop_blur_frame_begin()
-// {
-//   g_capture_valid = false;
-//   g_blended_since_capture.clear();
-// }
-
-// static GPUOffScreen *blur_offscreen_create(int2 size)
-// {
-//   GPUOffScreen *ofs = GPU_offscreen_create(size.x,
-//                                            size.y,
-//                                            false,
-//                                            gpu::TextureFormat::UNORM_8_8_8_8,
-//                                            GPU_TEXTURE_USAGE_SHADER_READ,
-//                                            false,
-//                                            nullptr);
-//   if (ofs) {
-//     gpu::Texture *tx = GPU_offscreen_color_texture(ofs);
-//     GPU_texture_filter_mode(tx, true);
-//     GPU_texture_extend_mode(tx, GPU_SAMPLER_EXTEND_MODE_EXTEND);
-//   }
-//   return ofs;
-// }
-
-// static void blur_cache_free()
-// {
-//   if (g_blur.capture) {
-//     GPU_offscreen_free(g_blur.capture);
-//     g_blur.capture = nullptr;
-//   }
-//   for (GPUOffScreen *&l : g_blur.level) {
-//     if (l) {
-//       GPU_offscreen_free(l);
-//       l = nullptr;
-//     }
-//   }
-//   g_blur.win_size = int2(0);
-//   g_capture_valid = false;
-// }
-
-// void wm_backdrop_blur_free()
-// {
-//   blur_cache_free();
-//   g_blended_since_capture.clear_and_shrink();
-// }
-
-// bool blur_cache_ensure(int2 win_size)
-// {
-//   if (g_blur.capture && g_blur.win_size == win_size) {
-//     return true;
-//   }
-//   blur_cache_free(); /* Also invalidates the capture. */
-//   g_blur.win_size = win_size;
-//   g_blur.capture = blur_offscreen_create(win_size);
-//   for (int i = 0; i < BLUR_LEVELS_MAX; i++) {
-//     g_blur.level_size[i] = max(int2(1), (win_size + (1 << (i + 1)) - 1) >> (i + 1));
-//     g_blur.level[i] = blur_offscreen_create(g_blur.level_size[i]);
-//   }
-//   return g_blur.capture != nullptr;
-// }
 
 // MARK: - 
 
@@ -266,35 +140,22 @@ void crystal_blur_pass(gpu::Texture *src,
   GPU_matrix_pop();
 }
 
-// /* Content of level `i` as uv rect inside its texture, shrunk half a texel for the clamp. */
-// float4 blur_level_rect(int i, int2 content_px, float4 *r_clamp)
-// {
-//   const float2 tsize = float2(g_blur.level_size[i]); // !!!: g_blur
-//   const float2 scale = float2(content_px) / tsize;
-//   *r_clamp = float4(0.5f / tsize.x, 0.5f / tsize.y, scale.x - 0.5f / tsize.x, scale.y - 0.5f / tsize.y);
-//   return float4(0.0f, 0.0f, scale.x, scale.y);
-// }
-
 // MARK: - Glass Appearance
 
 // TODO(Tri): Expose through the theme. Values are placeholders to tune by eye...
-LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size)
+LiquidGlassShapesAppearance liquidGlassAppearance()
 {
   const float s = UI_SCALE_FAC;
-  /* Radius, relative to 1/2 shorter side */
-  // const float R = min(half_size.x, half_size.y); // !!!(Tri): UNUSED
   LiquidGlassShapesAppearance a{};
 
   a.layers[0] = {1.0f, 0.0f, 0.0f, 0.0f, 0.35f, true, 0.0f};
   a.layers[1] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false, 0.0f};
   a.layers[2] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false, 0.0f};
-  a.shadowStrength = 0.0f; // Blender already draws the menu shadow.
+  a.shadowStrength = 0.0f; /* Blender already draws the menu shadow. */
   a.shadowBlur = 8.0f * s;
   a.shadowDrop = 4.0f * s;
-  // a.rimWidth = 5.0f * s; // !!!: Wrong: Grows the blurred region...
   a.rimDarkAppearanceScale = 1.0f;
-  // a.glassBand = min(0.32f * R, R); // Source: 0.32 * radius.
-  // a.glassShift = 0.4f * R;              // Source: ~0.4 * radius.
+ 
   return a;
 }
 
@@ -331,7 +192,7 @@ BackdropBlurResult backdrop_blur_chain(BackdropBlurCache &cache,
 
   int2 content[BLUR_LEVELS_MAX];
   for (int i = 0; i < levels; i++) {
-    content[i] = max(int2(1), (size_px + (1 << (i + 1)) - 1) >> (i + 1));
+    content[i] = math::max(int2(1), (size_px + (1 << (i + 1)) - 1) >> (i + 1));
   }
 
   crystal_blur_pass(src, cache.level[0], content[0], src_uv, float4(0, 0, 1, 1), 0, offset);
@@ -416,7 +277,7 @@ bool BackdropBlurCache::ensure(int2 new_size)
   }
 
   for (int i = 0; i < BLUR_LEVELS_MAX; i++) {
-    level_size[i] = max(int2(1), (new_size + (1 << (i + 1)) - 1) >> (i + 1));
+    level_size[i] = math::max(int2(1), (new_size + (1 << (i + 1)) - 1) >> (i + 1));
     level[i] = blur_offscreen_create(level_size[i]);
     /* Cut out on partial chains and let the caller retry. */
     if (!level[i]) {
@@ -590,7 +451,7 @@ static void blur_composite_rect(const BackdropBlurParams &p,
   GPU_texture_bind(blur_tx,    GPU_shader_get_sampler_binding(sh, "blur_tx"));
 
   if (use_glass) {
-    const LiquidGlassShapesAppearance a = liquidGlassAppearance(float2(half_x, half_y));
+    const LiquidGlassShapesAppearance a = liquidGlassAppearance();
     const float gradient[4] = {1, 1, 1, 1};
     float layer_style[3][4], layer_rim[3][4];
 
@@ -605,7 +466,7 @@ static void blur_composite_rect(const BackdropBlurParams &p,
     const float params[4] = {
         0.0f,
         0.0f,
-        max(p.glass_edge * min_dim, 1.0f),
+        math::max(p.glass_edge * min_dim, 1.0f),
         a.rimDarkAppearanceScale
     };
     const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
@@ -729,19 +590,10 @@ void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float rad
 
 BackdropBlurParams blur_params_size_boosted(const BackdropBlurParams &p, const float short_px)
 {
-  // const float x = clamp((short_px - 48.0f) / (200.0f - 48.0f), 0.0f, 1.0f); // !!!: Smoothstep
-  // const float small = 1.0f - x * x * (3.0f - 2.0f * x);
-  // const float k = 1.0f + 1.5f * small;
-  /* Reciprocal: f(s) = 1 / (1 + (s / s0)^n) */
-//   const float small = 1.0f / (1.0f + powf(short_px / 128.0f, 3.0f));
-//   const float k = 1.0f + 1.5f * small;
-
   /* Small elements get a stronger lens: boost k goes from 1+1.5 (tiny) to 1 (large). The glass
   * settings are relative to element size, so tiny shapes otherwise look like plain alpha-blended panels. */
   const float small = ui::size_falloff(short_px, 128.0f, 3.0f);
   const float k = 1.0f + 1.5f * small;
-
-// fprintf(stderr, "blur_params_size_boosted(): small=%.3f k=%.3f\n", small, k);
 
   BackdropBlurParams r = p;
   r.glass_refraction *= k;

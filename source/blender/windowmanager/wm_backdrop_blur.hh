@@ -124,7 +124,7 @@ struct LiquidGlassShapesAppearance {
   float glassBand, glassShift;
 };
 
-LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size);
+LiquidGlassShapesAppearance liquidGlassAppearance();
 
 struct BackdropBlurResult {
   gpu::Texture *texture; /* cache.level[0]. */

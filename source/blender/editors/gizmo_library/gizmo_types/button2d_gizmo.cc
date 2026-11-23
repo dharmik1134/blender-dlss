@@ -110,9 +110,7 @@ void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup
   if (blur_on) {
     GPUViewport *merge = (area->spacetype == SPACE_VIEW3D) ?
                           WM_draw_region_get_viewport(region) : nullptr;
-// !!!: The if (cache.stale(r)) { guard relies on WM_backdrop_blur_rect_done being called
-// for whatever is drawn in between. The gizmo path never calls it, so for the 3D viewport
-// the capture is reused until the next _begin.
+
     WM_backdrop_blur_rect(region, px, rad, tb, merge);
   }
 
@@ -381,7 +379,7 @@ static void gizmo_button2d_draw_select(const bContext *C, wmGizmo *gz, int selec
   button2d_draw_intern(C, gz, true, false);
 }
 
-static void gizmo_button2d_draw(const bContext *C, wmGizmo *gz) // 
+static void gizmo_button2d_draw(const bContext *C, wmGizmo *gz)
 {
   const bool is_highlight = (gz->state & WM_GIZMO_STATE_HIGHLIGHT) != 0;
 

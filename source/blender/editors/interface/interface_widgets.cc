@@ -786,8 +786,6 @@ static void round_box_edges(WidgetBase *wt, int roundboxalign, const rcti *rect,
 /** \name Shape Preset Mini API
  * \{ */
 
-// TODO(Tri): Separate PR
-
 /* based on button rect, return scaled array of triangles */
 static void shape_preset_init_trias_ex(WidgetTrias *tria,
                                        const rcti *rect,
@@ -3067,8 +3065,6 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
     if (edge < radius) {
       /* A 15% inset factor. */
       const int inset = int(0.15f * radius * (1.0f - std::max(edge, 0.0f) / radius));
-      // rect->xmin += inset;
-      // rect->xmax -= inset;
       rect->xmax -= inset; /* Right side only: the submenu arrow and shortcut text. */
     }
   }
@@ -3096,17 +3092,6 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
   }
 
   const uchar *icon_color = (but->col[3] != 0) ? but->col : wcol->text;
-
-  /* If there's an icon too (made with uiDefIconTextBut) then draw the icon
-   * and offset the text label to accommodate it */
-
-  // /* Menu items of blurred popups: keep text and the submenu arrow clear of rounded corners. */
-  // if (wcol == &theme::theme_get()->tui.wcol_menu_item ||
-  //     (block_is_menu(but->block) && but->type != ButtonType::Label &&
-  //      theme::theme_get()->tui.wcol_menu_back.blur && but->emboss == EmbossType::Pulldown))
-  // {
-  //   /* nothing: handled below */
-  // }
 
   /* Big previews with optional text label below */
   if (but->flag & BUT_ICON_PREVIEW && block_is_menu(but->block)) {
@@ -3477,42 +3462,16 @@ float size_falloff(const float x, const float mid, const float sharpness)
   return 1.0f / (1.0f + powf(max_ff(x, 0.0f) / max_ff(mid, 1e-4f), sharpness));
 }
 
-/* Panel/node-style corner radius: scales with roundness squared, never above half the short side. */
-// float relative_corner_radius(const float roundness,
-//                              const float short_side,
-//                              const float axis_ratio)
-// {
-//     // const float factor = 1.0f - 0.6f * clamp(axis_ratio, 0.0f, 1.0f);
-//     /* Smoothstep. */
-//     const float t = axis_ratio * axis_ratio * (3.0f - 2.0f * axis_ratio);  // smoothstep(0,1,x)
-//     const float factor = 1.0f - 0.6f * t;
-    
-//     const float result = min_ff(roundness * short_side / 3.0f * factor, 0.5f * short_side);
-
-//     return min_ff(roundness * short_side / 3.0f * factor, 0.5f * short_side);
-// }
 float relative_corner_radius(const float roundness,
                              const float short_side,
                              const float axis_ratio)
 {
-  // /* Large popups (relative to the window) get proportionally smaller corners.
-  //  * The reduction ramps in between 3% and 22% of the window and bottoms out at 45%. */
-  // const float x = std::clamp((axis_ratio - 0.03f) / (0.22f - 0.03f), 0.0f, 1.0f);
-  // const float t = x * x * (3.0f - 2.0f * x);
-  // const float factor = 1.0f - 0.55f * t;
-
-  // const float k = powf(axis_ratio / 0.12f, 2.5f);
-  // const float factor = 0.45f + 0.55f / (1.0f + k);   /* 1.0 for small, 0.45 for huge */
-
   /* Large popups (relative to the window) get smaller corners: factor goes from 1.0 (small)
   * down to `floor` (huge). Midpoint at 10% of the window, sharpness 3. */
   const float floor_f = 0.65f;
   const float factor = floor_f + (1.0f - floor_f) * size_falloff(axis_ratio, 0.10f, 3.0f);
 
   const float result = min_ff(roundness * short_side / 3.0f * factor, 0.5f * short_side);
-  // fprintf(stderr, "relative_corner_radius():"
-  //                 "roundness=%f short_side=%f axis_ratio=%f factor=%f result=%f\n\n",
-  //                 roundness, short_side, axis_ratio, factor, result);
 
   return result;
 }
@@ -5466,7 +5425,7 @@ static void widget_roundbut(uiWidgetColors *wcol, rcti *rect, int /*state*/ int 
 }
 #endif
 
-static void widget_roundbut_exec(Button *but, // !!!
+static void widget_roundbut_exec(Button *but,
                                  uiWidgetColors *wcol,
                                  rcti *rect,
                                  const WidgetStateInfo *state,
@@ -5882,7 +5841,7 @@ static WidgetType *popover_widget_type(Button *but, rcti *rect)
 /** \name Public API
  * \{ */
 
-void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but, rcti *rect) // !!!
+void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but, rcti *rect)
 {
   const bTheme *btheme = theme::theme_get();
   const ThemeUI *tui = &btheme->tui;
@@ -6192,27 +6151,9 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     state.but_flag |= UI_SELECT;
   }
 
-  // /* Before text clips the rect */
-  // if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item) {
-  //   region->runtime->blur_rects.append(
-  //       {*rect,
-  //       //  widget_radius_from_rcti(rect, wt->wcol_theme), // !!!(Tri): Approximation
-  //       widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme) // widget_roundbut_exec() uses this
-  //        {(roundboxalign & CNR_BOTTOM_LEFT) ? 1.0f : 0.0f,
-  //         (roundboxalign & CNR_BOTTOM_RIGHT) ? 1.0f : 0.0f,
-  //         (roundboxalign & CNR_TOP_RIGHT) ? 1.0f : 0.0f,
-  //         (roundboxalign & CNR_TOP_LEFT) ? 1.0f : 0.0f}});
-  // }
-
-
   if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item) {
-  //  if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item &&
-  //      ELEM(but->type, ButtonType::But, ButtonType::Decorator) && but_is_tool(but) &&
-  //      BLI_rcti_size_x(rect) < region->winx - 2 * U.pixelsize * 4) { // !!!(Tri): More aggressive button filter
-
     bke::RegionBlurRect item{};
     item.rect = *rect;
-    //  widget_radius_from_rcti(rect, wt->wcol_theme), // !!!(Tri): Approximation
     item.radius = widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme);
     item.corners[0] = (roundboxalign & CNR_BOTTOM_LEFT) ? 1.0f : 0.0f;
     item.corners[1] = (roundboxalign & CNR_BOTTOM_RIGHT) ? 1.0f : 0.0f;
@@ -6220,17 +6161,10 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     item.corners[3] = (roundboxalign & CNR_TOP_LEFT) ? 1.0f : 0.0f;
     item.strength = (but->flag & (UI_SELECT | UI_HOVER)) ? BLUR_EMPHASIS : 0.0f;
     region->runtime->blur_rects.append(item);
-
-    // if (region->regiontype == RGN_TYPE_TOOLS) {
-    //   fprintf(stderr, "draw_button() toolbar item: type=%d emboss=%d w=%d\n",
-    //           int(but->type), int(but->emboss), BLI_rcti_size_x(rect));
-    // }
   }
 
   /* Pie items are separate rounded rects with no shared background must be recorded. */
   if (but->emboss == EmbossType::PieMenu) {
-    // region_blur_rect_add(
-    //     region, *rect, widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme));
     region_blur_rect_add(
         region, *rect,
         widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme),
@@ -6310,9 +6244,6 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
   const rcti inset_rect = draw_rect;
 
   wt->state(wt, &state, but->emboss);
-// if (wt->wcol_theme == &tui->wcol_menu_item) {
-//   fprintf(stderr, "menu item inner alpha=%d hover=%d\n", int(wt->wcol.inner[3]), int(but->flag & UI_HOVER));
-// }
 
   if (wt->custom) {
     wt->custom(but, &wt->wcol, &draw_rect, &state, roundboxalign, zoom);

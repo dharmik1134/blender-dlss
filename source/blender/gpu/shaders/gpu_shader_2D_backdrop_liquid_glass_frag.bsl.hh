@@ -131,40 +131,13 @@ LiquidGlassShapeSample liquidGlassShape(const Resource &srt, const float4 frag_c
 
   float2 q = abs(offsetFromCenter) - (halfSize - radius);
 
-  // float2 outside = max(q, 0.0f);
-  // float outsideLength = length(outside);
-  // float signedDistance = outsideLength + min(max(q.x, q.y), 0.0f) - radius;
   /* Rounded-Rect SDF. */
   float signedDistance = length(max(q, 0.0f)) + min(max(q.x, q.y), 0.0f) - radius;
   
-  // float2 axisSign = float2(isLeft ? -1.0f : 1.0f, isBottom ? -1.0f : 1.0f);
-  // float2 gradient;
-  // if (outsideLength > 0.0001f) {
-  //   gradient = axisSign * outside / outsideLength;
-  // }
-  // else if (q.x > q.y) {
-  //   gradient = float2(axisSign.x, 0.0f);
-  // }
-  // else {
-  //   gradient = float2(0.0f, axisSign.y);
-  // }
-
-  // LiquidGlassShapeSample result;
-  // result.distance = -signedDistance;
-  // result.inwardNormal = -gradient;
-  // return result;
-
-// >>> Old
-  // /* Lens normal uses a larger virtual radius (~1.5x), and a minimum one,
-  //  * so it turns smoothly around corners instead of flipping axis at a sharp corner. */
-  // float minHalf = min(halfSize.x, halfSize.y);
-  // float lensRadius = min(max(mask_info.x * 1.5f, 0.35f * minHalf), minHalf); // !!!: Tweak 0.35f * minHalf
-// >>> seam fix
   float minHalf = min(halfSize.x, halfSize.y);
   /* Stadium normal: its only discontinuity is the center line, where the lens band ends
    * (see main(): band <= minHalf), so there is no visible seam. */
   float lensRadius = minHalf;
-// <<<
 
   LiquidGlassShapeSample result;
   /* Positive inside. */
@@ -208,7 +181,6 @@ struct FragOut {
     uv += lensOffset * pixelToUv;
   }
 
-// TODO(Tri): Drop dispersion?
   /* Dispersion (center-weighted) + directional/chromatic aberration (edge only).
    * Both fade out with `coverage`, so R/B taps near the edge don't pull in
    * backdrop from outside the shape. */
@@ -293,14 +265,7 @@ struct FragOut {
   axisDir *= (dot(axisDir, keyDir) < 0.0f) ? -1.0f : 1.0f; /* Same side, so they can't cancel. */
   keyDir = normalize(mix(keyDir, axisDir, w));
 
-// >>> None-directed highlight
-  // !!!(Tri): Key/fill highlight. key at 0, fill at pi, spread 80 degrees.
-  // const float spread = 1.3962634f;
-  // float highlight = srt.glass_lens.w * edgeSmooth *
-  //                   (liquidGlassLight(outward, 0.0f, spread) +
-  //                   liquidGlassLight(outward, 3.1415927f, spread));
-// <<<
-  const float spreadCos = cos(0.93962634f); // !!!(Tri): Narrower lobes (was 80 deg) -> less bleed into top/bottom.
+  const float spreadCos = cos(0.93962634f);
   float highlight = srt.glass_lens.w * edgeSmooth * 0.8f *
                     (liquidGlassLightDir(outward, keyDir, spreadCos) +
                      liquidGlassLightDir(outward, -keyDir, spreadCos));

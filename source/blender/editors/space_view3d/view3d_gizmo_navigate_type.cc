@@ -87,20 +87,6 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
   /* When the cursor is over any of the gizmos (show circle backdrop). */
   const bool is_active = ((gz->state & WM_GIZMO_STATE_HIGHLIGHT) != 0);
 
-  // /* Backdrop blur behind the axes ball. Shares the navigation gizmo's blur setting. */
-  // const ThemeBlur *tb = &ui::theme::theme_get()->tui.navigate_blur;
-  // if (tb->enable) {
-  //   ARegion *region = CTX_wm_region(C);
-  //   const float rad = WIDGET_RADIUS;
-  //   const int cx = int(roundf(gz->matrix_basis[3][0]));
-  //   const int cy = int(roundf(gz->matrix_basis[3][1]));
-
-  //   rcti px;
-  //   BLI_rcti_init(&px, cx - int(rad), cx + int(rad), cy - int(rad), cy + int(rad));
-  //   WM_backdrop_blur_rect_begin(region); // TODO(Tri): Wasteful: begin called per gizmo, the capture refreshes each time
-  //   WM_backdrop_blur_rect(region, px, rad, tb, WM_draw_region_get_viewport(region));
-  // }
-
   /* Background color of the View3D, used to mix colors. */
   float view_color[4];
   ED_view3d_background_color_get(CTX_data_scene(C), CTX_wm_view3d(C), view_color);
@@ -269,21 +255,12 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       GPU_matrix_push();
       GPU_matrix_mul(gz->matrix_offset);
 
-      // const float ring_color[4] = {1.0f, 1.0f, 1.0f, 0.1f}; // !!!: Alpha doesn't have any effects...
-      // static constexpr float ring_colors[3][4] = {
-      //     {1.0f, 0.0f, 0.0f, 0.3f}, /* X axis, red */
-      //     {0.0f, 1.0f, 0.0f, 0.3f}, /* Y axis, green */
-      //     {0.0f, 0.0f, 1.0f, 0.3f}, /* Z axis, blue */
-      // };
       GPU_blend(GPU_BLEND_ALPHA);
       immBindBuiltinProgram(GPU_SHADER_3D_POLYLINE_UNIFORM_COLOR);
       immUniform2fv("viewportSize", &viewport_size[2]);
       immUniform1f("lineWidth", AXIS_RING_WIDTH * 0.35f);
-      // immUniformColor4fv(ring_color);
 
       for (int plane = 0; plane < 3; plane++) {
-        // immUniformColor4fv(ring_colors[plane]);
-        // const int axis = 1 - plane;
         const int axis = (plane == 0) ? 0 : 3 - plane; /* 0, 2, 1 */
         // TODO(Tri): apply ball alpha-based depth here?
         const float ring_color[4] = {
@@ -355,12 +332,8 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
 
     if (tb->enable) {
       /* Lines: Match the translucent balls. */
-      // fading_color[3] *= is_pos ? 0.75f : 0.9f; /* Used by ball's fill as well. */
-      // middle_color[3] *= 0.8f;
-
-      // fading_color[3] = max(fading_color[3], 0.35f);
-      fading_color[3] = is_pos ? clamp(fading_color[3], 0.4f, 0.75f) :
-                                 clamp(fading_color[3] * 0.5f, 0.2f, 0.5f);
+      fading_color[3] = is_pos ? clamp(fading_color[3], 0.5f, 0.75f) :
+                                 clamp(fading_color[3], 0.2f, 0.5f);
       middle_color[3] = max(middle_color[3], 0.35f);
     }
 
@@ -424,23 +397,11 @@ static void gizmo_axis_draw(const bContext *C, wmGizmo *gz)
       float inner_rgba[4], outline_rgba[4];
       copy_v4_v4(inner_rgba, inner_color);
       copy_v4_v4(outline_rgba, outline_color);
-      // if (blur_on) {
-      //   // /* Same alpha for the ring as for the fill, so the ball doesn't get a solid edge. */
-      //   // outline_rgba[3] = inner_rgba[3];
 
-      //   /* Floor so back balls stay visible and soften the fade. */
-      //   const float a = max(inner_rgba[3], 0.25f);
-      //   inner_rgba[3] = a;
-      //   outline_rgba[3] = a;
-
-      //   if (!is_pos && !is_aligned_front) {
-      //     copy_v3_v3(outline_rgba, inner_rgba); /* Negative ring takes the fill color too. */
-      //   }
-      // }
       if (blur_on) {
         /* Positive balls keep a floor, negative ones stay clearly lighter at any depth. */
-        const float a = is_pos ? clamp(inner_rgba[3], 0.4f, 0.75f) :
-                                 clamp(inner_rgba[3] * 0.5f, 0.2f, 0.5f);
+        const float a = is_pos ? clamp(inner_rgba[3], 0.5f, 0.75f) :
+                                 clamp(inner_rgba[3] * 0.6f, 0.2f, 0.5f);
         inner_rgba[3]   = a;
         outline_rgba[3] = a;
         if (!is_pos && !is_aligned_front) {

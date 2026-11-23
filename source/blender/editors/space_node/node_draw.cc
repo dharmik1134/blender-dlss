@@ -2999,7 +2999,6 @@ static void node_draw_basis(const bContext &C,
 
   const float padding = 0.5f;
   const float outline_width = U.pixelsize;
-  // const bool blur_enabled = ui::theme::theme_get()->space_node.overlap_blur.enable;
 
   /* Draws the node's full rounded silhouette in `col`, clipped to the vertical band
    * [y_min, y_max] (view space), so the radius is independent of the band's own height. */

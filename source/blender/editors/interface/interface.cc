@@ -487,7 +487,7 @@ static void block_bounds_calc_text(Block *block, float offset)
     }
 
     (*col_bt)->rect.xmin = x1addval;
-    (*col_bt)->rect.xmax = max_ff(x1addval + i + block->bounds, offset + block->minbounds); // 
+    (*col_bt)->rect.xmax = max_ff(x1addval + i + block->bounds, offset + block->minbounds);
 
     button_update((*col_bt).get()); /* clips text again */
   }
@@ -547,20 +547,7 @@ void block_bounds_calc(Block *block)
 
     /* Extra top/bottom padding for menus with a larger corner radius. */
     const Button *top = nullptr;
-// // >>>
-//     for (const Button &b : block->buttons()) {
-//       if (!top || b.rect.ymax > top->rect.ymax) {
-//         top = &b;
-//       }
-//     }
-// // <<<
-    // const bool has_title = top && top->type == ButtonType::Label;
 
-//     if (top) {
-//       fprintf(stderr, "popup top button: type=%d has_title=%d str=\"%s\"\n",
-//               int(top->type), int(has_title), top->str.c_str());
-//     }
-//   //   const bool has_title = block->first_but() && block->first_but()->type == ButtonType::Label; // Old
     for (const Button &b : block->buttons()) {
       if (ELEM(b.type, ButtonType::Sepr, ButtonType::SeprLine, ButtonType::SeprSpacer)) {
         continue;
@@ -584,8 +571,6 @@ void block_bounds_calc(Block *block)
     if (!has_title) {
       block->rect.ymax += pad;
     }
-
-    fprintf(stderr, "bounds_calc pad=%.1f title=%d\n", pad, int(has_title));
   }
 
   block->rect.xmax = block->rect.xmin + max_ff(BLI_rctf_size_x(&block->rect), block->minbounds);
@@ -735,7 +720,7 @@ void block_bounds_set_text(Block *block, int addval)
   block->bounds_type = BLOCK_BOUNDS_TEXT;
 }
 
-void block_bounds_set_popup(Block *block, int addval, const int bounds_offset[2]) // 
+void block_bounds_set_popup(Block *block, int addval, const int bounds_offset[2])
 {
   block->bounds = addval;
   block->bounds_type = BLOCK_BOUNDS_POPUP_MOUSE;

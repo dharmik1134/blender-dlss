@@ -877,8 +877,6 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
      * keep the width at least half the height, capped so huge menus don't become absurdly wide. */
     popup_block_min_width_apply(block);
 
-    fprintf(stderr, "popup_block_refresh(): but=%d popover=%d\n", but != nullptr,
-            int(block->flag & BLOCK_POPOVER));
     if (but && !(block->flag & BLOCK_POPOVER)) {
       /* Pad, 10% of the shortside. */
       const float pad = menu_back_padding(
@@ -895,10 +893,6 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
       }
       block->rect.xmax += pad;
       block->safety.xmax += pad;
-
-      fprintf(stderr, "popup_block_refresh(): pulldown pad=%.1f dir=%d blur=%d rect_y=%.0f..%.0f\n", pad,
-              int(block->direction), int(theme::theme_get()->tui.wcol_menu_back.blur),
-              block->rect.ymin, block->rect.ymax);
     }
 
     /* clip block with window boundary */

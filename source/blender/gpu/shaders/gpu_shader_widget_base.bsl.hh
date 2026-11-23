@@ -8,8 +8,6 @@
 
 #include "gpu_shader_colorspace.bsl.hh"
 
-// TODO(Tri): Does rounded-rect coverage; so, the shader is the place for the clip mask.
-
 /* TODO(fclem): Share with C code. */
 static constexpr int MAX_PARAM = 12;
 static constexpr int MAX_INSTANCE = 6;
@@ -100,10 +98,6 @@ struct [[host_shared]] Widget {
     v_out.uv_interp = pos - rect.xz;
     v_out.out_rect_size = rect.yw - rect.xz;
     v_out.out_round_corners = rads * round_corners;
-
-    // /* Not letting a corner radius exceed half of the shortest side. */
-    // float max_rad = 0.5f * min(v_out.out_rect_size.x, v_out.out_rect_size.y); // No need
-    // v_out.out_round_corners = min(rads, max_rad) * round_corners;
 
     float2 uv = v_out.uv_interp / v_out.out_rect_size;
     float fac = clamp((shade_dir > 0.0f) ? uv.y : uv.x, 0.0f, 1.0f);
@@ -348,7 +342,7 @@ struct FragOut {
    * inner_sdf is sharp and outer_sdf is rounded. */
   uv_sdf -= corner_rad;
   float inner_sdf = max(0.0f, min(uv_sdf.x, uv_sdf.y));
-  float outer_sdf = -length(min(uv_sdf, 0.0f)); // !!!
+  float outer_sdf = -length(min(uv_sdf, 0.0f));
   float sdf = inner_sdf + outer_sdf + corner_rad;
 
   /* Clamp line width to be at least 1px wide. This can happen if the projection matrix

@@ -762,18 +762,24 @@ static void wm_draw_region_backdrop_blur(
   const float halfx = GLA_PIXEL_OFS / reg_size.x;
   const float halfy = GLA_PIXEL_OFS / reg_size.y;
   /* Region rect in UV (rect_icon) and window pixels (rect_geom). */
-  const float rectt[4] = {halfx, halfy, 1.0f + halfx, 1.0f + halfy};
-  const float rectg[4] = {float(wr.xmin), float(wr.ymin), float(wr.xmax + 1), float(wr.ymax + 1)};
+  const float rectt[4] = {
+      halfx,
+      halfy,
+      1.0f + halfx,
+      1.0f + halfy
+  };
+  const float rectg[4] = {
+      float(wr.xmin),
+      float(wr.ymin),
+      float(wr.xmax + 1),
+      float(wr.ymax + 1)
+  };
 
   /* Blurred level: valid UV range for taps, and content UV rect. */
   const float4 blur_rect = blur.rect;
   const float4 blur_clamp = blur.clamp;
 
   gpu::Texture *region_tx = wm_draw_region_texture(region, view);
-
-  // if (region->regiontype == RGN_TYPE_TOOLS) {
-  //   fprintf(stderr, "wm_draw_region_backdrop_blur() toolbar items recorded: %d\n", int(items.size()));
-  // }
 
   // TODO(Tri): Compress material 1 & 2...
   const bool use_glass = (p.type == TH_BLUR_LIQUID_GLASS) && (panel_inner || !items.is_empty());
@@ -831,7 +837,7 @@ static void wm_draw_region_backdrop_blur(
   GPU_texture_bind(blur.texture, GPU_shader_get_sampler_binding(sh, "blur_tx"));
 
   if (use_glass) {
-    const LiquidGlassShapesAppearance a = liquidGlassAppearance(float2(mask_rect[2], mask_rect[3]));
+    const LiquidGlassShapesAppearance a = liquidGlassAppearance();
 
     const float gradient0[4] = {1.0f, 1.0f, 1.0f, 1.0f};
     const float gradient1[4] = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -845,18 +851,33 @@ static void wm_draw_region_backdrop_blur(
       memcpy(layer_rim[i], rim, sizeof(rim));
     }
 
-    // const float params[4] = {a.glassBand, a.glassShift, a.rimWidth, a.rimDarkAppearanceScale};
     /* w: gradient length px (x, y, z: shadow, currently off). */
-    const float shadow[4] = {a.shadowStrength, a.shadowBlur, a.shadowDrop, float(reg_size.x)};
+    const float shadow[4] = {
+        a.shadowStrength,
+        a.shadowBlur,
+        a.shadowDrop,
+        float(reg_size.x)
+    };
 
     const float min_dim = 2.0f * min(mask_rect[2], mask_rect[3]);
     /* z: rim band px, w: rim scale. x, y unused. */
     const float params[4] = {
-        0.0f, 0.0f, max(p.glass_edge * min_dim, 1.0f), a.rimDarkAppearanceScale};
+        0.0f, 0.0f,
+        max(p.glass_edge * min_dim, 1.0f),
+        a.rimDarkAppearanceScale
+    };
     /* x: lens band px, y: edge pull px, z: aberration px, w: highlight amount. */
-    const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
-                           p.glass_aberration * min_dim, p.glass_highlight};
-    const float light[4] = {p.light_dir[0], p.light_dir[1], 0.0f, 0.0f};
+    const float lens[4] = {
+        p.glass_refraction * min_dim,
+        p.glass_curve * min_dim,
+        p.glass_aberration * min_dim,
+        p.glass_highlight
+    };
+    const float light[4] = {
+        p.light_dir[0],
+        p.light_dir[1],
+        0.0f, 0.0f
+    };
 
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_lens"), 4, 1, lens);
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_light"), 4, 1, light);
@@ -879,7 +900,7 @@ static void wm_draw_region_backdrop_blur(
   /* Popups and other regions with a single exact mask rect (menus, popovers). Per-item rects
    * recorded below are composited separately, in addition to this one. */
   if (panel_inner) {
-    // TODO(Tri): Comment
+
     composite(blur_params_size_boosted(p, rcti_short_side(*panel_inner)),
               panel_inner, p.corner_radius, p.corners);
   }
@@ -889,12 +910,8 @@ static void wm_draw_region_backdrop_blur(
 
     for (const bke::RegionBlurRect &it : items) {
       if (it.rect.xmax <= it.rect.xmin || it.rect.ymax <= it.rect.ymin) {
-//     fprintf(stderr, "wm_draw_region_backdrop_blur() item empty rect\n\n");
         continue; /* Empty rect. */
       }
-// fprintf(stderr, "wm_draw_region_backdrop_blur() item rect %d %d %d %d  region %d %d\n",
-//         it.rect.xmin, it.rect.ymin, it.rect.xmax, it.rect.ymax,
-//         BLI_rcti_size_x(&wr), BLI_rcti_size_y(&wr));
 
       /* For a region at the bottom of the window
        * (wr.ymin == 0, such as the status bar or the Modeling and UV tabs’ headers), 
@@ -910,7 +927,7 @@ static void wm_draw_region_backdrop_blur(
       /* Each draw covers the whole region, so clip it to this element (+1 px AA margin). */
       GPU_scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
 
-      // TODO(Tri): Comment
+
       BackdropBlurParams ip = blur_params_size_boosted(p, rcti_short_side(it.rect));
       if (it.strength > 0.0f) {
         ip = blur_params_intensified(ip, it.strength);
@@ -928,7 +945,6 @@ static void wm_draw_region_backdrop_blur(
   GPU_texture_unbind(blur.texture);
 }
 
-// TODO(Tri): Pies and tooltips record no rect & still use the alpha-threshold mask.
 /* Blur (optionally) then blend, and record the rect as drawn. */
 static void wm_draw_region_blend_backdrop(
   wmWindow *win, ARegion *region, const BackdropBlurParams *blur, const rcti *panel_inner = nullptr)
@@ -1139,7 +1155,6 @@ gpu::Texture *wm_draw_region_texture(ARegion *region, int view)
   return GPU_offscreen_color_texture(region->runtime->draw_buffer->offscreen);
 }
 
-// !!!(Tri): Hook: The place where a region first meets what’s underneath it...
 void wm_draw_region_blend(ARegion *region, int view, bool blend)
 {
   if (!region->runtime->draw_buffer) {
@@ -1415,8 +1430,6 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
   }
 }
 
-// TODO(Tri): Maybe move Theme helpers into a new file...
-// TODO(Tri): Deploy the option for more appropriate sidebars & headers
 static const ThemeBlur *wm_space_overlap_blur(const bTheme *t, const int spacetype)
 {
   switch (spacetype) {
@@ -1516,7 +1529,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
           /* Toolbar: its own widget style; it draws no shadow, so only ignore near-zero alpha. */
           const uiWidgetColors &w = theme->tui.wcol_toolbar_item;
           p = blur_params_from_wcol(w);
-          p.alpha_threshold = 0.02f; // !!!
+          p.alpha_threshold = 0.02f;
           wants = w.blur && w.inner[3] < 255;
         }
         /* Blur for sidebars. */
@@ -1544,25 +1557,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
           wants = tb->enable;
         }
 
-        // REmove extra
         // /* Headers draw no shadow, therefore only ignore near-zero alpha. */
-        // if (ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER)) {
-        //   p.alpha_threshold = 0.02f; /* Draw no shadow, so only ignore near-zero alpha. */
-        // }
-
-        // /* Headers record no per-element rects: blur the whole region rect, with the shader
-        //  * masking out the transparent parts by the region alpha. */
-        // if (wants && region.runtime->blur_rects.is_empty() &&
-        //     ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER))
-        // {
-        //   bke::RegionBlurRect whole{};
-        //   BLI_rcti_init(&whole.rect, 0, region.winx - 1, 0, region.winy - 1);
-        //   whole.radius = 0.0f; /* Square corners, all flags 0. */
-        //   region.runtime->blur_rects.append(whole);
-
-        //   /* Headers are meant to be flat Kawase anyway. */
-        //   p.type = TH_BLUR_KAWASE;
-        // }
         const bool is_flat_region = ELEM(
             region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER);
         if (wants && is_flat_region) {
@@ -1779,7 +1774,6 @@ uint8_t *WM_window_pixels_read_from_frontbuffer(const wmWindowManager *wm,
   /* Don't assert as file-save uses this for a screenshot, where redrawing isn't an option
    * because of the side-effects of drawing a window on save.
    * In this case the thumbnail might not work and there are currently no better alternatives. */
-  // BLI_assert(WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ);
 
   /* WARNING: Reading from the front-buffer immediately after drawing may fail,
    * for a slower but more reliable version of this function
