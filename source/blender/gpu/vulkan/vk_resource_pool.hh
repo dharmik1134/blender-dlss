@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <atomic>
+
 #include "BLI_mutex.hh"
 #include "BLI_span.hh"
 
@@ -15,6 +17,7 @@
 
 #include "render_graph/vk_resource_state_tracker.hh"
 #include "vk_immediate.hh"
+#include "vk_staging_buffer.hh"
 
 namespace blender::gpu {
 class VKDevice;
@@ -91,6 +94,8 @@ class VKDiscardPool {
   TimelineResources<VkPipelineLayout> pipeline_layouts_;
   TimelineResources<VkAccelerationStructureKHR> acceleration_structures_;
   TimelineResources<VkDescriptorPool> descriptor_pools_;
+  TimelineResources<VKStagingBufferEntry> staging_buffers_;
+  std::atomic<bool> has_staging_buffers_ = false;
 
   Mutex mutex_;
 
@@ -118,6 +123,7 @@ class VKDiscardPool {
   void discard_pipeline(VkPipeline vk_pipeline);
   void discard_pipeline_layout(VkPipelineLayout vk_pipeline_layout);
   void discard_descriptor_pool_for_reuse(VkDescriptorPool vk_descriptor_pool);
+  void discard_staging_buffer_for_reuse(const VKStagingBufferEntry &staging_buffer);
   void discard_acceleration_structure(VkAccelerationStructureKHR vk_acceleration_structure);
 
   /**
@@ -144,6 +150,11 @@ class VKDiscardPool {
     return mutex_;
   }
   void destroy_discarded_resources(VKDevice &device, TimelineValue current_timeline);
+  void recycle_completed_staging_buffers(VKDevice &device, TimelineValue current_timeline);
+  bool has_pending_staging_buffers() const
+  {
+    return has_staging_buffers_.load(std::memory_order_acquire);
+  }
 
   /**
    * Returns the discard pool for the current thread.
