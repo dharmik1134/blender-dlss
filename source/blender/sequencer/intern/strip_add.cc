@@ -21,6 +21,7 @@
 #include "DNA_sound_types.h"
 #include "DNA_userdef_types.h"
 
+#include "BLI_listbase.hh"
 #include "BLI_math_base.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
@@ -270,7 +271,7 @@ Strip *add_image_strip(Main *bmain, Scene *scene, ListBaseT<Strip> *seqbase, Loa
   BLI_path_abs(file_path, ID_BLEND_PATH(bmain, &scene->id));
 
   ImBuf *ibuf = IMB_load_image_from_filepath(
-      file_path, ImBufFlags::ByteData, &strip->data->colorspace_settings);
+      file_path, ImBufFlags::ByteData | ImBufFlags::PoolPixels, &strip->data->colorspace_settings);
   if (ibuf != nullptr) {
     /* Set image resolution. Assume that all images in sequence are same size. This fields are only
      * informative. */
@@ -420,7 +421,7 @@ Strip *add_movie_strip(Main *bmain, Scene *scene, ListBaseT<Strip> *seqbase, Loa
         /* Sequencer takes care of colorspace conversion of the result. The input is the best to be
          * kept unchanged for the performance reasons. */
         anim_arr[j].reset(
-            openanim(filepath_view, ImBufFlags::Zero, 0, true, &colorspace_settings));
+            openanim(filepath_view, ImBufFlags::PoolPixels, 0, true, &colorspace_settings));
 
         if (anim_arr[j]) {
           seq_anim_add_suffix(scene, anim_arr[j].get(), i);
@@ -434,8 +435,8 @@ Strip *add_movie_strip(Main *bmain, Scene *scene, ListBaseT<Strip> *seqbase, Loa
   if (is_multiview_loaded == false) {
     /* Sequencer takes care of colorspace conversion of the result. The input is the best to be
      * kept unchanged for the performance reasons. */
-    anim_arr[0].reset(
-        openanim(filepath, ImBufFlags::Zero, load_data->stream_index, true, &colorspace_settings));
+    anim_arr[0].reset(openanim(
+        filepath, ImBufFlags::PoolPixels, load_data->stream_index, true, &colorspace_settings));
   }
 
   if (anim_arr[0] == nullptr && !load_data->allow_invalid_file) {
@@ -617,6 +618,23 @@ static void add_reload_new_file_impl(
     }
     case STRIP_TYPE_SCENE: {
       int new_len = (strip->scene) ? strip->scene->r.efra - strip->scene->r.sfra + 1 : 0;
+      new_len -= strip->anim_startofs;
+      new_len -= strip->anim_endofs;
+      new_len = std::max(new_len, 0);
+      strip->content_length_set(new_len);
+      break;
+    }
+    case STRIP_TYPE_META: {
+      if (strip->seqbase.is_empty()) {
+        break;
+      }
+      int min = MAXFRAME * 2;
+      int max = -MAXFRAME * 2;
+      for (Strip &child : strip->seqbase) {
+        min = std::min(child.left_handle(), min);
+        max = std::max(child.right_handle(scene), max);
+      }
+      int new_len = max - min;
       new_len -= strip->anim_startofs;
       new_len -= strip->anim_endofs;
       new_len = std::max(new_len, 0);

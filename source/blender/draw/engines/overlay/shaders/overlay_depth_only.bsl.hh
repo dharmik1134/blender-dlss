@@ -18,6 +18,11 @@
 #include "overlay_common.bsl.hh"
 #include "select_lib.bsl.hh"
 
+#if defined(GPU_NVIDIA) && defined(GPU_OPENGL)
+/* WORKAROUND: Fix legacy driver compiler issue (see #148472). */
+#  define const
+#endif
+
 namespace overlay::depth {
 
 struct VertIn {
@@ -262,14 +267,12 @@ void vert_main([[resource_table]] const Resources &srt,
                [[resource_table, condition(selectable)]] draw::ResourceCustomID &resources_with_id,
                [[resource_table, condition(selectable)]] const draw::Select &sel,
                [[resource_table]] const draw::Model &models,
-               [[resource_table]] const draw::Infos &infos,
                [[resource_table]] const draw::View &views,
                [[resource_table]] const Clipping &clip,
                [[out, condition(selectable)]] draw::SelectOut &sel_out,
                [[vertex_id]] const int vert_id,
                [[instance_index]] const int inst_index,
                [[clip_distance, condition(use_clipping)]] float (&clip_distances)[6],
-               [[out]] overlay::VertOut &v_out,
                [[position]] float4 &out_pos)
 {
   uint resource_id;
@@ -408,8 +411,12 @@ void vert_main([[resource_table]] const Uniform &uni,
       v_gpencil.thickness,
       v_gpencil.hardness);
 
-  /* Small bias to always be on top of the geom. */
-  out_pos.z -= 1e-3f;
+  if (!sel.consts.selectable) [[static_branch]] {
+    /* Small bias to always be on top of the geom.
+     * Skip during selection so GP does not unfairly win depth picking against
+     * nearby objects (especially in orthographic view). See: #156983. */
+    out_pos.z -= 1e-3f;
+  }
 
   if (clip.constants.use_clipping) [[static_branch]] {
     clip.set_clipping_distances(world_pos,
@@ -506,3 +513,8 @@ PipelineGraphic grease_pencil_selectable_clipped(gpencil::vert_main, gpencil::fr
 /* clang-format on */
 
 }  // namespace overlay::depth
+
+#if defined(GPU_NVIDIA) && defined(GPU_OPENGL)
+/* WORKAROUND: Fix legacy driver compiler issue (see #148472). */
+#  undef const
+#endif
