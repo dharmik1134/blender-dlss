@@ -277,34 +277,19 @@ static wmOperatorStatus strip_modifier_add_asset_exec(bContext *C, wmOperator *o
   return OPERATOR_FINISHED;
 }
 
-static std::string strip_modifier_add_asset_get_description(
-    bContext *C,
-    wmOperatorType * /*ot*/,
-    PointerRNA *ptr)
+static std::string strip_modifier_add_asset_get_description(bContext *C,
+                                                            wmOperatorType * /*ot*/,
+                                                            PointerRNA *ptr)
 {
   const asset_system::AssetRepresentation *asset =
       asset::operator_asset_reference_props_get_asset_from_all_library(*C, *ptr, nullptr);
-
   if (!asset) {
     return "";
   }
-
-  std::string description;
-
-  if (asset->get_metadata().description) {
-    description = TIP_(asset->get_metadata().description);
+  if (!asset->get_metadata().description) {
+    return "";
   }
-
-  const std::string library_text = asset::asset_library_tooltip_text(*asset);
-
-  if (!library_text.empty()) {
-    if (!description.empty()) {
-      description += "\n\n";
-    }
-    description += library_text;
-  }
-
-  return description;
+  return TIP_(asset->get_metadata().description);
 }
 
 static void SEQUENCER_OT_strip_modifier_add_node_group(wmOperatorType *ot)

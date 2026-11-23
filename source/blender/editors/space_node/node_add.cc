@@ -644,28 +644,14 @@ static std::string node_add_group_asset_get_description(bContext *C,
 {
   const asset_system::AssetRepresentation *asset =
       asset::operator_asset_reference_props_get_asset_from_all_library(*C, *ptr, nullptr);
-
   if (!asset) {
     return "";
   }
-
   const AssetMetaData &asset_data = asset->get_metadata();
-
-  std::string description;
-  if (asset_data.description) {
-    description = TIP_(asset_data.description);
+  if (!asset_data.description) {
+    return "";
   }
-
-  const std::string library_text = asset::asset_library_tooltip_text(*asset);
-
-  if (!library_text.empty()) {
-    if (!description.empty()) {
-      description += "\n\n";
-    }
-    description += library_text;
-  }
-
-  return description;
+  return TIP_(asset_data.description);
 }
 
 void NODE_OT_add_group_asset(wmOperatorType *ot)

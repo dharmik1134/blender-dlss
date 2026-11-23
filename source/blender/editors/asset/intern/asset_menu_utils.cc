@@ -22,10 +22,12 @@
 #include "RNA_enum_types.hh"
 #include "RNA_prototypes.hh"
 
+#include "ED_asset.hh"
 #include "ED_asset_list.hh"
 #include "ED_asset_menu_utils.hh"
 
 #include "UI_interface.hh"
+#include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"
 
 namespace blender::ed::asset {
@@ -183,6 +185,7 @@ void draw_asset_menu_item(const asset_system::AssetRepresentation *asset,
   draw_item_fn(row, icon);
 }
 
+
 void draw_asset_menu_item(const asset_system::AssetRepresentation *asset,
                           StringRefNull opname,
                           const wm::OpCallContext operator_call_context,
@@ -192,7 +195,17 @@ void draw_asset_menu_item(const asset_system::AssetRepresentation *asset,
     PointerRNA props_ptr = sub.op(
         opname, IFACE_(asset->get_name()), asset_icon, operator_call_context, UI_ITEM_NONE);
     asset::operator_asset_reference_props_set(*asset, props_ptr);
+    uiLayoutSetTooltipCustomFunc(
+        &sub,
+        [](bContext & /*C*/, ui::TooltipData &tip, ui::Button * /*but*/, void *argN) {
+          const asset_system::AssetRepresentation *asset =
+              static_cast<const asset_system::AssetRepresentation *>(argN);
+          asset_tooltip(*asset, tip, false);
+        },
+        const_cast<asset_system::AssetRepresentation *>(asset),
+        nullptr,
+        nullptr);
   });
 }
 
-}  // namespace blender::ed::asset
+} // namespace blender::ed::asset

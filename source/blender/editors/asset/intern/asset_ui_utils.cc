@@ -36,38 +36,6 @@
 
 namespace blender::ed::asset {
 
-std::string asset_library_tooltip_text(
-    const asset_system::AssetRepresentation &asset)
-{
-  const asset_system::AssetLibrary &library = asset.owner_asset_library();
-
-  std::string library_name;
-
-  switch (library.library_type()) {
-    case ASSET_LIBRARY_LOCAL:
-      library_name = IFACE_("Current File");
-      break;
-
-    case ASSET_LIBRARY_ESSENTIALS:
-    case ASSET_LIBRARY_ONLINE_ESSENTIALS:
-      library_name = IFACE_("Essentials");
-      break;
-
-    case ASSET_LIBRARY_CUSTOM:
-      library_name = library.name().c_str();
-      break;
-
-    default:
-      return "";
-  }
-
-  if (library_name.empty()) {
-    return "";
-  }
-
-  return fmt::format(fmt::runtime(TIP_("Asset Library: {}")), library_name);
-}
-
 void asset_tooltip(const asset_system::AssetRepresentation &asset,
                    ui::TooltipData &tip,
                    const bool include_name)
@@ -94,6 +62,16 @@ void asset_tooltip(const asset_system::AssetRepresentation &asset,
 
   switch (asset.owner_asset_library().library_type()) {
     case ASSET_LIBRARY_CUSTOM: {
+      const std::string library_name = asset.owner_asset_library().name().c_str();
+
+      if (!library_name.empty()) {
+        tooltip_text_field_add(tip,
+                              fmt::format(fmt::runtime(TIP_("Asset Library: {}")), library_name),
+                              {},
+                              ui::TIP_STYLE_NORMAL,
+                              ui::TIP_LC_VALUE);
+      }
+
       if (asset.is_online_only()) {
         /* Don't show file path or .blend name. Data on disk is just a cache. */
         break;
