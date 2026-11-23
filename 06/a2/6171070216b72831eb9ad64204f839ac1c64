@@ -3,3 +3,4 @@ Referenced by issue #134546, Fix #134380: Error adding a torus after hiding a co
 Referenced by issue #134487, Fix #134277: Regression: New objects added to disabled/hidden collection
 Referenced by issue #134380, Error message adding a torus after hiding a collection
 Referenced by issue #134277, 4.4 Disabled collections from view layer remain active, resulting in new objects being added to a disabled collection
+Referenced by pull request #166996, UI: Add viewport visibility toggle to Collection properties
