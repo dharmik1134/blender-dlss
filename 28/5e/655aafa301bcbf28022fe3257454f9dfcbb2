@@ -1,1 +1,2 @@
 Referenced by issue #166973, [Regression] VSE: Multi Transform tool's bounding box overlay size is wrong when a strip is rotated
+Referenced by pull request #167018, Fix #166973: VSE: Transform cage wrong size for rotated strip
