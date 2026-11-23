@@ -225,6 +225,14 @@ static void calc_pixel_row_positions(const float3 P_start,
 
 namespace {
 
+/* TODO: Replace with #Bounds.intersects once it handles the edge case where the intersection of
+ * the two bounds looses a dimension (`is_empty` returns false when `intersects` should return
+ * true). */
+static bool isect_aabb_aabb_v2(const Bounds<float2> &a, const Bounds<float2> &b)
+{
+  return a.min.x < b.max.x && a.min.y < b.max.y && b.min.x < a.max.x && b.min.y < a.max.y;
+}
+
 /**
  * The bounds of the brush depend on the falloff shape (Sphere / Projected). This helper class
  * abstracts away the intersection checks with the brush bounds.
@@ -267,13 +275,16 @@ class BrushBounds {
         Bounds<float3> tri_bounds(p0);
         math::min_max(p1, tri_bounds.min, tri_bounds.max);
         math::min_max(p2, tri_bounds.min, tri_bounds.max);
-        return sphere_bounds.intersects(tri_bounds);
+        /* TODO: Use #Bounds.intersects. */
+        return isect_aabb_aabb_v3(
+            sphere_bounds.min, sphere_bounds.max, tri_bounds.min, tri_bounds.max);
       }
       case PAINT_FALLOFF_SHAPE_TUBE: {
         Bounds<float2> tri_bounds(project_2d(p0));
         math::min_max(project_2d(p1), tri_bounds.min, tri_bounds.max);
         math::min_max(project_2d(p2), tri_bounds.min, tri_bounds.max);
-        return view_bounds.intersects(tri_bounds);
+        /* TODO: Use #Bounds.intersects. */
+        return isect_aabb_aabb_v2(view_bounds, tri_bounds);
       }
     }
     BLI_assert_unreachable();
@@ -296,7 +307,8 @@ class BrushBounds {
   {
     switch (falloff_shape) {
       case PAINT_FALLOFF_SHAPE_SPHERE:
-        return sphere_bounds.intersects(bounds);
+        /* TODO: Use #Bounds.intersects. */
+        return isect_aabb_aabb_v3(sphere_bounds.min, sphere_bounds.max, bounds.min, bounds.max);
       case PAINT_FALLOFF_SHAPE_TUBE: {
         /* Project the corners of the 3D bounds to create 2D bounds. */
         const std::array corners = bounds::corners(bounds);
@@ -304,7 +316,8 @@ class BrushBounds {
         for (const float3 &corner : Span(corners).drop_front(1)) {
           math::min_max(project_2d(corner), projected_bounds.min, projected_bounds.max);
         }
-        return view_bounds.intersects(projected_bounds);
+        /* TODO: Use #Bounds.intersects. */
+        return isect_aabb_aabb_v2(view_bounds, projected_bounds);
       }
     }
     BLI_assert_unreachable();
