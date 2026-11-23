@@ -560,13 +560,15 @@ struct SymbolParser : NodeErrorHandler {
       return;
     }
 
-    SymbolFunction &fun = scope.lookup_function(table, aliased.identifier()).unwrap(this);
+    const IdQualified aliased_id = aliased.is_valid() ? aliased.identifier() : name;
+
+    SymbolFunction &fun = scope.lookup_function(table, aliased_id).unwrap(this);
     if (!fun.is_error) {
       scope.functions.emplace(identifier, &fun, name.front());
       return;
     }
 
-    SymbolClass &type = scope.lookup_class(table, aliased.identifier()).unwrap(this);
+    SymbolClass &type = scope.lookup_class(table, aliased_id).unwrap(this);
     if (!type.is_error) {
       scope.classes.emplace(identifier, &type, name.front());
       return;
