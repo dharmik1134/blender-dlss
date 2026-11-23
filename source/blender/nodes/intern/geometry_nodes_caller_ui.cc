@@ -581,7 +581,13 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       }
       break;
     }
-    default: {
+    case SOCK_FLOAT:
+    case SOCK_VECTOR:
+    case SOCK_RGBA:
+    case SOCK_BOOLEAN:
+    case SOCK_INT:
+    case SOCK_STRING:
+    case SOCK_ROTATION: {
       const auto input_type = GeometryNodesInputType(RNA_enum_get(socket_props_ptr, "type"));
       switch (input_type) {
         case GeometryNodesInputType::Layer: {
@@ -590,18 +596,31 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
           row.label("", ICON_BLANK1);
           break;
         }
+        case GeometryNodesInputType::Value:
         case GeometryNodesInputType::Attribute: {
-          add_attribute_search_or_value_buttons(ctx, row, socket, socket_props_ptr, name);
+          if (nodes::input_has_attribute_toggle(*ctx.tree, input_index)) {
+            add_attribute_search_or_value_buttons(ctx, row, socket, socket_props_ptr, name);
+          }
+          else {
+            row.prop(socket_props_ptr, "value", UI_ITEM_NONE, name, ICON_NONE);
+          }
           break;
         }
-        case GeometryNodesInputType::Value: {
-          row.prop(socket_props_ptr, "value", UI_ITEM_NONE, name, ICON_NONE);
-          break;
-        }
-        default: {
+        case GeometryNodesInputType::Fallback: {
           return;
         }
       }
+      break;
+    }
+    case SOCK_SHADER:
+    case SOCK_GEOMETRY:
+    case SOCK_MATRIX:
+    case SOCK_BUNDLE:
+    case SOCK_CLOSURE:
+    case SOCK_INT_VECTOR:
+    case SOCK_DYNAMIC:
+    case SOCK_CUSTOM: {
+      return;
     }
   }
   if (!nodes::input_has_attribute_toggle(*ctx.tree, input_index)) {
