@@ -107,9 +107,6 @@ static void do_versions_idproperty_ui_data(Main *bmain)
 
   /* Armature bones and bone collections. */
   for (bArmature &armature : bmain->armatures) {
-    for (EditBone &ebone : *armature.edbo) {
-      version_idproperty_ui_data(ebone.prop);
-    }
     for (Bone &bone : armature.bonebase) {
       do_versions_idproperty_bones_recursive(&bone);
     }

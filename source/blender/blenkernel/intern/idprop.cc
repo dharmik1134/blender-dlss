@@ -2244,7 +2244,9 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->default_value = src_int->default_value != 0;
 
           if (is_array) {
-            const int copy_indices = std::min(src_int->default_array_len, default_array_len);
+            const int copy_indices = src_int->default_array ?
+                                         std::min(src_int->default_array_len, default_array_len) :
+                                         default_array_len;
             for (int i = 0; i < copy_indices; i++) {
               const bool default_value = src_int->default_array ? src_int->default_array[i] != 0 :
                                                                   dst->default_value;
@@ -2264,7 +2266,9 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->step = float(src_int->step);
           dst->default_value = double(src_int->default_value);
           if (is_array) {
-            const int copy_indices = std::min(src_int->default_array_len, default_array_len);
+            const int copy_indices = src_int->default_array ?
+                                         std::min(src_int->default_array_len, default_array_len) :
+                                         default_array_len;
             for (int i = 0; i < copy_indices; i++) {
               const double default_value = src_int->default_array ?
                                                double(src_int->default_array[i]) :
@@ -2311,7 +2315,9 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           IDPropertyUIDataInt *dst = init_uidata<IDPropertyUIDataInt, int>(src_prop, dst_type);
           dst->default_value = int(src_bool->default_value);
           if (is_array) {
-            const int copy_indices = std::min(src_bool->default_array_len, default_array_len);
+            const int copy_indices = src_bool->default_array ?
+                                         std::min(src_bool->default_array_len, default_array_len) :
+                                         default_array_len;
             for (int i = 0; i < copy_indices; i++) {
               const int default_value = src_bool->default_array ? int(src_bool->default_array[i]) :
                                                                   dst->default_value;
@@ -2325,7 +2331,9 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           IDPropertyUIDataFloat *dst = init_uidata<IDPropertyUIDataFloat, double>(src_prop,
                                                                                   dst_type);
           if (is_array) {
-            const int copy_indices = std::min(src_bool->default_array_len, default_array_len);
+            const int copy_indices = src_bool->default_array ?
+                                         std::min(src_bool->default_array_len, default_array_len) :
+                                         default_array_len;
             for (int i = 0; i < copy_indices; i++) {
               const double default_value = src_bool->default_array ?
                                                double(src_bool->default_array[i]) :
@@ -2380,7 +2388,10 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
           dst->step = std::max(1, clamp_double_to_int(src_float->step));
           dst->default_value = clamp_double_to_int(src_float->default_value);
           if (is_array) {
-            const int copy_indices = std::min(src_float->default_array_len, default_array_len);
+            const int copy_indices = src_float->default_array ?
+                                         std::min(src_float->default_array_len,
+                                                  default_array_len) :
+                                         default_array_len;
             for (int i = 0; i < copy_indices; i++) {
               const int default_value = src_float->default_array ?
                                             clamp_double_to_int(src_float->default_array[i]) :
@@ -2396,7 +2407,10 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
                                                                                 dst_type);
           dst->default_value = src_float->default_value > 0.0f;
           if (is_array) {
-            const int copy_indices = std::min(src_float->default_array_len, default_array_len);
+            const int copy_indices = src_float->default_array ?
+                                         std::min(src_float->default_array_len,
+                                                  default_array_len) :
+                                         default_array_len;
             for (int i = 0; i < copy_indices; i++) {
               const bool default_value = src_float->default_array ?
                                              (src_float->default_array[i] > 0.0f) :

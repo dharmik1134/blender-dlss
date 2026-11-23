@@ -207,6 +207,8 @@ class IDPropertyItem : public AbstractTreeViewItem {
                    '.',
                    offsetof(IDProperty, name),
                    sizeof(idprop_->name));
+    /* Update children map after rename, otherwise ends up with dirty idprop list. */
+    user_properties_->data.children_map->children.add_new(idprop_);
 
     /* Keep animation and drivers pointing to the renamed property. */
     if (is_id_owner_) {
@@ -219,8 +221,6 @@ class IDPropertyItem : public AbstractTreeViewItem {
     }
 
     ED_undo_push(&const_cast<bContext &>(C), new_name.c_str());
-    /* Update children map after rename, otherwise ends up with dirty idprop list. */
-    user_properties_->data.children_map->children.add_new(idprop_);
     WM_event_add_notifier(&C, NC_OBJECT | ND_DRAW, nullptr);
     return true;
   }

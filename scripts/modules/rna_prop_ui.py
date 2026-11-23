@@ -96,7 +96,7 @@ def rna_idprop_ui_create(
     # Assign the value
     item[prop] = default
     if region := bpy.context.region:
-        region.active_item_index_set("IDPropertyTreeView", "", len(item.items()) - 1)
+        region.active_item_index_set("IDPropertyTreeView", "", list(item.keys()).index(prop))
 
     rna_idprop_ui_prop_update(item, prop)
     ui_data = item.id_properties_ui(prop)
