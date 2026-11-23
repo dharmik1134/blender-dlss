@@ -200,7 +200,7 @@ class VKCommandBuilder {
   using Barriers = IndexRange;
   using BarrierIndex = int64_t;
 
-  TimelineValue timeline_value_;
+  TimelineValue timeline_value_ = 0;
   /** Per group store the indices of the nodes. */
   Vector<GroupNodes> group_nodes_;
   /** Barriers that will be recorded just before the commands of a group are recorded. */
