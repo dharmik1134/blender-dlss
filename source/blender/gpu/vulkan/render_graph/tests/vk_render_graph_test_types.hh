@@ -615,7 +615,10 @@ template<typename VKObjectType> struct VKTrackedHandle {
 static inline void submit(std::unique_ptr<VKRenderGraph> &render_graph,
                           std::unique_ptr<CommandBufferLog> &command_buffer)
 {
-  static thread_local TimelineValue timeline_value = 0;
+  /* Start at one to model a device that already ran a batch, so a resource's initial state
+   * (timeline 0) belongs to an earlier batch. This keeps the barrier expectations
+   * independent of the test execution order. */
+  static thread_local TimelineValue timeline_value = 1;
   VKScheduler scheduler;
   VKCommandBuilder command_builder;
   Span<render_graph::NodeHandle> node_handles = scheduler.select_nodes(*render_graph);
