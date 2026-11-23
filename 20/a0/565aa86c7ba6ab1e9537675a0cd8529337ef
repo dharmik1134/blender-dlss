@@ -1,2 +1,3 @@
 Referenced by issue #167004, gl_load(frame_index) not updating video current frame
 Referenced by issue #166969, VSE: Displacing a strip in the compositor with a transformed mask behaves differently than in 5.1
+Referenced by issue #167031, Geometry Nodes: Delauney Triangulation node doesn't propagate spline domain attributes
