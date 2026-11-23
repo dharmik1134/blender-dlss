@@ -314,7 +314,8 @@ void OUTLINER_OT_collection_new(wmOperatorType *ot)
   /* properties */
   PropertyRNA *prop;
 
-  prop = RNA_def_boolean(ot->srna, "nested", true, "Nested", "Add as child of selected collection");
+  prop = RNA_def_boolean(
+      ot->srna, "nested", true, "Nested", "Add as child of selected collection");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 
   prop = RNA_def_boolean(ot->srna, "rename", true, "Rename", "Rename collection on creation");
