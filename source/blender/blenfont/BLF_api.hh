@@ -14,6 +14,7 @@
 #include "BLI_bounds_types.hh"
 #include "BLI_compiler_attrs.hh"
 #include "BLI_function_ref.hh"
+#include "BLI_mutex.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 #include "BLI_vector.hh"
@@ -458,6 +459,9 @@ void BLF_state_print(int fontid);
 /* XXX, bad design */
 extern int blf_mono_font;
 extern int blf_mono_font_render; /* don't mess drawing with render threads. */
+
+/** Lock while using #blf_mono_font_render, its state is shared by all threads. */
+extern Mutex blf_mono_font_render_mutex;
 
 /**
  * Result of drawing/evaluating the string
