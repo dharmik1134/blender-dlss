@@ -21,3 +21,4 @@ Referenced by issue #157578, Alt Drag Node Modal does not restore linked noodles
 Referenced by issue #157570, Crash undoing SVG as grease pencil import after renaming a object
 Referenced by issue #157574, Shading artifacts when mixing two sky textures
 Referenced by issue #157554, Cycles: OSL and SVM render differently using Volume Attribute Node
+Referenced by pull request #164928, Fix: Curves: Select Linked doesn't select all attributes
