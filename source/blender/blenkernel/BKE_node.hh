@@ -157,9 +157,12 @@ using SocketMakeNodesInputSrnaFunction = void (*)(const bNodeTree &tree,
                                                   StructRNA &srna,
                                                   const bNodeTreeInterfaceSocket &io_socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated);
-using SocketEnsureNodesInputPropsFunction = void (*)(const bNodeTree &tree,
-                                                     const bNodeTreeInterfaceSocket &io_socket,
-                                                     PointerRNA &input_ptr);
+struct EnsureSocketInputPropsParams {
+  const bNodeTree &tree;
+  const bNodeTreeInterfaceSocket &io_socket;
+  PointerRNA &props;
+};
+using SocketEnsureNodesInputPropsFunction = void (*)(EnsureSocketInputPropsParams &p);
 struct GetSocketInferenceValueParams {
   const bNodeTree &tree;
   const bNodeTreeInterfaceSocket &io_socket;

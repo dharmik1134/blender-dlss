@@ -80,7 +80,8 @@ void ensure_geometry_nodes_input_props(const bNodeTree &btree, PointerRNA &prope
       continue;
     }
     PointerRNA input_ptr = RNA_property_pointer_get(&inputs_ptr, input_prop);
-    typeinfo->ensure_geometry_nodes_input_props(btree, *io_input, input_ptr);
+    bke::EnsureSocketInputPropsParams params = {btree, *io_input, input_ptr};
+    typeinfo->ensure_geometry_nodes_input_props(params);
   }
 }
 
