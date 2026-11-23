@@ -226,7 +226,7 @@ static void calc_pixel_row_positions(const float3 P_start,
 namespace {
 
 /* TODO: Replace with #Bounds.intersects once it handles the edge case where the intersection of
- * the two bounds looses a dimension (`is_empty` returns false when `intersects` should return
+ * the two bounds loses a dimension (`is_empty` returns false when `intersects` should return
  * true). */
 static bool isect_aabb_aabb_v2(const Bounds<float2> &a, const Bounds<float2> &b)
 {
