@@ -9,8 +9,6 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "DNA_ID.h"
-#include "DNA_action_types.h"
 #include "DNA_anim_types.h"
 #include "DNA_armature_types.h"
 #include "DNA_gpencil_legacy_types.h"
