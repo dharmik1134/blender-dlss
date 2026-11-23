@@ -229,7 +229,7 @@ namespace {
  * The bounds of the brush depend on the falloff shape (Sphere / Projected). This helper class
  * abstracts away the intersection checks with the brush bounds.
  */
-struct BrushBounds {
+class BrushBounds {
   /* The falloff shape is either Sphere or Projected (PAINT_FALLOFF_SHAPE_SPHERE /
    * PAINT_FALLOFF_SHAPE_TUBE). */
   eBrushFalloffShape falloff_shape;
@@ -243,6 +243,7 @@ struct BrushBounds {
   float3 plane_y;
   Bounds<float2> view_bounds;
 
+ public:
   BrushBounds(const eBrushFalloffShape shape,
               const float3 &center,
               const float radius,
