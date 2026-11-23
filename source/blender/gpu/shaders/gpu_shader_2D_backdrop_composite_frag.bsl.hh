@@ -11,7 +11,7 @@ namespace builtin::backdrop_composite {
 
 struct Resource {
   [[push_constant]] float4x4 ModelViewProjectionMatrix;
-  [[push_constant]] float4 material;  /* x: saturation, y: brightness, z: noise, w: contrast */
+  [[push_constant]] float4 material;  /* x: saturation, y: brightness, z: bloom, w: contrast */
   [[push_constant]] float4 material2; /* x: dispersion, y: shadow alpha threshold */
 
   [[push_constant]] float4 mask_rect;    /* Panel center in window pixels (xy), half-size (zw). */

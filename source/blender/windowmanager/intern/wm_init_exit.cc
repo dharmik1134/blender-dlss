@@ -622,7 +622,6 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   BKE_keyconfig_pref_type_free();
   BKE_materials_exit();
 
-  // wm_backdrop_blur_free();
   wm_operatortype_free();
   wm_surfaces_free();
   wm_dropbox_free();

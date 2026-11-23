@@ -784,7 +784,6 @@ static void wm_draw_region_backdrop_blur(
   // TODO(Tri): Compress material 1 & 2...
   const bool use_glass = (p.type == TH_BLUR_LIQUID_GLASS) && (panel_inner || !items.is_empty());
 
-
   /* Draws the blurred backdrop through one mask shape: `inner` (region px), its corner
    * `radius`, and per-corner enable flags. With `inner == nullptr` the shader falls back to
    * the alpha-threshold mask. */
@@ -792,7 +791,7 @@ static void wm_draw_region_backdrop_blur(
                        const rcti *inner,
                        const float radius,
                        const float corners[4]) {
-    /* x: saturation, y: brightness, z: noise, w: contrast factor. */
+    /* x: saturation, y: brightness, z: bloom, w: contrast factor. */
     const float material[4] = {p.saturation, p.brightness, p.bloom, 1.0f + p.contrast};
     /* x: dispersion, y: alpha treated as "not panel" (fallback mask only),
      * z: minimum region alpha for rect masks (0 = ignore region alpha). */
@@ -820,75 +819,73 @@ static void wm_draw_region_backdrop_blur(
         use_glass ? GPU_SHADER_2D_BACKDROP_LIQUID_GLASS : GPU_SHADER_2D_BACKDROP_COMPOSITE);
     GPU_shader_bind(sh);
 
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material"), 4, 1, material);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material2"), 4, 1, material2);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_rect"), 4, 1, mask_rect);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_info"), 4, 1, mask_info);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_corners"), 4, 1, mask_corners);
-  /* Dispersion. */
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_clamp"), 4, 1, blur_clamp);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_geom"), 4, 1, rectg);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_icon"), 4, 1, rectt);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_rect"), 4, 1, blur_rect);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material"), 4, 1, material);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material2"), 4, 1, material2);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_rect"), 4, 1, mask_rect);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_info"), 4, 1, mask_info);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_corners"), 4, 1, mask_corners);
+    /* Dispersion. */
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_clamp"), 4, 1, blur_clamp);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_geom"), 4, 1, rectg);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_icon"), 4, 1, rectt);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_rect"), 4, 1, blur_rect);
 
-  gpu::Texture *region_tx = wm_draw_region_texture(region, view);
+    GPU_texture_bind(region_tx,    GPU_shader_get_sampler_binding(sh, "region_tx"));
+    GPU_texture_bind(blur.texture, GPU_shader_get_sampler_binding(sh, "blur_tx"));
 
-  GPU_texture_bind(region_tx,    GPU_shader_get_sampler_binding(sh, "region_tx"));
-  GPU_texture_bind(blur.texture, GPU_shader_get_sampler_binding(sh, "blur_tx"));
+    if (use_glass) {
+      const LiquidGlassShapesAppearance a = liquidGlassAppearance();
 
-  if (use_glass) {
-    const LiquidGlassShapesAppearance a = liquidGlassAppearance();
+      const float gradient0[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+      const float gradient1[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+      float layer_style[3][4], layer_rim[3][4];
+      for (int i = 0; i < 3; i++) {
+        const LiquidGlassLayerStyle &l = a.layers[i];
+        const float style[4] = {l.alpha, l.fill, l.saturation, l.matte};
+        const float rim[4] = {l.rim, l.refracts ? 1.0f : 0.0f, l.plainAlpha, 0.0f};
 
-    const float gradient0[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    const float gradient1[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    float layer_style[3][4], layer_rim[3][4];
-    for (int i = 0; i < 3; i++) {
-      const LiquidGlassLayerStyle &l = a.layers[i];
-      const float style[4] = {l.alpha, l.fill, l.saturation, l.matte};
-      const float rim[4] = {l.rim, l.refracts ? 1.0f : 0.0f, l.plainAlpha, 0.0f};
+        memcpy(layer_style[i], style, sizeof(style));
+        memcpy(layer_rim[i], rim, sizeof(rim));
+      }
 
-      memcpy(layer_style[i], style, sizeof(style));
-      memcpy(layer_rim[i], rim, sizeof(rim));
+      /* x: shadow strength, y: shadow blur px, z: shadow drop px (all unused while strength is 0),
+      * w: gradient length px. */
+      const float shadow[4] = {
+          a.shadowStrength,
+          a.shadowBlur,
+          a.shadowDrop,
+          float(reg_size.x)
+      };
+
+      const float min_dim = 2.0f * min(mask_rect[2], mask_rect[3]);
+      /* z: rim band px, w: rim scale. x, y unused. */
+      const float params[4] = {
+          0.0f, 0.0f,
+          max(p.glass_edge * min_dim, 1.0f),
+          a.rimDarkAppearanceScale
+      };
+      /* x: lens band px, y: edge pull px, z: aberration px, w: highlight amount. */
+      const float lens[4] = {
+          p.glass_refraction * min_dim,
+          p.glass_curve * min_dim,
+          p.glass_aberration * min_dim,
+          p.glass_highlight
+      };
+      const float light[4] = {
+          p.light_dir[0],
+          p.light_dir[1],
+          0.0f, 0.0f
+      };
+
+      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_lens"), 4, 1, lens);
+      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_light"), 4, 1, light);
+      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient0"), 4, 1, gradient0);
+      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient1"), 4, 1, gradient1);
+      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"), 4, 3, &layer_style[0][0]);
+      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"), 4, 3, &layer_rim[0][0]);
+      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_params"), 4, 1, params);
+      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_shadow"), 4, 1, shadow);
     }
-
-    /* w: gradient length px (x, y, z: shadow, currently off). */
-    const float shadow[4] = {
-        a.shadowStrength,
-        a.shadowBlur,
-        a.shadowDrop,
-        float(reg_size.x)
-    };
-
-    const float min_dim = 2.0f * min(mask_rect[2], mask_rect[3]);
-    /* z: rim band px, w: rim scale. x, y unused. */
-    const float params[4] = {
-        0.0f, 0.0f,
-        max(p.glass_edge * min_dim, 1.0f),
-        a.rimDarkAppearanceScale
-    };
-    /* x: lens band px, y: edge pull px, z: aberration px, w: highlight amount. */
-    const float lens[4] = {
-        p.glass_refraction * min_dim,
-        p.glass_curve * min_dim,
-        p.glass_aberration * min_dim,
-        p.glass_highlight
-    };
-    const float light[4] = {
-        p.light_dir[0],
-        p.light_dir[1],
-        0.0f, 0.0f
-    };
-
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_lens"), 4, 1, lens);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_light"), 4, 1, light);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient0"), 4, 1, gradient0);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient1"), 4, 1, gradient1);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"), 4, 3, &layer_style[0][0]);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"), 4, 3, &layer_rim[0][0]);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_params"), 4, 1, params);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_shadow"), 4, 1, shadow);
-  }
-
 
     GPU_blend(GPU_BLEND_ALPHA_PREMULT);
     gpu::Batch *quad = GPU_batch_preset_quad();
@@ -900,7 +897,7 @@ static void wm_draw_region_backdrop_blur(
   /* Popups and other regions with a single exact mask rect (menus, popovers). Per-item rects
    * recorded below are composited separately, in addition to this one. */
   if (panel_inner) {
-
+    /* Single exact mask rect (menus, popovers). Boost the lens by this popup's own size. */
     composite(blur_params_size_boosted(p, rcti_short_side(*panel_inner)),
               panel_inner, p.corner_radius, p.corners);
   }
@@ -927,7 +924,8 @@ static void wm_draw_region_backdrop_blur(
       /* Each draw covers the whole region, so clip it to this element (+1 px AA margin). */
       GPU_scissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
 
-
+      /* Boost the lens by this element's own size, then apply the hover/selected emphasis the
+       * widget recorded. */
       BackdropBlurParams ip = blur_params_size_boosted(p, rcti_short_side(it.rect));
       if (it.strength > 0.0f) {
         ip = blur_params_intensified(ip, it.strength);
@@ -945,7 +943,8 @@ static void wm_draw_region_backdrop_blur(
   GPU_texture_unbind(blur.texture);
 }
 
-/* Blur (optionally) then blend, and record the rect as drawn. */
+/* Blur (optionally), then blend. Regions that recorded no shapes fall back to the
+ * region-alpha mask. */
 static void wm_draw_region_blend_backdrop(
   wmWindow *win, ARegion *region, const BackdropBlurParams *blur, const rcti *panel_inner = nullptr)
 {

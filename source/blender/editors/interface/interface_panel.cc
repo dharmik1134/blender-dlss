@@ -1289,9 +1289,9 @@ static void panel_draw_softshadow(const rctf *box_rect,
   draw_dropshadow(&shadow_rect, radius, shadow_width, 1.0f, shadow_alpha);
 }
 
-/* Sidebar and tool-properties panels float over the scene, so they use their own colors. */
-// static ThemeColorID panel_theme_id(const ARegion *region, const ThemeColorID regular)
-
+/* Sidebar and tool-properties regions float over the scene, so their panels read dedicated
+ * colors (alpha can be lowered for backdrop blur). Panels in other editors keep the regular
+ * theme colors, and header-less panels still use TH_BACK. */
 static void panel_color_get(const ARegion *region,
                             const ThemeColorID id,
                             float r_color[4])
@@ -1301,12 +1301,21 @@ static void panel_color_get(const ARegion *region,
   if (is_sidebar) {
     const ThemeUI &tui = theme::theme_get()->tui;
     const uchar *src = nullptr;
+
     switch (id) {
-      case TH_PANEL_HEADER: src = tui.sidebar_panel_header; break;
-      case TH_PANEL_BACK: src = tui.sidebar_panel_back; break;
-      case TH_PANEL_SUB_BACK: src = tui.sidebar_panel_sub_back; break;
-      default: break;
+      case TH_PANEL_HEADER:
+        src = tui.sidebar_panel_header;
+        break;
+      case TH_PANEL_BACK: 
+        src = tui.sidebar_panel_back;
+        break;
+      case TH_PANEL_SUB_BACK:
+        src = tui.sidebar_panel_sub_back;
+        break;
+      default:
+        break;
     }
+
     if (src) {
       rgba_uchar_to_float(r_color, src);
       return;
@@ -1332,6 +1341,14 @@ static void panel_draw_aligned_backdrop(const ARegion *region,
   const bTheme *btheme = theme::theme_get();
   const float aspect = panel->runtime->block->aspect;
   const float radius = btheme->tui.panel_roundness * U.widget_unit * 0.5f / aspect;
+
+ // !!!(Tri): Invasive and changes many fields and collapsed headers...
+  // /* Panel roundness. */
+  // float radius = btheme->tui.panel_roundness * U.widget_unit * 0.5f / aspect; // TODO(Tri): relative_corner_radius()
+  // if (btheme->tui.panel_blur.enable) {
+  //   const float short_side = float(min_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect)));
+  //   radius = max_ff(radius, relative_corner_radius(btheme->tui.panel_roundness, short_side) / aspect);
+  // }
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   GPU_blend(GPU_BLEND_ALPHA);
@@ -1377,10 +1394,13 @@ static void panel_draw_aligned_backdrop(const ARegion *region,
     draw_layout_panels_backdrop(region, panel, radius, subpanel_backcolor);
   }
 
-  // /* Record the panel rect for the blur to follow panels, not the whole region. */
-  // if (region->overlap && !is_subpanel) { // !!!(Tri): Wrong
+  /* Record the top-level panel rect (region pixels) for the backdrop blur, so only panels are
+   * blurred and not the gaps between them. It uses the radius the panel is drawn with, so mask
+   * and shape match. The soft shadow lies outside the rect and stays unblurred.
+   * Skipped: sub-panels (inside the parent's rect), and header-less panels (popover wrappers;
+   * toolbar buttons record themselves). */
+  // TODO(Tri): has_header is a coarse filter; revisit if header-less wrapper panels that should blur show up.
 
-// TODO(Tri): R: has_header is invasive & excludes other header-less wrapper panels (If any exist that should actually blur)
   /* Record the panel rect so the blur follows panels and not the whole region.
    * The toolbar wraps its buttons in a header-less panel; its buttons record themselves. */
   if (region->overlap && !is_subpanel && has_header && region->regiontype != RGN_TYPE_TOOLS) {
@@ -1388,7 +1408,9 @@ static void panel_draw_aligned_backdrop(const ARegion *region,
     panel_rect.xmin = rect->xmin;
     panel_rect.xmax = rect->xmax;
     panel_rect.ymin = is_open ? rect->ymin : header_rect->ymin;
-    panel_rect.ymax = has_header ? header_rect->ymax : rect->ymax;
+
+    panel_rect.ymax = header_rect->ymax;
+    // panel_rect.ymax = has_header ? header_rect->ymax : rect->ymax;
 
     region->runtime->blur_rects.append({panel_rect, radius, {1, 1, 1, 1}});
   }

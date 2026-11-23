@@ -16,40 +16,9 @@ namespace blender {
 
 struct ARegion;
 struct GPUOffScreen;
-// struct uiWidgetColors;
 struct wmWindow;
 
 constexpr int BLUR_LEVELS_MAX = 5;
-
-// struct BackdropBlurContext {
-//   gpu::Texture *source_tx;   /* What to capture: window back buffer or a region color texture. */
-//   gpu::FrameBuffer *source_fb;
-//   int2 size;                 /* Size of the source in px. */
-//   int2 origin;               /* Window px of the source's (0,0): region winrct min for nodes, 0 for windows. */
-// };
-
-// class BackdropBlurCache {   /* One per window (key: wmWindow *), or per region for nodes. */
-//   int2 size_;
-//   GPUOffScreen *capture_, *level_[BLUR_LEVELS_MAX];
-//   bool valid_;
-//   Vector<rcti> blended_;
-//  public:
-//   bool ensure(int2 size);
-//   bool stale(const rcti &r) const;
-//   void invalidate();
-//   void mark_drawn(const rcti &r);
-//   void free();
-// };
-
-// /* Capture if stale, run the Kawase chain over `rect` (source px). Returns false on failure. */
-// bool backdrop_blur_run(BackdropBlurCache &cache, const BackdropBlurContext &ctx,
-//                        const rcti &rect, float radius);
-
-// /* One masked composite draw. */
-// void backdrop_blur_composite(const BackdropBlurCache &cache, const BackdropBlurParams &p,
-//                              const BackdropBlurContext &ctx, const rcti &rect,
-//                              const rcti *inner, float radius, const float corners[4],
-
 
 struct BackdropBlurParams {
   float radius, saturation, contrast, brightness, dispersion, bloom;
@@ -90,8 +59,6 @@ struct BackdropBlurCache {
   bool valid_ = false;
   Vector<rcti> blended_;
 };
-
-// MARK: - `wm_backdrop_blur.cc`
 
 BackdropBlurCache &wm_backdrop_blur_cache_get(const void *key);
 void wm_backdrop_blur_window_free(const void *key);

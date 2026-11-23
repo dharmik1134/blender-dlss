@@ -3093,6 +3093,9 @@ static void widget_draw_text_icon(const uiFontStyle *fstyle,
 
   const uchar *icon_color = (but->col[3] != 0) ? but->col : wcol->text;
 
+  /* If there's an icon too (made with uiDefIconTextBut) then draw the icon
+   * and offset the text label to accommodate it */
+
   /* Big previews with optional text label below */
   if (but->flag & BUT_ICON_PREVIEW && block_is_menu(but->block)) {
     const BIFIconID icon = button_icon(but);

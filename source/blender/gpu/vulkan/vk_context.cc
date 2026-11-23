@@ -88,7 +88,7 @@ void VKContext::sync_backbuffer()
       vk_extent_ = swap_chain_data.extent;
       vk_extent_.width = max_uu(vk_extent_.width, 1u);
       vk_extent_.height = max_uu(vk_extent_.height, 1u);
-      surface_texture_ = GPU_texture_create_2d( // Vulkan hits (vk_backbuffer_blit, surface_texture_) suggest the backbuffer is already abstracted as a texture there
+      surface_texture_ = GPU_texture_create_2d(
           "back-left",
           vk_extent_.width,
           vk_extent_.height,

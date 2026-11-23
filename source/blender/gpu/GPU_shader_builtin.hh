@@ -116,7 +116,7 @@ enum GPUBuiltinShader {
   GPU_SHADER_2D_UPDATE_MIPMAPS_SRGBA_8_8_8_8,
   GPU_SHADER_2D_UPDATE_MIPMAPS_SRGBA_8_8_8_8_LAYERED,
 
-  /** Compute shaders for backdrop-blur & UI materials. */
+  /** Fragment shaders for backdrop-blur & UI materials. */
   GPU_SHADER_2D_BACKDROP_BLUR,
   GPU_SHADER_2D_BACKDROP_COMPOSITE,
   GPU_SHADER_2D_BACKDROP_LIQUID_GLASS,
