@@ -240,51 +240,51 @@ static bool isect_aabb_aabb_v2(const Bounds<float2> &a, const Bounds<float2> &b)
 class BrushBounds {
   /* The falloff shape is either Sphere or Projected (PAINT_FALLOFF_SHAPE_SPHERE /
    * PAINT_FALLOFF_SHAPE_TUBE). */
-  eBrushFalloffShape falloff_shape;
+  eBrushFalloffShape falloff_shape_;
 
   /** Used for #PAINT_FALLOFF_SHAPE_SPHERE. */
-  Bounds<float3> sphere_bounds;
+  Bounds<float3> sphere_bounds_;
 
   /** Used for #PAINT_FALLOFF_SHAPE_TUBE. */
-  float3 location;
-  float3 plane_x;
-  float3 plane_y;
-  Bounds<float2> view_bounds;
+  float3 location_;
+  float3 plane_x_;
+  float3 plane_y_;
+  Bounds<float2> view_bounds_;
 
  public:
   BrushBounds(const eBrushFalloffShape shape,
               const float3 &center,
               const float radius,
               const float3 &view_normal)
-      : falloff_shape(shape),
-        sphere_bounds(center - radius, center + radius),
-        location(center),
-        view_bounds(float2(-radius), float2(radius))
+      : falloff_shape_(shape),
+        sphere_bounds_(center - radius, center + radius),
+        location_(center),
+        view_bounds_(float2(-radius), float2(radius))
   {
     if (shape == PAINT_FALLOFF_SHAPE_TUBE) {
       /* The x and y axis of the plane we're projecting onto. */
-      plane_x = math::normalize(math::orthogonal(view_normal));
-      plane_y = math::cross(view_normal, plane_x);
+      plane_x_ = math::normalize(math::orthogonal(view_normal));
+      plane_y_ = math::cross(view_normal, plane_x_);
     }
   }
 
   bool intersects_triangle(const float3 &p0, const float3 &p1, const float3 &p2) const
   {
-    switch (falloff_shape) {
+    switch (falloff_shape_) {
       case PAINT_FALLOFF_SHAPE_SPHERE: {
         Bounds<float3> tri_bounds(p0);
         math::min_max(p1, tri_bounds.min, tri_bounds.max);
         math::min_max(p2, tri_bounds.min, tri_bounds.max);
         /* TODO: Use #Bounds.intersects. */
         return isect_aabb_aabb_v3(
-            sphere_bounds.min, sphere_bounds.max, tri_bounds.min, tri_bounds.max);
+            sphere_bounds_.min, sphere_bounds_.max, tri_bounds.min, tri_bounds.max);
       }
       case PAINT_FALLOFF_SHAPE_TUBE: {
         Bounds<float2> tri_bounds(project_2d(p0));
         math::min_max(project_2d(p1), tri_bounds.min, tri_bounds.max);
         math::min_max(project_2d(p2), tri_bounds.min, tri_bounds.max);
         /* TODO: Use #Bounds.intersects. */
-        return isect_aabb_aabb_v2(view_bounds, tri_bounds);
+        return isect_aabb_aabb_v2(view_bounds_, tri_bounds);
       }
     }
     BLI_assert_unreachable();
@@ -293,11 +293,11 @@ class BrushBounds {
 
   bool intersects_segment(const float3 &start, const float3 &end) const
   {
-    switch (falloff_shape) {
+    switch (falloff_shape_) {
       case PAINT_FALLOFF_SHAPE_SPHERE:
-        return sphere_bounds.intersects_segment(start, end);
+        return sphere_bounds_.intersects_segment(start, end);
       case PAINT_FALLOFF_SHAPE_TUBE:
-        return view_bounds.intersects_segment(project_2d(start), project_2d(end));
+        return view_bounds_.intersects_segment(project_2d(start), project_2d(end));
     }
     BLI_assert_unreachable();
     return true;
@@ -305,10 +305,10 @@ class BrushBounds {
 
   bool intersects_bounds(const Bounds<float3> &bounds) const
   {
-    switch (falloff_shape) {
+    switch (falloff_shape_) {
       case PAINT_FALLOFF_SHAPE_SPHERE:
         /* TODO: Use #Bounds.intersects. */
-        return isect_aabb_aabb_v3(sphere_bounds.min, sphere_bounds.max, bounds.min, bounds.max);
+        return isect_aabb_aabb_v3(sphere_bounds_.min, sphere_bounds_.max, bounds.min, bounds.max);
       case PAINT_FALLOFF_SHAPE_TUBE: {
         /* Project the corners of the 3D bounds to create 2D bounds. */
         const std::array corners = bounds::corners(bounds);
@@ -317,7 +317,7 @@ class BrushBounds {
           math::min_max(project_2d(corner), projected_bounds.min, projected_bounds.max);
         }
         /* TODO: Use #Bounds.intersects. */
-        return isect_aabb_aabb_v2(view_bounds, projected_bounds);
+        return isect_aabb_aabb_v2(view_bounds_, projected_bounds);
       }
     }
     BLI_assert_unreachable();
@@ -330,8 +330,8 @@ class BrushBounds {
    */
   float2 project_2d(const float3 &position) const
   {
-    const float3 offset = position - location;
-    return float2(math::dot(offset, plane_x), math::dot(offset, plane_y));
+    const float3 offset = position - location_;
+    return float2(math::dot(offset, plane_x_), math::dot(offset, plane_y_));
   }
 };
 
