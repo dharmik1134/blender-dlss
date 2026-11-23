@@ -911,7 +911,7 @@ static void foreach_run(const PaintStepContext &ctx,
   const StrokeCache &cache = ctx.cache;
   const ImageData *mask_data = ctx.mask_data;
   const bool is_mask_inverted = ctx.is_mask_inverted;
-  const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Texture3D);
+  const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, PaintMode::Texture3D);
   const bool use_mask_texture = mask_tex->tex != nullptr;
 
   const float3 location = cache.location_symm;
