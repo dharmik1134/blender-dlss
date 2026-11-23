@@ -481,11 +481,7 @@ static wmOperatorStatus actkeys_deselectall_exec(bContext *C, wmOperator *op)
     }
   }
 
-  /* set notifier that keyframe selection have changed */
   WM_event_add_notifier(C, NC_ANIMATION | ND_KEYFRAME | NA_SELECTED, nullptr);
-  /* if (ANIM_animdata_can_have_greasepencil(eAnimCont_Types(eAnimCont_Types(ac.datatype)))) {
-    WM_event_add_notifier(C, NC_ANIMATION | ND_ANIMCHAN | NA_SELECTED, nullptr);
-  } */
   return OPERATOR_FINISHED;
 }
 
