@@ -23,6 +23,7 @@
 #include "BLI_resource_scope.hh"
 #include "BLI_task.hh"
 #include "BLI_threads.hh"
+#include "BLI_unique_hash.hh"
 
 #include "DNA_customdata_types.h"
 
@@ -51,6 +52,8 @@
 
 #include "gpu_shader_create_info.hh"
 #include "gpu_shader_geometry_field_defines.hh"
+
+#include "IMB_colormanagement.hh"
 
 #include "CLG_log.h"
 
@@ -213,6 +216,7 @@ static const bke::GList::DataVariant *find_plain_attribute(const bke::GeometryCo
 
 /** An attribute input of the shader, which is loaded from a buffer. */
 struct ShaderInput {
+  const fn::FieldInput *field_input = nullptr;
   /** Name of the GPU material attribute that represents the input. */
   std::string attribute_name;
   GPUTypeInfo type_info;
@@ -275,6 +279,7 @@ class FieldShaderBuilder {
   const GPUTypeInfo output_type_;
 
   GPUMaterial *material_ = nullptr;
+  std::shared_ptr<GPUMaterial> material_owner_;
   bool failed_ = false;
 
   /** The link of every output of the compiled operations. */
@@ -294,13 +299,6 @@ class FieldShaderBuilder {
         field_(field),
         output_type_(output_type)
   {
-  }
-
-  ~FieldShaderBuilder()
-  {
-    if (material_) {
-      GPU_material_free_single(material_);
-    }
   }
 
   /**
@@ -361,6 +359,7 @@ class FieldShaderBuilder {
   {
     material_ = GPU_material_from_callbacks(
         GPU_MAT_GEOMETRY_NODES, &construct_material_cb, &generate_code_cb, this, 0);
+    material_owner_ = std::shared_ptr<GPUMaterial>(material_, GPU_material_free_single);
     if (failed_) {
       return false;
     }
@@ -369,17 +368,29 @@ class FieldShaderBuilder {
     if (!GPU_material_textures(material_).is_empty()) {
       return false;
     }
-    for (const GPUMaterialAttribute &attribute : GPU_material_attributes(material_)) {
-      if (!this->find_input(attribute.name)) {
-        return false;
-      }
-    }
-    return GPU_material_get_shader(material_) != nullptr;
+    return this->has_all_inputs() && GPU_material_get_shader(material_) != nullptr;
+  }
+
+  /**
+   * Use a material that was built for an equal field before, see #material_cache_key. Only the
+   * inputs have to be found, in the same order as when building the material.
+   */
+  bool use_material(std::shared_ptr<GPUMaterial> material)
+  {
+    material_owner_ = std::move(material);
+    material_ = material_owner_.get();
+    Set<const fn::FieldOperation *> visited;
+    return this->add_inputs(field_, visited) && this->has_all_inputs();
   }
 
   GPUMaterial *material() const
   {
     return material_;
+  }
+
+  const std::shared_ptr<GPUMaterial> &material_owner() const
+  {
+    return material_owner_;
   }
 
   const ShaderInput *find_input(const StringRef attribute_name) const
@@ -403,6 +414,46 @@ class FieldShaderBuilder {
   }
 
  private:
+  bool has_all_inputs() const
+  {
+    for (const GPUMaterialAttribute &attribute : GPU_material_attributes(material_)) {
+      if (!this->find_input(attribute.name)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Add the inputs of the field in the order in which #link_field adds them. */
+  bool add_inputs(const fn::GField &field, Set<const fn::FieldOperation *> &visited)
+  {
+    const fn::GField &field_ref = field.deref_field_ref();
+    if (const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant())) {
+      const fn::FieldInput &field_input = *input->node;
+      if (dynamic_cast<const fn::IndexFieldInput *>(&field_input)) {
+        return true;
+      }
+      for (const std::unique_ptr<ShaderInput> &shader_input : inputs_) {
+        if (shader_input->field_input == &field_input) {
+          return true;
+        }
+      }
+      const std::optional<GPUTypeInfo> type_info = get_gpu_type_info(field_ref.cpp_type());
+      return type_info && this->add_input(field_input, *type_info);
+    }
+    if (const auto *multi_fn = std::get_if<fn::GField::MultiFn>(&field_ref.variant())) {
+      if (!visited.add(multi_fn->node.get())) {
+        return true;
+      }
+      for (const fn::GField &input : multi_fn->node->inputs()) {
+        if (!this->add_inputs(input, visited)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
   static void construct_material_cb(void *thunk, GPUMaterial *material)
   {
     FieldShaderBuilder &builder = *static_cast<FieldShaderBuilder *>(thunk);
@@ -458,11 +509,28 @@ class FieldShaderBuilder {
       input_links_.add(&field_input, link);
       return link;
     }
+    const ShaderInput *input = this->add_input(field_input, type_info);
+    if (!input) {
+      return nullptr;
+    }
+    GPUNodeLink *link;
+    GPU_link(material_,
+             type_info.set_function,
+             GPU_attribute(material_, CD_AUTO_FROM_NAME, input->attribute_name.c_str()),
+             &link);
+    input_links_.add(&field_input, link);
+    return link;
+  }
+
+  /** Add an input that is loaded from a buffer, and find its values. */
+  const ShaderInput *add_input(const fn::FieldInput &field_input, const GPUTypeInfo &type_info)
+  {
     if (inputs_.size() >= max_inputs_num()) {
       /* There are no more input buffers. */
       return nullptr;
     }
     auto input = std::make_unique<ShaderInput>();
+    input->field_input = &field_input;
     input->type_info = type_info;
     if (const auto *attribute_input = dynamic_cast<const bke::AttributeFieldInput *>(&field_input))
     {
@@ -504,14 +572,8 @@ class FieldShaderBuilder {
     else {
       return nullptr;
     }
-    GPUNodeLink *link;
-    GPU_link(material_,
-             type_info.set_function,
-             GPU_attribute(material_, CD_AUTO_FROM_NAME, input->attribute_name.c_str()),
-             &link);
     inputs_.append(std::move(input));
-    input_links_.add(&field_input, link);
-    return link;
+    return inputs_.last().get();
   }
 
   /** Get the link of every output of the operation, adding its nodes to the graph if necessary. */
@@ -796,8 +858,135 @@ static InputBufferCache &input_buffer_cache()
   return cache;
 }
 
+static void add_to_material_cache_key(const fn::GField &field,
+                                      UniqueHashBytes &bytes,
+                                      Map<const void *, int> &node_ids,
+                                      fn::FieldHashDeep &deep_hash_cache)
+{
+  const fn::GField &field_ref = field.deref_field_ref();
+  const CPPType &type = field_ref.cpp_type();
+  bytes.add(&type);
+  if (const void *value = field_ref.get_if_constant()) {
+    /* The exact bytes are stored in the uniforms, so -0 and 0 are different here. All types of
+     * GPU fields are trivial without padding. */
+    bytes.add(int8_t(0));
+    bytes.data.extend(Span(static_cast<const std::byte *>(value), type.size));
+    return;
+  }
+  const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant());
+  const auto *multi_fn = std::get_if<fn::GField::MultiFn>(&field_ref.variant());
+  const void *node = input ? static_cast<const void *>(input->node.get()) :
+                             static_cast<const void *>(multi_fn->node.get());
+  if (multi_fn) {
+    bytes.add(multi_fn->output_i);
+  }
+  /* Nodes that are used several times are only added to the graph once. */
+  if (const int *id = node_ids.lookup_ptr(node)) {
+    bytes.add(int8_t(1));
+    bytes.add(*id);
+    return;
+  }
+  node_ids.add_new(node, node_ids.size());
+  if (input) {
+    bytes.add(int8_t(2));
+    const int64_t start = bytes.data.size();
+    input->node->hash_unique(bytes, deep_hash_cache);
+    bytes.add(bytes.data.size() - start);
+    return;
+  }
+  bytes.add(int8_t(3));
+  multi_fn->node->multi_function().hash_unique(bytes);
+  for (const fn::GField &input_field : multi_fn->node->inputs()) {
+    add_to_material_cache_key(input_field, bytes, node_ids, deep_hash_cache);
+  }
+}
+
+/**
+ * Identifies the GPU material of a supported field, which only depends on what is hashed here:
+ * the multi-functions (see #MultiFunctionWithGPU), the constants, the inputs, and which nodes are
+ * shared, like in #FieldShaderBuilder.
+ */
+static UniqueHash material_cache_key(const fn::GField &field)
+{
+  UniqueHashBytes bytes;
+  Map<const void *, int> node_ids;
+  fn::FieldHashDeep deep_hash_cache;
+  add_to_material_cache_key(field, bytes, node_ids, deep_hash_cache);
+  /* Read when linking the conversion of colors to floats. */
+  float3 luminance_coefficients;
+  IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
+  bytes.add(luminance_coefficients);
+  const XXH128_hash_t hash = XXH3_128bits(bytes.data.data(), bytes.data.size());
+  return UniqueHash{hash.low64, hash.high64};
+}
+
+/**
+ * GPU materials of fields that were evaluated before, so that their graph doesn't have to be built
+ * and their code doesn't have to be generated again for every evaluation. Like for
+ * #InputBufferCache, materials are only added after they were used, so that the upload of their
+ * uniforms is ordered before commands of other contexts.
+ */
+class MaterialCache {
+ private:
+  struct Entry {
+    std::shared_ptr<GPUMaterial> material;
+    uint64_t last_use;
+  };
+
+  static constexpr int max_entries = 256;
+
+  Mutex mutex_;
+  Map<UniqueHash, Entry> entries_;
+  uint64_t use_count_ = 0;
+
+ public:
+  std::shared_ptr<GPUMaterial> lookup(const UniqueHash &key)
+  {
+    std::scoped_lock lock(mutex_);
+    Entry *entry = entries_.lookup_ptr(key);
+    if (!entry) {
+      return nullptr;
+    }
+    entry->last_use = ++use_count_;
+    return entry->material;
+  }
+
+  void add(const UniqueHash &key, std::shared_ptr<GPUMaterial> material)
+  {
+    std::scoped_lock lock(mutex_);
+    if (!entries_.add(key, {std::move(material), ++use_count_})) {
+      return;
+    }
+    if (entries_.size() > max_entries) {
+      const UniqueHash *oldest = nullptr;
+      uint64_t oldest_use = UINT64_MAX;
+      for (const auto item : entries_.items()) {
+        if (item.value.last_use < oldest_use) {
+          oldest = &item.key;
+          oldest_use = item.value.last_use;
+        }
+      }
+      entries_.remove(*oldest);
+    }
+  }
+
+  /** Free all materials, while a GPU context is active. */
+  void clear()
+  {
+    std::scoped_lock lock(mutex_);
+    entries_.clear();
+  }
+};
+
+static MaterialCache &material_cache()
+{
+  static MaterialCache cache;
+  return cache;
+}
+
 void free_gpu_resources()
 {
+  material_cache().clear();
   input_buffer_cache().clear();
 }
 
@@ -808,7 +997,15 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
                                                        const GPUTypeInfo &type_info)
 {
   FieldShaderBuilder builder(component, domain, domain_size, field, type_info);
-  if (!builder.build()) {
+  const UniqueHash material_key = material_cache_key(field);
+  const std::shared_ptr<GPUMaterial> cached_material = material_cache().lookup(material_key);
+  if (cached_material) {
+    if (!builder.use_material(cached_material)) {
+      CLOG_DEBUG(&LOG, "Inputs of the cached shader not found, evaluating on the CPU");
+      return std::nullopt;
+    }
+  }
+  else if (!builder.build()) {
     CLOG_DEBUG(&LOG, "Building the shader failed, evaluating on the CPU");
     return std::nullopt;
   }
@@ -888,6 +1085,9 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
    * after them. This is only needed when the scope reused an active context, ending the scope
    * does it otherwise. */
   GPU_flush();
+  if (!cached_material) {
+    material_cache().add(material_key, builder.material_owner());
+  }
 
   CLOG_DEBUG(
       &LOG,
