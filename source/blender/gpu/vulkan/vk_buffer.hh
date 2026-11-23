@@ -101,6 +101,51 @@ class VKBuffer : public NonCopyable {
     return alloc_size_in_bytes_;
   }
 
+  inline VmaAllocation allocation_get() const
+  {
+    return allocation_;
+  }
+
+  inline void set_size_in_bytes(size_t size_in_bytes)
+  {
+    BLI_assert(size_in_bytes <= alloc_size_in_bytes_);
+    size_in_bytes_ = size_in_bytes;
+  }
+
+  /**
+   * Attach an already-allocated, mapped, tracker-registered buffer from a pool.
+   */
+  inline void init_from_pooled(const VKResourceWithHandle<VkBuffer> &resource,
+                               VmaAllocation allocation,
+                               void *mapped_memory,
+                               size_t size_in_bytes,
+                               size_t alloc_size_in_bytes)
+  {
+    BLI_assert(!is_allocated());
+    BLI_assert(size_in_bytes <= alloc_size_in_bytes);
+    resource_ = resource;
+    allocation_ = allocation;
+    mapped_memory_ = mapped_memory;
+    size_in_bytes_ = size_in_bytes;
+    alloc_size_in_bytes_ = alloc_size_in_bytes;
+    async_timeline_ = 0;
+    allocation_failed_ = false;
+  }
+
+  /**
+   * Detach the underlying Vulkan buffer without unmapping or freeing it, transferring ownership
+   * back to a pool.
+   */
+  inline void release_to_pool()
+  {
+    resource_ = {};
+    allocation_ = VK_NULL_HANDLE;
+    mapped_memory_ = nullptr;
+    size_in_bytes_ = 0;
+    alloc_size_in_bytes_ = 0;
+    async_timeline_ = 0;
+  }
+
   const VKResourceWithHandle<VkBuffer> &resource() const
   {
     return resource_;
