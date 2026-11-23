@@ -428,12 +428,15 @@ void calc_brush_texture_factors(PaintMode paint_mode,
                                 const Brush &brush,
                                 Span<float3> positions,
                                 MutableSpan<float> factors);
-void calc_brush_texture_factors_with_mask_pressure(PaintMode paint_mode,
-                                                   const SculptSession &ss,
-                                                   const Brush &brush,
-                                                   float pressure,
-                                                   Span<float3> positions,
-                                                   MutableSpan<float> factors);
+void calc_brush_texture_factors(PaintMode paint_mode,
+                                const SculptSession &ss,
+                                const Brush &brush,
+                                Span<float3> positions,
+                                Span<float> factors,
+                                MutableSpan<float> texture_alpha_values);
+void apply_texture_pressure_mask(BrushMaskPressureFlags mask_pressure,
+                                 float pressure,
+                                 MutableSpan<float> texture_alpha_values);
 
 /**
  * Many brushes end up calculating translations from the original positions. Instead of applying
