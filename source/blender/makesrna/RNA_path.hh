@@ -21,7 +21,6 @@
 
 #include <utility>
 
-#include "BLI_assert.hh"
 #include "DNA_listBase.h"
 
 #include "RNA_types.hh"
