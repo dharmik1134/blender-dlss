@@ -29,6 +29,7 @@ set(SRC
   anim_filter_read_write.cc
   anim_filter_source.cc
   anim_filter_space_runtime.cc
+  anim_filter_tree_view.cc
   anim_ipo_utils.cc
   anim_markers.cc
   anim_motion_paths.cc
