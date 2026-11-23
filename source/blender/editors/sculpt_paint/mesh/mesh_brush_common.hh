@@ -428,6 +428,8 @@ void calc_brush_texture_factors(PaintMode paint_mode,
                                 const Brush &brush,
                                 Span<float3> positions,
                                 MutableSpan<float> factors);
+/* TODO: Replace this with overload with the one above once more places support
+ * #BrushMaskPressureFlags. */
 void calc_brush_texture_factors(PaintMode paint_mode,
                                 const SculptSession &ss,
                                 const Brush &brush,
