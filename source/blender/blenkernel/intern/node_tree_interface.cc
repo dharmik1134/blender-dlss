@@ -289,87 +289,87 @@ static void socket_data_read_data(BlendDataReader *reader, bNodeTreeInterfaceSoc
 /** \name Get full socket type from socket data.
  * \{ */
 
-template<typename T> StringRefNull socket_type_from_data_impl(const T & /*data*/);
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueFloat &data)
+template<typename T> UString socket_type_from_data_impl(const T & /*data*/);
+template<> UString socket_type_from_data_impl(const bNodeSocketValueFloat &data)
 {
   return *bke::node_static_socket_type(SOCK_FLOAT, data.subtype);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueInt &data)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueInt &data)
 {
   return *bke::node_static_socket_type(SOCK_INT, data.subtype);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueBoolean & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueBoolean & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_BOOLEAN, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueRotation & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueRotation & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_ROTATION, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueVector &data)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueVector &data)
 {
   return *bke::node_static_socket_type(SOCK_VECTOR, data.subtype, data.dimensions);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueRGBA & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueRGBA & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_RGBA, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueString &data)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueString &data)
 {
   return *bke::node_static_socket_type(SOCK_STRING, data.subtype);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueObject & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueObject & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_OBJECT, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueImage & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueImage & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_IMAGE, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueCollection & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueCollection & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_COLLECTION, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueTexture & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueTexture & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_TEXTURE, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueMaterial & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueMaterial & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_MATERIAL, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueFont & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueFont & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_FONT, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueScene & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueScene & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_SCENE, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueText & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueText & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_TEXT_ID, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueMask & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueMask & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_MASK, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueSound & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueSound & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_SOUND, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueMenu & /*data*/)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueMenu & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_MENU, PROP_NONE);
 }
-template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueIntVector &data)
+template<> UString socket_type_from_data_impl(const bNodeSocketValueIntVector &data)
 {
   return *bke::node_static_socket_type(SOCK_INT_VECTOR, data.subtype, data.dimensions);
 }
 
-static StringRefNull socket_type_from_data(const bNodeTreeInterfaceSocket &socket)
+static UString socket_type_from_data(const bNodeTreeInterfaceSocket &socket)
 {
-  StringRefNull socket_type;
+  UString socket_type;
   socket_data_to_static_type(socket.socket_type, [&]<typename SocketDataType>() {
     socket_type = socket_type_from_data_impl(get_socket_data_as<SocketDataType>(socket));
   });
@@ -661,6 +661,17 @@ void item_write_struct(BlendWriter *writer, bNodeTreeInterfaceItem &item)
   }
 }
 
+static size_t item_struct_size(const bNodeTreeInterfaceItem &item)
+{
+  switch (item.item_type) {
+    case NodeTreeInterfaceItemType::Socket:
+      return sizeof(bNodeTreeInterfaceSocket);
+    case NodeTreeInterfaceItemType::Panel:
+      return sizeof(bNodeTreeInterfacePanel);
+  }
+  return sizeof(bNodeTreeInterfaceItem);
+}
+
 static void item_read_data(BlendDataReader *reader, bNodeTreeInterfaceItem &item)
 {
   switch (item.item_type) {
@@ -692,9 +703,10 @@ static void item_read_data(BlendDataReader *reader, bNodeTreeInterfaceItem &item
       BLO_read_pointer_array_and_validate_size(reader, &panel.items_array, &panel.items_num);
 
       /* Read the direct-data for each interface item if possible. The pointer becomes null if the
-       * struct type is not known. */
+       * struct type is not known, or the data is too small for its type. */
       for (const int i : IndexRange(panel.items_num)) {
-        BLO_read_struct(reader, bNodeTreeInterfaceItem, &panel.items_array[i]);
+        BLO_read_struct_with_type_size<bNodeTreeInterfaceItem>(
+            reader, &panel.items_array[i], item_struct_size);
       }
       /* Forward compatibility: Discard unknown tree interface item types that may be introduced in
        * the future. Their pointer is set to null above. */
@@ -842,8 +854,8 @@ bool bNodeTreeInterfaceSocket::set_socket_type(const StringRef new_socket_type)
   return true;
 }
 
-[[maybe_unused]] static bool is_same_socket_base_type(const StringRef socket_type_a,
-                                                      const StringRef socket_type_b)
+[[maybe_unused]] static bool is_same_socket_base_type(const UString socket_type_a,
+                                                      const UString socket_type_b)
 {
   const bke::bNodeSocketType *typeinfo_a = bke::node_socket_type_find(socket_type_a);
   const bke::bNodeSocketType *typeinfo_b = bke::node_socket_type_find(socket_type_b);
@@ -861,8 +873,8 @@ bool bNodeTreeInterfaceSocket::set_socket_type(const StringRef new_socket_type)
 
 void bNodeTreeInterfaceSocket::update_socket_type()
 {
-  const StringRefNull new_socket_type = socket_types::socket_type_from_data(*this);
-  BLI_assert_msg(is_same_socket_base_type(this->socket_type, new_socket_type),
+  const UString new_socket_type = socket_types::socket_type_from_data(*this);
+  BLI_assert_msg(is_same_socket_base_type(UString(this->socket_type), new_socket_type),
                  "Cannot change socket base type without replacing socket data");
 
   if (new_socket_type != this->socket_type) {
@@ -1306,7 +1318,7 @@ bNodeTreeInterfaceSocket *add_interface_socket_from_node(
    * generated socket. */
   if (from_node.is_group() && from_sock.is_input() == is_input) {
     if (const bNodeTree *group = reinterpret_cast<const bNodeTree *>(from_node.id)) {
-      /* Copy interface socket directly from source group to avoid loosing data. */
+      /* Copy interface socket directly from source group to avoid losing data. */
       group->ensure_interface_cache();
       const bNodeTreeInterfaceSocket &src_io_socket =
           from_sock.is_input() ? *group->interface_inputs()[from_sock.index()] :
@@ -1398,6 +1410,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_TEXT_ID:
     case SOCK_MASK:
     case SOCK_SOUND:
+    case SOCK_DYNAMIC:
       return nullptr;
 
     case SOCK_FLOAT: {
@@ -1433,8 +1446,8 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
         case NTREE_COMPOSIT: {
           bNode *node = bke::node_add_node(&C, dst_tree, "CompositorNodeRGB"_ustr);
           bNodeSocket *socket = node->outputs.first();
-          *socket->default_value_typed<bNodeSocketValueFloat>() =
-              *static_cast<const bNodeSocketValueFloat *>(value);
+          *socket->default_value_typed<bNodeSocketValueRGBA>() =
+              *static_cast<const bNodeSocketValueRGBA *>(value);
           anim_basepaths.append(
               {src_property_path, get_socket_property_path(dst_tree, *socket, "default_value")});
           return node;
@@ -1442,8 +1455,8 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
         case NTREE_SHADER: {
           bNode *node = bke::node_add_node(&C, dst_tree, "ShaderNodeRGB"_ustr);
           bNodeSocket *socket = node->outputs.first();
-          *socket->default_value_typed<bNodeSocketValueFloat>() =
-              *static_cast<const bNodeSocketValueFloat *>(value);
+          *socket->default_value_typed<bNodeSocketValueRGBA>() =
+              *static_cast<const bNodeSocketValueRGBA *>(value);
           anim_basepaths.append(
               {src_property_path, get_socket_property_path(dst_tree, *socket, "default_value")});
           return node;
@@ -1593,6 +1606,7 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_ROTATION:
     case SOCK_MENU:
     case SOCK_FONT:
+    case SOCK_DYNAMIC:
       return nullptr;
 
     case SOCK_OBJECT: {
@@ -1755,6 +1769,11 @@ void bNodeTreeInterface::write(BlendWriter *writer)
 
 void bNodeTreeInterface::read_data(BlendDataReader *reader)
 {
+  /* Root item must be a panel, not checked elsewhere because it is embedded. */
+  if (this->root_panel.item.item_type != NodeTreeInterfaceItemType::Panel) {
+    BLO_read_data_invalidate(reader, "Corrupt .blend file, invalid node tree interface.");
+    this->root_panel = bNodeTreeInterfacePanel();
+  }
   item_types::item_read_data(reader, this->root_panel.item);
 
   this->runtime = MEM_new<bke::bNodeTreeInterfaceRuntime>(__func__);
