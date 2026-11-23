@@ -56,6 +56,7 @@
 #include "NOD_geometry.hh"
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_closure.hh"
+#include "NOD_geometry_nodes_execute.hh"
 #include "NOD_geometry_nodes_srna.hh"
 #include "NOD_menu_value.hh"
 #include "NOD_node_declaration.hh"
@@ -999,9 +1000,13 @@ static void set_scene_compositor_effect_property_common_properties(PropertyRNA *
   RNA_def_property_update_notifier(property, NC_SCENE | ND_COMPO_RESULT);
 }
 
-static bool is_geometry_nodes_value_input(PointerRNA &props)
+static bool is_geometry_nodes_value_input(const bke::GetSocketInferenceValueParams &p)
 {
-  return nodes::GeometryNodesInputType(RNA_enum_get(&props, "type")) ==
+  const int input_index = p.tree.interface_input_index(p.io_socket);
+  if (!nodes::input_has_attribute_toggle(p.tree, input_index)) {
+    return true;
+  }
+  return nodes::GeometryNodesInputType(RNA_enum_get(&p.props, "type")) ==
          nodes::GeometryNodesInputType::Value;
 }
 
@@ -1078,7 +1083,7 @@ static bke::bNodeSocketType *make_socket_type_bool()
         set_scene_compositor_effect_property_common_properties(property);
       };
   socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
-    if (is_geometry_nodes_value_input(p.props)) {
+    if (is_geometry_nodes_value_input(p)) {
       const bool value = RNA_boolean_get(&p.props, "value");
       p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value));
     }
@@ -1171,7 +1176,7 @@ static bke::bNodeSocketType *make_socket_type_rotation()
         set_scene_compositor_effect_property_common_properties(property);
       };
   socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
-    if (is_geometry_nodes_value_input(p.props)) {
+    if (is_geometry_nodes_value_input(p)) {
       float3 value_euler;
       RNA_float_get_array(&p.props, "value", value_euler);
       const math::Quaternion value = math::to_quaternion(math::EulerXYZ(value_euler));
@@ -1373,7 +1378,7 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
         set_scene_compositor_effect_property_common_properties(property);
       };
   socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
-    if (is_geometry_nodes_value_input(p.props)) {
+    if (is_geometry_nodes_value_input(p)) {
       const float value = RNA_float_get(&p.props, "value");
       p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value));
     }
@@ -1463,7 +1468,7 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
         set_scene_compositor_effect_property_common_properties(property);
       };
   socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
-    if (is_geometry_nodes_value_input(p.props)) {
+    if (is_geometry_nodes_value_input(p)) {
       const int value = RNA_int_get(&p.props, "value");
       p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value));
     }
@@ -1557,7 +1562,7 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
         set_scene_compositor_effect_property_common_properties(property);
       };
   socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
-    if (is_geometry_nodes_value_input(p.props)) {
+    if (is_geometry_nodes_value_input(p)) {
       /* Vector can have variable length. Zero initialize in case length is below 3. */
       float4 value_full = float4(0.0f);
       RNA_float_get_array(&p.props, "value", value_full);
@@ -1715,7 +1720,7 @@ static bke::bNodeSocketType *make_socket_type_rgba()
         set_scene_compositor_effect_property_common_properties(property);
       };
   socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
-    if (is_geometry_nodes_value_input(p.props)) {
+    if (is_geometry_nodes_value_input(p)) {
       ColorGeometry4f value;
       RNA_float_get_array(&p.props, "value", value);
       p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value));
@@ -1811,7 +1816,7 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
         set_scene_compositor_effect_property_common_properties(property);
       };
   socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
-    if (is_geometry_nodes_value_input(p.props)) {
+    if (is_geometry_nodes_value_input(p)) {
       const std::string value = RNA_string_get(&p.props, "value");
       p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value));
     }
@@ -1925,7 +1930,7 @@ static bke::bNodeSocketType *make_socket_type_menu()
         set_scene_compositor_effect_property_common_properties(property);
       };
   socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
-    if (is_geometry_nodes_value_input(p.props)) {
+    if (is_geometry_nodes_value_input(p)) {
       const nodes::MenuValue value(RNA_enum_get(&p.props, "value"));
       p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value));
     }
