@@ -67,6 +67,7 @@ class NodeDeclarationBuilder;
 class GatherAddNodeSearchParams;
 class GatherLinkSearchOpParams;
 class InferenceValue;
+struct GeoNodesCallData;
 struct NodeExtraInfoParams;
 namespace value_elem {
 class InverseElemEvalParams;
@@ -164,6 +165,14 @@ struct GetSocketInferenceValueParams {
   nodes::InferenceValue &r_value;
 };
 using SocketSrnaToInferenceValueFunction = void (*)(GetSocketInferenceValueParams &p);
+struct GetSocketEvalValueParams {
+  const bNodeTree &tree;
+  const bNodeTreeInterfaceSocket &io_socket;
+  const nodes::GeoNodesCallData *call_data;
+  PointerRNA &props;
+};
+using SocketSrnaToEvalValueFunction =
+    std::optional<SocketValueVariant> (*)(GetSocketEvalValueParams &p);
 
 /**
  * \brief Defines a socket type.
@@ -225,8 +234,12 @@ struct bNodeSocketType {
   /* Default value for this socket type. */
   const SocketValueVariant *geometry_nodes_default_value = nullptr;
 
-  SocketSrnaToInferenceValueFunction get_geometry_nodes_inference_value = nullptr;
-  SocketSrnaToInferenceValueFunction get_compositor_nodes_inference_value = nullptr;
+  /* TODO: Comment: what each callback reads, which RNA layout it expects, and what nullopt /
+   * leaving the value unchanged means for the caller. */
+  SocketSrnaToEvalValueFunction get_eval_value_from_rna_props__geometry_nodes = nullptr;
+  SocketSrnaToInferenceValueFunction get_inference_value_from_rna_props__geometry_nodes = nullptr;
+  SocketSrnaToInferenceValueFunction get_inference_value_from_rna_props__compositor_nodes =
+      nullptr;
 
   SocketMakeNodesInputSrnaFunction make_geometry_nodes_input_srna = nullptr;
   SocketMakeNodesInputSrnaFunction make_compositor_nodes_input_srna = nullptr;

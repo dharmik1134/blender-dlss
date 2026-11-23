@@ -1068,13 +1068,13 @@ Vector<InferenceValue> get_input_inference_values(ValueInferenceContext inferenc
     switch (inference_context) {
       case ValueInferenceContext::GeometryNodesModifier:
       case ValueInferenceContext::GeometryNodesOperator: {
-        get_inference_value_fn = stype->get_geometry_nodes_inference_value;
+        get_inference_value_fn = stype->get_inference_value_from_rna_props__geometry_nodes;
         break;
       }
       case ValueInferenceContext::CompositorStripModifier:
       case ValueInferenceContext::CompositorStripEffect:
       case ValueInferenceContext::CompositorSceneEffect: {
-        get_inference_value_fn = stype->get_compositor_nodes_inference_value;
+        get_inference_value_fn = stype->get_inference_value_from_rna_props__compositor_nodes;
         break;
       }
     }

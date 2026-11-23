@@ -115,7 +115,7 @@ class ResourceScope : NonMovable {
   /**
    * Utility method to construct an instance of type T that will be owned by the #ResourceScope.
    */
-  template<typename T, typename... Args> std::decay_t<T> &construct(Args &&...args);
+  template<typename T, typename... Args> T &construct(Args &&...args);
 
   /**
    * Allocate a buffer for the given type. The caller is responsible for initializing it before the
@@ -216,12 +216,10 @@ template<typename Func> inline void ResourceScope::add_destruct_call(Func func)
   this->add(buffer, [](void *data) { (*static_cast<Func *>(data))(); });
 }
 
-template<typename T, typename... Args>
-inline std::decay_t<T> &ResourceScope::construct(Args &&...args)
+template<typename T, typename... Args> inline T &ResourceScope::construct(Args &&...args)
 {
-  using DecayT = std::decay_t<T>;
-  destruct_ptr<DecayT> value_ptr = allocator_.construct<DecayT>(std::forward<Args>(args)...);
-  DecayT &value_ref = *value_ptr;
+  destruct_ptr<T> value_ptr = allocator_.construct<T>(std::forward<Args>(args)...);
+  T &value_ref = *value_ptr;
   this->add(std::move(value_ptr));
   return value_ref;
 }
