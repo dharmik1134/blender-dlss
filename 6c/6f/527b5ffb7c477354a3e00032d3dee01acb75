@@ -1,0 +1,1 @@
+Referenced by issue #167035, [MSVC] Blender build fails with error "Assertion failed: HasAnyErrors(), file F:\1\s\src\vctools\Compiler\CxxFE\sl\p1\c\Rebinder.cpp" on Windows with VS2026
