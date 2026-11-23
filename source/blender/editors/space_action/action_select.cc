@@ -2208,18 +2208,22 @@ static wmOperatorStatus handle_no_key_under_cursor(ed::animfilter::ChannelArena 
   return OPERATOR_FINISHED;
 }
 
-static wmOperatorStatus handle_channel_click(ed::animfilter::ChannelArena &channels,
-                                             View2D &v2d,
-                                             const int2 mval,
-                                             const ClickSelectRange range_mode,
-                                             const bool extend,
-                                             const bool deselect_all,
-                                             bool wait_to_deselect_others)
+/** Handle clicking on keyframes. */
+static wmOperatorStatus handle_channel_keys_click(ed::animfilter::ChannelArena &channels,
+                                                  View2D &v2d,
+                                                  const int2 mval,
+                                                  const ClickSelectRange range_mode,
+                                                  const bool extend,
+                                                  const bool deselect_all,
+                                                  bool wait_to_deselect_others)
 {
   using namespace ed::animfilter;
 
   if (extend) {
-    /* Weird logic copied from legacy system for parity. */
+    /* This is for handling selection on mouse-down. The clicked key can get selected immediately;
+     * other side-effects have to wait until it it clear what the user is actuall doing, since
+     * deselecting other keys should happen on click but not on drag or when extending the
+     * selection. This is why wait_to_deselect_others was introduced. */
     wait_to_deselect_others = false;
   }
 
@@ -2275,7 +2279,7 @@ static wmOperatorStatus handle_channel_click(ed::animfilter::ChannelArena &chann
   return ret_value;
 }
 
-/* handle clicking */
+/** Handle clicking on keys. */
 static wmOperatorStatus actkeys_clickselect_exec(bContext *C, wmOperator *op)
 {
   bAnimContext ac;
@@ -2310,7 +2314,7 @@ static wmOperatorStatus actkeys_clickselect_exec(bContext *C, wmOperator *op)
     else if (channel) {
       range_mode = ClickSelectRange::ROW;
     }
-    ret_value = handle_channel_click(
+    ret_value = handle_channel_keys_click(
         channels, ac.region->v2d, mval, range_mode, extend, deselect_all, wait_to_deselect_others);
   }
   else {
