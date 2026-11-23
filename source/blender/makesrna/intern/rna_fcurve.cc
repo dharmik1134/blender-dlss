@@ -735,13 +735,18 @@ static void rna_FCurve_range(FCurve *fcu, float range[2])
   BKE_fcurve_calc_range(fcu, range, range + 1, false);
 }
 
+static bool has_shown_is_valid_warning = false;
+
 static bool rna_FCurve_is_valid_get(PointerRNA * /* ptr */)
 {
-  /* This function comes from a time where the FCurve stored a flag that determined if it's path
-   * can be resolved. Conceptually that is not the correct approach since an FCurve can be used by
-   * 2 different objects and it may resolve only on one of them. The flag has since been removed,
-   * but the property is kept around for compatibility reasons. */
-  printf("WARNING: `is_valid` is deprecated and will always return true\n");
+  if (!has_shown_is_valid_warning) {
+    /* This function comes from a time where the FCurve stored a flag that determined if it's path
+     * can be resolved. Conceptually that is not the correct approach since an FCurve can be used
+     * by 2 different objects and it may resolve only on one of them. The flag has since been
+     * removed, but the property is kept around for compatibility reasons. */
+    printf("WARNING: `is_valid` is deprecated and will always return true\n");
+    has_shown_is_valid_warning = true;
+  }
   return true;
 }
 
