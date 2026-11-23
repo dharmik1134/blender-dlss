@@ -1073,6 +1073,22 @@ static std::optional<SocketValueVariant> get_data_block_eval_value_from_rna_prop
   return std::nullopt;
 }
 
+template<typename T>
+static void get_data_block_inference_value_from_rna_props(bke::GetSocketInferenceValueParams &p)
+{
+  SocketValueVariant value = load_data_block_input<T>(nullptr, p.props);
+  p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value.extract<T *>()));
+}
+
+template<typename T>
+static void get_data_block_inference_value_from_rna_props__geometry_nodes(
+    bke::GetSocketInferenceValueParams &p)
+{
+  if (is_geometry_nodes_value_input(p)) {
+    get_data_block_inference_value_from_rna_props<T>(p);
+  }
+}
+
 static bke::bNodeSocketType *make_socket_type_bool()
 {
   bke::bNodeSocketType *socktype = make_standard_socket_type(SOCK_BOOLEAN, PROP_NONE);
@@ -1318,6 +1334,13 @@ static bke::bNodeSocketType *make_socket_type_matrix()
                           r_generated);
   };
   socktype->get_inference_value_from_rna_props__geometry_nodes =
+      [](bke::GetSocketInferenceValueParams &p) {
+        if (is_geometry_nodes_value_input(p)) {
+          p.r_value = nodes::InferenceValue::from_primitive(
+              &p.scope.add_value(float4x4::identity()));
+        }
+      };
+  socktype->get_inference_value_from_rna_props__compositor_nodes =
       [](bke::GetSocketInferenceValueParams &p) {
         p.r_value = nodes::InferenceValue::from_primitive(
             &p.scope.add_value(float4x4::identity()));
@@ -2143,6 +2166,10 @@ static bke::bNodeSocketType *make_socket_type_object()
   socktype->geometry_nodes_default_value = &default_value;
   socktype->get_eval_value_from_rna_props__geometry_nodes =
       get_data_block_eval_value_from_rna_props<Object>;
+  socktype->get_inference_value_from_rna_props__geometry_nodes =
+      get_data_block_inference_value_from_rna_props__geometry_nodes<Object>;
+  socktype->get_inference_value_from_rna_props__compositor_nodes =
+      get_data_block_inference_value_from_rna_props<Object>;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2243,6 +2270,8 @@ static bke::bNodeSocketType *make_socket_type_collection()
   socktype->geometry_nodes_default_value = &default_value;
   socktype->get_eval_value_from_rna_props__geometry_nodes =
       get_data_block_eval_value_from_rna_props<Collection>;
+  socktype->get_inference_value_from_rna_props__geometry_nodes =
+      get_data_block_inference_value_from_rna_props__geometry_nodes<Collection>;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2288,6 +2317,8 @@ static bke::bNodeSocketType *make_socket_type_texture()
   socktype->geometry_nodes_default_value = &default_value;
   socktype->get_eval_value_from_rna_props__geometry_nodes =
       get_data_block_eval_value_from_rna_props<Tex>;
+  socktype->get_inference_value_from_rna_props__geometry_nodes =
+      get_data_block_inference_value_from_rna_props__geometry_nodes<Tex>;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2329,6 +2360,8 @@ static bke::bNodeSocketType *make_socket_type_image()
   socktype->geometry_nodes_default_value = &default_value;
   socktype->get_eval_value_from_rna_props__geometry_nodes =
       get_data_block_eval_value_from_rna_props<Image>;
+  socktype->get_inference_value_from_rna_props__geometry_nodes =
+      get_data_block_inference_value_from_rna_props__geometry_nodes<Image>;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2375,6 +2408,8 @@ static bke::bNodeSocketType *make_socket_type_material()
   socktype->geometry_nodes_default_value = &default_value;
   socktype->get_eval_value_from_rna_props__geometry_nodes =
       get_data_block_eval_value_from_rna_props<Material>;
+  socktype->get_inference_value_from_rna_props__geometry_nodes =
+      get_data_block_inference_value_from_rna_props__geometry_nodes<Material>;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2421,6 +2456,10 @@ static bke::bNodeSocketType *make_socket_type_font()
   socktype->geometry_nodes_default_value = &default_value;
   socktype->get_eval_value_from_rna_props__geometry_nodes =
       get_data_block_eval_value_from_rna_props<VFont>;
+  socktype->get_inference_value_from_rna_props__geometry_nodes =
+      get_data_block_inference_value_from_rna_props__geometry_nodes<VFont>;
+  socktype->get_inference_value_from_rna_props__compositor_nodes =
+      get_data_block_inference_value_from_rna_props<VFont>;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,
@@ -2540,6 +2579,8 @@ static bke::bNodeSocketType *make_socket_type_sound()
   socktype->geometry_nodes_default_value = &default_value;
   socktype->get_eval_value_from_rna_props__geometry_nodes =
       get_data_block_eval_value_from_rna_props<bSound>;
+  socktype->get_inference_value_from_rna_props__geometry_nodes =
+      get_data_block_inference_value_from_rna_props__geometry_nodes<bSound>;
   socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                 StructRNA &srna,
                                                 const bNodeTreeInterfaceSocket &socket,

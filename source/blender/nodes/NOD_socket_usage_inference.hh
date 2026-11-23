@@ -119,7 +119,6 @@ void infer_group_interface_usage(
 
 /**
  * Same as above, but automatically retrieves the input values from the given properties.
- * This is used with the geometry nodes modifier and node tools.
  */
 void infer_group_interface_inputs_usage(
     ValueInferenceContext inference_context,
