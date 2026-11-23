@@ -244,7 +244,10 @@ static void draw_effect_inputs(const bContext &C, PointerRNA &effect_ptr, ui::La
   Array<nodes::socket_usage_inference::SocketUsage> input_usages;
   input_usages.reinitialize(effect.node_group->interface_inputs().size());
   nodes::socket_usage_inference::infer_group_interface_inputs_usage(
-      *effect.node_group, properties_ptr, input_usages);
+      nodes::ValueInferenceContext::CompositorSceneEffect,
+      *effect.node_group,
+      properties_ptr,
+      input_usages);
 
   for (const bNodeTreeInterfaceItem *item : effect.node_group->tree_interface.root_panel.items()) {
     switch (item->item_type) {
@@ -381,8 +384,7 @@ static void draw_warnings(const bContext *C, ui::Layout &layout, PointerRNA &eff
         [](bContext * /*C*/, void *argN, StringRef /*tip*/) -> std::string {
           return *static_cast<std::string *>(argN);
         },
-        MEM_new<std::string>(__func__, message),
-        [](void *arg) { MEM_delete(static_cast<std::string *>(arg)); });
+        MEM_new<std::string>(__func__, message));
   }
 }
 
@@ -437,7 +439,7 @@ void register_scene_compositor_effects_panel(ARegionType *region_type)
 
 static void effect_panel_id(void * /*effect_link*/, char *r_name)
 {
-  BLI_strncpy(r_name, SCENE_COMPOSITOR_EFFECT_PANEL_IDNAME, MAX_NAME);
+  BLI_strncpy_utf8(r_name, SCENE_COMPOSITOR_EFFECT_PANEL_IDNAME, MAX_NAME);
 }
 
 void template_scene_compositor_effects(Layout * /*layout*/, bContext *C)

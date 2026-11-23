@@ -433,6 +433,7 @@ struct wmNotifier {
 #define ND_UNDO (6 << 16)
 #define ND_XR_DATA_CHANGED (7 << 16)
 #define ND_LIB_OVERRIDE_CHANGED (8 << 16)
+#define ND_PROJECT_CHANGED (9 << 16)
 
 /* NC_SCREEN. */
 #define ND_LAYOUTBROWSE (1 << 16)
@@ -852,7 +853,7 @@ struct wmEvent {
   short custom;
   short customdata_free;
   /**
-   * The #wmEvent::type implies the following #wmEvent::custodata.
+   * The #wmEvent::type implies the following #wmEvent::customdata.
    *
    * - #EVT_ACTIONZONE_AREA / #EVT_ACTIONZONE_FULLSCREEN / #EVT_ACTIONZONE_FULLSCREEN:
    *   Uses #sActionzoneData.
@@ -1266,21 +1267,21 @@ struct wmIMEData {
 };
 #endif
 
-/* **************** Paint Cursor ******************* */
+/* **************** Cursor Overlay ******************* */
 
-using wmPaintCursorPoll = bool (*)(bContext *C);
-using wmPaintCursorDraw = void (*)(bContext *C,
-                                   const int2 &xy,
-                                   const float2 &tilt,
-                                   void *customdata);
+using wmCursorOverlayPoll = bool (*)(bContext *C);
+using wmCursorOverlayDraw = void (*)(bContext *C,
+                                     const int2 &xy,
+                                     const float2 &tilt,
+                                     void *customdata);
 
-struct wmPaintCursor {
-  wmPaintCursor *next, *prev;
+struct wmCursorOverlay {
+  wmCursorOverlay *next, *prev;
 
   void *customdata;
 
-  wmPaintCursorPoll poll;
-  wmPaintCursorDraw draw;
+  wmCursorOverlayPoll poll;
+  wmCursorOverlayDraw draw;
 
   short space_type;
   short region_type;

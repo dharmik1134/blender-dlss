@@ -8,6 +8,7 @@
  * Memory allocation which keeps track on allocated memory counters
  */
 
+#include <cassert>
 #include <stdarg.h>
 #include <stdio.h> /* printf */
 #include <stdlib.h>
@@ -28,7 +29,6 @@
 /* to ensure strict conversions */
 #include "../../source/blender/blenlib/BLI_strict_flags.hh"
 
-#include "atomic_ops.h"
 #include "mallocn_intern.hh"
 #include "mallocn_intern_function_pointers.hh"
 
@@ -83,8 +83,7 @@ enum {
 #ifdef __GNUC__
 __attribute__((format(printf, 1, 0)))
 #endif
-static void
-print_error(const char *message, va_list str_format_args)
+static void print_error(const char *message, va_list str_format_args)
 {
   char buf[512];
   vsnprintf(buf, sizeof(buf), message, str_format_args);
@@ -98,8 +97,7 @@ print_error(const char *message, va_list str_format_args)
 #ifdef __GNUC__
 __attribute__((format(printf, 1, 2)))
 #endif
-static void
-print_error(const char *message, ...)
+static void print_error(const char *message, ...)
 {
   va_list str_format_args;
   va_start(str_format_args, message);
@@ -110,8 +108,7 @@ print_error(const char *message, ...)
 #ifdef __GNUC__
 __attribute__((format(printf, 2, 3)))
 #endif
-static void
-report_error_on_address(const void *vmemh, const char *message, ...)
+static void report_error_on_address(const void *vmemh, const char *message, ...)
 {
   va_list str_format_args;
 

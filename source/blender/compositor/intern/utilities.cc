@@ -92,8 +92,9 @@ ResultType socket_data_type_to_result_type(const eNodeSocketDatatype data_type,
       return ResultType::Mask;
     case SOCK_BUNDLE:
       return ResultType::Bundle;
+    case SOCK_CLOSURE:
+      return ResultType::Closure;
     default:
-      BLI_assert_unreachable();
       return ResultType::Float;
   }
 }
@@ -136,17 +137,6 @@ ResultType get_node_interface_socket_result_type(const bNodeTreeInterfaceSocket 
   }
 
   return socket_data_type_to_result_type(socket_type);
-}
-
-bool is_output_linked_to_input_conditioned(const bNodeSocket &output,
-                                           FunctionRef<bool(const bNodeSocket &)> condition)
-{
-  for (const bNodeSocket *input : output.logically_linked_sockets()) {
-    if (condition(*input)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 bool is_pixel_node(const bNode &node)
@@ -199,10 +189,10 @@ InputDescriptor input_descriptor_from_input_socket(const bNodeSocket *socket)
    * declaration. */
   input_descriptor.domain_priority = socket->index();
 
-  /* Not every node has a declaration, in which case we assume the default values for the rest of
-   * the properties. */
+  /* Not every node has a declaration or the declaration might be empty due to a skipped update, in
+   * which case we assume the default values for the rest of the properties. */
   const nodes::NodeDeclaration *node_declaration = socket->owner_node().declaration();
-  if (!node_declaration) {
+  if (!node_declaration || node_declaration->skip_updating_sockets) {
     return input_descriptor;
   }
   const nodes::SocketDeclaration *socket_declaration = node_declaration->inputs[socket->index()];

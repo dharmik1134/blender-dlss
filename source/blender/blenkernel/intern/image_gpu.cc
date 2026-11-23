@@ -61,14 +61,14 @@ static ImBuf *image_udim_gpu_cache_get(Image *image, ImageCacheKey key)
   return ibuf;
 }
 
-static ImBuf *image_udim_gpu_ibuf_get(Image *ima, const int udim_index)
+static ImBuf *image_udim_gpu_ibuf_get(Image *ima, const ImageUDIMTexture udim_type)
 {
-  return image_udim_gpu_cache_get(ima, ImageCacheKey{.index = udim_index});
+  return image_udim_gpu_cache_get(ima, ImageCacheKey{.udim_type = udim_type});
 }
 
-static ImBuf *image_udim_gpu_ibuf_ensure(Image *ima, const int udim_index)
+static ImBuf *image_udim_gpu_ibuf_ensure(Image *ima, const ImageUDIMTexture udim_type)
 {
-  ImageCacheKey key = {.index = udim_index};
+  ImageCacheKey key = {.udim_type = udim_type};
   ImBuf *ibuf = image_udim_gpu_cache_get(ima, key);
   if (ibuf == nullptr) {
     ibuf = IMB_allocImBuf(1, 1, ImBufFlags::Zero);
@@ -77,12 +77,12 @@ static ImBuf *image_udim_gpu_ibuf_ensure(Image *ima, const int udim_index)
   return ibuf;
 }
 
-static void image_udim_gpu_ibuf_remove(Image *ima, const int udim_index)
+static void image_udim_gpu_ibuf_remove(Image *ima, const ImageUDIMTexture udim_type)
 {
   if (ima->runtime->cache == nullptr) {
     return;
   }
-  ImageCacheKey key{.index = udim_index};
+  ImageCacheKey key{.udim_type = udim_type};
   IMB_cache_remove(ima->runtime->cache, &key);
 }
 
@@ -460,7 +460,7 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
   if (image->source != IMA_SRC_TILED) {
     return;
   }
-  ImBuf *atlas_ibuf = image_udim_gpu_ibuf_get(image, IMA_INDEX_UDIM_ATLAS);
+  ImBuf *atlas_ibuf = image_udim_gpu_ibuf_get(image, ImageUDIMTexture::Atlas);
   if (atlas_ibuf == nullptr) {
     return;
   }
@@ -478,8 +478,8 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
   }
 
   /* Get changeset ID that we will update to, and last changeset ID. */
-  const int64_t new_changeset_id = BKE_image_partial_update_flush(image, &tile_user);
-  const int64_t last_changeset_id = atlas_ibuf->gpu.partial_update_changeset;
+  const imbuf::ChangesetID new_changeset_id = BKE_image_partial_update_flush(image, &tile_user);
+  const imbuf::ChangesetID last_changeset_id = atlas_ibuf->gpu.partial_update_changeset_id;
 
   for (ImageTile &tile : image->tiles) {
     tile_user.tile = tile.tile_number;
@@ -518,7 +518,7 @@ static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
     }
   }
 
-  atlas_ibuf->gpu.partial_update_changeset = new_changeset_id;
+  atlas_ibuf->gpu.partial_update_changeset_id = new_changeset_id;
   IMB_freeImBuf(atlas_ibuf);
 
   if (need_full_rebuild) {
@@ -537,8 +537,8 @@ static ImageGPUTextures image_get_gpu_texture_tiled(Image *ima,
   ImBuf *atlas_ibuf, *mapping_ibuf;
   {
     std::scoped_lock lock(ima->runtime->cache_mutex);
-    atlas_ibuf = image_udim_gpu_ibuf_ensure(ima, IMA_INDEX_UDIM_ATLAS);
-    mapping_ibuf = image_udim_gpu_ibuf_ensure(ima, IMA_INDEX_UDIM_TILE_MAPPING);
+    atlas_ibuf = image_udim_gpu_ibuf_ensure(ima, ImageUDIMTexture::Atlas);
+    mapping_ibuf = image_udim_gpu_ibuf_ensure(ima, ImageUDIMTexture::TileMapping);
   }
 
   /* Update time for garbage collection. */
@@ -569,7 +569,7 @@ static ImageGPUTextures image_get_gpu_texture_tiled(Image *ima,
   }
 
   /* Get changeset ID that we will update to. */
-  const int64_t new_changeset_id = BKE_image_partial_update_flush(ima, nullptr);
+  const imbuf::ChangesetID new_changeset_id = BKE_image_partial_update_flush(ima, nullptr);
 
   /* Acquire image buffer. */
   ImBuf *ibuf = BKE_image_acquire_ibuf(ima, iuser, nullptr);
@@ -622,8 +622,8 @@ static ImageGPUTextures image_get_gpu_texture_tiled(Image *ima,
   IMB_assign_gpu_texture(atlas_ibuf, atlas_tex);
   IMB_assign_gpu_texture(mapping_ibuf, mapping_tex);
 
-  atlas_ibuf->gpu.partial_update_changeset = new_changeset_id;
-  mapping_ibuf->gpu.partial_update_changeset = new_changeset_id;
+  atlas_ibuf->gpu.partial_update_changeset_id = new_changeset_id;
+  mapping_ibuf->gpu.partial_update_changeset_id = new_changeset_id;
 
   IMB_freeImBuf(atlas_ibuf);
   IMB_freeImBuf(mapping_ibuf);
@@ -811,8 +811,8 @@ void BKE_image_ensure_gpu_material_texture(Image *image,
 
 void BKE_image_free_gpu_udim_textures(Image *ima)
 {
-  image_udim_gpu_ibuf_remove(ima, IMA_INDEX_UDIM_ATLAS);
-  image_udim_gpu_ibuf_remove(ima, IMA_INDEX_UDIM_TILE_MAPPING);
+  image_udim_gpu_ibuf_remove(ima, ImageUDIMTexture::Atlas);
+  image_udim_gpu_ibuf_remove(ima, ImageUDIMTexture::TileMapping);
 }
 
 void BKE_image_free_gpu_texture_caches(Image *ima)

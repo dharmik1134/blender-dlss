@@ -57,12 +57,16 @@ IndexRange Segment::point_range() const
     return src_points;
   }
 
-  if (!this->has_intersection(Side::Start) && this->has_intersection(Side::End)) {
-    return IndexRange::from_begin_end_inclusive(src_points.first(), points[Side::End]);
+  if (!this->has_intersection(Side::Start)) {
+    if (this->has_intersection(Side::End)) {
+      return IndexRange::from_begin_end_inclusive(src_points.first(), points[Side::End]);
+    }
+
+    return src_points;
   }
 
-  if (!this->has_intersection(Side::Start) && !this->has_intersection(Side::End)) {
-    return src_points;
+  if (!this->has_intersection(Side::End)) {
+    return IndexRange::from_begin_end_inclusive(points[Side::Start] + 1, src_points.last());
   }
 
   /* If both intersection points are on the same edge, there's ether no points between or
@@ -84,11 +88,21 @@ IndexRange Segment::point_range() const
     return IndexRange(0);
   }
 
+  /* Prevent duplicate end points. The end point is already handled by the intersection point */
+  const bool skip_last_point = math::abs(intersection_factor[Side::End]) < 0.0001f;
+
   if (points[Side::Start] > points[Side::End]) {
+    if (skip_last_point) {
+      return IndexRange::from_begin_end(points[Side::Start] + 1,
+                                        points[Side::End] + src_points.size());
+    }
     return IndexRange::from_begin_end_inclusive(points[Side::Start] + 1,
                                                 points[Side::End] + src_points.size());
   }
 
+  if (skip_last_point) {
+    return IndexRange::from_begin_end(points[Side::Start] + 1, points[Side::End]);
+  }
   return IndexRange::from_begin_end_inclusive(points[Side::Start] + 1, points[Side::End]);
 }
 
@@ -557,9 +571,9 @@ void cut_caps(const bke::CurvesGeometry &src,
 
   bke::MutableAttributeAccessor dst_attributes = dst.attributes_for_write();
 
-  bke::SpanAttributeWriter dst_start_caps = dst_attributes.lookup_or_add_for_write_span<int8_t>(
+  bke::SpanAttributeWriter dst_start_caps = dst_attributes.ensure_for_write_span<int8_t>(
       "start_cap", bke::AttrDomain::Curve);
-  bke::SpanAttributeWriter dst_end_caps = dst_attributes.lookup_or_add_for_write_span<int8_t>(
+  bke::SpanAttributeWriter dst_end_caps = dst_attributes.ensure_for_write_span<int8_t>(
       "end_cap", bke::AttrDomain::Curve);
 
   threading::parallel_for(segment_offsets.index_range(), 4096, [&](const IndexRange curves) {
