@@ -8,3 +8,4 @@ Referenced by issue #164054, Selecing objects in the 3D Viewport does not desele
 Referenced by issue #161298, Outliner: Enable rename button on new created collection
 Referenced by issue #161293, Fix: Outliner scroll to new collection fails when active object exists
 Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
+Referenced by pull request #166106, Fix: Outliner: Disable nested property when adding new collection
