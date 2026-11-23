@@ -234,9 +234,10 @@ struct bNodeSocketType {
   /* Default value for this socket type. */
   const SocketValueVariant *geometry_nodes_default_value = nullptr;
 
-  /* TODO: Comment: what each callback reads, which RNA layout it expects, and what nullopt /
-   * leaving the value unchanged means for the caller. */
+  /** Get the values that is passed into the geometry nodes evaluation. */
   SocketSrnaToEvalValueFunction get_eval_value_from_rna_props__geometry_nodes = nullptr;
+
+  /** Get the InferenceValue that is passed into usage-inferencing. */
   SocketSrnaToInferenceValueFunction get_inference_value_from_rna_props__geometry_nodes = nullptr;
   SocketSrnaToInferenceValueFunction get_inference_value_from_rna_props__compositor_nodes =
       nullptr;
