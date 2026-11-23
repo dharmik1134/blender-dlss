@@ -1,2 +1,3 @@
 Referenced by issue #165689, Metal: Crash when trying to select anything in viewport
 Referenced by issue #165673, Grease Pencil - Fill Guides are misbehaving and can't be adjusted by user
+Referenced by issue #167035, [MSVC] Blender build fails with error "Assertion failed: HasAnyErrors(), file F:\1\s\src\vctools\Compiler\CxxFE\sl\p1\c\Rebinder.cpp" on Windows with VS2026
