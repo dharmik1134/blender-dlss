@@ -347,9 +347,9 @@ static BitVector<> init_uv_primitives_brush_test(const BrushBounds &brush_bounds
   BitVector<> brush_test(tri_indices.size());
   for (const int i : tri_indices.index_range()) {
     const int3 &tri = corner_tris[tri_indices[i]];
-    const float3 p0 = positions[corner_verts[tri[0]]];
-    const float3 p1 = positions[corner_verts[tri[1]]];
-    const float3 p2 = positions[corner_verts[tri[2]]];
+    const float3 &p0 = positions[corner_verts[tri[0]]];
+    const float3 &p1 = positions[corner_verts[tri[1]]];
+    const float3 &p2 = positions[corner_verts[tri[2]]];
     brush_test[i].set(brush_bounds.intersects_triangle(p0, p1, p2));
   }
   return brush_test;
