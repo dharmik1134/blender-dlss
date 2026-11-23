@@ -170,6 +170,7 @@ static bool idprop_ui_data_update_int_default(IDProperty *idprop,
     if (idprop->type == IDP_ARRAY && ui_data->default_array == nullptr) {
       ui_data->default_array = MEM_new_array_zeroed<int>(size_t(idprop->len), __func__);
       ui_data->default_array_len = idprop->len;
+      std::fill_n(ui_data->default_array, size_t(idprop->len), ui_data->default_value);
     }
     return true;
   }
@@ -459,6 +460,7 @@ static bool idprop_ui_data_update_float_default(IDProperty *idprop,
     if (idprop->type == IDP_ARRAY && ui_data->default_array == nullptr) {
       ui_data->default_array = MEM_new_array_zeroed<double>(size_t(idprop->len), __func__);
       ui_data->default_array_len = idprop->len;
+      std::fill_n(ui_data->default_array, size_t(idprop->len), ui_data->default_value);
     }
     return true;
   }

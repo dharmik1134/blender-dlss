@@ -55,6 +55,9 @@ static void version_idproperty_ui_data(IDProperty *user_properties)
   }
 
   for (IDProperty &prop : user_properties->data.group) {
+    if (!prop.ui_data) {
+      continue;
+    }
     switch (IDP_ui_data_type(&prop)) {
       case IDP_UI_DATA_TYPE_INT: {
         IDPropertyUIDataInt *ui_data = reinterpret_cast<IDPropertyUIDataInt *>(prop.ui_data);

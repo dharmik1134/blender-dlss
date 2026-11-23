@@ -2601,7 +2601,7 @@ void IDP_TryConvertProperty(IDProperty *src,
       break;
     }
     case IDP_UI_DATA_TYPE_STRING: {
-      std::string str = std::to_string(value[0]);
+      const std::string str = fmt::format("{}", value[0]);
       IDP_AssignString(src, str.c_str());
       break;
     }
