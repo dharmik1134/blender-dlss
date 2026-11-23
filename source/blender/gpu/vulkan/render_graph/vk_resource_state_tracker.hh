@@ -72,7 +72,14 @@ struct VKResourceBarrierState {
   VkPipelineStageFlags vk_pipeline_stages = VK_PIPELINE_STAGE_NONE;
   /** Last known image layout of an image resource. */
   VkImageLayout image_layout = VK_IMAGE_LAYOUT_UNDEFINED;
-  /** Last timeline semaphore value when the resource has been changed. */
+  /**
+   * Last timeline semaphore value when the resource has been changed.
+   *
+   * Barrier generation may skip memory barriers for a state recorded with a lower value,
+   * relying on the timeline semaphore to order the batches. This is only sound if all
+   * device work on the resource before a batch is ordered by the timeline semaphore or
+   * queue submission order.
+   */
   TimelineValue timeline_value = 0;
 
   bool is_new_stamp() const
