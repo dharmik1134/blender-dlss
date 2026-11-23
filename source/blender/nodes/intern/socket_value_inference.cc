@@ -1071,12 +1071,10 @@ Vector<InferenceValue> get_input_inference_values(ValueInferenceContext inferenc
         get_inference_value_fn = stype->get_geometry_nodes_inference_value;
         break;
       }
+      case ValueInferenceContext::CompositorStripModifier:
+      case ValueInferenceContext::CompositorStripEffect:
       case ValueInferenceContext::CompositorSceneEffect: {
-        get_inference_value_fn = stype->get_scene_effect_inference_value;
-        break;
-      }
-      case ValueInferenceContext::CompositorSequencerEffect: {
-        get_inference_value_fn = stype->get_sequencer_effect_inference_value;
+        get_inference_value_fn = stype->get_compositor_nodes_inference_value;
         break;
       }
     }

@@ -101,8 +101,9 @@ class SocketValueInferencer {
 enum class ValueInferenceContext {
   GeometryNodesModifier,
   GeometryNodesOperator,
+  CompositorStripModifier,
+  CompositorStripEffect,
   CompositorSceneEffect,
-  CompositorSequencerEffect,
 };
 
 /**

@@ -1091,10 +1091,9 @@ static bke::bNodeSocketType *make_socket_type_bool()
           &p.scope.add_value(get_rna_value(p.props)));
     }
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 
@@ -1188,10 +1187,9 @@ static bke::bNodeSocketType *make_socket_type_rotation()
           &p.scope.add_value(get_rna_value(p.props)));
     }
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 
@@ -1391,10 +1389,9 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
           &p.scope.add_value(get_rna_value(p.props)));
     }
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 
@@ -1483,10 +1480,9 @@ static bke::bNodeSocketType *make_socket_type_int(PropertySubType subtype)
           &p.scope.add_value(get_rna_value(p.props)));
     }
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 
@@ -1582,10 +1578,9 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
           &p.scope.add_value(get_rna_value(p.props)));
     }
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 
@@ -1647,10 +1642,9 @@ static bke::bNodeSocketType *make_socket_type_int_vector(PropertySubType subtype
     RNA_int_get_array(&props, "value", value);
     return int3(value);
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 
@@ -1740,10 +1734,9 @@ static bke::bNodeSocketType *make_socket_type_rgba()
           &p.scope.add_value(get_rna_value(p.props)));
     }
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 
@@ -1836,10 +1829,9 @@ static bke::bNodeSocketType *make_socket_type_string(PropertySubType subtype)
           &p.scope.add_value(get_rna_value(p.props)));
     }
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 
@@ -1952,10 +1944,9 @@ static bke::bNodeSocketType *make_socket_type_menu()
           &p.scope.add_value(get_rna_value(p.props)));
     }
   };
-  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+  socktype->get_compositor_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
     p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(get_rna_value(p.props)));
   };
-  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 

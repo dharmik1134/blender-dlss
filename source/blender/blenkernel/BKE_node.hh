@@ -226,8 +226,7 @@ struct bNodeSocketType {
   const SocketValueVariant *geometry_nodes_default_value = nullptr;
 
   SocketSrnaToInferenceValueFunction get_geometry_nodes_inference_value = nullptr;
-  SocketSrnaToInferenceValueFunction get_sequencer_effect_inference_value = nullptr;
-  SocketSrnaToInferenceValueFunction get_scene_effect_inference_value = nullptr;
+  SocketSrnaToInferenceValueFunction get_compositor_nodes_inference_value = nullptr;
 
   SocketMakeNodesInputSrnaFunction make_geometry_nodes_input_srna = nullptr;
   SocketMakeNodesInputSrnaFunction make_compositor_nodes_input_srna = nullptr;

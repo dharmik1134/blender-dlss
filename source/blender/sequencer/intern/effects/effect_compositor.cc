@@ -300,7 +300,7 @@ void compositor_effect_nodes_input_usages(const Scene &sequencer_scene,
 
   ResourceScope scope;
   Vector<nodes::InferenceValue> input_values = nodes::get_input_inference_values(
-      nodes::ValueInferenceContext::CompositorSequencerEffect, tree, properties_ptr, scope);
+      nodes::ValueInferenceContext::CompositorStripEffect, tree, properties_ptr, scope);
 
   /* Effect fader and first N color inputs are supplied by the strips during evaluation, so
    * treat them as unknown. Otherwise an input with usage conditional on the fader (e.g. mixed
