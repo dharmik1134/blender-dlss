@@ -1134,6 +1134,7 @@ float BKE_brush_sample_masktex(const Paint *paint,
     return 1.0f;
   }
 
+  /* TODO: This method needs to take in a `float3` rather than a `float2` to support 3D mapping */
   BLI_assert(mtex->brush_map_mode != MTEX_MAP_MODE_3D);
   bool dummy_hasrgb;
   float4 dummy_rgba;
