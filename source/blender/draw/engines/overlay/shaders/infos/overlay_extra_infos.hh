@@ -58,61 +58,6 @@ CREATE_INFO_VARIANT(overlay_extra_grid_selectable_clipped, overlay_extra_grid_se
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Extra points
- * \{ */
-
-GPU_SHADER_INTERFACE_INFO(overlay_extra_point_iface)
-FLAT(float4, radii)
-FLAT(float4, fill_color)
-FLAT(float4, outline_color)
-GPU_SHADER_INTERFACE_END()
-
-GPU_SHADER_CREATE_INFO(overlay_extra_point_base)
-/* TODO(fclem): Move the vertex shader to Overlay engine and remove this bypass. */
-DEFINE_VALUE("blender_srgb_to_framebuffer_space(a)", "a")
-VERTEX_OUT(overlay_extra_point_iface)
-FRAGMENT_OUT(0, float4, frag_color)
-VERTEX_SOURCE("overlay_extra_point_vert.glsl")
-FRAGMENT_SOURCE("overlay_point_varying_color_varying_outline_aa_frag.glsl")
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_globals)
-TYPEDEF_SOURCE("overlay_shader_shared.hh")
-STORAGE_BUF(0, read, VertexData, data_buf[])
-GPU_SHADER_CREATE_END()
-
-/* clang-format off */
-CREATE_INFO_VARIANT(overlay_extra_point, overlay_extra_point_base, draw_modelmat)
-CREATE_INFO_VARIANT(overlay_extra_point_selectable, overlay_extra_point_base, draw_modelmat_with_custom_id, overlay_select)
-CREATE_INFO_VARIANT(overlay_extra_point_clipped, overlay_extra_point, drw_clipped)
-CREATE_INFO_VARIANT(overlay_extra_point_selectable_clipped, overlay_extra_point_selectable, drw_clipped)
-/* clang-format on */
-
-GPU_SHADER_INTERFACE_INFO(overlay_extra_loose_point_iface)
-SMOOTH(float4, final_color)
-GPU_SHADER_INTERFACE_END()
-
-GPU_SHADER_CREATE_INFO(overlay_extra_loose_point_base)
-VERTEX_OUT(overlay_extra_loose_point_iface)
-FRAGMENT_OUT(0, float4, frag_color)
-FRAGMENT_OUT(1, float4, line_output)
-VERTEX_SOURCE("overlay_extra_loose_point_vert.glsl")
-FRAGMENT_SOURCE("overlay_extra_loose_point_frag.glsl")
-TYPEDEF_SOURCE("overlay_shader_shared.hh")
-STORAGE_BUF(0, read, VertexData, data_buf[])
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_globals)
-GPU_SHADER_CREATE_END()
-
-/* clang-format off */
-CREATE_INFO_VARIANT(overlay_extra_loose_point, overlay_extra_loose_point_base, draw_modelmat)
-CREATE_INFO_VARIANT(overlay_extra_loose_point_selectable, overlay_extra_loose_point_base, draw_modelmat_with_custom_id, overlay_select)
-CREATE_INFO_VARIANT(overlay_extra_loose_point_clipped, overlay_extra_loose_point, drw_clipped)
-CREATE_INFO_VARIANT(overlay_extra_loose_point_selectable_clipped, overlay_extra_loose_point_selectable, drw_clipped)
-/* clang-format on */
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Motion Path
  * \{ */
 
