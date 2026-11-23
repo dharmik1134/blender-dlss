@@ -60,6 +60,7 @@
 #include "NOD_menu_value.hh"
 #include "NOD_node_declaration.hh"
 #include "NOD_socket.hh"
+#include "NOD_socket_value_inference.hh"
 
 #include "SEQ_iterator.hh"
 #include "SEQ_modifier.hh"
@@ -1339,6 +1340,19 @@ static bke::bNodeSocketType *make_socket_type_float(PropertySubType subtype)
         set_float_property_ui_range(*property, *data);
         set_scene_compositor_effect_property_common_properties(property);
       };
+  socktype->get_geometry_nodes_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+    if (nodes::GeometryNodesInputType(RNA_enum_get(&p.props, "type")) ==
+        nodes::GeometryNodesInputType::Value)
+    {
+      const float value = RNA_float_get(&p.props, "value");
+      p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value));
+    }
+  };
+  socktype->get_sequencer_effect_inference_value = [](bke::GetSocketInferenceValueParams &p) {
+    const float value = RNA_float_get(&p.props, "value");
+    p.r_value = nodes::InferenceValue::from_primitive(&p.scope.add_value(value));
+  };
+  socktype->get_scene_effect_inference_value = socktype->get_sequencer_effect_inference_value;
   return socktype;
 }
 

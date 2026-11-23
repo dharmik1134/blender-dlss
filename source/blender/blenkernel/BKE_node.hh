@@ -11,6 +11,7 @@
 #include <optional>
 
 #include "BLI_compiler_compat.hh"
+#include "BLI_resource_scope.hh"
 #include "BLI_span.hh"
 
 #include "BKE_node_socket_value_fwd.hh"
@@ -65,6 +66,7 @@ class NodeDeclaration;
 class NodeDeclarationBuilder;
 class GatherAddNodeSearchParams;
 class GatherLinkSearchOpParams;
+class InferenceValue;
 struct NodeExtraInfoParams;
 namespace value_elem {
 class InverseElemEvalParams;
@@ -154,6 +156,14 @@ using SocketMakeNodesInputSrnaFunction = void (*)(const bNodeTree &tree,
                                                   StructRNA &srna,
                                                   const bNodeTreeInterfaceSocket &io_socket,
                                                   nodes::GeneratedTreeSrnaData &r_generated);
+struct GetSocketInferenceValueParams {
+  const bNodeTree &tree;
+  const bNodeTreeInterfaceSocket &io_socket;
+  ResourceScope &scope;
+  PointerRNA &props;
+  nodes::InferenceValue &r_value;
+};
+using SocketSrnaToInferenceValueFunction = void (*)(GetSocketInferenceValueParams &p);
 
 /**
  * \brief Defines a socket type.
@@ -214,6 +224,10 @@ struct bNodeSocketType {
   SocketGetGeometryNodesCPPValueFunction get_geometry_nodes_cpp_value = nullptr;
   /* Default value for this socket type. */
   const SocketValueVariant *geometry_nodes_default_value = nullptr;
+
+  SocketSrnaToInferenceValueFunction get_geometry_nodes_inference_value = nullptr;
+  SocketSrnaToInferenceValueFunction get_sequencer_effect_inference_value = nullptr;
+  SocketSrnaToInferenceValueFunction get_scene_effect_inference_value = nullptr;
 
   SocketMakeNodesInputSrnaFunction make_geometry_nodes_input_srna = nullptr;
   SocketMakeNodesInputSrnaFunction make_compositor_nodes_input_srna = nullptr;

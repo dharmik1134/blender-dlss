@@ -673,44 +673,5 @@ bke::GeometrySet execute_geometry_nodes_on_geometry(const bNodeTree &btree,
   return output_geometry;
 }
 
-Vector<InferenceValue> get_geometry_nodes_input_inference_values(const bNodeTree &btree,
-                                                                 const PointerRNA &properties_ptr,
-                                                                 ResourceScope &scope)
-{
-  /* Assume that all inputs have unknown values by default. */
-  Vector<InferenceValue> inference_values(btree.interface_inputs().size(),
-                                          InferenceValue::Unknown());
-
-  PointerRNA inputs_ptr = RNA_pointer_get(const_cast<PointerRNA *>(&properties_ptr), "inputs");
-
-  btree.ensure_interface_cache();
-  for (const int input_i : btree.interface_inputs().index_range()) {
-    const bNodeTreeInterfaceSocket &io_input = *btree.interface_inputs()[input_i];
-    const bke::bNodeSocketType *stype = io_input.socket_typeinfo();
-    if (!stype) {
-      continue;
-    }
-    if (!stype->base_cpp_type || !stype->geometry_nodes_default_value) {
-      continue;
-    }
-    PointerRNA socket_props_ptr = RNA_pointer_get(&inputs_ptr, io_input.identifier);
-    const GeometryNodesInputType input_type = get_effective_input_type(
-        &socket_props_ptr, btree, io_input);
-    if (input_type != GeometryNodesInputType::Value) {
-      continue;
-    }
-
-    bke::SocketValueVariant &value = scope.add_value(
-        init_socket_cpp_value(nullptr, &socket_props_ptr, btree, io_input));
-    if (!value.is_single()) {
-      continue;
-    }
-    const GPointer single_value = value.get();
-    BLI_assert(single_value.type() == stype->base_cpp_type);
-    inference_values[input_i] = InferenceValue::from_primitive(single_value.get());
-  }
-  return inference_values;
-}
-
 }  // namespace nodes
 }  // namespace blender
