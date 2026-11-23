@@ -1057,6 +1057,15 @@ void DeferredLayer::end_sync(bool is_first_pass,
       pass.barrier(GPU_BARRIER_TEXTURE_FETCH | GPU_BARRIER_SHADER_IMAGE_ACCESS);
       pass.draw_procedural(GPU_PRIM_TRIS, 1, 3);
     }
+    if (use_light_sampling_) {
+      PassSimple &pass = light_sample_debug_ps_;
+      pass.init();
+      pass.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_CUSTOM);
+      pass.shader_set(inst_.shaders.static_shader_get(DEBUG_LIGHT_SAMPLE));
+      pass.bind_texture("light_sample_tx", &light_sample_tx_);
+      pass.barrier(GPU_BARRIER_TEXTURE_FETCH);
+      pass.draw_procedural(GPU_PRIM_TRIS, 1, 3);
+    }
   }
 }
 
@@ -1188,6 +1197,9 @@ gpu::Texture *DeferredLayer::render(View &render_view,
   }
 
   if (use_light_sampling_) {
+    inst_.info_append("Debug Mode: Light Samples");
+    GPU_framebuffer_bind(combined_fb);
+    inst_.manager->submit(light_sample_debug_ps_, render_view);
     light_sample_tx_.release();
   }
 

@@ -384,6 +384,7 @@ class DeferredLayer : DeferredLayerBase {
   TextureFromPool direct_radiance_txs_ = {"direct_radiance"};
   /* Light picked per pixel by light sampling. */
   TextureFromPool light_sample_tx_ = {"light_sample"};
+  PassSimple light_sample_debug_ps_ = {"LightSample.Debug"};
   /* Used when there is no indirect radiance buffer. */
   Texture dummy_black = {"dummy_black"};
   /* Reference to ray-tracing results. */
