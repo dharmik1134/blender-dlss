@@ -302,6 +302,11 @@ void Sampling::step()
     data_.dimensions[SAMPLING_PANORAMIC_U] = r[0];
     data_.dimensions[SAMPLING_PANORAMIC_V] = r[1];
   }
+  {
+    /* Separate sequence for light selection. */
+    const double x = 0.5 + double(sample_) * 0.6180339887498949;
+    data_.dimensions[SAMPLING_LIGHT_SELECT] = min_ff(float(x - floor(x)), 0.99999994f);
+  }
 
   for (int i : IndexRange(SAMPLING_DIMENSION_COUNT)) {
     /* These numbers are often fed to `sqrt`. Make sure their values are in the expected range. */
