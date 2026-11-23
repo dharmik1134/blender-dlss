@@ -5077,11 +5077,13 @@ static void widget_list_itembut(Button *but,
 {
   rcti draw_rect = *rect;
   bool is_selected = state->but_flag & UI_SELECT;
+  bool modify_hover_alpha = true;
 
   if (but->type == ButtonType::ViewItem) {
     ButtonViewItem *item_but = static_cast<ButtonViewItem *>(but);
     AbstractViewItem &view_item = *item_but->view_item;
     if (view_item.is_using_custom_color()) {
+      modify_hover_alpha = false;
       is_selected = view_item.is_selected();
       /* The custom color is only applied when the object is not active or selected. For those
        * cases we always use the regular selection color. */
@@ -5112,7 +5114,9 @@ static void widget_list_itembut(Button *but,
     theme::color_blend_3ubv_3ubv(wcol->inner, wcol->text, 0.2);
     /* This alpha logic only works because the color is very contrasty with the background. In
      * the case of a custom color, this could make the color disappear completely. */
-    wcol->inner[3] = is_selected ? 255 : 20;
+    if (modify_hover_alpha) {
+      wcol->inner[3] = is_selected ? 255 : 20;
+    }
   }
 
   widgetbase_draw(&wtb, wcol);
