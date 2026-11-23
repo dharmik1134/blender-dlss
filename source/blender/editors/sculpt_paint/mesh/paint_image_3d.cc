@@ -325,10 +325,11 @@ class BrushBounds {
   }
 
  private:
+  /**
+   * Projects the 3D position onto the 3D plane defined by the view normal and center position.
+   */
   float2 project_2d(const float3 &position) const
   {
-    /* This projects the 3D position onto the 3D plane defined by the view normal and center
-     * position. */
     const float3 offset = position - location;
     return float2(math::dot(offset, plane_x), math::dot(offset, plane_y));
   }
