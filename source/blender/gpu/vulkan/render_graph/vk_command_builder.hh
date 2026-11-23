@@ -230,6 +230,10 @@ class VKCommandBuilder {
   /**
    * Build execution groups and barriers.
    * This method should be performed when the resources are locked.
+   *
+   * #batch_timeline is the timeline semaphore value that this batch waits on. Resource state
+   * recorded with a value below it belongs to an earlier batch and is already ordered by the
+   * semaphore.
    */
   void build_nodes(VKRenderGraph &render_graph,
                    Span<NodeHandle> node_handles,
