@@ -25,8 +25,12 @@
  * -- Joshua Leung, Dec 2008 (Last revision July 2009)
  */
 
+#include <algorithm>
 #include <cstring>
+#include <optional>
 
+#include "BLI_unique_hash.hh"
+#include "DNA_action_types.h"
 #include "DNA_anim_types.h"
 #include "DNA_armature_types.h"
 #include "DNA_cachefile_types.h"
@@ -59,6 +63,8 @@
 #include "DNA_volume_types.h"
 #include "DNA_world_types.h"
 
+#include "RNA_prototypes.hh"
+
 #include "MEM_guardedalloc.h"
 
 #include "BLI_alloca.hh"
@@ -85,6 +91,7 @@
 #include "BKE_node_runtime.hh"
 
 #include "ED_anim_api.hh"
+#include "ED_anim_filter.hh"
 
 #include "SEQ_iterator.hh"
 #include "SEQ_modifier.hh"
@@ -95,6 +102,8 @@
 #include "ANIM_armature.hh"
 
 #include "anim_intern.hh"
+
+#include <xxhash.h>
 
 namespace blender {
 
@@ -149,6 +158,25 @@ bAction *ANIM_active_action_from_area(const Main &bmain,
 
   BLI_assert_unreachable();
   return nullptr;
+}
+
+ListBaseT<TimeMarker> *ANIM_marker_list_from_context(const bContext &C)
+{
+  ListBaseT<TimeMarker> *markers = nullptr;
+  Scene *scene = CTX_data_scene(&C);
+  if (scene) {
+    markers = &scene->markers;
+  }
+  ScrArea *area = CTX_wm_area(&C);
+  if (area->spacetype == SPACE_ACTION) {
+    bAction *action = ANIM_active_action_from_area(
+        *CTX_data_main(&C), scene, CTX_data_view_layer(&C), area, nullptr);
+    const SpaceAction *space_action = area->spacedata.first_as<SpaceAction>();
+    if (action && space_action->flag & SACTION_POSEMARKERS_SHOW) {
+      markers = &action->markers;
+    }
+  }
+  return markers;
 }
 
 /* ----------- Private Stuff - Action Editor ------------- */
@@ -4114,5 +4142,534 @@ size_t ANIM_animdata_filter(bAnimContext *ac,
 }
 
 /* ************************************************************ */
+
+namespace ed::animfilter {
+
+ChannelArena::~ChannelArena()
+{
+  /* Call all the destructors of the channels. */
+  for (DataChannel *channel : this->data_channels) {
+    channel->~DataChannel();
+  }
+  for (SummaryChannel *channel : this->summary_channels) {
+    channel->~SummaryChannel();
+  }
+}
+
+ChannelArena::ChannelArena(ChannelArena &&other)
+    : active_channel_ident_(std::move(other.active_channel_ident_)),
+      data_channels(std::move(other.data_channels)),
+      summary_channels(std::move(other.summary_channels)),
+      filters(std::move(other.filters)),
+      grouping_params(std::move(other.grouping_params)),
+      datachannel_hash(std::move(other.datachannel_hash))
+{
+  /* active_channel_ is intentionally kept at its default value here. */
+  allocator_.transfer_ownership_from(other.allocator_);
+}
+
+ChannelArena &ChannelArena::operator=(ChannelArena &&other)
+{
+  /* Destroy existing channels before taking ownership of new ones. */
+  for (DataChannel *channel : this->data_channels) {
+    channel->~DataChannel();
+  }
+  for (SummaryChannel *channel : this->summary_channels) {
+    channel->~SummaryChannel();
+  }
+
+  /* active_channel_ is a derived value, and points to the active channel. Since channels are moved
+   * here, I (Sybren) don't think we should retain this pointer. Or maybe we should? */
+  this->active_channel_.reset();
+
+  this->data_channels = std::move(other.data_channels);
+  this->summary_channels = std::move(other.summary_channels);
+  this->filters = std::move(other.filters);
+  this->grouping_params = std::move(other.grouping_params);
+  this->datachannel_hash = std::move(other.datachannel_hash);
+  this->active_channel_ident_ = std::move(other.active_channel_ident_);
+  allocator_.transfer_ownership_from(other.allocator_);
+  return *this;
+}
+
+static void gather_tags(SummaryChannel &channel)
+{
+  bool has_seen_child = false;
+  ChannelTagSet &channel_tag_set = channel.tags();
+
+  /* Take the intersection of the tags of all children. */
+  for (AnimationChannel *child : channel.children()) {
+    if (child->type() == AnimationChannelType::SUMMARY) {
+      gather_tags(*dynamic_cast<SummaryChannel *>(child));
+    }
+
+    if (has_seen_child) {
+      channel_tag_set.update_intersect(child->tags());
+    }
+    else {
+      channel_tag_set = child->tags();
+      has_seen_child = true;
+    }
+  }
+}
+
+void ChannelArena::mark_channels_dirty()
+{
+  for (DataChannel *chan : this->data_channels) {
+    chan->flags() |= ANIM_CHANNEL_DIRTY_DATA | ANIM_CHANNEL_DIRTY_SETTINGS;
+  }
+  for (SummaryChannel *chan : this->summary_channels) {
+    chan->flags() |= ANIM_CHANNEL_DIRTY_DATA | ANIM_CHANNEL_DIRTY_SETTINGS;
+  }
+}
+
+void ChannelArena::compute_datachannel_hash()
+{
+  /* Grouping re-orders the data channels, which changes the resulting hash, so this should be
+   * called before grouping happens, and only then. */
+  BLI_assert_msg(this->datachannel_hash == UniqueHash{},
+                 "compute_data_channel_hash() should only be called once");
+
+  /* Mix with a non-zero value, to be able to distinguish between "not computed" (invalid state
+   * for comparisons) and "no data channels" (valid state). This particular value is 'Laksa'
+   * encoded as UTF-8 and reinterpreted as big-endian integer. */
+  UniqueHashBytes hash_bytes;
+  hash_bytes.add(0x4c616b7361);
+
+  for (const DataChannel *channel : this->data_channels) {
+    channel->datachannel_hash(hash_bytes);
+  }
+
+  const XXH128_hash_t xxhash = XXH3_128bits(hash_bytes.data.data(), hash_bytes.data.size());
+  const UniqueHash hash{xxhash.low64, xxhash.high64};
+  this->datachannel_hash = hash;
+}
+
+bool ChannelArena::is_same_as(const ChannelArena &other) const
+{
+  /* If the hash is zero, that means it was never computed, which indicates a bug. */
+  BLI_assert(this->datachannel_hash != UniqueHash{});
+  BLI_assert(other.datachannel_hash != UniqueHash{});
+
+  return this->datachannel_hash == other.datachannel_hash &&
+         this->data_channels.size() == other.data_channels.size() &&
+         this->grouping_params == other.grouping_params && this->filters == other.filters;
+}
+
+std::optional<ChannelIdentifier> ChannelArena::active_channel_identifier() const
+{
+  return this->active_channel_ident_;
+}
+void ChannelArena::active_channel_identifier_set(
+    const std::optional<ChannelIdentifier> channel_identifier)
+{
+  this->active_channel_ident_ = channel_identifier;
+  this->active_channel_.reset();
+}
+
+AnimationChannel *ChannelArena::channel_for_identifier(const ChannelIdentifier &identifier)
+{
+  /* There are likely to be less summary channels than data channels, so search those first. */
+  for (AnimationChannel *chan : this->summary_channels) {
+    if (chan->identifier() == identifier) {
+      return chan;
+    }
+  }
+
+  for (AnimationChannel *chan : this->data_channels) {
+    if (chan->identifier() == identifier) {
+      return chan;
+    }
+  }
+
+  return nullptr;
+}
+
+AnimationChannel *ChannelArena::active_channel()
+{
+  /* If the active channel was already found, use the cached pointer. This is necessary for things
+   * like context.active_action, because that needs the active channel and can be requested
+   * multiple times per repaint. Doing a linear scan through all channels for each of those would
+   * be inefficient. */
+  if (this->active_channel_.has_value()) {
+    return *this->active_channel_;
+  }
+
+  if (this->active_channel_ident_) {
+    /* This lookup can fail -> sets active_channel_ = nullptr, giving it a value. */
+    this->active_channel_ = this->channel_for_identifier(*this->active_channel_ident_);
+  }
+  else {
+    /* Without an identifier, there will never be an active channel. */
+    this->active_channel_ = nullptr;
+  }
+  return this->active_channel_.value_or(nullptr);
+}
+
+/*
+ * A summary channel and the data channels it owns. Used as a performance improvement during
+ * grouping.
+ */
+struct SummaryContainer {
+  SummaryChannel *summary = nullptr;
+  /* The datachannels belonging to this summary. References a section of the sorted datachannels
+   * array. */
+  MutableSpan<DataChannel *> datachannels = {};
+
+  bool operator==(const SummaryContainer &other) const
+  {
+    return other.summary == summary;
+  }
+};
+
+struct NewGroupInfo {
+  const ChannelTag *tag;
+  MutableSpan<DataChannel *> channels;
+  bool can_be_split;
+};
+
+/**
+ * Split the given group into subgroups for the given tag type.
+ * This changes the order of `datachannels` in summary_data. Any groups created will reduce the
+ * length of `datachannels` in `summary_data`.
+ *
+ * This will run recursively in the case of multiple tags of the same type.
+ *
+ * \note This assumes that a datachannel will only ever exist under a single group. This is a hard
+ * limitation of this algorithm as it cannot change the length of the DataChannel Vector.
+ *
+ * \returns groups with datachannels that can be split further using another tag.
+ */
+static Vector<SummaryContainer> split_group_for_tag(ChannelArena &arena,
+                                                    SummaryContainer &summary_data,
+                                                    const ChannelTagType tag_type,
+                                                    const int tag_index,
+                                                    const bool use_minimal_grouping)
+{
+  MutableSpan<DataChannel *> data_channels = summary_data.datachannels;
+  if (summary_data.datachannels.size() == 0) {
+    /* Can happen on empty files. */
+    return {};
+  }
+
+  /* Grouping really is a data sorting problem. We need to get the DataChannels that belong
+   * to the same group in sequence. Using a lambda here is the simplest solution since it
+   * knows which tag we are searching for.
+   *
+   * Doing alphabetical sorting is not ideal since it could result in many sorting operations. This
+   * could be improved with a custom sorting algorithm that uses the existing order of
+   * `DataChannel`s and tries to modify it as little as possible for the given tag. Given how we
+   * collect the channels they should be pretty sorted already. With that we could also figure out
+   * the group borders in one go. */
+  std::ranges::sort(data_channels, [&](const DataChannel *a, const DataChannel *b) {
+    const ChannelTag *tag_a = a->tags().nth_by_type(tag_type, tag_index);
+    const ChannelTag *tag_b = b->tags().nth_by_type(tag_type, tag_index);
+    if (!tag_a && !tag_b) {
+      /* Neither have the tag, no need to sort. */
+      return false;
+    }
+    if (!tag_a) {
+      return false;
+    }
+    if (!tag_b) {
+      /* `tag_a` exists but not `tag_b`. So `a` should be before `b`. */
+      return true;
+    }
+    return *tag_a < *tag_b;
+  });
+
+  /* After sorting, step through the `DataChannel`s and find the group borders. */
+  const ChannelTag *group_tag = data_channels[0]->tags().nth_by_type(tag_type, tag_index);
+  if (!group_tag) {
+    /* This summary cannot be split with the given tag. */
+    return {};
+  }
+
+  int group_start = 0;
+  int group_length = 0;
+  /* Set to true if any channel has more tags of the same type. */
+  bool has_more_tags = false;
+  Vector<NewGroupInfo> new_groups;
+  for (const DataChannel *data_channel : data_channels) {
+    const ChannelTag *tag = data_channel->tags().nth_by_type(tag_type, tag_index);
+    if (!tag) {
+      /* Channels without that tag are sorted to be at the end. They should not be grouped. */
+      break;
+    }
+    if (*tag != *group_tag) {
+      /* Move the already-visited channels into their group, and then start a new one for this
+       * channel. */
+      BLI_assert(group_length > 0);
+      new_groups.append(
+          {group_tag, summary_data.datachannels.slice(group_start, group_length), has_more_tags});
+      group_start += group_length;
+      has_more_tags = false;
+      group_length = 0;
+      group_tag = tag;
+    }
+
+    /* Store this tag in the current group. */
+    group_length++;
+    has_more_tags |= data_channel->tags().has_another_of_type(tag);
+  }
+
+  if (group_length > 0) {
+    new_groups.append(
+        {group_tag, summary_data.datachannels.slice(group_start, group_length), has_more_tags});
+    group_start += group_length;
+  }
+
+  if (use_minimal_grouping && new_groups.size() == 1) {
+    if (has_more_tags) {
+      Vector<SummaryContainer> sub_splits = split_group_for_tag(
+          arena, summary_data, tag_type, tag_index + 1, use_minimal_grouping);
+      return sub_splits;
+    }
+    return {};
+  }
+
+  /* Shrink the span to only those data channels that did not get a new group. Those can be split
+   * with another tag.*/
+  summary_data.datachannels = summary_data.datachannels.drop_front(group_start);
+
+  Vector<SummaryContainer> splitable_summaries;
+  for (const NewGroupInfo &group_data : new_groups) {
+    const ChannelTag *tag = group_data.tag;
+    SummaryChannel *summary = arena.allocate_summary_channel(tag);
+    summary_data.summary->add_child(*summary);
+    SummaryContainer summary_container = {summary, group_data.channels};
+    if (group_data.can_be_split) {
+      /* Recursive call in case the group can be split further using the same tag. */
+      Vector<SummaryContainer> sub_splits = split_group_for_tag(
+          arena, summary_container, tag_type, tag_index + 1, use_minimal_grouping);
+      splitable_summaries.extend(sub_splits);
+    }
+    if (summary_container.datachannels.size() > 0) {
+      /* Given the recursive call above, the summary container may already be completely split. */
+      splitable_summaries.append(summary_container);
+    }
+  }
+
+  return splitable_summaries;
+}
+
+void group_channels(ChannelArena &arena)
+{
+  PRF_scope_with_name("ed::animfilter::group_channels", ProfileCategory::Editor);
+
+  SummaryChannel *root = arena.allocate_summary_channel("Summary");
+
+  /* All Summary Channels with at least 1 data channel. */
+  Vector<SummaryContainer> splitable_summaries = {{root, arena.data_channels}};
+  Vector<SummaryContainer *> completely_split;
+  Vector<SummaryContainer> new_summaries;
+
+  /* Stored as a separate variable so that it's clear which parts of the code depend on it. */
+  const bool use_minimal_grouping = arena.grouping_params.use_minimal_grouping;
+
+  for (const ChannelTagType tag_type : arena.grouping_params.tag_order) {
+    for (SummaryContainer &to_split : splitable_summaries) {
+      Vector<SummaryContainer> split_off_summaries = split_group_for_tag(
+          arena, to_split, tag_type, /* tag_index= */ 0, use_minimal_grouping);
+      new_summaries.extend(split_off_summaries);
+      if (to_split.datachannels.size() == 0) {
+        completely_split.append(&to_split);
+      }
+    }
+
+    for (SummaryContainer *split : completely_split) {
+      /* We don't care in which order the summaries are processed since they don't influence each
+       * other. */
+      splitable_summaries.remove_first_occurrence_and_reorder(*split);
+    }
+    completely_split.clear();
+
+    splitable_summaries.extend(new_summaries);
+    new_summaries.clear();
+  }
+
+  /* The summaries that remain will get their datachannels as children. */
+  for (SummaryContainer &split : splitable_summaries) {
+    for (DataChannel *channel : split.datachannels) {
+      split.summary->add_child(*channel);
+    }
+  }
+
+  for (SummaryChannel *channel : arena.summary_channels) {
+    channel->sort_children();
+  }
+
+  root->finalize_after_grouping(arena.grouping_params.collapse_leaf_summaries);
+
+  gather_tags(*root);
+}
+
+static int foreach_expanded_recursive(AnimationChannel &channel,
+                                      int row_index,
+                                      ForEachChannelIndexCallback callback)
+{
+  callback(channel, row_index);
+  row_index++;
+  if (channel.type() != AnimationChannelType::SUMMARY) {
+    return row_index;
+  }
+
+  SummaryChannel &summary = static_cast<SummaryChannel &>(channel);
+  if (summary.is_collapsed()) {
+    return row_index;
+  }
+  for (AnimationChannel *child : summary.children()) {
+    row_index = foreach_expanded_recursive(*child, row_index, callback);
+  }
+  return row_index;
+}
+
+int foreach_expanded(AnimationChannel &root,
+                     const bool visit_root,
+                     const ForEachChannelIndexCallback callback)
+{
+  if (visit_root) {
+    return foreach_expanded_recursive(root, 0, callback);
+  }
+  if (root.type() != AnimationChannelType::SUMMARY) {
+    return 0;
+  }
+  SummaryChannel &summary = static_cast<SummaryChannel &>(root);
+  if (summary.is_collapsed()) {
+    return 0;
+  }
+  int row_index = 0;
+  for (AnimationChannel *child : summary.children()) {
+    row_index = foreach_expanded_recursive(*child, row_index, callback);
+  }
+  return row_index;
+}
+
+static void foreach_channel_recursive(AnimationChannel &channel,
+                                      const ForEachChannelCallback callback)
+{
+  callback(channel);
+  if (channel.type() != AnimationChannelType::SUMMARY) {
+    return;
+  }
+
+  SummaryChannel &summary = static_cast<SummaryChannel &>(channel);
+  for (AnimationChannel *child : summary.children()) {
+    foreach_channel_recursive(*child, callback);
+  }
+}
+
+void foreach_channel(SummaryChannel &root, const ForEachChannelCallback callback)
+{
+  foreach_channel_recursive(root, callback);
+}
+
+static AnimationChannel *get_channel_by_index_recursive(AnimationChannel &channel,
+                                                        int &current_index,
+                                                        const int search_index)
+{
+  if (current_index == search_index) {
+    return &channel;
+  }
+  current_index++;
+  if (channel.type() != AnimationChannelType::SUMMARY) {
+    return nullptr;
+  }
+
+  SummaryChannel &summary = static_cast<SummaryChannel &>(channel);
+  if (summary.is_collapsed()) {
+    return nullptr;
+  }
+  AnimationChannel *result = nullptr;
+  for (AnimationChannel *child : summary.children()) {
+    result = get_channel_by_index_recursive(*child, current_index, search_index);
+    if (result) {
+      break;
+    }
+  }
+  return result;
+}
+
+AnimationChannel *get_channel_by_index(ChannelArena &arena,
+                                       const bool visit_root,
+                                       const int search_index)
+{
+  if (search_index < 0 || !arena.root()) {
+    return nullptr;
+  }
+  int current_index = 0;
+  AnimationChannel *channel;
+  if (visit_root) {
+    channel = get_channel_by_index_recursive(*arena.root(), current_index, search_index);
+  }
+  else {
+    for (AnimationChannel *child : arena.root()->children()) {
+      channel = get_channel_by_index_recursive(*child, current_index, search_index);
+      if (channel) {
+        break;
+      }
+    }
+  }
+  return channel;
+}
+
+void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to)
+{
+  /* This does a straight copy of the flags. If it should turn out that some editors should not
+   * have certain flags set, it's better so fix it so the editor ignores the flag instead of not
+   * syncing it here. */
+  to.filterflag = from.filterflag;
+  to.filterflag2 = from.filterflag2;
+  to.flag = from.flag;
+  to.filter_grp = from.filter_grp;
+  STRNCPY(to.searchstr, from.searchstr);
+}
+
+void sync_runtime(const AnimfilterSpaceRuntime &from, AnimfilterSpaceRuntime &to)
+{
+  /* Copying is much easier than to merge and try to resolve the `last_used` states. */
+  to.channel_states = from.channel_states;
+  /* We have to copy the last used too since it is compared to values baked into
+   * `channel_states`.  */
+  to.last_used = from.last_used;
+  to.active_channel_ident = from.active_channel_ident;
+  if (to.channel_arena.has_value()) {
+    ChannelArena &arena = to.channel_arena.value();
+    for (SummaryChannel *summary : arena.summary_channels) {
+      summary->ui_state_map_set(&to.channel_states);
+    }
+    /* ChannelArena only takes the active channel identifier from the space on creation, and so if
+     * it already exists, it needs to be told about the new identifier. */
+    arena.active_channel_identifier_set(from.active_channel_ident);
+  }
+}
+
+static ARegion *find_region_type(const ListBaseT<ARegion> &regionbase, const eRegion_Type type)
+{
+  /* Not using BKE_area_find_region_type because that assumes the space is active in the area. */
+  for (ARegion &region : regionbase) {
+    if (region.regiontype == type) {
+      return &region;
+    }
+  }
+  return nullptr;
+}
+
+void sync_region_sizes(const ListBaseT<ARegion> &from, ListBaseT<ARegion> &to)
+{
+  const ARegion *from_channel_region = find_region_type(from, RGN_TYPE_CHANNELS);
+  ARegion *to_channel_region = find_region_type(to, RGN_TYPE_CHANNELS);
+  if (from_channel_region && to_channel_region) {
+    to_channel_region->winx = from_channel_region->winx;
+    to_channel_region->winy = from_channel_region->winy;
+    to_channel_region->sizex = from_channel_region->sizex;
+    to_channel_region->sizey = from_channel_region->sizey;
+  }
+
+  /* The same logic as above doesn't work for copying the N-panel size, would be great though to
+   * make switching between Graph Editor and Dope Sheet less flickery. */
+}
+
+}  // namespace ed::animfilter
 
 }  // namespace blender

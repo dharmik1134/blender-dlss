@@ -224,14 +224,6 @@ struct SpaceOutliner {
 /** \name Graph Editor
  * \{ */
 
-struct SpaceGraph_Runtime {
-  /** #eGraphEdit_Runtime_Flag */
-  char flag = 0;
-  char _pad[7] = {};
-  /** Sampled snapshots of F-Curves used as in-session guides */
-  ListBaseT<FCurve> ghost_curves = {nullptr, nullptr};
-};
-
 /** 'Graph' Editor (formerly known as the IPO Editor). */
 struct SpaceGraph {
   DNA_DEFINE_CXX_METHODS(SpaceGraph)
@@ -269,7 +261,13 @@ struct SpaceGraph {
   char _pad1[2] = {};
   /* Store visible region size before entering the local view. */
   rctf local_view_visible_region_before = {};
-  SpaceGraph_Runtime runtime;
+
+  /* These fields are obtained from #ed::animfilter::AnimfilterSpaceRuntime and only used for
+   * storage in blend files. Any other use should go through the runtime data. */
+  ListBaseT<struct SpaceChannelDNAState> channel_ui_states = {nullptr, nullptr};
+  SpaceChannelDNAIdentifier active_channel_identifier = {};
+
+  struct SpaceGraph_Runtime *runtime;
 };
 
 /** \} */
