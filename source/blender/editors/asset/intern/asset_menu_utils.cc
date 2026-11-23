@@ -185,7 +185,6 @@ void draw_asset_menu_item(const asset_system::AssetRepresentation *asset,
   draw_item_fn(row, icon);
 }
 
-
 void draw_asset_menu_item(const asset_system::AssetRepresentation *asset,
                           StringRefNull opname,
                           const wm::OpCallContext operator_call_context,

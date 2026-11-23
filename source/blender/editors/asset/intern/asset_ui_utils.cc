@@ -62,16 +62,6 @@ void asset_tooltip(const asset_system::AssetRepresentation &asset,
 
   switch (asset.owner_asset_library().library_type()) {
     case ASSET_LIBRARY_CUSTOM: {
-      const std::string library_name = asset.owner_asset_library().name().c_str();
-
-      if (!library_name.empty()) {
-        tooltip_text_field_add(tip,
-                              fmt::format(fmt::runtime(TIP_("Asset Library: {}")), library_name),
-                              {},
-                              ui::TIP_STYLE_NORMAL,
-                              ui::TIP_LC_VALUE);
-      }
-
       if (asset.is_online_only()) {
         /* Don't show file path or .blend name. Data on disk is just a cache. */
         break;
