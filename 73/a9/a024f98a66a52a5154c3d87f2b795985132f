@@ -1,2 +1,3 @@
 Referenced by issue #134143, UI: Properties Collections: Rename & Update Restrictions panel for consistency
 Referenced by issue #100786, Collections.hide_viewport needs Visibility user interface
+Referenced by pull request #166996, UI: Add viewport visibility toggle to Collection properties
