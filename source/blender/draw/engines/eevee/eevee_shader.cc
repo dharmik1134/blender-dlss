@@ -123,6 +123,12 @@ ShaderGroups ShaderModule::static_shaders_load(const ShaderGroups request_bits,
     request(DEFERRED_LIGHTING_SHADERS, AS_SPAN(shader_list));
   }
   {
+    const eShaderType shader_list[] = {DEFERRED_LIGHT_SAMPLED_TRIPLE,
+                                       DEFERRED_LIGHT_SAMPLED_SINGLE,
+                                       DEFERRED_LIGHT_SAMPLED_DOUBLE};
+    request(DEFERRED_LIGHTING_SAMPLED_SHADERS, AS_SPAN(shader_list));
+  }
+  {
     const eShaderType shader_list[] = {AMBIENT_OCCLUSION_PASS};
     request(AMBIENT_OCCLUSION_SHADERS, AS_SPAN(shader_list));
   }
@@ -276,7 +282,8 @@ bool ShaderModule::request_specializations(bool block_until_ready,
                                            int shadow_ray_count,
                                            int shadow_ray_step_count,
                                            bool use_split_indirect,
-                                           bool use_lightprobe_eval)
+                                           bool use_lightprobe_eval,
+                                           bool use_light_sampling)
 {
   std::lock_guard lock(mutex_);
 
@@ -285,11 +292,14 @@ bool ShaderModule::request_specializations(bool block_until_ready,
        shadow_ray_count,
        shadow_ray_step_count,
        use_split_indirect,
-       use_lightprobe_eval},
+       use_lightprobe_eval,
+       use_light_sampling},
       [&]() {
         Vector<AsyncSpecializationHandle> handles;
         for (int i : IndexRange(3)) {
-          gpu::Shader *shader = static_shader_get(eShaderType(DEFERRED_LIGHT_SINGLE + i));
+          const eShaderType first = use_light_sampling ? DEFERRED_LIGHT_SAMPLED_SINGLE :
+                                                         DEFERRED_LIGHT_SINGLE;
+          gpu::Shader *shader = static_shader_get(eShaderType(first + i));
 
           ShaderSpecialization specialization;
           specialization.shader = shader;
@@ -362,6 +372,12 @@ const char *ShaderModule::static_shader_create_info_name_get(eShaderType shader_
       return "eevee_deferred_light_double";
     case DEFERRED_LIGHT_TRIPLE:
       return "eevee_deferred_light_triple";
+    case DEFERRED_LIGHT_SAMPLED_SINGLE:
+      return "eevee_deferred_light_sampled_single";
+    case DEFERRED_LIGHT_SAMPLED_DOUBLE:
+      return "eevee_deferred_light_sampled_double";
+    case DEFERRED_LIGHT_SAMPLED_TRIPLE:
+      return "eevee_deferred_light_sampled_triple";
     case DEFERRED_AOV_CLEAR:
       return "eevee_deferred_aov_clear";
     case DEFERRED_CAPTURE_EVAL:

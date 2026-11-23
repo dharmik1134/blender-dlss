@@ -914,6 +914,8 @@ void DeferredLayer::end_sync(bool is_first_pass,
       }
     }
 
+    use_light_sampling_ = inst_.use_light_sampling;
+
     {
       PassSimple &pass = eval_light_ps_;
       pass.init();
@@ -964,10 +966,14 @@ void DeferredLayer::end_sync(bool is_first_pass,
          * See page 78 of "SIGGRAPH 2023: Unreal Engine Substrate" by Hillaire & de Rousiers. */
 
         for (int i = min_ii(3, closure_count_) - 1; i >= 0; i--) {
-          gpu::Shader *sh = inst_.shaders.static_shader_get(
-              eShaderType(DEFERRED_LIGHT_SINGLE + i));
+          eShaderType sh_type = use_light_sampling_ ? DEFERRED_LIGHT_SAMPLED_SINGLE :
+                                                      DEFERRED_LIGHT_SINGLE;
+          gpu::Shader *sh = inst_.shaders.static_shader_get(eShaderType(sh_type + i));
           set_specialization_constants(sub, sh, false);
           sub.shader_set(sh);
+          if (use_light_sampling_) {
+            sub.bind_image("light_sample_img", &light_sample_tx_);
+          }
           sub.bind_image("direct_radiance_imgs", &direct_radiance_txs_);
           sub.bind_image("indirect_radiance_1_img", &indirect_result_.closures[0]);
           sub.bind_image("indirect_radiance_2_img", &indirect_result_.closures[1]);
@@ -1150,6 +1156,13 @@ gpu::Texture *DeferredLayer::render(View &render_view,
     indirect_result_ = inst_.raytracing.alloc_dummy(rt_buffer);
   }
 
+  if (use_light_sampling_) {
+    light_sample_tx_.acquire_2d_array(
+        extent, LIGHT_SAMPLE_COUNT, gpu::TextureFormat::UINT_32, usage_rw);
+    /* Pixels from other layers are ignored. */
+    light_sample_tx_.clear(uint4(0u));
+  }
+
   GPU_framebuffer_bind(combined_fb);
   inst_.manager->submit(eval_light_ps_, render_view);
 
@@ -1172,6 +1185,10 @@ gpu::Texture *DeferredLayer::render(View &render_view,
   if (use_feedback_output_ && !modify_radiance) {
     /* We skip writing the radiance during the combine pass. Do a simple fast copy. */
     GPU_texture_copy(radiance_feedback_tx_, rb.combined_tx);
+  }
+
+  if (use_light_sampling_) {
+    light_sample_tx_.release();
   }
 
   indirect_result_.release();

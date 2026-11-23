@@ -14,6 +14,7 @@
 #include "eevee_gbuffer_read.bsl.hh"
 #include "eevee_hiz.bsl.hh"
 #include "eevee_light_eval.bsl.hh"
+#include "eevee_light_sampling.bsl.hh"
 #include "eevee_lightprobe.bsl.hh"
 #include "eevee_renderpass.bsl.hh"
 #include "eevee_reverse_z_lib.bsl.hh"
@@ -79,6 +80,8 @@ struct LightEval {
   [[specialization_constant(-1)]] int render_pass_shadow_id;
   [[specialization_constant(1)]] int shadow_ray_count;
   [[specialization_constant(6)]] int shadow_ray_step_count;
+  /* Output the picked light. Evaluation is unchanged. */
+  [[compilation_constant]] bool use_light_sampling;
 
   /* Chaining to next pass. */
   [[image(2, write, DEFERRED_RADIANCE_FORMAT)]] uimage2DArray direct_radiance_imgs;
@@ -86,6 +89,8 @@ struct LightEval {
   [[image(3, write, RAYTRACE_RADIANCE_FORMAT)]] image2D indirect_radiance_1_img;
   [[image(4, write, RAYTRACE_RADIANCE_FORMAT)]] image2D indirect_radiance_2_img;
   [[image(5, write, RAYTRACE_RADIANCE_FORMAT)]] image2D indirect_radiance_3_img;
+  /* See LightSample::pack(). */
+  [[image(6, write, UINT_32), condition(use_light_sampling)]] uimage2DArray light_sample_img;
 
   void write_radiance_direct(uchar layer_index, int2 texel, float3 radiance)
   {
@@ -116,6 +121,7 @@ void light_eval_frag([[resource_table]] LightEval &srt,
                      [[resource_table]] const draw::View &views,
                      [[resource_table]] const draw::Infos &infos,
                      [[resource_table]] const Uniform &uni,
+                     [[resource_table, condition(use_light_sampling)]] const Sampling &sampling,
                      [[resource_table]] const LightprobeRenderData &lightprobes,
                      [[resource_table]] const HiZ &hiz,
                      [[resource_table]] const UtilityTexture &util_tx,
@@ -125,6 +131,7 @@ void light_eval_frag([[resource_table]] LightEval &srt,
                      [[in]] const VertOut v_out)
 {
   [[resource_table]] LightEvalData &lrt = lights.inner;
+  [[resource_table]] LightRenderData &lrd = lights.light_data;
 
   const int2 texel = int2(frag_co.xy);
 
@@ -169,6 +176,44 @@ void light_eval_frag([[resource_table]] LightEval &srt,
     ctx.terminator_geometry_offset = object_infos.shadow_terminator_geometry_offset;
   }
 
+  light::LightSampleList light_samples = {};
+  if (srt.use_light_sampling) [[static_branch]] {
+    float noise = util_tx.fetch(frag_co.xy, UTIL_BLUE_NOISE_LAYER).a;
+    float rand = fract(noise + sampling.rng_1D_get(SAMPLING_LIGHT_SELECT));
+    /* Transmission overwrites stack.cl[0] reflected light, except for SSS which adds both. */
+    const bool use_reflection_0 = !srt.use_transmission ||
+                                  gbuf.layer[0].type == CLOSURE_BSSRDF_BURLEY_ID;
+    light::SampleLobe lobe0 = light::sample_lobe_create(
+        util_tx, gbuf.layer[0], ctx.stack.cl[0], P, V, Thickness::zero(), use_reflection_0);
+    light::SampleLobe lobe1 = lobe0;
+    light::SampleLobe lobe2 = lobe0;
+    light::SampleLobe lobe_tr = lobe0;
+    if (lrt.constants.light_closure_eval_count_reflect > 1) [[static_branch]] {
+      lobe1 = light::sample_lobe_create(
+          util_tx, gbuf.layer[1], ctx.stack.cl[1], P, V, Thickness::zero(), true);
+    }
+    if (lrt.constants.light_closure_eval_count_reflect > 2) [[static_branch]] {
+      lobe2 = light::sample_lobe_create(
+          util_tx, gbuf.layer[2], ctx.stack.cl[2], P, V, Thickness::zero(), true);
+    }
+    if (srt.use_transmission) {
+      LightEvalContext cl_transmit = light_eval_context_create_transmission(
+          util_tx, gbuf.layer[0], V, thickness);
+      lobe_tr = light::sample_lobe_create(
+          util_tx, gbuf.layer[0], cl_transmit, P, V, thickness, true);
+    }
+    light::SampleSurface surf = {
+        .P = P,
+        .receiver_light_set = ctx.receiver_light_set,
+        .use_transmission = srt.use_transmission,
+        .lobe0 = lobe0,
+        .lobe1 = lobe1,
+        .lobe2 = lobe2,
+        .lobe_tr = lobe_tr,
+    };
+    light_samples = light::sample(lrd, lrt, ctx.texel, vPz, surf, rand);
+  }
+
   /* TODO(fclem): If transmission (no SSS) is present, we could reduce LIGHT_CLOSURE_EVAL_COUNT
    * by 1 for this evaluation and skip evaluating the transmission closure twice. */
   lights.eval_reflection(ctx, vPz);
@@ -195,6 +240,13 @@ void light_eval_frag([[resource_table]] LightEval &srt,
     else {
       ctx.stack.cl[0].light_shadowed = ctx_tr.stack.cl[0].light_shadowed;
       ctx.stack.cl[0].light_unshadowed = ctx_tr.stack.cl[0].light_unshadowed;
+    }
+  }
+
+  if (srt.use_light_sampling) [[static_branch]] {
+    for (int i = 0; i < LIGHT_SAMPLE_COUNT; i++) {
+      uint data = light_samples.samples[i].pack();
+      imageStore(srt.light_sample_img, int3(texel, i), uint4(data, 0u, 0u, 0u));
     }
   }
 
@@ -563,6 +615,7 @@ void planar_eval_frag([[resource_table]] PlanarProbeEval & /*srt*/,
 
 PipelineGraphic light_single(fullscreen_vert,
                              light_eval_frag,
+                             LightEval{.use_light_sampling = false},
                              LightEvalConstants{
                                  .light_closure_eval_count_reflect = 1,
                                  .light_closure_eval_count_transmit = 1,
@@ -575,6 +628,7 @@ PipelineGraphic light_single(fullscreen_vert,
                              });
 PipelineGraphic light_double(fullscreen_vert,
                              light_eval_frag,
+                             LightEval{.use_light_sampling = false},
                              LightEvalConstants{
                                  .light_closure_eval_count_reflect = 2,
                                  .light_closure_eval_count_transmit = 1,
@@ -587,6 +641,7 @@ PipelineGraphic light_double(fullscreen_vert,
                              });
 PipelineGraphic light_triple(fullscreen_vert,
                              light_eval_frag,
+                             LightEval{.use_light_sampling = false},
                              LightEvalConstants{
                                  .light_closure_eval_count_reflect = 3,
                                  .light_closure_eval_count_transmit = 1,
@@ -597,6 +652,45 @@ PipelineGraphic light_triple(fullscreen_vert,
                                  .shadow_random = true,
                                  .shadow_static_noise = false,
                              });
+PipelineGraphic light_sampled_single(fullscreen_vert,
+                                     light_eval_frag,
+                                     LightEval{.use_light_sampling = true},
+                                     LightEvalConstants{
+                                         .light_closure_eval_count_reflect = 1,
+                                         .light_closure_eval_count_transmit = 1,
+                                         .light_closure_count_reflect = 1,
+                                         .light_closure_count_transmit = 1,
+                                     },
+                                     ShadowRenderConstants{
+                                         .shadow_random = true,
+                                         .shadow_static_noise = false,
+                                     });
+PipelineGraphic light_sampled_double(fullscreen_vert,
+                                     light_eval_frag,
+                                     LightEval{.use_light_sampling = true},
+                                     LightEvalConstants{
+                                         .light_closure_eval_count_reflect = 2,
+                                         .light_closure_eval_count_transmit = 1,
+                                         .light_closure_count_reflect = 2,
+                                         .light_closure_count_transmit = 1,
+                                     },
+                                     ShadowRenderConstants{
+                                         .shadow_random = true,
+                                         .shadow_static_noise = false,
+                                     });
+PipelineGraphic light_sampled_triple(fullscreen_vert,
+                                     light_eval_frag,
+                                     LightEval{.use_light_sampling = true},
+                                     LightEvalConstants{
+                                         .light_closure_eval_count_reflect = 3,
+                                         .light_closure_eval_count_transmit = 1,
+                                         .light_closure_count_reflect = 3,
+                                         .light_closure_count_transmit = 1,
+                                     },
+                                     ShadowRenderConstants{
+                                         .shadow_random = true,
+                                         .shadow_static_noise = false,
+                                     });
 PipelineGraphic sphere_eval(fullscreen_vert,
                             sphere_eval_frag,
                             LightEvalConstants{

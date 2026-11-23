@@ -437,6 +437,7 @@ set(SHADER_SRC_EEVEE
   engines/eevee/shaders/eevee_light_eval.bsl.hh
   engines/eevee/shaders/eevee_light_iter.bsl.hh
   engines/eevee/shaders/eevee_light_lib.bsl.hh
+  engines/eevee/shaders/eevee_light_sampling.bsl.hh
   engines/eevee/shaders/eevee_light_shadow_setup.bsl.hh
   engines/eevee/shaders/eevee_light_shape_display.bsl.hh
   engines/eevee/shaders/eevee_lightprobe.bsl.hh

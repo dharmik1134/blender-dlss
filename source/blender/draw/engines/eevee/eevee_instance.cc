@@ -249,9 +249,16 @@ void Instance::init(const int2 &output_res,
   volume.init();
   lookdev.init(&lookdev_rect);
 
+  /* `debug_mode` isn't set for final render. */
+  use_light_sampling = G.debug_value == int(eDebugMode::DEBUG_LIGHT_SAMPLES);
+  /* Shaders of the deferred light evaluation. */
+  const ShaderGroups light_shaders = DEFERRED_LIGHTING_SHADERS |
+                                     (use_light_sampling ? DEFERRED_LIGHTING_SAMPLED_SHADERS :
+                                                           ShaderGroups::NONE);
+
   /* Request static shaders */
-  ShaderGroups shader_request = DEFERRED_LIGHTING_SHADERS | SHADOW_SHADERS | FILM_SHADERS |
-                                HIZ_SHADERS | SPHERE_PROBE_SHADERS | VOLUME_PROBE_SHADERS |
+  ShaderGroups shader_request = light_shaders | SHADOW_SHADERS | FILM_SHADERS | HIZ_SHADERS |
+                                SPHERE_PROBE_SHADERS | VOLUME_PROBE_SHADERS |
                                 LIGHT_CULLING_SHADERS;
   SET_FLAG_FROM_TEST(shader_request, depth_of_field.enabled(), DEPTH_OF_FIELD_SHADERS);
   SET_FLAG_FROM_TEST(shader_request, needs_planar_probe_passes(), DEFERRED_PLANAR_SHADERS);
@@ -266,18 +273,19 @@ void Instance::init(const int2 &output_res,
 
   if (is_image_render) {
     /* Ensure all deferred shaders have been compiled to kick-start asynchronous specialization. */
-    loaded_shaders |= shaders.static_shaders_wait_ready(DEFERRED_LIGHTING_SHADERS);
+    loaded_shaders |= shaders.static_shaders_wait_ready(light_shaders);
   }
 
-  if (loaded_shaders & DEFERRED_LIGHTING_SHADERS) {
+  if ((loaded_shaders & light_shaders) == light_shaders) {
     bool ready = shaders.request_specializations(
         is_image_render,
         render_buffers.data.shadow_id,
         shadows.get_data().ray_count,
         shadows.get_data().step_count,
         DeferredLayer::do_split_direct_indirect_radiance(*this),
-        DeferredLayer::do_merge_direct_indirect_eval(*this));
-    SET_FLAG_FROM_TEST(loaded_shaders, ready, DEFERRED_LIGHTING_SHADERS);
+        DeferredLayer::do_merge_direct_indirect_eval(*this),
+        use_light_sampling);
+    SET_FLAG_FROM_TEST(loaded_shaders, ready, light_shaders);
   }
 
   if (is_image_render) {

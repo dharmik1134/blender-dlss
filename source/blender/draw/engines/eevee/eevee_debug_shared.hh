@@ -71,6 +71,10 @@ enum eDebugMode : uint32_t {
    * Color different buffers of the depth of field.
    */
   DEBUG_DOF_PLANES = 16u,
+  /**
+   * Color each pixel by the light picked by light sampling.
+   */
+  DEBUG_LIGHT_SAMPLES = 18u,
 };
 
 #ifndef GPU_SHADER

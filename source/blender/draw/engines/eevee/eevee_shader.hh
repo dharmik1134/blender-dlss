@@ -48,6 +48,9 @@ enum eShaderType {
   DEFERRED_LIGHT_SINGLE,
   DEFERRED_LIGHT_DOUBLE,
   DEFERRED_LIGHT_TRIPLE,
+  DEFERRED_LIGHT_SAMPLED_SINGLE,
+  DEFERRED_LIGHT_SAMPLED_DOUBLE,
+  DEFERRED_LIGHT_SAMPLED_TRIPLE,
   DEFERRED_PLANAR_EVAL,
   DEFERRED_THICKNESS_AMEND,
   DEFERRED_TILE_CLASSIFY,
@@ -202,6 +205,8 @@ enum ShaderGroups : uint32_t {
   WORLD_SHADERS = 1 << 19,
   MATERIAL_SHADERS = 1 << 20,
   VOLUME_PROBE_SHADERS = 1 << 21,
+  /* Debug only for now. */
+  DEFERRED_LIGHTING_SAMPLED_SHADERS = 1 << 22,
 };
 ENUM_OPERATORS(ShaderGroups)
 
@@ -223,7 +228,8 @@ class ShaderModule {
                        int shadow_ray_count,
                        int shadow_ray_step_count,
                        bool use_split_indirect,
-                       bool use_lightprobe_eval)
+                       bool use_lightprobe_eval,
+                       bool use_light_sampling)
     {
       BLI_assert(render_buffers_shadow_id >= -1);
       BLI_assert(shadow_ray_count >= 1 && shadow_ray_count <= 4);
@@ -234,6 +240,7 @@ class ShaderModule {
       hash_value_ = (hash_value_ << 4) | (shadow_ray_step_count - 1);
       hash_value_ = (hash_value_ << 1) | uint64_t(use_split_indirect);
       hash_value_ = (hash_value_ << 1) | uint64_t(use_lightprobe_eval);
+      hash_value_ = (hash_value_ << 1) | uint64_t(use_light_sampling);
     }
 
     uint64_t hash() const
@@ -277,7 +284,8 @@ class ShaderModule {
                                int shadow_ray_count,
                                int shadow_ray_step_count,
                                bool use_split_indirect,
-                               bool use_lightprobe_eval);
+                               bool use_lightprobe_eval,
+                               bool use_light_sampling);
 
   gpu::Shader *static_shader_get(eShaderType shader_type);
   GPUMaterial *material_shader_get(blender::Material *blender_mat,

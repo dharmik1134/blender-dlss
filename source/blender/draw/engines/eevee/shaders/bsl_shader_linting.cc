@@ -54,6 +54,7 @@
 #include "eevee_light_eval.bsl.hh"                   /* IWYU pragma: export */
 #include "eevee_light_iter.bsl.hh"                   /* IWYU pragma: export */
 #include "eevee_light_lib.bsl.hh"                    /* IWYU pragma: export */
+#include "eevee_light_sampling.bsl.hh"               /* IWYU pragma: export */
 #include "eevee_light_shadow_setup.bsl.hh"           /* IWYU pragma: export */
 #include "eevee_light_shape_display.bsl.hh"          /* IWYU pragma: export */
 #include "eevee_lightprobe.bsl.hh"                   /* IWYU pragma: export */
