@@ -793,7 +793,6 @@ static wmOperatorStatus actkeys_box_select_exec(bContext *C, wmOperator *op)
       deselect_action_keys(&ac, 1, SELECT_SUBTRACT);
     }
 
-    /* apply box_select action */
     box_select_action(&ac, rect, mode, selectmode);
   }
 
