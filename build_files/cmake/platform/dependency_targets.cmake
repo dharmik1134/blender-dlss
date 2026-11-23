@@ -401,6 +401,18 @@ if(WITH_FFTW3)
 endif()
 
 # -----------------------------------------------------------------------------
+# Configure HarfBuzz
+
+add_library(bf_deps_optional_harfbuzz INTERFACE)
+add_library(bf::dependencies::optional::harfbuzz ALIAS bf_deps_optional_harfbuzz)
+
+if(WITH_HARFBUZZ)
+  target_compile_definitions(bf_deps_optional_harfbuzz INTERFACE WITH_HARFBUZZ)
+  target_include_directories(bf_deps_optional_harfbuzz SYSTEM INTERFACE ${LIBHARFBUZZ_INCLUDE_DIRS})
+  target_link_libraries(bf_deps_optional_harfbuzz INTERFACE ${LIBHARFBUZZ_LIBRARIES})
+endif()
+
+# -----------------------------------------------------------------------------
 # Configure Bullet
 
 add_library(bf_deps_optional_bullet INTERFACE)

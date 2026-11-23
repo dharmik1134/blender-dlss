@@ -1185,6 +1185,15 @@ bool BLF_get_vfont_metrics(int fontid, float *ascend_ratio, float *em_ratio, flo
   return true;
 }
 
+int BLF_get_variation_coords(int fontid, uint32_t r_tags[], float r_values[], const int coords_max)
+{
+  FontBLF *font = blf_get(fontid);
+  if (!font) {
+    return 0;
+  }
+  return blf_glyph_variation_coords_get(font, r_tags, r_values, coords_max);
+}
+
 bool BLF_character_to_curves(int fontid,
                              uint unicode,
                              ListBaseT<Nurb> *nurbsbase,
@@ -1199,6 +1208,20 @@ bool BLF_character_to_curves(int fontid,
   }
   return blf_character_to_curves(
       font, unicode, nurbsbase, scale, use_fallback, r_advance, r_bounds);
+}
+
+bool BLF_glyph_to_curves(int fontid,
+                         uint glyph_index,
+                         ListBaseT<Nurb> *nurbsbase,
+                         const float scale,
+                         float *r_advance,
+                         rctf *r_bounds)
+{
+  FontBLF *font = blf_get(fontid);
+  if (!font) {
+    return false;
+  }
+  return blf_glyph_to_curves(font, glyph_index, nurbsbase, scale, r_advance, r_bounds);
 }
 
 #ifndef NDEBUG

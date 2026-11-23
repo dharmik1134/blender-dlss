@@ -258,11 +258,14 @@ struct TextLayout {
   /* Word number of each character. */
   Array<int> word_numbers;
 
-  /* Map of Pivot point for each character code. */
-  Map<int, float3> pivot_points;
+  /* Pivot point of each instance reference. */
+  Vector<float3> pivot_points;
 
   /* UTF32 Character codes. */
   Vector<char32_t> char_codes;
+
+  /* The glyphs each character is drawn with (shaped text), one per character of the input. */
+  VFontTextGlyphs text_glyphs;
 
   /* The text that fit into the text box, with newline character sequences replaced. */
   std::string text;
@@ -336,15 +339,22 @@ static std::optional<TextLayout> get_text_layout(GeoNodeExecParams &params)
   const char32_t *r_text = nullptr;
   float final_font_size = 0.0f;
   /* Mode FO_DUPLI used because it doesn't create curve splines. */
-  BKE_vfont_to_curve_ex(nullptr,
-                        cu,
-                        FO_DUPLI,
-                        nullptr,
-                        &r_text,
-                        &text_len,
-                        &text_free,
-                        &chartransdata,
-                        &final_font_size);
+  if (!BKE_vfont_to_curve_ex(nullptr,
+                             cu,
+                             FO_DUPLI,
+                             nullptr,
+                             &r_text,
+                             &text_len,
+                             &text_free,
+                             &chartransdata,
+                             &final_font_size,
+                             &layout.text_glyphs))
+  {
+    MEM_SAFE_DELETE(cu.str);
+    MEM_SAFE_DELETE(cu.strinfo);
+    MEM_SAFE_DELETE(cu.tb);
+    return std::nullopt;
+  }
 
   if (text_free) {
     MEM_delete(r_text);
@@ -397,17 +407,65 @@ static std::optional<TextLayout> get_text_layout(GeoNodeExecParams &params)
   return layout;
 }
 
-/** Returns a mapping of UTF32 character code to instance handle. */
-static Map<int, int> create_curve_instances(GeoNodeExecParams &params,
-                                            TextLayout &layout,
-                                            bke::Instances &instances)
+struct CharInstanceKey {
+  char32_t char_code = 0;
+  /** Null when the character isn't shaped, it's then built from its code-point. */
+  VFont *vfont = nullptr;
+  Span<VFontGlyph> glyphs;
+
+  uint64_t hash() const
+  {
+    uint64_t hash = get_default_hash(uint32_t(char_code), vfont);
+    for (const VFontGlyph &glyph : glyphs) {
+      hash = get_default_hash(hash, glyph.glyph_index, glyph.offset.x, glyph.offset.y);
+    }
+    return hash;
+  }
+
+  friend bool operator==(const CharInstanceKey &a, const CharInstanceKey &b)
+  {
+    if ((a.char_code != b.char_code) || (a.vfont != b.vfont) ||
+        (a.glyphs.size() != b.glyphs.size()))
+    {
+      return false;
+    }
+    for (const int i : a.glyphs.index_range()) {
+      if ((a.glyphs[i].glyph_index != b.glyphs[i].glyph_index) ||
+          (a.glyphs[i].offset != b.glyphs[i].offset))
+      {
+        return false;
+      }
+    }
+    return true;
+  }
+};
+
+static CharInstanceKey char_instance_key(const TextLayout &layout, const int index)
+{
+  CharInstanceKey key;
+  key.char_code = layout.char_codes[index];
+  BLI_assert(index < layout.text_glyphs.chars.size());
+  const VFontTextGlyphs::Char &char_glyphs = layout.text_glyphs.chars[index];
+  if (char_glyphs.vfont) {
+    key.vfont = char_glyphs.vfont;
+    key.glyphs = layout.text_glyphs.glyphs.as_span().slice(char_glyphs.glyphs);
+  }
+  return key;
+}
+
+static Array<int> create_curve_instances(GeoNodeExecParams &params,
+                                         TextLayout &layout,
+                                         bke::Instances &instances)
 {
   VFont *vfont = params.get_input<VFont *>("Font"_ustr);
-  Map<int, int> handles;
+  Map<CharInstanceKey, int> handle_by_key;
+  Array<int> char_handles(layout.char_codes.size());
   bool pivot_required = params.anonymous_attribute_output_is_required("Pivot Point"_ustr);
 
   for (int i : layout.char_codes.index_range()) {
-    if (handles.contains(layout.char_codes[i])) {
+    const CharInstanceKey key = char_instance_key(layout, i);
+    if (const int *handle = handle_by_key.lookup_ptr(key)) {
+      char_handles[i] = *handle;
       continue;
     }
     Curve cu = dna::shallow_zero_initialize();
@@ -418,14 +476,23 @@ static Map<int, int> create_curve_instances(GeoNodeExecParams &params,
     charinfo.mat_nr = 1;
 
     const float2 char_offset = {0, 0};
-    BKE_vfont_char_build(
-        cu, &cu.nurb, layout.char_codes[i], &charinfo, false, char_offset, 0, i, 1);
+    if (key.vfont) {
+      BKE_vfont_glyphs_build(
+          cu, &cu.nurb, key.vfont, key.glyphs, &charinfo, false, char_offset, 0, i, 1);
+    }
+    else {
+      BKE_vfont_char_build(
+          cu, &cu.nurb, layout.char_codes[i], &charinfo, false, char_offset, 0, i, 1);
+    }
     Curves *curves_id = bke::curve_legacy_to_curves(cu);
     if (curves_id == nullptr) {
-      if (pivot_required) {
-        layout.pivot_points.add_new(layout.char_codes[i], float3(0));
+      BKE_nurbList_free(&cu.nurb);
+      const int handle = instances.add_reference({});
+      if (pivot_required && (handle >= layout.pivot_points.size())) {
+        layout.pivot_points.resize(handle + 1, float3(0));
       }
-      handles.add_new(layout.char_codes[i], instances.add_reference({}));
+      handle_by_key.add_new(key, handle);
+      char_handles[i] = handle;
       continue;
     }
 
@@ -437,10 +504,7 @@ static Map<int, int> create_curve_instances(GeoNodeExecParams &params,
     float4x4 size_matrix = math::from_scale<float4x4>(float3(layout.final_font_size));
     curves.transform(size_matrix);
 
-    if (pivot_required) {
-      float3 pivot_point = get_pivot_point(params, curves);
-      layout.pivot_points.add_new(layout.char_codes[i], pivot_point);
-    }
+    const float3 pivot_point = pivot_required ? get_pivot_point(params, curves) : float3(0);
 
     GeometrySet geometry_set = GeometrySet::from_curves(curves_id);
 
@@ -451,13 +515,21 @@ static Map<int, int> create_curve_instances(GeoNodeExecParams &params,
       geometry_set.set_name(std::string(inserted_utf8, len));
     }
 
-    handles.add_new(layout.char_codes[i], instances.add_reference(std::move(geometry_set)));
+    const int handle = instances.add_reference(std::move(geometry_set));
+    if (pivot_required) {
+      if (handle >= layout.pivot_points.size()) {
+        layout.pivot_points.resize(handle + 1, float3(0));
+      }
+      layout.pivot_points[handle] = pivot_point;
+    }
+    handle_by_key.add_new(key, handle);
+    char_handles[i] = handle;
   }
-  return handles;
+  return char_handles;
 }
 
 static void add_instances_from_handles(bke::Instances &instances,
-                                       const Map<int, int> &char_handles,
+                                       const Span<int> char_handles,
                                        const TextLayout &layout)
 {
   instances.resize(layout.positions.size());
@@ -466,7 +538,7 @@ static void add_instances_from_handles(bke::Instances &instances,
 
   threading::parallel_for(IndexRange(layout.positions.size()), 256, [&](IndexRange range) {
     for (const int i : range) {
-      handles[i] = char_handles.lookup(layout.char_codes[i]);
+      handles[i] = char_handles[i];
       transforms[i] = math::from_location<float4x4>(
           {layout.positions[i].x, layout.positions[i].y, 0});
     }
@@ -475,6 +547,7 @@ static void add_instances_from_handles(bke::Instances &instances,
 
 static void create_attributes(GeoNodeExecParams &params,
                               const TextLayout &layout,
+                              const Span<int> char_handles,
                               bke::Instances &instances)
 {
   MutableAttributeAccessor attributes = instances.attributes_for_write();
@@ -508,7 +581,7 @@ static void create_attributes(GeoNodeExecParams &params,
     {
 
       for (const int i : layout.char_codes.index_range()) {
-        pivot_attribute.span[i] = layout.pivot_points.lookup(layout.char_codes[i]);
+        pivot_attribute.span[i] = layout.pivot_points[char_handles[i]];
       }
 
       pivot_attribute.finish();
@@ -537,9 +610,9 @@ static void node_geo_exec(GeoNodeExecParams params)
 
   /* Create and add instances. */
   auto instances = std::make_unique<bke::Instances>();
-  Map<int, int> char_handles = create_curve_instances(params, *layout, *instances);
+  const Array<int> char_handles = create_curve_instances(params, *layout, *instances);
   add_instances_from_handles(*instances, char_handles, *layout);
-  create_attributes(params, *layout, *instances);
+  create_attributes(params, *layout, char_handles, *instances);
 
   params.set_output("Curve Instances"_ustr, GeometrySet::from_instances(std::move(instances)));
 }

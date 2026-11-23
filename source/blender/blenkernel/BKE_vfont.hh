@@ -5,8 +5,11 @@
 
 #include "DNA_listBase.h"
 
+#include "BLI_index_range.hh"
 #include "BLI_math_vector_types.hh"
+#include "BLI_span.hh"
 #include "BLI_sys_types.hh"
+#include "BLI_vector.hh"
 
 namespace blender {
 
@@ -25,6 +28,10 @@ struct Nurb;
 struct CharTrans {
   float2 offset;
   float rotate;
+  /**
+   * How far an unshaped combining mark is raised (or lowered) over its base.
+   */
+  float mark_offset_y;
   short linenr, charnr, wordnr;
 
   uint do_break : 1;
@@ -104,6 +111,7 @@ enum eEditFontMode {
 
 bool BKE_vfont_is_builtin(const VFont *vfont);
 void BKE_vfont_builtin_register(const void *mem, int size);
+Span<uint8_t> BKE_vfont_file_data(const VFont *vfont);
 /**
  * Return the built-in #VFont, without adding a user (the user-count may be zero).
  * The caller is responsible for adding a user.
@@ -159,6 +167,41 @@ void BKE_vfont_char_build(const Curve &cu,
                           int charidx,
                           float fsize);
 
+struct VFontGlyph {
+  uint glyph_index = 0;
+  float2 offset = float2(0.0f);
+  /**
+   * The character the glyph comes from relative to the character drawn with it, non-zero for a
+   * combining mark drawn with a glyph.
+   */
+  int char_offset = 0;
+};
+
+struct VFontTextGlyphs {
+  struct Char {
+    /* The font of the glyphs, null when the character isn't shaped. */
+    VFont *vfont = nullptr;
+    /**
+     * The character's range in #VFontTextGlyphs::glyphs, empty for a character drawn by a
+     * previous one (merged into its cluster, a combining mark).
+     */
+    IndexRange glyphs;
+  };
+  Vector<Char> chars;
+  Vector<VFontGlyph> glyphs;
+};
+
+void BKE_vfont_glyphs_build(const Curve &cu,
+                            ListBaseT<Nurb> *nubase,
+                            VFont *vfont,
+                            Span<VFontGlyph> glyphs,
+                            const CharInfo *info,
+                            bool is_smallcaps,
+                            const float2 &offset,
+                            float rotate,
+                            int charidx,
+                            float fsize);
+
 bool BKE_vfont_to_curve_ex(Object *ob,
                            const Curve &cu,
                            eEditFontMode mode,
@@ -167,7 +210,8 @@ bool BKE_vfont_to_curve_ex(Object *ob,
                            int *r_text_len,
                            bool *r_text_free,
                            CharTrans **r_chartransdata,
-                           float *r_font_size_eval);
+                           float *r_font_size_eval,
+                           VFontTextGlyphs *r_text_glyphs = nullptr);
 bool BKE_vfont_to_curve_nubase(Object *ob, eEditFontMode mode, ListBaseT<Nurb> *r_nubase);
 
 /** \} */

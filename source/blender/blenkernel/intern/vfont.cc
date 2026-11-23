@@ -85,16 +85,19 @@ static void vfont_init_data(ID *id)
 static void vfont_copy_data(Main * /*bmain*/,
                             std::optional<Library *> /*owner_library*/,
                             ID *id_dst,
-                            const ID * /*id_src*/,
+                            const ID *id_src,
                             const int flag)
 {
   VFont *vfont_dst = id_cast<VFont *>(id_dst);
+  const VFont *vfont_src = id_cast<const VFont *>(id_src);
 
   /* We never handle user-count here for own data. */
   const int flag_subdata = flag | LIB_ID_CREATE_NO_USER_REFCOUNT;
 
-  /* Just to be sure, should not have any value actually after reading time. */
-  vfont_dst->temp_pf = nullptr;
+  /* The font file in memory, the glyphs are loaded & text is shaped from it. The data is copied
+   * below, so #BKE_vfont_data_ensure won't load the file for the copy, copy it too.
+   * Null for fonts that are read from a file (loaded along with the data). */
+  vfont_dst->temp_pf = vfont_src->temp_pf ? BKE_packedfile_duplicate(vfont_src->temp_pf) : nullptr;
 
   if (vfont_dst->packedfile) {
     vfont_dst->packedfile = BKE_packedfile_duplicate(vfont_dst->packedfile);
@@ -242,27 +245,35 @@ void BKE_vfont_data_ensure(VFont *vfont)
   }
 }
 
+static void vfontdata_chars_free(Map<uint, VChar *> *chars)
+{
+  for (VChar *che : chars->values()) {
+    if (che == nullptr) {
+      continue;
+    }
+
+    while (che->nurbsbase.first()) {
+      Nurb *nu = che->nurbsbase.first();
+      if (nu->bezt) {
+        MEM_delete(nu->bezt);
+      }
+      BLI_freelinkN(&che->nurbsbase, nu);
+    }
+
+    MEM_delete(che);
+  }
+
+  MEM_delete(chars);
+}
+
 void BKE_vfont_data_free(VFont *vfont)
 {
   if (vfont->data) {
     if (vfont->data->characters) {
-      for (VChar *che : vfont->data->characters->values()) {
-        if (che == nullptr) {
-          continue;
-        }
-
-        while (che->nurbsbase.first()) {
-          Nurb *nu = che->nurbsbase.first();
-          if (nu->bezt) {
-            MEM_delete(nu->bezt);
-          }
-          BLI_freelinkN(&che->nurbsbase, nu);
-        }
-
-        MEM_delete(che);
-      }
-
-      MEM_delete(vfont->data->characters);
+      vfontdata_chars_free(vfont->data->characters);
+    }
+    if (vfont->data->glyphs) {
+      vfontdata_chars_free(vfont->data->glyphs);
     }
 
     MEM_delete(vfont->data);
@@ -284,6 +295,20 @@ void BKE_vfont_builtin_register(const void *mem, int size)
 {
   builtin_font_data = mem;
   builtin_font_size = size;
+}
+
+Span<uint8_t> BKE_vfont_file_data(const VFont *vfont)
+{
+  if (BKE_vfont_is_builtin(vfont)) {
+    if (builtin_font_data == nullptr) {
+      return {};
+    }
+    return {static_cast<const uint8_t *>(builtin_font_data), builtin_font_size};
+  }
+  if (vfont->temp_pf) {
+    return {static_cast<const uint8_t *>(vfont->temp_pf->data), vfont->temp_pf->size};
+  }
+  return {};
 }
 
 static PackedFile *packedfile_new_from_builtin()

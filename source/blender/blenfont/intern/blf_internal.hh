@@ -214,6 +214,11 @@ GlyphBLF *blf_glyph_ensure_icon(GlyphCacheBLF *gc,
 /* blf_glyph.cc */
 void blf_glyph_draw(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, int x, int y);
 
+int blf_glyph_variation_coords_get(FontBLF *font,
+                                   uint32_t r_tags[],
+                                   float r_values[],
+                                   int coords_max);
+
 #ifdef FT_FREETYPE_H
 FT_UInt blf_glyph_index_from_charcode(FontBLF **font, const uint charcode);
 FT_GlyphSlot blf_glyph_render_outline(FontBLF *settings_font,
@@ -236,6 +241,13 @@ bool blf_character_to_curves(FontBLF *font,
                              bool use_fallback,
                              float *r_advance,
                              rctf *r_bounds);
+
+bool blf_glyph_to_curves(FontBLF *font,
+                         unsigned int glyph_index,
+                         ListBaseT<Nurb> *nurbsbase,
+                         const float scale,
+                         float *r_advance,
+                         rctf *r_bounds);
 
 }  // namespace blender
 

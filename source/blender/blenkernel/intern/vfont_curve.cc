@@ -15,20 +15,29 @@
 #include <cstring>
 #include <cwctype>
 
+#ifdef WITH_HARFBUZZ
+#  include <harfbuzz/hb.h>
+#endif
+
 #include "MEM_guardedalloc.h"
 
+#include "BLI_array.hh"
+#include "BLI_function_ref.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base_safe.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_rect.hh"
+#include "BLI_span.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
+#include "BLI_vector.hh"
 
 #include "DNA_curve_types.h"
 #include "DNA_object_types.h"
+#include "DNA_packedFile_types.h"
 #include "DNA_vfont_types.h"
 
 #include "BKE_anim_path.h"
@@ -42,7 +51,8 @@ namespace blender {
 /**
  * Locking on when manipulating the #VFont because multiple objects may share a VFont.
  * Depsgraph evaluation can evaluate multiple objects in different threads,
- * so any changes to the #VFont (such as glyph cache) must use locking.
+ * so any changes to the #VFont (such as glyph cache) must use locking,
+ * as must reads of the caches since another thread may be adding to them.
  */
 static ThreadRWMutex vfont_rwlock = BLI_RWLOCK_INITIALIZER;
 
@@ -110,61 +120,69 @@ static VFontData *vfont_data_ensure(VFont *vfont)
 }
 
 /**
- * The caller is responsible for locking.
+ * Lookup `key` in one of the #VFontData caches,
+ * null when not found or for keys known not to exist in the font.
  *
  * \note Even when characters are known to exist, locking is needed
  * as the hash-table may be added to (and resized) by another thread.
  */
-static bool vfont_char_find_no_lock(const VFontData *vfd, char32_t charcode, VChar **r_che)
-{
-  if (VChar **che_p = vfd->characters->lookup_ptr(charcode)) {
-    *r_che = *che_p;
-    return true;
-  }
-  *r_che = nullptr;
-  return false;
-}
-
-static bool vfont_char_find(const VFontData *vfd, char32_t charcode, VChar **r_che)
+static VChar *vfont_vchar_find(const Map<uint, VChar *> &vchars, const uint key)
 {
   BLI_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_READ);
-  bool che_found = vfont_char_find_no_lock(vfd, charcode, r_che);
+  VChar *vchar = vchars.lookup_default(key, nullptr);
   BLI_rw_mutex_unlock(&vfont_rwlock);
-  return che_found;
+  return vchar;
 }
 
 /**
- * Find the character or lazily initialize it.
+ * Find the #VChar for `key` or lazily load it with `load_fn` (which adds it to `vchars`).
  *
  * The intended use-case for this function is that characters are initialized once.
- * Any future access can then use #vfont_char_find or #vfont_char_find_or_placeholder.
+ * Any future access can then use #vfont_vchar_find or #vfont_char_find_or_placeholder.
  */
-static VChar *vfont_char_ensure(VFont *vfont, char32_t charcode)
+static VChar *vfont_vchar_ensure(VFont *vfont,
+                                 Map<uint, VChar *> &vchars,
+                                 const uint key,
+                                 VChar *(*load_fn)(VFont *, uint))
 {
-  VChar *che;
-  if (vfont && vfont->data) {
-    VFontData *vfd = vfont->data;
-    bool che_found = vfont_char_find(vfd, charcode, &che);
+  BLI_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_READ);
+  if (VChar *const *found = vchars.lookup_ptr(key)) {
+    VChar *vchar = *found;
+    BLI_rw_mutex_unlock(&vfont_rwlock);
+    return vchar;
+  }
+  BLI_rw_mutex_unlock(&vfont_rwlock);
 
-    /* The character wasn't in the current curve base so load it. */
-    if (che_found == false) {
-      BLI_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_WRITE);
-      /* Check it once again, char might have been already load
-       * between previous #BLI_rw_mutex_unlock() and this #BLI_rw_mutex_lock().
-       *
-       * Such a check should not be a bottleneck since it wouldn't
-       * happen often once all the chars are load. */
-      che_found = vfont_char_find_no_lock(vfd, charcode, &che);
-      if (che_found == false) {
-        che = BKE_vfontdata_char_from_freetypefont(vfont, charcode);
-      }
-      BLI_rw_mutex_unlock(&vfont_rwlock);
-    }
+  BLI_rw_mutex_lock(&vfont_rwlock, THREAD_LOCK_WRITE);
+  /* Check again, another thread may have loaded it between the locks.  */
+  VChar *vchar;
+  if (VChar *const *found = vchars.lookup_ptr(key)) {
+    vchar = *found;
   }
   else {
-    che = nullptr;
+    vchar = load_fn(vfont, key);
   }
-  return che;
+  BLI_rw_mutex_unlock(&vfont_rwlock);
+
+  return vchar;
+}
+
+static VChar *vfont_char_ensure(VFont *vfont, const char32_t charcode)
+{
+  if (!vfont || !vfont->data) {
+    return nullptr;
+  }
+  return vfont_vchar_ensure(
+      vfont, *vfont->data->characters, uint(charcode), BKE_vfontdata_char_from_freetypefont);
+}
+
+static VChar *vfont_glyph_ensure(VFont *vfont, const uint glyph_index)
+{
+  if (!vfont || !vfont->data) {
+    return nullptr;
+  }
+  return vfont_vchar_ensure(
+      vfont, *vfont->data->glyphs, glyph_index, BKE_vfontdata_glyph_from_freetypefont);
 }
 
 /** \} */
@@ -281,24 +299,58 @@ static VChar *vfont_placeholder_ensure(VCharPlaceHolder &che_placeholder, char32
 }
 
 /**
- * A version of #vfont_char_find that returns a place-holder if the glyph cannot be found.
+ * A version of #vfont_vchar_find that returns a place-holder (for `placeholder_charcode`)
+ * if `key` cannot be found in `vchars` (or `vchars` is null).
  *
- * This relies on a previous lookup having ensured the character has been loaded.
+ * This relies on a previous lookup having ensured the character or glyph has been loaded.
  */
-static VChar *vfont_char_find_or_placeholder(const VFontData *vfd,
-                                             char32_t charcode,
-                                             VCharPlaceHolder &che_placeholder)
+static VChar *vfont_vchar_find_or_placeholder(const Map<uint, VChar *> *vchars,
+                                              const uint key,
+                                              const char32_t placeholder_charcode,
+                                              VCharPlaceHolder &vchar_placeholder)
 {
-  VChar *che = nullptr;
-  if (vfd) {
-    /* While the characters are known to exist, locking is needed
-     * as the hash-table may be added to (and resized) by another thread. */
-    vfont_char_find(vfd, charcode, &che);
+  if (vchars) {
+    if (VChar *vchar = vfont_vchar_find(*vchars, key)) [[likely]] {
+      return vchar;
+    }
   }
-  if (che == nullptr) [[unlikely]] {
-    che = vfont_placeholder_ensure(che_placeholder, charcode);
+  return vfont_placeholder_ensure(vchar_placeholder, placeholder_charcode);
+}
+
+static VChar *vfont_char_find_or_placeholder(const VFontData *vfd,
+                                             const char32_t charcode,
+                                             VCharPlaceHolder &vchar_placeholder)
+{
+  return vfont_vchar_find_or_placeholder(
+      vfd ? vfd->characters : nullptr, uint(charcode), charcode, vchar_placeholder);
+}
+
+static VChar *vfont_glyph_find_or_placeholder(const VFontData *vfd,
+                                              const uint glyph_index,
+                                              VCharPlaceHolder &vchar_placeholder)
+{
+  return vfont_vchar_find_or_placeholder(
+      vfd ? vfd->glyphs : nullptr, glyph_index, 0, vchar_placeholder);
+}
+
+static VChar *vfont_char_ensure_or_placeholder(VFont *vfont,
+                                               const char32_t charcode,
+                                               VCharPlaceHolder &vchar_placeholder)
+{
+  if (VChar *vchar = vfont_char_ensure(vfont, charcode)) [[likely]] {
+    return vchar;
   }
-  return che;
+  return vfont_placeholder_ensure(vchar_placeholder, charcode);
+}
+
+static VChar *vfont_glyph_ensure_or_placeholder(VFont *vfont,
+                                                const uint glyph_index,
+                                                VCharPlaceHolder &vchar_placeholder)
+{
+  if (VChar *vchar = vfont_glyph_ensure(vfont, glyph_index)) [[likely]] {
+    return vchar;
+  }
+  return vfont_placeholder_ensure(vchar_placeholder, 0);
 }
 
 /** \} */
@@ -505,40 +557,97 @@ static void vfont_char_build_impl(const Curve &cu,
 
 void BKE_vfont_char_build(const Curve &cu,
                           ListBaseT<Nurb> *nubase,
-                          uint charcode,
+                          const uint charcode,
                           const CharInfo *info,
                           const bool is_smallcaps,
                           const float2 &offset,
-                          float rotate,
-                          int charidx,
+                          const float rotate,
+                          const int charidx,
                           const float fsize)
 {
-  VFontData *vfd = vfont_data_ensure(vfont_from_charinfo(cu, info));
+  /* C0 control characters do not generate geometry. */
+  if (charcode < 32) {
+    return;
+  }
+
+  VFont *vfont = vfont_from_charinfo(cu, info);
+  VFontData *vfd = vfont_data_ensure(vfont);
   if (!vfd) {
     return;
   }
-  VChar *che = nullptr;
-  /* C0 control characters should not generate geometry. */
-  if (charcode >= 32) {
-    VCharPlaceHolder che_placeholder = {
-        /*metrics*/ &vfd->metrics,
-    };
-    che = vfont_char_find_or_placeholder(vfd, charcode, che_placeholder);
-  }
-  vfont_char_build_impl(cu, nubase, che, info, is_smallcaps, offset, rotate, charidx, fsize);
+  VCharPlaceHolder vchar_placeholder = {
+      /*metrics*/ &vfd->metrics,
+  };
+
+  VChar *vchar = vfont_char_ensure_or_placeholder(vfont, charcode, vchar_placeholder);
+
+  vfont_char_build_impl(cu, nubase, vchar, info, is_smallcaps, offset, rotate, charidx, fsize);
 }
 
-static float vfont_char_width(const Curve &cu, VChar *che, const bool is_smallcaps)
+static void vfont_glyphs_build_impl(const Curve &cu,
+                                    ListBaseT<Nurb> *nubase,
+                                    const Span<VFontGlyph> glyphs,
+                                    const FunctionRef<VChar *(uint glyph_index)> glyph_get,
+                                    const CharInfo *info,
+                                    const bool use_char_offset,
+                                    const bool is_smallcaps,
+                                    const float2 &offset,
+                                    const float rotate,
+                                    const int charidx,
+                                    const float fsize)
 {
-  /* The character wasn't found, probably `charcode = 0`, then the width shall be 0 as well. */
-  if (che == nullptr) {
-    return 0.0f;
-  }
-  if (is_smallcaps) {
-    return che->width * cu.smallcaps_scale;
+  if (glyphs.is_empty()) {
+    return;
   }
 
-  return che->width;
+  const float scale = is_smallcaps ? cu.smallcaps_scale : 1.0f;
+  const float si = math::sin(rotate);
+  const float co = math::cos(rotate);
+
+  for (const VFontGlyph &glyph : glyphs) {
+    float2 delta = glyph.offset * scale;
+    delta.x += cu.shear * delta.y;
+    const float2 glyph_offset = offset +
+                                float2(co * delta.x + si * delta.y, -si * delta.x + co * delta.y);
+    const int char_offset = use_char_offset ? glyph.char_offset : 0;
+
+    vfont_char_build_impl(cu,
+                          nubase,
+                          glyph_get(glyph.glyph_index),
+                          info + char_offset,
+                          is_smallcaps,
+                          glyph_offset,
+                          rotate,
+                          charidx + char_offset,
+                          fsize);
+  }
+}
+
+void BKE_vfont_glyphs_build(const Curve &cu,
+                            ListBaseT<Nurb> *nubase,
+                            VFont *vfont,
+                            const Span<VFontGlyph> glyphs,
+                            const CharInfo *info,
+                            const bool is_smallcaps,
+                            const float2 &offset,
+                            const float rotate,
+                            const int charidx,
+                            const float fsize)
+{
+  VFontData *vfd = vfont_data_ensure(vfont);
+  if (!vfd) {
+    return;
+  }
+
+  VCharPlaceHolder vchar_placeholder = {
+      /*metrics*/ &vfd->metrics,
+  };
+  auto glyph_get = [&](const uint glyph_index) -> VChar * {
+    return vfont_glyph_ensure_or_placeholder(vfont, glyph_index, vchar_placeholder);
+  };
+
+  vfont_glyphs_build_impl(
+      cu, nubase, glyphs, glyph_get, info, false, is_smallcaps, offset, rotate, charidx, fsize);
 }
 
 /**
@@ -557,7 +666,7 @@ static bool vfont_char_is_combining(const char32_t charcode, const float char_wi
 static char32_t vfont_char_apply_smallcaps(char32_t charcode, const bool is_smallcaps)
 {
   if (is_smallcaps) [[unlikely]] {
-    return toupper(charcode);
+    return towupper(charcode);
   }
   return charcode;
 }
@@ -621,6 +730,656 @@ static void vfont_input_text_info_free(VFontInputTextInfo &text_info)
   }
   text_info = {};
 }
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name VFont to Curve: Shaping
+ * \{ */
+
+/**
+ * The shaped glyphs of a character, representing one of three states:
+ * - Unshaped: the per-character logic applies (see #VFontShapeData::lookup_ptr).
+ * - Shaped: owns one or more glyphs and their total advance.
+ * - Merged: shaped with no glyphs or advance of its own; the character was merged into
+ *   the preceding character's cluster (e.g. a combining mark or composed accent).
+ */
+struct VFontCharShape {
+  /* Sub-range in #VFontShapeData::glyphs. */
+  int glyph_start = 0;
+  int glyph_num = 0;
+  /* Advance width (in VFont units). */
+  float advance = 0.0f;
+  VFont *vfont = nullptr;
+  bool is_shaped = false;
+};
+
+struct VFontShapeData {
+  /* Empty when shaping is unused. */
+  Array<VFontCharShape> chars;
+  Vector<VFontGlyph> glyphs;
+
+  /** Return the shape for character `index`, or null when unshaped. */
+  const VFontCharShape *lookup_ptr(const int index) const
+  {
+    if (chars.is_empty() || !chars[index].is_shaped) {
+      return nullptr;
+    }
+    return &chars[index];
+  }
+};
+
+#ifdef WITH_HARFBUZZ
+
+static hb_font_t *vfont_hb_font_create(const VFont *vfont, const VFontData *vfd)
+{
+  const Span<uint8_t> data = BKE_vfont_file_data(vfont);
+  if (data.is_empty()) {
+    return nullptr;
+  }
+
+  hb_blob_t *blob = hb_blob_create(reinterpret_cast<const char *>(data.data()),
+                                   uint(data.size()),
+                                   HB_MEMORY_MODE_READONLY,
+                                   nullptr,
+                                   nullptr);
+  hb_face_t *face = hb_face_create(blob, 0);
+  hb_blob_destroy(blob);
+
+  if (hb_face_get_glyph_count(face) == 0) {
+    hb_face_destroy(face);
+    return nullptr;
+  }
+
+  hb_font_t *font = hb_font_create(face);
+  const int upem = int(hb_face_get_upem(face));
+  hb_font_set_scale(font, upem, upem);
+  hb_face_destroy(face);
+
+  if (vfd->variations_num > 0) {
+    Array<hb_variation_t, BLF_VARIATIONS_MAX> variations(vfd->variations_num);
+    for (const int i : variations.index_range()) {
+      variations[i].tag = hb_tag_t(vfd->variation_tags[i]);
+      variations[i].value = vfd->variation_values[i];
+    }
+    hb_font_set_variations(font, variations.data(), uint(variations.size()));
+  }
+  return font;
+}
+
+static bool vfont_hb_char_is_default_ignorable(hb_font_t *font,
+                                               hb_buffer_t *buffer,
+                                               const char32_t c)
+{
+  hb_buffer_clear_contents(buffer);
+  const hb_codepoint_t codepoint = hb_codepoint_t(c);
+  hb_buffer_add_codepoints(buffer, &codepoint, 1, 0, 1);
+  hb_buffer_guess_segment_properties(buffer);
+  hb_buffer_set_flags(buffer,
+                      hb_buffer_flags_t(HB_BUFFER_FLAG_REMOVE_DEFAULT_IGNORABLES |
+                                        HB_BUFFER_FLAG_DO_NOT_INSERT_DOTTED_CIRCLE));
+  hb_shape(font, buffer, nullptr, 0);
+  return hb_buffer_get_length(buffer) == 0;
+}
+
+static bool vfont_font_has_cluster(const Span<hb_codepoint_t> char_glyphs,
+                                   const Span<bool> char_is_ignorable,
+                                   const int start,
+                                   const int end)
+{
+  for (int i = start; i < end; i++) {
+    if (char_glyphs[i] == 0) {
+      if ((i == start) || !char_is_ignorable[i]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+static void vfont_text_run_shape(VFont *vfont,
+                                 hb_font_t *hb_font,
+                                 const float scale,
+                                 const char32_t *text,
+                                 const Span<hb_codepoint_t> char_glyphs,
+                                 const Span<bool> char_is_ignorable,
+                                 const int context_start,
+                                 const int context_end,
+                                 const CharInfo *custrinfo,
+                                 const int start,
+                                 const int end,
+                                 const hb_script_t script,
+                                 const Span<hb_feature_t> features,
+                                 VFontShapeData &shape_data)
+{
+  const bool is_rtl_script = hb_script_get_horizontal_direction(script) == HB_DIRECTION_RTL;
+  Vector<hb_codepoint_t> context_text;
+  context_text.reserve(context_end - context_start);
+  if (is_rtl_script) {
+    for (int i = context_end - 1; i >= end; i--) {
+      context_text.append(hb_codepoint_t(text[i]));
+    }
+  }
+  else {
+    for (int i = context_start; i < start; i++) {
+      context_text.append(hb_codepoint_t(text[i]));
+    }
+  }
+  const int run_offset = int(context_text.size());
+  for (int i = start; i < end; i++) {
+    context_text.append(hb_codepoint_t(text[i]));
+  }
+  if (is_rtl_script) {
+    for (int i = start - 1; i >= context_start; i--) {
+      context_text.append(hb_codepoint_t(text[i]));
+    }
+  }
+  else {
+    for (int i = end; i < context_end; i++) {
+      context_text.append(hb_codepoint_t(text[i]));
+    }
+  }
+
+  auto buffer_shape = [&](const hb_buffer_cluster_level_t cluster_level) {
+    hb_buffer_t *buffer = hb_buffer_create();
+    hb_buffer_add_codepoints(
+        buffer, context_text.data(), int(context_text.size()), uint(run_offset), end - start);
+
+    uint buffer_len = 0;
+    hb_glyph_info_t *buffer_infos = hb_buffer_get_glyph_infos(buffer, &buffer_len);
+    for (uint k = 0; k < buffer_len; k++) {
+      buffer_infos[k].cluster = uint(start + (int(buffer_infos[k].cluster) - run_offset));
+    }
+
+    hb_buffer_set_direction(buffer, HB_DIRECTION_LTR);
+    if (script != HB_SCRIPT_COMMON) {
+      hb_buffer_set_script(buffer, script);
+    }
+    hb_buffer_set_language(buffer, hb_language_from_string("und", -1));
+    hb_buffer_guess_segment_properties(buffer);
+    hb_buffer_set_cluster_level(buffer, cluster_level);
+
+    hb_shape(hb_font, buffer, features.data(), uint(features.size()));
+    return buffer;
+  };
+
+  hb_buffer_t *buffer = buffer_shape(HB_BUFFER_CLUSTER_LEVEL_MONOTONE_GRAPHEMES);
+
+  uint glyph_num = 0;
+  const hb_glyph_info_t *infos = hb_buffer_get_glyph_infos(buffer, &glyph_num);
+  const hb_glyph_position_t *positions = hb_buffer_get_glyph_positions(buffer, nullptr);
+
+  struct GlyphDst {
+    int index = -1;
+    int char_end = -1;
+  };
+  Array<GlyphDst, 64> glyph_dsts(glyph_num);
+  bool use_char_offset = false;
+
+  /* Group glyphs by cluster: the first character in the cluster owns the glyphs and advance,
+   * while trailing characters in the cluster are marked as merged. */
+  for (uint buf_start = 0, buf_end = 0; buf_start < glyph_num; buf_start = buf_end) {
+    buf_end = buf_start + 1;
+    while ((buf_end < glyph_num) && (infos[buf_end].cluster == infos[buf_start].cluster)) {
+      buf_end++;
+    }
+
+    const int char_start = int(infos[buf_start].cluster);
+    const int char_end = (buf_end < glyph_num) ? int(infos[buf_end].cluster) : end;
+    if (!vfont_font_has_cluster(char_glyphs, char_is_ignorable, char_start, char_end)) {
+      continue;
+    }
+
+    const int glyph_start = int(shape_data.glyphs.size());
+    float pen_x = 0.0f;
+    for (uint k = buf_start; k < buf_end; k++) {
+      if (infos[k].codepoint == 0) {
+        continue;
+      }
+      const hb_glyph_position_t &pos = positions[k];
+      glyph_dsts[k] = {int(shape_data.glyphs.size()), char_end};
+      shape_data.glyphs.append({
+          infos[k].codepoint,
+          float2(pen_x + float(pos.x_offset), float(pos.y_offset)) * scale,
+      });
+      pen_x += float(pos.x_advance);
+    }
+
+    VFontCharShape &shape = shape_data.chars[char_start];
+    shape.glyph_start = glyph_start;
+    shape.glyph_num = int(shape_data.glyphs.size()) - glyph_start;
+    shape.advance = pen_x * scale;
+    shape.vfont = vfont;
+    shape.is_shaped = true;
+
+    /* Mark the remaining characters in the cluster as merged. */
+    const short base_mat_nr = custrinfo[char_start].mat_nr;
+    for (int i = char_start + 1; i < char_end; i++) {
+      shape_data.chars[i].vfont = vfont;
+      shape_data.chars[i].is_shaped = true;
+      if (custrinfo[i].mat_nr != base_mat_nr) {
+        use_char_offset = true;
+      }
+    }
+  }
+
+  if (use_char_offset) {
+    hb_buffer_t *buffer_chars = buffer_shape(HB_BUFFER_CLUSTER_LEVEL_MONOTONE_CHARACTERS);
+    uint glyph_chars_num = 0;
+    const hb_glyph_info_t *infos_chars = hb_buffer_get_glyph_infos(buffer_chars, &glyph_chars_num);
+
+    if (glyph_chars_num == glyph_num) {
+      for (uint buf_index = 0; buf_index < glyph_num; buf_index++) {
+        const GlyphDst &dst = glyph_dsts[buf_index];
+        const int char_owner = int(infos[buf_index].cluster);
+        const int char_index = int(infos_chars[buf_index].cluster);
+        if ((dst.index != -1) &&
+            (infos_chars[buf_index].codepoint == infos[buf_index].codepoint) &&
+            (char_index > char_owner) && (char_index < dst.char_end))
+        {
+          shape_data.glyphs[dst.index].char_offset = char_index - char_owner;
+        }
+      }
+    }
+    hb_buffer_destroy(buffer_chars);
+  }
+
+  hb_buffer_destroy(buffer);
+}
+
+/**
+ * Return true when `charcode` continues the grapheme cluster of `charcode_prev`
+ * (combining marks, joiners, emoji modifiers, or characters following a ZWJ).
+ */
+static bool vfont_char_extends_cluster(hb_unicode_funcs_t *unicode_funcs,
+                                       const char32_t charcode_prev,
+                                       const char32_t charcode)
+{
+  if (ELEM(hb_unicode_general_category(unicode_funcs, charcode),
+           HB_UNICODE_GENERAL_CATEGORY_NON_SPACING_MARK,
+           HB_UNICODE_GENERAL_CATEGORY_SPACING_MARK,
+           HB_UNICODE_GENERAL_CATEGORY_ENCLOSING_MARK))
+  {
+    return true;
+  }
+  if (ELEM(charcode, 0x200C, 0x200D) || (charcode_prev == 0x200D)) {
+    return true;
+  }
+  return (charcode >= 0x1F3FB) && (charcode <= 0x1F3FF);
+}
+
+static Vector<hb_feature_t, 4> vfont_text_shape_features_get(const hb_script_t script)
+{
+  auto feature = [](const hb_tag_t tag, const bool value) {
+    return hb_feature_t{tag, uint32_t(value), HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END};
+  };
+  const bool use_calt = !ELEM(
+      script, HB_SCRIPT_COMMON, HB_SCRIPT_LATIN, HB_SCRIPT_GREEK, HB_SCRIPT_CYRILLIC);
+  return {
+      feature(HB_TAG('l', 'i', 'g', 'a'), false),
+      feature(HB_TAG('k', 'e', 'r', 'n'), false),
+      feature(HB_TAG('c', 'a', 'l', 't'), use_calt),
+      feature(HB_TAG('c', 'l', 'i', 'g'), true),
+  };
+}
+
+/**
+ * A contiguous range of characters shaped together, sharing a font, small-caps state, and script.
+ * Runs break at newlines and tabs (handled by the layout) or when the font, small-caps state,
+ * or script changes. Script-neutral characters (`COMMON`/`INHERITED`) adopt their run's
+ * script.
+ */
+struct VFontShapeRun {
+  int start = 0;
+  int end = 0;
+  VFont *vfont = nullptr;
+  bool is_smallcaps = false;
+  hb_script_t script = HB_SCRIPT_COMMON;
+  /** Null when the run is not shaped. */
+  hb_font_t *hb_font = nullptr;
+  float scale = 0.0f;
+};
+
+/**
+ * Create runs from the text based on the sharing a font, style, and script.
+ * Clusters are kept intact within a single run using the font and
+ * style of their leading character.
+ * Shapes the runs using harfbuzz .
+ */
+
+static VFontShapeData vfont_text_shape(const Curve &cu,
+                                       const char32_t *text,
+                                       const CharInfo *custrinfo,
+                                       const int slen)
+{
+  VFontShapeData shape_data;
+  if (slen <= 0) {
+    return shape_data;
+  }
+  shape_data.chars = Array<VFontCharShape>(slen + 1);
+
+  Array<char32_t> charcodes(slen);
+  for (int i = 0; i < slen; i++) {
+    charcodes[i] = vfont_char_apply_smallcaps(text[i],
+                                              (custrinfo[i].flag & CU_CHINFO_SMALLCAPS) != 0);
+  }
+
+  Map<VFont *, hb_font_t *> hb_font_by_vfont;
+  hb_unicode_funcs_t *unicode_funcs = hb_unicode_funcs_get_default();
+
+  Vector<VFontShapeRun> runs;
+  VFontShapeRun run;
+  for (int i = 0; i <= slen; i++) {
+    const bool is_end = (i == slen) || ELEM(text[i], '\n', '\t');
+    VFont *vfont = nullptr;
+    bool is_smallcaps = false;
+    hb_script_t script = HB_SCRIPT_COMMON;
+
+    if (!is_end) {
+      vfont = vfont_from_charinfo(cu, &custrinfo[i]);
+      is_smallcaps = (custrinfo[i].flag & CU_CHINFO_SMALLCAPS) != 0;
+      /* If the char is part of a cluster with previous it gets the same font and small caps as
+       * previous character. */
+      if ((run.start < i) &&
+          vfont_char_extends_cluster(unicode_funcs, charcodes[i - 1], charcodes[i]))
+      {
+        vfont = run.vfont;
+        is_smallcaps = run.is_smallcaps;
+      }
+      script = hb_unicode_script(unicode_funcs, charcodes[i]);
+      if (ELEM(script, HB_SCRIPT_INHERITED, HB_SCRIPT_UNKNOWN)) {
+        script = HB_SCRIPT_COMMON;
+      }
+    }
+
+    const bool script_differs = (script != HB_SCRIPT_COMMON) && (run.script != HB_SCRIPT_COMMON) &&
+                                (script != run.script);
+    if (is_end || (vfont != run.vfont) || (is_smallcaps != run.is_smallcaps) || script_differs) {
+      if ((run.start < i) && (run.vfont != nullptr)) {
+        if (const VFontData *vfd = vfont_data_ensure(run.vfont)) {
+          run.hb_font = hb_font_by_vfont.lookup_or_add_cb(
+              run.vfont, [&]() { return vfont_hb_font_create(run.vfont, vfd); });
+          if (run.hb_font) {
+            run.end = i;
+            run.scale = vfd->metrics.scale;
+            runs.append(run);
+          }
+        }
+      }
+      run = {};
+      run.start = is_end ? i + 1 : i;
+      run.vfont = vfont;
+      run.is_smallcaps = is_smallcaps;
+      run.script = script;
+    }
+    else if (run.script == HB_SCRIPT_COMMON) {
+      run.script = script;
+    }
+  }
+
+  /* Shape the runs. */
+  Array<hb_codepoint_t> char_glyphs(slen, 0);
+  Array<bool> char_is_ignorable(slen, false);
+  hb_buffer_t *ignorable_buffer = nullptr;
+  Map<char32_t, bool> is_ignorable_by_char;
+
+  for (const VFontShapeRun &shape_run : runs) {
+    for (int i = shape_run.start; i < shape_run.end; i++) {
+      hb_codepoint_t glyph_index = 0;
+      if (hb_font_get_nominal_glyph(shape_run.hb_font, charcodes[i], &glyph_index)) {
+        char_glyphs[i] = glyph_index;
+        continue;
+      }
+
+      char_is_ignorable[i] = is_ignorable_by_char.lookup_or_add_cb(charcodes[i], [&]() {
+        if (!ignorable_buffer) {
+          ignorable_buffer = hb_buffer_create();
+        }
+        return vfont_hb_char_is_default_ignorable(
+            shape_run.hb_font, ignorable_buffer, charcodes[i]);
+      });
+    }
+  }
+  if (ignorable_buffer) {
+    hb_buffer_destroy(ignorable_buffer);
+  }
+
+  /* Split characters missing from their run's font (along with their combining marks) out of the
+   * run and leave them unshaped, so neighboring characters don't join with them. */
+  Array<bool> char_is_supported(slen, false);
+  Vector<VFontShapeRun> supported_runs;
+  for (const VFontShapeRun &shape_run : runs) {
+    VFontShapeRun supported_run = shape_run;
+    for (int i = shape_run.start; i < shape_run.end;) {
+      bool is_supported = (char_glyphs[i] != 0) || char_is_ignorable[i];
+      int cluster_end = i + 1;
+      /* Characters following a ZWJ are checked separately, so pass null as the previous one. */
+      while ((cluster_end < shape_run.end) &&
+             vfont_char_extends_cluster(unicode_funcs, 0, charcodes[cluster_end]))
+      {
+        is_supported &= (char_glyphs[cluster_end] != 0) || char_is_ignorable[cluster_end];
+        cluster_end++;
+      }
+
+      if (is_supported) {
+        char_is_supported.as_mutable_span().slice(i, cluster_end - i).fill(true);
+      }
+      else {
+        if (supported_run.start < i) {
+          supported_run.end = i;
+          supported_runs.append(supported_run);
+        }
+        supported_run.start = cluster_end;
+      }
+      i = cluster_end;
+    }
+    if (supported_run.start < shape_run.end) {
+      supported_run.end = shape_run.end;
+      supported_runs.append(supported_run);
+    }
+  }
+
+  /* Matches HarfBuzz's internal `hb_buffer_t::CONTEXT_LENGTH`
+   * context past this is ignored so there is no need to search further. */
+  constexpr int context_max = 5;
+
+  for (const VFontShapeRun &shape_run : supported_runs) {
+    int context_start = shape_run.start;
+    while ((context_start > 0) && (shape_run.start - context_start < context_max) &&
+           char_is_supported[context_start - 1])
+    {
+      context_start--;
+    }
+    int context_end = shape_run.end;
+    while ((context_end < slen) && (context_end - shape_run.end < context_max) &&
+           char_is_supported[context_end])
+    {
+      context_end++;
+    }
+    vfont_text_run_shape(shape_run.vfont,
+                         shape_run.hb_font,
+                         shape_run.scale,
+                         charcodes.data(),
+                         char_glyphs,
+                         char_is_ignorable,
+                         context_start,
+                         context_end,
+                         custrinfo,
+                         shape_run.start,
+                         shape_run.end,
+                         shape_run.script,
+                         vfont_text_shape_features_get(shape_run.script),
+                         shape_data);
+  }
+
+  for (hb_font_t *hb_font : hb_font_by_vfont.values()) {
+    if (hb_font) {
+      hb_font_destroy(hb_font);
+    }
+  }
+  return shape_data;
+}
+
+#else
+
+/** Without HarfBuzz nothing is shaped (see #VFontShapeData::lookup_ptr). */
+static VFontShapeData vfont_text_shape(const Curve & /*cu*/,
+                                       const char32_t * /*text*/,
+                                       const CharInfo * /*custrinfo*/,
+                                       const int /*slen*/)
+{
+  return {};
+}
+
+#endif /* WITH_HARFBUZZ */
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name VFont to Curve: Character Reference
+ *
+ * A character in the text: holds the source of its geometry (either shaped `glyphs` or a single
+ * unshaped #VChar, never both) and its resolved codepoint.
+ */
+struct VFontCharRef {
+  const VFontData *vfd = nullptr;
+  /** Set when the character is shaped, along with its `glyphs` slice (empty when merged). */
+  const VFontCharShape *shape = nullptr;
+  Span<VFontGlyph> glyphs;
+  /** The character outline when unshaped; null for newlines and the trailing null. */
+  VChar *vchar = nullptr;
+  char32_t charcode = 0;
+  bool is_smallcaps = false;
+};
+
+static VFontCharRef vfont_char_ref_init(const VFontShapeData &shape_data,
+                                        const VFontData *vfd,
+                                        const int index,
+                                        const char32_t charcode,
+                                        const bool is_smallcaps)
+{
+  VFontCharRef char_ref;
+  char_ref.vfd = vfd;
+  char_ref.shape = shape_data.lookup_ptr(index);
+  if (char_ref.shape) {
+    char_ref.vfd = char_ref.shape->vfont->data;
+    char_ref.glyphs = shape_data.glyphs.as_span().slice(char_ref.shape->glyph_start,
+                                                        char_ref.shape->glyph_num);
+  }
+  char_ref.charcode = vfont_char_apply_smallcaps(charcode, is_smallcaps);
+  char_ref.is_smallcaps = is_smallcaps;
+  return char_ref;
+}
+
+/** Return true if the character was shaped and merged into a preceding character's cluster. */
+static bool vfont_char_ref_is_merged(const VFontCharRef &char_ref)
+{
+  return (char_ref.shape != nullptr) && char_ref.glyphs.is_empty();
+}
+
+/**
+ * Find the character or lazily load its outlines or its shaped glyphs,
+ * see #vfont_char_ensure.
+ */
+static VFontCharRef vfont_char_ref_ensure(const VFontShapeData &shape_data,
+                                          VFont *vfont,
+                                          const int index,
+                                          const char32_t charcode,
+                                          const bool is_smallcaps,
+                                          VCharPlaceHolder &vchar_placeholder)
+{
+  VFontCharRef char_ref = vfont_char_ref_init(
+      shape_data, vfont ? vfont->data : nullptr, index, charcode, is_smallcaps);
+  if (char_ref.shape != nullptr) {
+    for (const VFontGlyph &glyph : char_ref.glyphs) {
+      vfont_glyph_ensure(char_ref.shape->vfont, glyph.glyph_index);
+    }
+  }
+  else if (!ELEM(char_ref.charcode, '\n', '\0')) {
+    char_ref.vchar = vfont_char_ensure_or_placeholder(vfont, char_ref.charcode, vchar_placeholder);
+  }
+  return char_ref;
+}
+
+/**
+ * Look up a character previously loaded by #vfont_char_ref_ensure.
+ */
+static VFontCharRef vfont_char_ref_find(const VFontShapeData &shape_data,
+                                        const VFontData *vfd,
+                                        const int index,
+                                        const char32_t charcode,
+                                        const bool is_smallcaps,
+                                        VCharPlaceHolder &vchar_placeholder)
+{
+  VFontCharRef char_ref = vfont_char_ref_init(shape_data, vfd, index, charcode, is_smallcaps);
+  if ((char_ref.shape == nullptr) && !ELEM(char_ref.charcode, '\n', '\0')) {
+    char_ref.vchar = vfont_char_find_or_placeholder(
+        char_ref.vfd, char_ref.charcode, vchar_placeholder);
+  }
+  return char_ref;
+}
+
+/** Return the advance width of the character, or zero if it has no outline (e.g. a newline). */
+static float vfont_char_ref_width(const Curve &cu, const VFontCharRef &char_ref)
+{
+  float width = 0.0f;
+  if (char_ref.shape) {
+    width = char_ref.shape->advance;
+  }
+  else if (char_ref.vchar) {
+    width = char_ref.vchar->width;
+  }
+  return char_ref.is_smallcaps ? width * cu.smallcaps_scale : width;
+}
+
+/** Return true if merged into the previous character (#VFontCharShape) or an unshaped combining
+ * mark. */
+static bool vfont_char_ref_is_combining(const Curve &cu, const VFontCharRef &char_ref)
+{
+  if (char_ref.shape) {
+    return vfont_char_ref_is_merged(char_ref);
+  }
+  return (char_ref.vchar != nullptr) &&
+         vfont_char_is_combining(char_ref.charcode, vfont_char_ref_width(cu, char_ref));
+}
+
+/** Build the character's curve geometry (see #vfont_char_build_impl). */
+static void vfont_char_ref_build(const Curve &cu,
+                                 ListBaseT<Nurb> *nubase,
+                                 const VFontCharRef &char_ref,
+                                 const CharInfo *info,
+                                 const CharTrans &ct,
+                                 const int charidx,
+                                 const float fsize,
+                                 VCharPlaceHolder &vchar_placeholder)
+{
+  const bool is_smallcaps = char_ref.is_smallcaps;
+  if (char_ref.shape == nullptr) {
+    float2 offset = ct.offset;
+    if (ct.mark_offset_y != 0.0f) {
+      const float shear_x = cu.shear * ct.mark_offset_y;
+      offset += float2(math::cos(ct.rotate), -math::sin(ct.rotate)) * shear_x;
+    }
+    vfont_char_build_impl(
+        cu, nubase, char_ref.vchar, info, is_smallcaps, offset, ct.rotate, charidx, fsize);
+    return;
+  }
+
+  auto glyph_get = [&](const uint glyph_index) -> VChar * {
+    return vfont_glyph_find_or_placeholder(char_ref.vfd, glyph_index, vchar_placeholder);
+  };
+
+  vfont_glyphs_build_impl(cu,
+                          nubase,
+                          char_ref.glyphs,
+                          glyph_get,
+                          info,
+                          true,
+                          is_smallcaps,
+                          ct.offset,
+                          ct.rotate,
+                          charidx,
+                          fsize);
+}
 
 /** \} */
 
@@ -653,6 +1412,7 @@ struct VFontToCurveIter {
    */
   bool word_wrap;
   int status;
+  VFontShapeData shape_data;
 };
 
 /** \} */
@@ -771,7 +1531,6 @@ static bool vfont_to_curve(Object *ob,
   EditFontSelBox *selboxes = nullptr;
   const CharInfo *info = nullptr;
   TextBox tb_scale;
-  VChar *che;
   CharTrans *chartransdata = nullptr, *ct;
   TempLineInfo *lineinfo;
   float linedist;
@@ -947,6 +1706,11 @@ static bool vfont_to_curve(Object *ob,
     curbox = 0;
   }
 
+  if (iter_data.status == VFONT_TO_CURVE_INIT) {
+    iter_data.shape_data = vfont_text_shape(cu, mem, custrinfo, slen);
+  }
+  const VFontShapeData &shape_data = iter_data.shape_data;
+
   /* Start assuming the current index is in a space so that initial spaces are ignored. */
   bool in_space = true;
 
@@ -954,27 +1718,18 @@ static bool vfont_to_curve(Object *ob,
   while (i <= slen) {
     /* Characters in the list. */
     info = &custrinfo[i];
-    char32_t charcode = mem[i];
-    if (info->flag & CU_CHINFO_SMALLCAPS) {
-      charcode = towupper(charcode);
-      if (mem[i] != charcode) {
-        BLI_assert(ct == &chartransdata[i]);
-        ct->is_smallcaps = true;
-      }
+    const char32_t charcode = vfont_char_apply_smallcaps(mem[i],
+                                                         (info->flag & CU_CHINFO_SMALLCAPS) != 0);
+    if (mem[i] != charcode) {
+      BLI_assert(ct == &chartransdata[i]);
+      ct->is_smallcaps = true;
     }
-    /* The #vfont_char_apply_smallcaps function can be used from now on. */
+    /* From now on `ct->is_smallcaps` gives the code-point, see #vfont_char_apply_smallcaps. */
 
     vfont_info_context_update(&vfinfo_ctx, cu, info);
 
-    if (!ELEM(charcode, '\n', '\0')) {
-      che = vfont_char_ensure(vfinfo_ctx.vfont, charcode);
-      if (che == nullptr) {
-        che = vfont_placeholder_ensure(che_placeholder, charcode);
-      }
-    }
-    else {
-      che = nullptr;
-    }
+    const VFontCharRef char_ref = vfont_char_ref_ensure(
+        shape_data, vfinfo_ctx.vfont, i, mem[i], ct->is_smallcaps, che_placeholder);
 
     const bool is_space = ELEM(charcode, ' ', '\n', '\r', '\t');
     if (is_space && !in_space) {
@@ -983,7 +1738,7 @@ static bool vfont_to_curve(Object *ob,
     in_space = is_space;
     ct->wordnr = wnr;
 
-    twidth = vfont_char_width(cu, che, ct->is_smallcaps);
+    twidth = vfont_char_ref_width(cu, char_ref);
 
     /* Calculate positions. */
 
@@ -1122,20 +1877,26 @@ static bool vfont_to_curve(Object *ob,
     }
     else {
       /* Won't have been changed since last assignment, ensure this remains the case. */
-      BLI_assert(twidth == vfont_char_width(cu, che, ct->is_smallcaps));
+      BLI_assert(twidth == vfont_char_ref_width(cu, char_ref));
 
-      if ((che != nullptr) && vfont_char_is_combining(charcode, twidth)) [[unlikely]] {
+      if (vfont_char_ref_is_merged(char_ref)) {
+        ct->offset = offset;
+        ct->linenr = lnr;
+        ct->charnr = cnr++;
+      }
+      else if (char_ref.vchar && vfont_char_is_combining(charcode, twidth)) [[unlikely]] {
         /* Combining character: center the mark over the previous base character.
          * This mirrors the fallback algorithm used by BLF (see #blf_glyph_step)
          * and HarfBuzz when GPOS tables are absent. */
         const float base_center = (offset_x_base + offset.x) * 0.5f;
-        ct->offset.x = base_center - BLI_rctf_cent_x(&che->bounds);
+        ct->offset.x = base_center - BLI_rctf_cent_x(&char_ref.vchar->bounds);
         ct->offset.y = offset.y;
+        ct->mark_offset_y = 0.0f;
 
         /* Vertical: reposition above/below marks (follows HarfBuzz `position_mark`). */
         if (che_base) {
-          const float mark_ymin = che->bounds.ymin;
-          const float mark_ymax = che->bounds.ymax;
+          const float mark_ymin = char_ref.vchar->bounds.ymin;
+          const float mark_ymax = char_ref.vchar->bounds.ymax;
           const float mark_height = mark_ymax - mark_ymin;
           const float base_mid = BLI_rctf_cent_y(&che_base->bounds);
           const float mark_mid = (mark_ymin + mark_ymax) * 0.5f;
@@ -1153,6 +1914,7 @@ static bool vfont_to_curve(Object *ob,
               offset_y += correction;
             }
             base_ymax_accum += mark_height;
+            ct->mark_offset_y = offset_y;
             ct->offset.y += offset_y;
           }
           else {
@@ -1165,6 +1927,7 @@ static bool vfont_to_curve(Object *ob,
               offset_y = 0.0f;
             }
             base_ymin_accum -= mark_height;
+            ct->mark_offset_y = offset_y;
             ct->offset.y += offset_y;
           }
         }
@@ -1195,9 +1958,9 @@ static bool vfont_to_curve(Object *ob,
         }
 
         offset_x_base = offset.x;
-        che_base = che;
-        base_ymax_accum = che ? che->bounds.ymax : 0.0f;
-        base_ymin_accum = che ? che->bounds.ymin : 0.0f;
+        che_base = char_ref.vchar;
+        base_ymax_accum = char_ref.vchar ? char_ref.vchar->bounds.ymax : 0.0f;
+        base_ymin_accum = char_ref.vchar ? char_ref.vchar->bounds.ymin : 0.0f;
         offset.x += (twidth * wsfac * (1.0f + (info->kern / 40.0f))) +
                     XTRAX_WITH_CHAR_WIDTH(twidth);
 
@@ -1266,31 +2029,25 @@ static bool vfont_to_curve(Object *ob,
       }
     }
     else if ((cu.spacemode == CU_ALIGN_X_JUSTIFY) && use_textbox) {
-      float curofs = 0.0f;
-      for (i = 0; i <= slen; i++) {
-        for (j = i; (mem[j]) && (mem[j] != '\n') && (chartransdata[j].do_break == 0) && (j < slen);
-             j++)
+      /* Only lines ending in a wrap are justified, by widening their spaces:
+       * each character moves right by the slack of the spaces before it. */
+      int line_start = 0;
+      for (int line = 0; line < lnr; line++) {
+        const TempLineInfo &li = lineinfo[line];
+        const int line_end = line_start + li.char_nr;
+        if ((mem[line_end] != '\n') && (chartransdata[line_end].do_break != 0) &&
+            (li.wspace_nr > 0))
         {
-          /* Pass. */
-        }
-
-        if ((mem[j] != '\n') && (chartransdata[j].do_break != 0)) {
-          /* Skip terminator spaces (those that became the wrap break point):
-           * they were removed from `wspace_nr` so they don't receive slack
-           * and dividing by `wspace_nr` here would be a divide-by-zero on
-           * lines whose only space was consumed by the wrap. */
-          if (mem[i] == ' ' && chartransdata[i].do_break == 0) {
-            TempLineInfo *li;
-
-            li = &lineinfo[ct->linenr];
-            curofs += ((li->x_max - li->x_min) + cu_offset_scale.x) / float(li->wspace_nr);
+          const float slack = ((li.x_max - li.x_min) + cu_offset_scale.x) / float(li.wspace_nr);
+          float curofs = 0.0f;
+          for (i = line_start; i <= line_end; i++) {
+            if ((mem[i] == ' ') && (i < line_end)) {
+              curofs += slack;
+            }
+            chartransdata[i].offset.x += curofs;
           }
-          ct->offset.x += curofs;
         }
-        if (mem[i] == '\n' || chartransdata[i].do_break) {
-          curofs = 0;
-        }
-        ct++;
+        line_start = line_end + 1;
       }
     }
   }
@@ -1420,6 +2177,19 @@ static bool vfont_to_curve(Object *ob,
 
   MEM_delete(lineinfo);
 
+  auto char_ref_at = [&](const int index) -> VFontCharRef {
+    vfont_info_context_update(&vfinfo_ctx, cu, &custrinfo[index]);
+    return vfont_char_ref_find(shape_data,
+                               vfinfo_ctx.vfd,
+                               index,
+                               mem[index],
+                               chartransdata[index].is_smallcaps,
+                               che_placeholder);
+  };
+  auto char_advance_at = [&](const int index) -> float {
+    return vfont_char_ref_width(cu, char_ref_at(index));
+  };
+
   /* TEXT ON CURVE */
   /* NOTE: Only #OB_CURVES_LEGACY objects could have a path. */
   if (cu.textoncurve && cu.textoncurve->type == OB_CURVES_LEGACY) {
@@ -1494,14 +2264,8 @@ static bool vfont_to_curve(Object *ob,
         float si, co;
 
         /* Rotate around center character. */
-        info = &custrinfo[i];
         BLI_assert(ct == &chartransdata[i]);
-        const char32_t charcode = vfont_char_apply_smallcaps(mem[i], ct->is_smallcaps);
-
-        vfont_info_context_update(&vfinfo_ctx, cu, info);
-        che = vfont_char_find_or_placeholder(vfinfo_ctx.vfd, charcode, che_placeholder);
-
-        twidth = vfont_char_width(cu, che, ct->is_smallcaps);
+        twidth = char_advance_at(i);
 
         dtime = distfac * 0.5f * twidth;
 
@@ -1695,25 +2459,21 @@ static bool vfont_to_curve(Object *ob,
       }
 
       info = &(custrinfo[i]);
-      const char32_t charcode = vfont_char_apply_smallcaps(mem[i], ct->is_smallcaps);
       /* We don't want to see any character for `\n`. */
-      if (charcode != '\n') {
-
-        vfont_info_context_update(&vfinfo_ctx, cu, info);
-        /* Find the character, the characters has to be in the memory already
-         * since character checking has been done earlier already. */
-        che = vfont_char_find_or_placeholder(vfinfo_ctx.vfd, charcode, che_placeholder);
-        vfont_char_build_impl(
-            cu, r_nubase, che, info, ct->is_smallcaps, ct->offset, ct->rotate, i, font_size);
+      if (mem[i] != '\n') {
+        const VFontCharRef char_ref = char_ref_at(i);
+        vfont_char_ref_build(cu, r_nubase, char_ref, info, *ct, i, font_size, che_placeholder);
 
         if (info->flag & CU_CHINFO_UNDERLINE) {
           float ulwidth, uloverlap = 0.0f;
           rctf rect;
 
-          twidth = vfont_char_width(cu, che, ct->is_smallcaps);
+          twidth = vfont_char_ref_width(cu, char_ref);
 
+          /* A merged character has no spacing (the layout doesn't advance it), overlapping
+           * would overlap the next character's underline. */
           BLI_assert(&ct[1] == &chartransdata[i + 1]);
-          if ((i < (slen - 1)) && (mem[i + 1] != '\n') &&
+          if (!vfont_char_ref_is_merged(char_ref) && (i < (slen - 1)) && (mem[i + 1] != '\n') &&
               ((mem[i + 1] != ' ') || (custrinfo[i + 1].flag & CU_CHINFO_UNDERLINE)) &&
               ((ct[1].is_wrap) == 0))
           {
@@ -1929,19 +2689,12 @@ static bool vfont_to_curve(Object *ob,
       /* Loop until find the first character to the right of `cursor_location`
        * (using the character midpoint on the x-axis as a reference). */
       for (; i <= char_end && chartransdata[i].linenr == char_line; i++) {
-        info = &custrinfo[i];
-        const bool is_smallcaps = chartransdata[i].is_smallcaps;
-        const char32_t charcode = vfont_char_apply_smallcaps(mem[i], is_smallcaps);
-
-        vfont_info_context_update(&vfinfo_ctx, cu, info);
-        che = vfont_char_find_or_placeholder(vfinfo_ctx.vfd, charcode, che_placeholder);
-
-        const float charwidth = vfont_char_width(cu, che, is_smallcaps);
-        if (vfont_char_is_combining(charcode, charwidth)) [[unlikely]] {
+        const VFontCharRef char_ref = char_ref_at(i);
+        if (vfont_char_ref_is_combining(cu, char_ref)) [[unlikely]] {
           /* Combining character, skip so the cursor won't be between combining characters. */
           continue;
         }
-        const float charhalf = (charwidth / 2.0f);
+        const float charhalf = (vfont_char_ref_width(cu, char_ref) / 2.0f);
         if (cursor_location.x <= ((chartransdata[i].offset.x + charhalf) * font_size)) {
           break;
         }
@@ -2009,6 +2762,28 @@ static bool vfont_to_curve(Object *ob,
  * Access to 3D text layout.
  * \{ */
 
+/**
+ * The glyphs each character is drawn with, see #VFontTextGlyphs.
+ */
+static VFontTextGlyphs vfont_text_glyphs_get(const VFontInputTextInfo &text_info,
+                                             VFontShapeData &shape_data)
+{
+  VFontTextGlyphs text_glyphs;
+  text_glyphs.chars.resize(text_info.len);
+  text_glyphs.glyphs = std::move(shape_data.glyphs);
+  for (const int i : IndexRange(text_info.len)) {
+    const VFontCharShape *shape = shape_data.lookup_ptr(i);
+    if (shape == nullptr) {
+      continue;
+    }
+    VFontTextGlyphs::Char &char_glyphs = text_glyphs.chars[i];
+    /* The font the character was shaped with (not always its own), see #VFontCharShape::vfont. */
+    char_glyphs.vfont = shape->vfont;
+    char_glyphs.glyphs = IndexRange(shape->glyph_start, shape->glyph_num);
+  }
+  return text_glyphs;
+}
+
 bool BKE_vfont_to_curve_ex(Object *ob,
                            const Curve &cu,
                            const eEditFontMode mode,
@@ -2017,7 +2792,8 @@ bool BKE_vfont_to_curve_ex(Object *ob,
                            int *r_text_len,
                            bool *r_text_free,
                            CharTrans **r_chartransdata,
-                           float *r_font_size_eval)
+                           float *r_font_size_eval,
+                           VFontTextGlyphs *r_text_glyphs)
 {
   VFontToCurveIter data = {};
   data.iteration = cu.totbox * FONT_TO_CURVE_SCALE_ITERATIONS;
@@ -2045,6 +2821,10 @@ bool BKE_vfont_to_curve_ex(Object *ob,
                               r_chartransdata,
                               r_font_size_eval);
   } while (data.ok && ELEM(data.status, VFONT_TO_CURVE_SCALE_ONCE, VFONT_TO_CURVE_BISECT));
+
+  if (r_text_glyphs && data.ok) {
+    *r_text_glyphs = vfont_text_glyphs_get(text_info, data.shape_data);
+  }
 
   if (r_text && data.ok) {
     /* Ownership is passed to the caller. */

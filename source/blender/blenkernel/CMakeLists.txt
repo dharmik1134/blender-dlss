@@ -627,6 +627,7 @@ set(LIB
   PRIVATE bf::dependencies::zstd
   PRIVATE bf::dependencies::freetype  # For `vfontdata_freetype.c`.
   PRIVATE bf::dependencies::optional::fftw3
+  PRIVATE bf::dependencies::optional::harfbuzz  # For `vfont_curve.cc`.
   PRIVATE bf::dependencies::optional::opensubdiv
   PRIVATE bf::dependencies::optional::audaspace
 )

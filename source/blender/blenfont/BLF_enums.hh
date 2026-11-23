@@ -10,6 +10,9 @@
 
 #include "BLI_enum_flags.hh"
 
+/** Maximum variation axes per font. */
+#define BLF_VARIATIONS_MAX 16
+
 namespace blender {
 
 enum class FontShadowType {

@@ -113,6 +113,14 @@ void BLF_addref_id(int fontid);
  */
 bool BLF_get_vfont_metrics(int fontid, float *ascend_ratio, float *em_ratio, float *scale);
 
+/**
+ * The variation axes (tags & design coordinates) #BLF_character_to_curves &
+ * #BLF_glyph_to_curves load outlines with at the font's current size & style,
+ * so code reading the font file directly (shaping for e.g.) can use the same instance.
+ * \return the number of axes written (at most `coords_max`), zero without variations.
+ */
+int BLF_get_variation_coords(int fontid, uint32_t r_tags[], float r_values[], int coords_max);
+
 #define BLF_VFONT_METRICS_SCALE_DEFAULT float(1.0 / 1000.0)
 #define BLF_VFONT_METRICS_EM_RATIO_DEFAULT 1.0f
 #define BLF_VFONT_METRICS_ASCEND_RATIO_DEFAULT 0.8f
@@ -128,6 +136,17 @@ bool BLF_character_to_curves(int fontid,
                              bool use_fallback,
                              float *r_advance,
                              rctf *r_bounds);
+
+/**
+ * Convert a glyph's outlines into curves, see #BLF_character_to_curves.
+ * \return success if the glyph was found and converted.
+ */
+bool BLF_glyph_to_curves(int fontid,
+                         unsigned int glyph_index,
+                         ListBaseT<Nurb> *nurbsbase,
+                         const float scale,
+                         float *r_advance,
+                         rctf *r_bounds);
 
 /**
  * Check if font supports a particular glyph.

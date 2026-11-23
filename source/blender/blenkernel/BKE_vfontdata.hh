@@ -12,6 +12,8 @@
 
 #include "DNA_listBase.h"
 
+#include "BLF_enums.hh"
+
 #include "BLI_map.hh"
 
 #include "DNA_vec_types.h"
@@ -52,9 +54,15 @@ struct VFontData {
    * characters that have not yet been loaded.
    */
   Map<uint, struct VChar *> *characters;
+
+  Map<uint, struct VChar *> *glyphs;
   char name[128];
 
   VFontData_Metrics metrics;
+
+  int variations_num;
+  uint32_t variation_tags[BLF_VARIATIONS_MAX];
+  float variation_values[BLF_VARIATIONS_MAX];
 };
 
 struct VChar {
@@ -79,6 +87,7 @@ VFontData *BKE_vfontdata_from_freetypefont(PackedFile *pf);
 VFontData *BKE_vfontdata_copy(const VFontData *vfont_src, int flag);
 
 VChar *BKE_vfontdata_char_from_freetypefont(VFont *vfont, unsigned int character);
+VChar *BKE_vfontdata_glyph_from_freetypefont(VFont *vfont, unsigned int glyph_index);
 VChar *BKE_vfontdata_char_copy(const VChar *vchar_src);
 
 }  // namespace blender

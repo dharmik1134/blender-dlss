@@ -45,9 +45,6 @@ using ColorSpace = ocio::ColorSpace;
 
 #include FT_MULTIPLE_MASTERS_H /* Variable font support. */
 
-/** Maximum variation axes per font. */
-#define BLF_VARIATIONS_MAX 16
-
 #define MAKE_DVAR_TAG(a, b, c, d) \
   ((uint32_t(a) << 24u) | (uint32_t(b) << 16u) | (uint32_t(c) << 8u) | (uint32_t(d)))
 
