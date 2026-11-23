@@ -2,3 +2,4 @@ Referenced by commit b10cba70839, Fix: RNA definition errors print garbage inste
 Referenced by issue #165820, Fix: RNA definition errors print garbage instead of the struct name
 Referenced by issue #165009, Crash when changing a node group's socket name to an empty string
 Referenced by issue #163617, Nodegroup crashes Blender when being edited
+Referenced by pull request #167054, Fix: RNA property type lookup with unknown string grows UString table
