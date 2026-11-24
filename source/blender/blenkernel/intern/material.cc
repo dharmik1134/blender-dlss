@@ -650,7 +650,10 @@ void BKE_id_material_resize(Main *bmain, ID *id, short totcol, bool do_id_user)
     }
   }
   else {
-    *matar = static_cast<Material **>(MEM_realloc_zeroed(*matar, sizeof(void *) * totcol));
+    Material **new_matar = MEM_new_array_zeroed<Material *>(totcol, __func__);
+    std::copy_n(*matar, std::min(int(totcol), int(*totcolp)), new_matar);
+    MEM_delete(*matar);
+    *matar = new_matar;
   }
   *totcolp = totcol;
 
@@ -1215,10 +1218,16 @@ static void object_material_assign(
 
   if (act > ob->totcol) {
     /* Need more space in the material arrays */
-    ob->mat = static_cast<Material **>(
-        MEM_realloc_zeroed_id(ob->mat, sizeof(void *) * act, "matarray2"));
-    ob->matbits = static_cast<char *>(
-        MEM_realloc_zeroed_id(ob->matbits, sizeof(char) * act, "matbits1"));
+    Material **new_mat = MEM_new_array_zeroed<Material *>(act, "matarray2");
+    std::copy_n(ob->mat, ob->totcol, new_mat);
+    MEM_delete(ob->mat);
+    ob->mat = new_mat;
+
+    char *new_matbits = MEM_new_array_zeroed<char>(act, "matbits1");
+    std::copy_n(ob->matbits, ob->totcol, new_matbits);
+    MEM_delete(ob->matbits);
+    ob->matbits = new_matbits;
+
     ob->totcol = act;
   }
 
