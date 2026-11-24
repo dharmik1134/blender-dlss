@@ -133,6 +133,10 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
 
   layout.prop(ptr, "wrap_method", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
+  if(ELEM(wrap_method, MOD_SHRINKWRAP_TARGET_PROJECT)){
+    layout.prop(ptr, "post_smooth", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+
   if (ELEM(wrap_method,
            MOD_SHRINKWRAP_PROJECT,
            MOD_SHRINKWRAP_NEAREST_SURFACE,

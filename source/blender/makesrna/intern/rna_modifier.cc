@@ -548,7 +548,7 @@ const EnumPropertyItem rna_enum_shrinkwrap_type_items[] = {
     {MOD_SHRINKWRAP_SMOOTH,
      "SMOOTH",
      0,
-     "Smooth Shrinkwrap",
+     "Smooth",
      "Shink the mesh to the approximate smooth surface of the target"},
     {0, nullptr, 0, nullptr, nullptr},
 };
@@ -5504,6 +5504,11 @@ static void rna_def_modifier_shrinkwrap(BlenderRNA *brna)
   prop = RNA_def_property(srna, "invert_vertex_group", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_INVERT_VGROUP);
   RNA_def_property_ui_text(prop, "Invert", "Invert vertex group influence");
+  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+
+  prop = RNA_def_property(srna, "post_smooth", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "shrinkOpts", MOD_SHRINKWRAP_POST_SMOOTH);
+  RNA_def_property_ui_text(prop, "Refine", "Put vertices on the approximate smooth surface of the original mesh");
   RNA_def_property_update(prop, 0, "rna_Modifier_update");
 
   RNA_define_lib_overridable(false);
@@ -11187,6 +11192,11 @@ static void rna_def_modifier_grease_pencil_shrinkwrap(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "shrink_opts", MOD_SHRINKWRAP_INVERT_CULL_TARGET);
   RNA_def_property_ui_text(
       prop, "Invert Cull", "When projecting in the negative direction invert the face cull mode");
+  RNA_def_property_update(prop, 0, "rna_Modifier_update");
+
+  prop = RNA_def_property(srna, "post_smooth", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "shrink_opts", MOD_SHRINKWRAP_POST_SMOOTH);
+  RNA_def_property_ui_text(prop, "Refine", "Put vertices on the approximate smooth surface of the original mesh");
   RNA_def_property_update(prop, 0, "rna_Modifier_update");
 
   prop = RNA_def_property(srna, "smooth_factor", PROP_FLOAT, PROP_FACTOR);

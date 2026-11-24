@@ -193,8 +193,9 @@ static void ensure_shrinkwrap_cache_data(GreasePencilShrinkwrapModifierData &smd
   Mesh *target_mesh = BKE_modifier_get_evaluated_mesh_from_evaluated_object(target_ob);
 
   smd.cache_data = MEM_new<ShrinkwrapTreeData>(__func__);
+  const bool post_smooth=(smd.shrink_opts&MOD_SHRINKWRAP_POST_SMOOTH)!=0;
   const bool tree_ok = BKE_shrinkwrap_init_tree(
-      smd.cache_data, target_mesh, smd.shrink_type, smd.shrink_mode, false);
+      smd.cache_data, target_mesh, smd.shrink_type, smd.shrink_mode, false,post_smooth);
   if (!tree_ok) {
     MEM_delete(smd.cache_data);
     smd.cache_data = nullptr;
@@ -249,6 +250,10 @@ static void panel_draw(const bContext *C, Panel *panel)
   layout.use_property_split_set(true);
 
   layout.prop(ptr, "wrap_method", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+
+  if(ELEM(wrap_method, MOD_SHRINKWRAP_TARGET_PROJECT)){
+    layout.prop(ptr, "post_smooth", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
 
   if (ELEM(wrap_method,
            MOD_SHRINKWRAP_PROJECT,

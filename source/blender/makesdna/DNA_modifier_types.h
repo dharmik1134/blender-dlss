@@ -1267,11 +1267,11 @@ struct ShrinkwrapModifierData {
   /** Shrink type projection. */
   short shrinkType = MOD_SHRINKWRAP_NEAREST_SURFACE;
   /** Shrink options. */
-  char shrinkOpts = MOD_SHRINKWRAP_PROJECT_ALLOW_POS_DIR;
-  /** Shrink to surface mode. */
-  char shrinkMode = 0;
+  uint16_t shrinkOpts = MOD_SHRINKWRAP_PROJECT_ALLOW_POS_DIR;
   /** Limit the projection ray cast. */
   float projLimit = 0.0f;
+  /** Shrink to surface mode. */
+  char shrinkMode = 0;
   /** Axis to project over. */
   char projAxis = 0;
 
@@ -1281,7 +1281,7 @@ struct ShrinkwrapModifierData {
    */
   char subsurfLevels = 0;
 
-  char _pad[2] = {};
+  char _pad1[1] = {};
 };
 
 /** #SimpleDeformModifierData.flag */
@@ -3347,21 +3347,21 @@ struct GreasePencilShrinkwrapModifierData {
   float keep_dist = 0.05f;
   /** Shrink type projection. */
   short shrink_type = MOD_SHRINKWRAP_NEAREST_SURFACE;
-  /** Shrink options. */
-  char shrink_opts = MOD_SHRINKWRAP_PROJECT_ALLOW_POS_DIR;
   /** Shrink to surface mode. */
   char shrink_mode = MOD_SHRINKWRAP_ON_SURFACE;
-  /** Limit the projection ray cast. */
-  float proj_limit = 0.0f;
   /** Axis to project over. */
   char proj_axis = MOD_SHRINKWRAP_PROJECT_OVER_NORMAL;
+  /** Limit the projection ray cast. */
+  float proj_limit = 0.0f;
+  /** Shrink options. */
+  short shrink_opts = MOD_SHRINKWRAP_PROJECT_ALLOW_POS_DIR;
 
   /**
    * If using projection over vertex normal this controls the level of subsurface that must be
    * done before getting the vertex coordinates and normal.
    */
   char subsurf_levels = 0;
-  char _pad[2] = {};
+  char _pad[1] = {};
   /** Factor of smooth. */
   float smooth_factor = 0.05f;
   /** How many times apply smooth. */

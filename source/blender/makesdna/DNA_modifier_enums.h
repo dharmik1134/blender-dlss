@@ -95,7 +95,7 @@ enum eShrinkwrap_Mode : char {
 };
 
 /** #ShrinkwrapModifierData.shrinkOpts */
-enum eShrinkwrap_Opts : uint8_t {
+enum eShrinkwrap_Opts : uint16_t {
   /** Allow shrink-wrap to move the vertex in the positive direction of axis. */
   MOD_SHRINKWRAP_PROJECT_ALLOW_POS_DIR = (1 << 0),
   /** Allow shrink-wrap to move the vertex in the negative direction of axis. */
@@ -113,6 +113,7 @@ enum eShrinkwrap_Opts : uint8_t {
 
   MOD_SHRINKWRAP_INVERT_VGROUP = (1 << 6),
   MOD_SHRINKWRAP_INVERT_CULL_TARGET = (1 << 7),
+  MOD_SHRINKWRAP_POST_SMOOTH = (1 << 8),
 };
 ENUM_OPERATORS(eShrinkwrap_Opts)
 

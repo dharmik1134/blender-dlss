@@ -4302,7 +4302,7 @@ static bool shrinkwrap_get_tarmat(Depsgraph * /*depsgraph*/,
   ShrinkwrapTreeData tree;
 
   if (!BKE_shrinkwrap_init_tree(
-          &tree, target_eval, scon->shrinkType, scon->shrinkMode, do_track_normal))
+          &tree, target_eval, scon->shrinkType, scon->shrinkMode, do_track_normal, false))
   {
     return false;
   }

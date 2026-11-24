@@ -101,6 +101,7 @@ struct ShrinkwrapTreeData {
   const ShrinkwrapBoundaryData *boundary;
 
   bool refine_points;
+  float refine_tolerance;
 };
 
 /**
@@ -112,7 +113,7 @@ bool BKE_shrinkwrap_needs_normals(int shrinkType, int shrinkMode);
  * Initializes the mesh data structure from the given mesh and settings.
  */
 bool BKE_shrinkwrap_init_tree(
-    ShrinkwrapTreeData *data, Mesh *mesh, int shrinkType, int shrinkMode, bool force_normals);
+    ShrinkwrapTreeData *data, Mesh *mesh, int shrinkType, int shrinkMode, bool force_normals, bool post_smooth);
 
 /**
  * Frees the tree data if necessary.
@@ -195,7 +196,7 @@ void BKE_shrinkwrap_remesh_target_project(Mesh *src_me, Mesh *target_me, Object 
  *
  * \return true if "hit" was updated.
  */
-bool BKE_shrinkwrap_project_normal(char options,
+bool BKE_shrinkwrap_project_normal(uint16_t options,
                                    const float vert[3],
                                    const float dir[3],
                                    const SpaceTransform *transf,

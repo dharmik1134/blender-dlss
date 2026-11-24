@@ -41,6 +41,8 @@
 
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
+#include <numbers> /* for the sqrt3 thing */
+
 namespace blender {
 
 /* for timing... */
@@ -84,8 +86,12 @@ bool BKE_shrinkwrap_needs_normals(int shrinkType, int shrinkMode)
           shrinkMode == MOD_SHRINKWRAP_ABOVE_SURFACE);
 }
 
-bool BKE_shrinkwrap_init_tree(
-    ShrinkwrapTreeData *data, Mesh *mesh, int shrinkType, int shrinkMode, bool force_normals)
+bool BKE_shrinkwrap_init_tree(ShrinkwrapTreeData *data,
+                              Mesh *mesh,
+                              int shrinkType,
+                              int shrinkMode,
+                              bool force_normals,
+                              bool post_smooth)
 {
   using namespace blender::bke;
   *data = {};
@@ -134,8 +140,23 @@ bool BKE_shrinkwrap_init_tree(
     }
   }
 
-  if (shrinkType == MOD_SHRINKWRAP_TARGET_PROJECT || shrinkType == MOD_SHRINKWRAP_SMOOTH) {
+  if (shrinkType == MOD_SHRINKWRAP_TARGET_PROJECT) {
     data->boundary = &bke::shrinkwrap::boundary_cache_ensure(*mesh);
+  }
+
+  data->refine_points = post_smooth;
+  if (post_smooth || shrinkType == MOD_SHRINKWRAP_SMOOTH) {
+    /* If the exact distance is really a _lot_ bigger than the approximated minimum distance we
+     * already got, consider this traingle not being able to produce a closer minimum distance from
+     * its approximate surface. Pick 2/sqrt(3) for handling when the approximate surface was made
+     * up by a circle/spehere from a hexagon, where the divergence of normals are covering a ~60
+     * degrees plannar cone (or 90 degree spatial). Any mesh that's more coarse than this probably
+     * should not use "smooth" mode for shrinkwrap anyway. */
+    constexpr float tolerance = 2.0f / std::numbers::sqrt3_v<float>; /* == 2.0f / sqrtf(3.0f) */
+    data->refine_tolerance = tolerance;
+  }
+  else {
+    data->refine_tolerance = 1.0f;
   }
 
   return true;
@@ -346,7 +367,7 @@ static void shrinkwrap_calc_nearest_vertex(ShrinkwrapCalcData *calc)
   });
 }
 
-bool BKE_shrinkwrap_project_normal(char options,
+bool BKE_shrinkwrap_project_normal(uint16_t options,
                                    const float vert[3],
                                    const float dir[3],
                                    const SpaceTransform *transf,
@@ -481,7 +502,7 @@ static void shrinkwrap_calc_normal_projection_cb_ex(ShrinkwrapCalcData *calc,
     float inv_no[3];
     negate_v3_v3(inv_no, tmp_no);
 
-    char options = calc->smd->shrinkOpts;
+    uint16_t options = calc->smd->shrinkOpts;
 
     if ((options & MOD_SHRINKWRAP_INVERT_CULL_TARGET) &&
         (options & MOD_SHRINKWRAP_CULL_TARGET_MASK))
@@ -592,8 +613,13 @@ static void shrinkwrap_calc_normal_projection(ShrinkwrapCalcData *calc)
     BLI_SPACE_TRANSFORM_SETUP(&local2aux, calc->ob, calc->aux_target);
   }
 
-  if (BKE_shrinkwrap_init_tree(
-          &aux_tree_stack, auxMesh, calc->smd->shrinkType, calc->smd->shrinkMode, false))
+  const bool post_smooth = (calc->smd->shrinkOpts & MOD_SHRINKWRAP_POST_SMOOTH) != 0;
+  if (BKE_shrinkwrap_init_tree(&aux_tree_stack,
+                               auxMesh,
+                               calc->smd->shrinkType,
+                               calc->smd->shrinkMode,
+                               false,
+                               post_smooth))
   {
     aux_tree = &aux_tree_stack;
   }
@@ -1063,16 +1089,10 @@ static void mesh_corner_tris_smooth_project(void *userdata,
   float raw_hit_co[3], vtri_no[3][3];
 
   closest_on_tri_to_point_v3(raw_hit_co, co, UNPACK3(vtri_co));
-
-  /* If the exact distance is really a _lot_ bigger than the approximated minimum distance we
-   * already got, consider this traingle not being able to produce a closer minimum distance from
-   * its approximate surface. Pick 2/sqrt(3) for handling when the approximate surface was made up
-   * by a circle/spehere from a hexagon, where the divergence of normals are covering a ~60
-   * degrees plannar cone (or 90 degree spatial). Any mesh that's more coarse than this probably
-   * should not use "smooth" mode for shrinkwrap anyway. */
-  constexpr float tolerance = 2.0f / sqrtf(3.0f);
   float dist_sq = len_squared_v3v3(co, raw_hit_co);
-  if (dist_sq >= nearest->dist_sq * tolerance) {
+  if (dist_sq >= nearest->dist_sq * tree->refine_tolerance) {
+    /* Discard when dist_sq is bigger than the old distance for a margin, see `BKE_shrinkwrap_init_tree`
+     * where `refine_tolerance` is assigned for details. */
     return;
   }
 
@@ -1130,7 +1150,9 @@ static void mesh_corner_tris_target_project(void *userdata,
          nearest->dist_sq);
 #endif
 
-  if (dist_sq >= nearest->dist_sq) {
+  if (dist_sq >= nearest->dist_sq * tree->refine_tolerance) {
+    /* Discard when dist_sq is bigger than the old distance for a margin, see `BKE_shrinkwrap_init_tree`
+     * where `refine_tolerance` is assigned for details. */
     return;
   }
 
@@ -1141,7 +1163,21 @@ static void mesh_corner_tris_target_project(void *userdata,
 
   /* Solve the equations for the triangle */
   if (target_project_solve_point_tri(vtri_co, vtri_no, co, raw_hit_co, dist_sq, hit_co, hit_no)) {
-    update_hit(nearest, index, co, hit_co, hit_no);
+    float3 refined_hit_co = hit_co;
+    float3 refined_hit_no = hit_no;
+    if (tree->refine_points) {
+      refine_smooth_hitpoint(co,
+                             hit_co,
+                             vtri_co[0],
+                             vtri_co[1],
+                             vtri_co[2],
+                             vtri_no[0],
+                             vtri_no[1],
+                             vtri_no[2],
+                             refined_hit_co,
+                             refined_hit_no);
+    }
+    update_hit(nearest, index, co, refined_hit_co, refined_hit_no);
   }
   /* Boundary edges */
   else if (tree->boundary && tree->boundary->has_boundary() &&
@@ -1555,7 +1591,10 @@ void shrinkwrapModifier_deform(ShrinkwrapModifierData *smd,
   /* Projecting target defined - lets work! */
   ShrinkwrapTreeData tree;
 
-  if (BKE_shrinkwrap_init_tree(&tree, calc.target, smd->shrinkType, smd->shrinkMode, false)) {
+  const bool post_smooth = (calc.smd->shrinkOpts & MOD_SHRINKWRAP_POST_SMOOTH) != 0;
+  if (BKE_shrinkwrap_init_tree(
+          &tree, calc.target, smd->shrinkType, smd->shrinkMode, false, post_smooth))
+  {
     calc.tree = &tree;
 
     switch (smd->shrinkType) {
@@ -1684,8 +1723,11 @@ void BKE_shrinkwrap_remesh_target_project(Mesh *src_me, Mesh *target_me, Object 
   calc.vert_positions = reinterpret_cast<float (*)[3]>(src_me->vert_positions_for_write().data());
   BLI_SPACE_TRANSFORM_SETUP(&calc.local2target, ob_target, ob_target);
 
+  const bool post_smooth = (calc.smd->shrinkOpts & MOD_SHRINKWRAP_POST_SMOOTH) != 0;
   ShrinkwrapTreeData tree;
-  if (BKE_shrinkwrap_init_tree(&tree, calc.target, ssmd.shrinkType, ssmd.shrinkMode, false)) {
+  if (BKE_shrinkwrap_init_tree(
+          &tree, calc.target, ssmd.shrinkType, ssmd.shrinkMode, false, post_smooth))
+  {
     calc.tree = &tree;
     TIMEIT_BENCH(shrinkwrap_calc_normal_projection(&calc), deform_project);
     BKE_shrinkwrap_free_tree(&tree);
