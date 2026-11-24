@@ -541,7 +541,9 @@ class RENDER_PT_encoding_video(RenderOutputButtonsPanel, Panel):
             return
 
         if needs_codec and ffmpeg.codec in {'H264', 'H265', 'AV1'}:
-            layout.prop(ffmpeg, "encoder")
+            row = layout.row()
+            row.active = ffmpeg.encoder != 'HARDWARE' or ffmpeg.hardware_encoder_available
+            row.prop(ffmpeg, "encoder")
 
         image_settings = context.scene.render.image_settings
 

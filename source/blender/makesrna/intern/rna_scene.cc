@@ -3155,6 +3155,16 @@ static std::optional<std::string> rna_FFmpegSettings_path(const PointerRNA * /*p
   return "render.ffmpeg";
 }
 
+static bool rna_FFmpegSettings_hardware_encoder_available_get(PointerRNA *ptr)
+{
+  const ID *id = ptr->owner_id;
+  if (id == nullptr || GS(id->name) != ID_SCE) {
+    return false;
+  }
+  const Scene *scene = id_cast<const Scene *>(id);
+  return MOV_hardware_encoder_available(scene->r);
+}
+
 #  ifdef WITH_FFMPEG
 /* FFMpeg Codec setting update hook. */
 static void rna_FFmpegSettings_codec_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
@@ -7146,6 +7156,15 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
   RNA_def_property_enum_default(prop, FFM_ENCODER_SOFTWARE);
   RNA_def_property_ui_text(prop, "Encoder", "Video encoding device");
   RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "hardware_encoder_available", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_funcs(
+      prop, "rna_FFmpegSettings_hardware_encoder_available_get", nullptr);
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(prop,
+                           "Hardware Encoder Available",
+                           "Whether hardware video encoding is likely to be available for the "
+                           "current codec, bit depth, quality and resolution settings");
 
   prop = RNA_def_property(srna, "ffmpeg_preset", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_bitflag_sdna(prop, nullptr, "ffmpeg_preset");

@@ -1112,51 +1112,6 @@ static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspa
   }
 }
 
-/* Definitions of which video codecs can use which hardware encoders (listed in order of
- * preference). Encoders not relevant for the platform or not available are ignored. */
-struct HardwareEncoderDesc {
-  AVCodecID codec_id;
-  const char *name;
-  AVHWDeviceType device_type;
-};
-
-static constexpr HardwareEncoderDesc hardware_encoders[] = {
-    {AV_CODEC_ID_H264, "h264_videotoolbox", AV_HWDEVICE_TYPE_VIDEOTOOLBOX},
-    {AV_CODEC_ID_H265, "hevc_videotoolbox", AV_HWDEVICE_TYPE_VIDEOTOOLBOX},
-    {AV_CODEC_ID_H264, "h264_nvenc", AV_HWDEVICE_TYPE_CUDA},
-    {AV_CODEC_ID_H265, "hevc_nvenc", AV_HWDEVICE_TYPE_CUDA},
-    {AV_CODEC_ID_AV1, "av1_nvenc", AV_HWDEVICE_TYPE_CUDA},
-    {AV_CODEC_ID_H264, "h264_amf", AV_HWDEVICE_TYPE_AMF},
-    {AV_CODEC_ID_H265, "hevc_amf", AV_HWDEVICE_TYPE_AMF},
-    {AV_CODEC_ID_AV1, "av1_amf", AV_HWDEVICE_TYPE_AMF},
-};
-
-static const AVCodecHWConfig *hardware_encoder_config_get(const AVCodec *codec,
-                                                          const AVHWDeviceType device_type)
-{
-  for (int i = 0; const AVCodecHWConfig *config = avcodec_get_hw_config(codec, i); i++) {
-    if ((config->methods & AV_CODEC_HW_CONFIG_METHOD_HW_FRAMES_CTX) &&
-        config->device_type == device_type)
-    {
-      return config;
-    }
-  }
-  return nullptr;
-}
-
-static bool hardware_encoder_supports_format(const AVCodec *codec, const AVPixelFormat format)
-{
-  const AVPixelFormat *formats = ffmpeg_get_pix_fmts(nullptr, codec);
-  if (formats) {
-    for (; *formats != AV_PIX_FMT_NONE; formats++) {
-      if (*formats == format) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 static const AVCodec *find_hardware_encoder(MovieWriter *context,
                                             const AVCodecID codec_id,
                                             const AVPixelFormat sw_format,
@@ -1164,67 +1119,21 @@ static const AVCodec *find_hardware_encoder(MovieWriter *context,
                                             const char *&r_fallback_reason)
 {
   r_config = nullptr;
-  if (context->ffmpeg_crf == FFM_CRF_LOSSLESS) {
-    /* NV12/P010 always subsample chroma, so we can't do real lossless. */
-    CLOG_INFO(&LOG,
-              "ffmpeg: lossless output is unavailable with NV12/P010; using software encoding");
-    r_fallback_reason = "lossless output is not supported";
+  const FFmpegHardwareEncoder encoder = ffmpeg_hw_encoder_find(codec_id, sw_format);
+  if (!encoder.codec) {
+    CLOG_INFO(&LOG, "ffmpeg: no hardware encoder available, falling back to software");
+    r_fallback_reason = "no supported hardware encoder was found";
     return nullptr;
   }
-  for (const HardwareEncoderDesc &encoder : hardware_encoders) {
-    if (encoder.codec_id != codec_id) {
-      continue;
-    }
-    const AVCodec *codec = avcodec_find_encoder_by_name(encoder.name);
-    if (!codec || !hardware_encoder_supports_format(codec, sw_format)) {
-      continue;
-    }
-    const AVCodecHWConfig *config = hardware_encoder_config_get(codec, encoder.device_type);
-    if (!config) {
-      continue;
-    }
-    AVBufferRef *hw_device_ctx = ffmpeg_hw_device_get(config->device_type);
-    if (!hw_device_ctx) {
-      continue;
-    }
-    context->hw_device_ctx = av_buffer_ref(hw_device_ctx);
-    if (!context->hw_device_ctx) {
-      CLOG_ERROR(&LOG, "ffmpeg: couldn't reference encoding device for %s", codec->name);
-      r_fallback_reason = "the encoding device could not be used";
-      return nullptr;
-    }
-    r_config = config;
-    return codec;
+  AVBufferRef *hw_device_ctx = ffmpeg_hw_device_get(encoder.config->device_type);
+  context->hw_device_ctx = hw_device_ctx ? av_buffer_ref(hw_device_ctx) : nullptr;
+  if (!context->hw_device_ctx) {
+    CLOG_ERROR(&LOG, "ffmpeg: couldn't reference encoding device for %s", encoder.codec->name);
+    r_fallback_reason = "the encoding device could not be used";
+    return nullptr;
   }
-  CLOG_INFO(&LOG, "ffmpeg: no hardware encoder available, falling back to software");
-  r_fallback_reason = "no supported hardware encoder was found";
-  return nullptr;
-}
-
-static int setup_hardware_frames(AVCodecContext *codec_ctx,
-                                 AVBufferRef *hw_device_ctx,
-                                 const AVCodecHWConfig *config,
-                                 const AVPixelFormat sw_format)
-{
-  AVBufferRef *hw_frames_ref = av_hwframe_ctx_alloc(hw_device_ctx);
-  if (!hw_frames_ref) {
-    return AVERROR(ENOMEM);
-  }
-  AVHWFramesContext *frames_ctx = reinterpret_cast<AVHWFramesContext *>(hw_frames_ref->data);
-  frames_ctx->format = config->pix_fmt;
-  frames_ctx->sw_format = sw_format;
-  frames_ctx->width = codec_ctx->width;
-  frames_ctx->height = codec_ctx->height;
-  /* Note: for VAAPI setting initial_pool_size to fixed value might be needed. For
-   * backends we have now the pool is dynamically sized on demand. */
-  if (const int err = av_hwframe_ctx_init(hw_frames_ref); err < 0) {
-    av_buffer_unref(&hw_frames_ref);
-    return err;
-  }
-  /* Transfer ownership of the initialized frames context to the codec context. */
-  codec_ctx->hw_frames_ctx = hw_frames_ref;
-  codec_ctx->pix_fmt = config->pix_fmt;
-  return 0;
+  r_config = encoder.config;
+  return encoder.codec;
 }
 
 enum class VideoEncoderInitResult {
@@ -1249,20 +1158,29 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
   const AVCodecHWConfig *hw_config = nullptr;
   AVDictionary *opts = nullptr;
   const RenderData *rd = &scene.r;
-  const AVPixelFormat hw_sw_format = imf->depth == R_IMF_CHAN_DEPTH_10 ? AV_PIX_FMT_P010 :
-                                                                         AV_PIX_FMT_NV12;
+  const AVPixelFormat hw_sw_format = ffmpeg_hw_encode_sw_format(imf->depth);
+
+  /* Release hardware encoder state, so that the caller can retry with software encoding. */
+  auto retry_software = [&](const char *reason) {
+    r_hw_fallback_reason = reason;
+    av_dict_free(&opts);
+    avcodec_free_context(&context->video_codec);
+    av_buffer_unref(&context->hw_device_ctx);
+    return VideoEncoderInitResult::RetrySoftware;
+  };
 
   if (use_hw_encoding && ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_H265, AV_CODEC_ID_AV1)) {
-    if (!ELEM(imf->depth, R_IMF_CHAN_DEPTH_8, R_IMF_CHAN_DEPTH_10) || rectx % 2 != 0 ||
-        recty % 2 != 0)
+    if (const char *reason = ffmpeg_hw_encode_settings_unsupported_reason(
+            codec_id, context->ffmpeg_crf == FFM_CRF_LOSSLESS, imf->depth, rectx, recty))
     {
       CLOG_INFO(&LOG,
-                "ffmpeg: hardware encoding requires 8-bit or 10-bit output and even dimensions; "
+                "ffmpeg: hardware encoding not possible (%s); "
                 "falling back to software for %dx%d at depth %d",
+                reason,
                 rectx,
                 recty,
                 imf->depth);
-      r_hw_fallback_reason = "8-bit or 10-bit output with even dimensions is required";
+      r_hw_fallback_reason = reason;
     }
     else {
       codec = find_hardware_encoder(
@@ -1347,11 +1265,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
     if (!set_hardware_quality_rate_options(
             context, codec_id, &rd->ffcodecdata, hw_sw_format, &opts))
     {
-      r_hw_fallback_reason = "a minimum bitrate is not supported";
-      av_dict_free(&opts);
-      avcodec_free_context(&context->video_codec);
-      av_buffer_unref(&context->hw_device_ctx);
-      return VideoEncoderInitResult::RetrySoftware;
+      return retry_software("a minimum bitrate is not supported");
     }
   }
   else {
@@ -1574,7 +1488,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
   }
   if (hw_config) {
     /* Override software pixel formats after the bit-depth and lossless handling above. */
-    if (const int err = setup_hardware_frames(c, context->hw_device_ctx, hw_config, hw_sw_format);
+    if (const int err = ffmpeg_hw_setup_frames(c, context->hw_device_ctx, hw_config, hw_sw_format);
         err < 0)
     {
       char error_str[AV_ERROR_MAX_STRING_SIZE];
@@ -1583,11 +1497,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
                 "ffmpeg: couldn't set up hardware frames for %s: %s; falling back to software",
                 codec->name,
                 error_str);
-      r_hw_fallback_reason = "the hardware encoder could not be initialized";
-      av_dict_free(&opts);
-      avcodec_free_context(&context->video_codec);
-      av_buffer_unref(&context->hw_device_ctx);
-      return VideoEncoderInitResult::RetrySoftware;
+      return retry_software("the hardware encoder could not be initialized");
     }
   }
 
@@ -1632,11 +1542,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
                 "falling back to software",
                 codec->name,
                 error_str);
-      r_hw_fallback_reason = "the hardware encoder could not be initialized";
-      av_dict_free(&opts);
-      avcodec_free_context(&context->video_codec);
-      av_buffer_unref(&context->hw_device_ctx);
-      return VideoEncoderInitResult::RetrySoftware;
+      return retry_software("the hardware encoder could not be initialized");
     }
     CLOG_ERROR(&LOG, "Couldn't initialize video codec: %s\n", error_str);
     STRNCPY(error, ffmpeg_last_error());
@@ -1658,11 +1564,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
                 entry->key,
                 entry->value);
     }
-    r_hw_fallback_reason = "the hardware encoder does not support the requested settings";
-    av_dict_free(&opts);
-    avcodec_free_context(&context->video_codec);
-    av_buffer_unref(&context->hw_device_ctx);
-    return VideoEncoderInitResult::RetrySoftware;
+    return retry_software("the hardware encoder does not support the requested settings");
   }
   if (hw_config) {
     context->current_hw_frame = alloc_hw_frame(c->hw_frames_ctx);
@@ -1670,11 +1572,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
       CLOG_INFO(&LOG,
                 "ffmpeg: couldn't allocate a hardware surface for %s; falling back to software",
                 codec->name);
-      r_hw_fallback_reason = "the hardware encoder could not be initialized";
-      av_dict_free(&opts);
-      avcodec_free_context(&context->video_codec);
-      av_buffer_unref(&context->hw_device_ctx);
-      return VideoEncoderInitResult::RetrySoftware;
+      return retry_software("the hardware encoder could not be initialized");
     }
   }
   CLOG_INFO(&LOG, "ffmpeg: using video encoder %s", codec->name);
