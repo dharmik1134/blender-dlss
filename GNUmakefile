@@ -669,9 +669,7 @@ project_eclipse: .FORCE
 	$(CMAKE_COMMAND) -G"Eclipse CDT4 - Unix Makefiles" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)"
 
 project_ios project_ios-simulator: .FORCE
-	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" $(CMAKE_CROSSCOMPILE_CONFIG_ARGS) \
-		-DCMAKE_XCODE_GENERATE_SCHEME=ON
-	$(CMAKE_COMMAND) -DBUILD_DIR="$(BUILD_DIR)" -P "$(BLENDER_DIR)/build_files/cmake/platform/platform_apple_ios_xcode_scheme.cmake"
+	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" $(CMAKE_CROSSCOMPILE_CONFIG_ARGS)
 
 # -----------------------------------------------------------------------------
 # Static Checking
