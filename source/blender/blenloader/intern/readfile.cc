@@ -6175,9 +6175,10 @@ static void read_library_clear_weak_links(FileData *basefd, Main *mainvar)
       {
         CLOG_DEBUG(&LOG, "Dropping weak link to '%s'", id->name);
         change_link_placeholder_to_real_ID_pointer(basefd, id, nullptr);
-        /* Some ID-specific data may already have been allocated (e.g. the ID::runtime), so some
-         * low-level proper ID 'deletion' is needed here. */
-        BKE_libblock_free_data(id, false);
+        /* Some ID-specific data may already have been allocated (e.g. the ID::runtime), and needs
+         * to be freed. But this placeholder is only an ID struct, its other pointers may still be
+         * the invalid ones read from the file, so #BKE_libblock_free_data cannot be used here. */
+        BKE_libblock_free_runtime_data(id);
         BLI_freelinkN(lbarray[a], id);
       }
       id = id_next;
