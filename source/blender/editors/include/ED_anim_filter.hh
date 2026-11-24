@@ -1114,7 +1114,7 @@ class ChannelArena {
   /**
    * Reset the cached data summaries on the SummaryChannels.
    */
-  void mark_channels_dirty();
+  void mark_channel_data_dirty();
 
   /** Compute & store #data_channel_hash. */
   void compute_datachannel_hash();

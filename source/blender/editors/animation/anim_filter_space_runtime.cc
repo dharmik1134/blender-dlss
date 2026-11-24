@@ -53,7 +53,7 @@ ChannelArena &AnimfilterSpaceRuntime::get_summary_tree(const bContext &C,
     }
     else {
       /* Reuse. Cached channels are still valid, but that doesn't mean their data is fresh. */
-      cached_arena->mark_channels_dirty();
+      cached_arena->mark_channel_data_dirty();
     }
   }
   else {
