@@ -4213,7 +4213,7 @@ static void gather_tags(SummaryChannel &channel)
   }
 }
 
-void ChannelArena::mark_channels_dirty()
+void ChannelArena::mark_channel_data_dirty()
 {
   for (DataChannel *chan : this->data_channels) {
     chan->flags() |= ANIM_CHANNEL_DIRTY_DATA | ANIM_CHANNEL_DIRTY_SETTINGS;
