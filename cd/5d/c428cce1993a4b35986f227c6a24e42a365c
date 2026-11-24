@@ -9,3 +9,4 @@ Referenced by issue #166369, Crash as 5.2 trying to read the New Asset Listing I
 Referenced by issue #166948, Crash purging unused data after deleting a World with an animated node tree
 Referenced by issue #166980, OpenGL crashing when Z+8
 Referenced by issue #167086, Vertices become disorganized when using a shape key
+Referenced by issue #167139, Geometry Proximity with Group ID crashes once ~500 group trees are built (one Embree device per tree exhausts pthread keys on macOS)
