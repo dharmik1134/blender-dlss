@@ -166,7 +166,6 @@ static PointerRNA shape_key_for_fcurve(const FCurve &fcurve, const ChannelTagSta
   }
 
   return RNA_pointer_create_discrete(&key->id, RNA_ShapeKey, shape_key);
-  ;
 }
 
 /**
