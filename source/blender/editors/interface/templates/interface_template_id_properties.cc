@@ -9,7 +9,7 @@
 #include <fmt/format.h>
 
 #include "BLI_listbase.hh"
-#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
 #include "BKE_animsys.hh"
@@ -200,7 +200,7 @@ class IDPropertyItem : public AbstractTreeViewItem {
   {
     const std::string old_name = idprop_->name;
     user_properties_->data.children_map->children.remove_contained(idprop_);
-    STRNCPY(idprop_->name, new_name.c_str());
+    STRNCPY_UTF8(idprop_->name, new_name.c_str());
     BLI_uniquename(&user_properties_->data.group,
                    idprop_,
                    "prop",
@@ -320,7 +320,7 @@ static void idproperty_id_type_set_fn(bContext * /*C*/, void *but_arg1, void * /
 }
 
 /* Callback to convert property to python type when type changed to unsupported. */
-static void idproperty_python_prop_add_fn(bContext *C, void *but_arg1, void *arg2)
+static void idproperty_python_prop_add_fn(bContext * /*C*/, void *but_arg1, void *arg2)
 {
   IDProperty *user_properties = static_cast<IDProperty *>(but_arg1);
   IDProperty *active_prop = static_cast<IDProperty *>(arg2);

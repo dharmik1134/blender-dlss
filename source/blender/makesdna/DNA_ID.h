@@ -42,7 +42,7 @@ struct PackedFile;
 struct UniqueName_Map;
 struct Main;
 
-enum eIDPUIdataflag {
+enum eIDPropertyUIDataFlag {
   IDP_UI_USE_SOFT_LIMITS = 1,
 };
 
@@ -51,7 +51,7 @@ struct IDPropertyUIData {
   char *description = nullptr;
   /** RNA `subtype`, used for every type except string properties (#PropertySubType). */
   int rna_subtype = 0;
-  /* eIDPUIdataflag */
+  /* eIDPropertyUIDataFlag */
   int8_t flag = 0;
   char _pad[3] = {};
 };
