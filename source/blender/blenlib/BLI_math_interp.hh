@@ -431,34 +431,6 @@ void interpolate_bilinear_fl(
 /* -------------------------------------------------------------------- */
 /* Cubic sampling. */
 
-enum class eCubicFilter {
-  BSpline,
-  Mitchell,
-};
-
-template<eCubicFilter filter> float4 cubic_filter_coefficients(float f)
-{
-  float f2 = f * f;
-  float f3 = f2 * f;
-
-  if constexpr (filter == eCubicFilter::BSpline) {
-    /* Cubic B-Spline (Mitchell-Netravali filter with B=1, C=0 parameters). */
-    float w3 = f3 * (1.0f / 6.0f);
-    float w0 = -w3 + f2 * 0.5f - f * 0.5f + 1.0f / 6.0f;
-    float w1 = f3 * 0.5f - f2 * 1.0f + 2.0f / 3.0f;
-    float w2 = 1.0f - w0 - w1 - w3;
-    return float4(w0, w1, w2, w3);
-  }
-  else if constexpr (filter == eCubicFilter::Mitchell) {
-    /* Cubic Mitchell-Netravali filter with B=1/3, C=1/3 parameters. */
-    float w0 = -7.0f / 18.0f * f3 + 5.0f / 6.0f * f2 - 0.5f * f + 1.0f / 18.0f;
-    float w1 = 7.0f / 6.0f * f3 - 2.0f * f2 + 8.0f / 9.0f;
-    float w2 = -7.0f / 6.0f * f3 + 3.0f / 2.0f * f2 + 0.5f * f + 1.0f / 18.0f;
-    float w3 = 7.0f / 18.0f * f3 - 1.0f / 3.0f * f2;
-    return float4(w0, w1, w2, w3);
-  }
-}
-
 /**
  * Cubic B-Spline sampling.
  *

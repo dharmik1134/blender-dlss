@@ -10,7 +10,6 @@
 
 #include "BLI_array.hh"
 #include "BLI_bounds.hh"
-#include "BLI_concurrent_map.hh"
 #include "BLI_function_ref.hh"
 #include "BLI_kdtree_new.hh"
 #include "BLI_map.hh"
@@ -26,8 +25,6 @@
 
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
-
-#include "PRF_profile.hh"
 
 namespace blender::bke::pbvh::pixels {
 
@@ -90,271 +87,22 @@ struct PixelSource {
 };
 
 /**
- * Map back from an given pixel within the node to the tile and pixel index.
- */
-struct PixelSourceData : NonCopyable, NonMovable {
-  Array<PixelSource, 0> sources;
-
-  PixelSourceData(Array<PixelSource, 0> sources_in) : sources(std::move(sources_in)) {}
-};
-
-/**
  * A node's pixels covered by the original UV map, without the ones only covered by border
- * extension.
- *
- * Contains a tree to find the ones closest to a position.
+ * extension, with a tree to find the ones closest to a position.
  */
 struct SearchData : NonCopyable, NonMovable {
   Array<float3, 0> positions;
+  Array<PixelSource, 0> sources;
   Bounds<float3> bounds;
   KDTree<float3> tree;
 
-  SearchData(Array<float3, 0> positions_in)
+  SearchData(Array<float3, 0> positions_in, Array<PixelSource, 0> sources_in)
       : positions(std::move(positions_in)),
+        sources(std::move(sources_in)),
         bounds(bounds::min_max(positions.as_span()).value_or(Bounds<float3>(float3(0.0f)))),
         tree(positions)
   {
   }
-};
-
-/**
- * Uniform spatial grid for querying averaged colors.
- *
- * Positions passed to insertion, tagging, and interpolation are expected to be within the grid
- * bounds.
- */
-class PaintHashGrid : NonCopyable, NonMovable {
-  using Key = int3;
-  struct Value {
-    Vector<PixelSource, 0> pixel_sources = {};
-
-    /** To lock vector while inserting */
-    Mutex mutex = {};
-
-    struct {
-      /** Whether the cell average itself needs to be recalculated. */
-      bool dirty : 1 = true;
-    } flags;
-
-    /** Cached color of the above indices */
-    float4 average_color = float4(-1.0f);
-  };
-  using CellMap = ConcurrentMap<Key, Value *>;
-
-  Bounds<float3> bounds_;
-
-  /** The dimension of a hash cell. */
-  float dim_;
-
-  /** The total number of hash cells */
-  int3 num_cells_;
-
-  /**
-   * The actual stored data.
-   */
-  CellMap cells_ = {};
-
- public:
-  PaintHashGrid(Bounds<float3> bounds, float dim) : bounds_(bounds), dim_(dim)
-  {
-    const float3 bounds_span = bounds_.max - bounds_.min;
-    num_cells_ = math::max(int3(math::ceil(bounds_span / dim)), int3(1));
-  }
-
-  ~PaintHashGrid()
-  {
-    for (std::pair<Key, Value *> element : cells_) {
-      MEM_delete(element.second);
-    }
-    cells_ = {};
-  }
-
-  float cell_size() const
-  {
-    return dim_;
-  }
-
-  void insert(float3 position, PixelSource pixel_source)
-  {
-    const Key cell_key = to_cell_id(position);
-    Value *cell = get_or_create(cell_key);
-
-    if (cell == nullptr) {
-      BLI_assert(0);
-      return;
-    }
-
-    {
-      std::scoped_lock cell_lock(cell->mutex);
-      cell->pixel_sources.append(pixel_source);
-      cell->flags.dirty = true;
-    }
-  }
-
-  void insert(int3 cell_id, Span<PixelSource> pixel_source)
-  {
-    const Key cell_key = cell_id;
-    Value *cell = get_or_create(cell_key);
-
-    if (cell == nullptr) {
-      BLI_assert(0);
-      return;
-    }
-
-    {
-      std::scoped_lock cell_lock(cell->mutex);
-      cell->pixel_sources.extend(pixel_source);
-      cell->flags.dirty = true;
-    }
-  }
-
-  void tag(const float3 position)
-  {
-    const Key cell_key = to_cell_id(position);
-    Value *cell = nullptr;
-    {
-      CellMap::ConstAccessor const_accessor;
-      if (cells_.lookup(const_accessor, cell_key)) {
-        cell = const_accessor->second;
-      }
-    }
-    if (cell == nullptr) {
-      /* This is possible for border extension pixels */
-      return;
-    }
-    cell->flags.dirty = true;
-  }
-
-  int3 to_cell_id(const float3 position) const
-  {
-    const float3 offset = position - bounds_.min;
-    return int3(offset.x / dim_, offset.y / dim_, offset.z / dim_);
-  }
-
-  int3 get_cell_0(const float3 position) const
-  {
-    return math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
-  }
-
-  std::pair<int3, int3> get_trilinear_neighbor_min_max(const float3 position) const
-  {
-    const int3 cell_min = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
-    const int3 cell_max = math::min(cell_min + int3(1), num_cells_ - int3(1));
-    return std::make_pair(cell_min, cell_max);
-  }
-
-  Array<float4, 8> get_trilinear_neighbor_colors(std::pair<int3, int3> min_max) const
-  {
-    const int3 cell_min = min_max.first;
-    const int3 cell_max = min_max.second;
-
-    const int3 c_000 = cell_min;
-    const int3 c_001(cell_max.x, cell_min.y, cell_min.z);
-
-    const int3 c_010(cell_min.x, cell_max.y, cell_min.z);
-    const int3 c_011(cell_max.x, cell_max.y, cell_min.z);
-
-    const int3 c_100(cell_min.x, cell_min.y, cell_max.z);
-    const int3 c_101(cell_max.x, cell_min.y, cell_max.z);
-
-    const int3 c_110(cell_min.x, cell_max.y, cell_max.z);
-    const int3 c_111 = cell_max;
-
-    Array<float4, 8> neighbor_colors(8);
-    auto cell_average_or_default = [&](const Key &key) {
-      CellMap::ConstAccessor neighbor_accessor;
-      if (cells_.lookup(neighbor_accessor, key)) {
-        return neighbor_accessor->second->average_color;
-      }
-      return float4(-1.0f);
-    };
-
-    neighbor_colors[0] = cell_average_or_default(c_000);
-    neighbor_colors[1] = cell_average_or_default(c_001);
-    neighbor_colors[2] = cell_average_or_default(c_010);
-    neighbor_colors[3] = cell_average_or_default(c_011);
-    neighbor_colors[4] = cell_average_or_default(c_100);
-    neighbor_colors[5] = cell_average_or_default(c_101);
-    neighbor_colors[6] = cell_average_or_default(c_110);
-    neighbor_colors[7] = cell_average_or_default(c_111);
-
-    return neighbor_colors;
-  }
-
-  std::pair<int3, int3> get_tricubic_neighbor_cell_0_and_1(const float3 position) const
-  {
-    return get_trilinear_neighbor_min_max(position);
-  }
-
-  std::pair<int3, int3> get_tricubic_neighbor_min_max(const float3 position) const
-  {
-    const int3 source_cell = math::max(to_cell_id(position - float3(dim_ / 2.0f)), int3(0));
-
-    const int3 cell_min = math::max(source_cell - int3(1), int3(0));
-    const int3 cell_max = math::min(source_cell + int3(2), num_cells_ - int3(1));
-    return std::make_pair(cell_min, cell_max);
-  }
-
-  Array<float4, 64> get_tricubic_neighbor_colors(const int3 cell_0) const
-  {
-    constexpr std::array<int, 4> OFFSETS = {-1, 0, 1, 2};
-
-    Array<float4, 64> neighbor_colors(64);
-    auto cell_average_or_default = [&](const Key &key) {
-      CellMap::ConstAccessor neighbor_accessor;
-      if (cells_.lookup(neighbor_accessor, key)) {
-        return neighbor_accessor->second->average_color;
-      }
-      return float4(0.0f);
-    };
-
-    int cell_i = 0;
-    for (const int k : OFFSETS) {
-      for (const int j : OFFSETS) {
-        for (const int i : OFFSETS) {
-          neighbor_colors[cell_i] = cell_average_or_default(math::clamp(
-              int3(cell_0.x + i, cell_0.y + j, cell_0.z + k), int3(0), int3(num_cells_ - 1)));
-          cell_i++;
-        }
-      }
-    }
-    return neighbor_colors;
-  }
-
-  /** Recalculates all average colors for each dirty cell. */
-  void update(FunctionRef<float4(PixelSource)> fn);
-
-  /** Trilinear interpolation of the color in the surrounding cells */
-  float4 trilinear_interpolate_color_at(const float3 position) const;
-  float4 trilinear_interpolate_color_at(const float3 position,
-                                        const std::pair<int3, int3> cell_0_and_1,
-                                        const Array<float4, 8> &neighbor_colors) const;
-
-  float4 tricubic_interpolate_color_at(const float3 position,
-                                       const std::pair<int3, int3> cell_0_and_1,
-                                       const Array<float4, 64> &neighbor_colors) const;
-
- private:
-  Value *get_or_create(const Key cell_key)
-  {
-    Value *cell = nullptr;
-    {
-      CellMap::ConstAccessor const_accessor;
-      if (cells_.lookup(const_accessor, cell_key)) {
-        cell = const_accessor->second;
-      }
-      else {
-        CellMap::MutableAccessor accessor;
-        if (cells_.add(accessor, cell_key)) {
-          accessor->second = MEM_new<Value>(__func__);
-        }
-        cell = accessor->second;
-      }
-    }
-    return cell;
-  }
-
-  float3 calc_uvw(const float3 position, std::pair<int3, int3> cell_0_and_1) const;
 };
 
 /**
@@ -389,7 +137,6 @@ struct PixelNode {
   } uv_primitives;
 
   /** Built on first use by brushes that sample nearby pixels. */
-  std::unique_ptr<PixelSourceData> source_data;
   std::unique_ptr<SearchData> search_data;
 
   PixelNode()

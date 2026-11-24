@@ -28,8 +28,7 @@ namespace blender {
  * sure that only one thread can modify a value at a time. Multiple threads may read from the same
  * key at the same time though.
  *
- * \warning Iterating over the values is not a thread-safe operation, and cannot be done at the
- * same time as any other safe operation.
+ * \note #ConcurrentMap does not support iteration over all values.
  *
  * This is a thin wrapper around #tbb::concurrent_hash_map that also has a fallback implementation
  * if TBB is not available. The fallback implementation is not optimized for performance. It mainly
@@ -64,8 +63,6 @@ class ConcurrentMap {
   TBBMap map_;
 
  public:
-  using iterator = typename TBBMap::iterator;
-  using const_iterator = typename TBBMap::const_iterator;
   using MutableAccessor = typename TBBMap::accessor;
   using ConstAccessor = typename TBBMap::const_accessor;
 
@@ -85,7 +82,7 @@ class ConcurrentMap {
    * Same as above, but only retrieves read-access which multiple threads can have at the same
    * time.
    */
-  bool lookup(ConstAccessor &accessor, const Key &key) const
+  bool lookup(ConstAccessor &accessor, const Key &key)
   {
     return map_.find(accessor, key);
   }
@@ -112,27 +109,6 @@ class ConcurrentMap {
   {
     return map_.erase(key);
   }
-
-  iterator begin()
-  {
-    return map_.begin();
-  }
-
-  iterator end()
-  {
-    return map_.end();
-  }
-
-  const_iterator begin() const
-  {
-    return map_.begin();
-  }
-
-  const_iterator end() const
-  {
-    return map_.end();
-  }
-
 #else
  private:
   /**
@@ -186,8 +162,6 @@ class ConcurrentMap {
   UsedSet set_;
 
  public:
-  using iterator = typename UsedSet::iterator;
-  using const_iterator = typename UsedSet::const_iterator;
   using MutableAccessor = Accessor;
   using ConstAccessor = Accessor;
 
@@ -215,26 +189,6 @@ class ConcurrentMap {
   {
     std::unique_lock lock(mutex_);
     return set_.remove_as(key);
-  }
-
-  iterator begin()
-  {
-    return set_.begin();
-  }
-
-  iterator end()
-  {
-    return set_.end();
-  }
-
-  const_iterator begin() const
-  {
-    return set_.begin();
-  }
-
-  const_iterator end() const
-  {
-    return set_.end();
   }
 #endif
 };

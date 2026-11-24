@@ -466,9 +466,6 @@ bool TexturePaintStroke::test_start(wmOperator *op, const float2 mouse)
 struct TexturePaintData : public PaintModeData {
   std::unique_ptr<ImageData> image_data;
   std::unique_ptr<ImageData> mask_data;
-
-  std::unique_ptr<bke::pbvh::pixels::PaintHashGrid> color_grid;
-  Array<bool> nodes_in_grid = {};
 };
 
 struct ExperimentalTexturePaintStroke final : public PaintStroke {
@@ -673,22 +670,6 @@ static void do_brush_action(const Depsgraph &depsgraph,
   /* Only act if some verts are inside the brush area. */
   if (node_mask.is_empty()) {
     return;
-  }
-
-  const bool needs_color_grid = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_SOFTEN;
-  if (needs_color_grid) {
-    bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-    const int nodes_num = pbvh.nodes_num();
-    if (mode_data->nodes_in_grid.size() != nodes_num) {
-      mode_data->nodes_in_grid.reinitialize(nodes_num);
-      mode_data->nodes_in_grid.fill(false);
-    }
-    const float cell_size = ss.cache->radius * brush.blur_radius_factor;
-
-    if (mode_data->color_grid == nullptr) {
-      mode_data->color_grid = std::make_unique<bke::pbvh::pixels::PaintHashGrid>(bounds_get(pbvh),
-                                                                                 cell_size);
-    }
   }
 
   if (auto_mask::is_enabled(image_paint_settings.paint, ob, &brush)) {
