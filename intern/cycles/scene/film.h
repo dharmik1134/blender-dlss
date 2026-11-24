@@ -56,6 +56,7 @@ class Film : public Node {
   NODE_SOCKET_API(bool, denoising_pass_use_albedo_roughness_weighting);
   NODE_SOCKET_API(bool, denoising_pass_use_world_normals);
   NODE_SOCKET_API(bool, denoising_pass_use_roughness_reflections);
+  NODE_SOCKET_API(bool, denoising_pass_use_normalized_depth);
 
  private:
   size_t filter_table_offset_;

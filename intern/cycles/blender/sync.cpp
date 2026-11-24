@@ -673,6 +673,8 @@ void BlenderSync::sync_film(blender::ViewLayer &b_view_layer,
       scene->integrator->get_denoiser_type() == DENOISER_MTLFX);
   film->set_denoising_pass_use_roughness_reflections(
       scene->integrator->get_denoiser_type() == DENOISER_MTLFX);
+  film->set_denoising_pass_use_normalized_depth(
+      scene->integrator->get_denoiser_type() == DENOISER_MTLFX);
 }
 
 /* Render Layer */

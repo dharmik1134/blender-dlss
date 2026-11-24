@@ -13,13 +13,15 @@ CCL_NAMESPACE_BEGIN
 #ifdef __DENOISING_FEATURES__
 ccl_device_forceinline float denoising_depth_compute(KernelGlobals kg,
                                                      IntegratorState state,
-                                                     const ccl_private ShaderData *sd,
+                                                     ccl_private ShaderData *sd,
                                                      const Spectrum denoising_feature_throughput,
                                                      const bool follow_reflections)
 {
   float depth;
   const float d = sd->ray_length - INTEGRATOR_STATE(state, ray, tmin);
-  if (follow_reflections) {
+  const bool use_normalized_depth = kernel_data.film.denoising_pass_options_flag & DENOISING_PASS_USE_NORMALIZED_DEPTH;
+  
+  if (follow_reflections && !use_normalized_depth) {
     /* Write the ray length minus tmin. */
     depth = d;
   }
@@ -39,7 +41,7 @@ ccl_device_forceinline float denoising_depth_compute(KernelGlobals kg,
       INTEGRATOR_STATE(state, path, transparent_bounce) == 0 &&
       INTEGRATOR_STATE(state, path, volume_bounds_bounce) == 0 && kernel_data.cam.nearclip > 0.0f)
   {
-    if (follow_reflections && kernel_data.cam.type == CAMERA_PERSPECTIVE) {
+    if (follow_reflections && kernel_data.cam.type == CAMERA_PERSPECTIVE && !use_normalized_depth) {
       /* Depth is a ray length here, so add the ray length from the camera to the near clip plane
        * rather than the near clip z-depth. */
       const Transform cameratoworld = kernel_data.cam.cameratoworld;
@@ -50,6 +52,11 @@ ccl_device_forceinline float denoising_depth_compute(KernelGlobals kg,
       depth += kernel_data.cam.nearclip;
     }
   }
+  
+  if (use_normalized_depth) {
+    const float3 ndc = camera_world_to_ndc(kg, sd, sd->P);
+    depth = saturatef(ndc.z);
+  }
 
   return ensure_finite(depth * average(denoising_feature_throughput));
 }
@@ -57,7 +64,7 @@ ccl_device_forceinline float denoising_depth_compute(KernelGlobals kg,
 ccl_device_forceinline void film_write_denoising_features_surface(KernelGlobals kg,
                                                                   IntegratorState state,
                                                                   const uint32_t path_flag,
-                                                                  const ccl_private ShaderData *sd,
+                                                                  ccl_private ShaderData *sd,
                                                                   ccl_global float *ccl_restrict
                                                                       render_buffer)
 {
@@ -159,12 +166,16 @@ ccl_device_forceinline void film_write_denoising_features_surface(KernelGlobals 
 
   const Spectrum denoising_feature_throughput = INTEGRATOR_STATE(
       state, path, denoising_feature_throughput);
+  
+  const bool use_normalized_depth = kernel_data.film.denoising_pass_options_flag & DENOISING_PASS_USE_NORMALIZED_DEPTH;
 
   if (is_first_bounce || follow_reflections) {
-    if (kernel_data.film.pass_denoising_depth != PASS_UNUSED) {
-      const float denoising_depth = denoising_depth_compute(
-          kg, state, sd, denoising_feature_throughput, follow_reflections);
-      film_write_pass_float(buffer + kernel_data.film.pass_denoising_depth, denoising_depth);
+    if (is_first_bounce || (follow_reflections && !use_normalized_depth)) {
+      if (kernel_data.film.pass_denoising_depth != PASS_UNUSED) {
+        const float denoising_depth = denoising_depth_compute(
+            kg, state, sd, denoising_feature_throughput, follow_reflections);
+        film_write_pass_float(buffer + kernel_data.film.pass_denoising_depth, denoising_depth);
+      }
     }
 
     if (kernel_data.film.pass_denoising_normal != PASS_UNUSED && feature_weight > 0.0f) {
@@ -276,7 +287,7 @@ ccl_device_forceinline void film_write_denoising_features_surface_volume(
     KernelGlobals kg,
     IntegratorState state,
     const uint32_t path_flag,
-    const ccl_private ShaderData *sd,
+    ccl_private ShaderData *sd,
     ccl_global float *ccl_restrict render_buffer)
 {
   /* Don't write denoising passes for paths that were split off for shadow catchers
