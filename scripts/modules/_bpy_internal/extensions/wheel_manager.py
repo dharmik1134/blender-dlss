@@ -334,6 +334,15 @@ def _wheel_zipfile_normalize(
 MODE_EXEC_ALL = stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
 
 
+def _set_extracted_file_to_default_mode_plus_executable(filepath: str) -> None:
+    os.chmod(filepath, os.stat(filepath).st_mode | MODE_EXEC_ALL)
+
+
+def _zip_item_is_executable(member: zipfile.ZipInfo) -> bool:
+    mode = member.external_attr >> 16
+    return bool(mode and stat.S_ISREG(mode) and (mode & MODE_EXEC_ALL))
+
+
 def _zipfile_extractall_safe(
         zip_fh: zipfile.ZipFile,
         path: str,
@@ -409,13 +418,9 @@ def _zipfile_extractall_safe(
             else:
                 zip_fh.extract(member, path_restrict)
                 # `ZipFile.extract` doesn't preserve permissions, set the executable bit (as `pip` does).
-                if (
-                        (os.name != "nt") and
-                        (mode := member.external_attr >> 16) and
-                        stat.S_ISREG(mode) and
-                        (mode & MODE_EXEC_ALL)
-                ):
-                    os.chmod(filepath_native, os.stat(filepath_native).st_mode | MODE_EXEC_ALL)
+                if os.name != "nt":
+                    if _zip_item_is_executable(member):
+                        _set_extracted_file_to_default_mode_plus_executable(filepath_native)
         except Exception as ex:
             error_fn(ex)
 
