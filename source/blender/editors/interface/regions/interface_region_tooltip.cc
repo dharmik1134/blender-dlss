@@ -1393,17 +1393,36 @@ static std::string tooltip_gizmo_variants_text(const bContext *C, wmGizmo *gz)
     if (kmi == nullptr) {
       continue;
     }
-    /* Clicking the gizmo is implied, only show the keys held while doing so. */
-    const bool is_click = kmi->type == LEFTMOUSE;
+    int8_t alt = kmi->alt;
+    int8_t oskey = kmi->oskey;
+    short type = kmi->type;
+    if ((U.flag & USER_TWOBUTTONMOUSE) && (type == MIDDLEMOUSE)) {
+      /* With 3-button mouse emulation, Middle Mouse is triggered by holding the emulation
+       * modifier with Left Mouse. Show the modifier the user actually holds. */
+#if !defined(WIN32)
+      if (U.mouse_emulate_3_button_modifier == USER_EMU_MMB_MOD_OSKEY) {
+        oskey = KM_MOD_HELD;
+      }
+      else
+#endif
+      {
+        alt = KM_MOD_HELD;
+      }
+      type = LEFTMOUSE;
+    }
+    /* Clicking/dragging the gizmo is implied, only show the keys held while doing so (and omit
+     * the "drag-" prefix even for non-LMB bindings). */
+    const bool is_click = type == LEFTMOUSE;
+    const short val = (kmi->val == KM_PRESS_DRAG) ? KM_PRESS : kmi->val;
     const std::optional<std::string> keys = WM_keymap_item_raw_to_string(
         kmi->shift,
         kmi->ctrl,
-        kmi->alt,
-        kmi->oskey,
+        alt,
+        oskey,
         kmi->hyper,
         kmi->keymodifier,
-        kmi->val,
-        is_click ? EVENT_NONE : kmi->type,
+        val,
+        is_click ? EVENT_NONE : type,
         false);
     if (!keys || keys->empty()) {
       continue;
