@@ -222,8 +222,8 @@ class WindingState {
                        const int subject_shape,
                        const IndexMask &clipping_shapes) const
   {
-    const bool subj = this->is_in_shape(subject_shape, shapes, op_params.subj_fill_rule);
-    const bool clip = this->is_in_shapes(clipping_shapes, shapes, op_params.clip_fill_rule);
+    const bool subj = this->is_in_shape(subject_shape, shapes, op_params.fill_rule);
+    const bool clip = this->is_in_shapes(clipping_shapes, shapes, op_params.fill_rule);
 
     return op_is_contributing(op_params, subj, clip);
   }
@@ -1147,7 +1147,7 @@ static BooleanData execute_boolean_union(const CurveBooleanOpParameters op_param
     const int shape_i = editable_shapes.first();
 
     auto result_func = [&](const int /*curve_k*/, const WindingState &state) {
-      return state.is_in_shapes(editable_shapes, shapes, op_params.subj_fill_rule);
+      return state.is_in_shapes(editable_shapes, shapes, op_params.fill_rule);
     };
 
     const BooleanData data = execute_single_boolean(op_params,
@@ -1260,9 +1260,7 @@ static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
           return state.is_contributing(op_params, shapes, shape_i, clipping_shapes);
         }
         return op_is_contributing(
-            op_params,
-            true,
-            !state.is_in_shapes(clipping_shapes, shapes, op_params.subj_fill_rule));
+            op_params, true, !state.is_in_shapes(clipping_shapes, shapes, op_params.fill_rule));
       };
 
       const IndexMask shape_mask = IndexMask::from_union(

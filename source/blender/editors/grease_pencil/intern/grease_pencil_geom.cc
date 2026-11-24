@@ -933,8 +933,7 @@ bke::CurvesGeometry create_curves_outline(const bke::greasepencil::Drawing &draw
 
   boolean::CurveBooleanOpParameters op_params;
   op_params.boolean_mode = boolean::Operation::Union;
-  op_params.subj_fill_rule = boolean::FillRule::NonZero;
-  op_params.clip_fill_rule = boolean::FillRule::NonZero;
+  op_params.fill_rule = boolean::FillRule::NonZero;
   op_params.keep_caps = true;
   op_params.skip_clipping_attributes = false;
   op_params.separate_islands = false;
