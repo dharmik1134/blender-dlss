@@ -992,6 +992,8 @@ static wmOperatorStatus run_node_group_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
+  nodes::ensure_geometry_nodes_input_props(*node_tree_orig, *op->ptr);
+
   const Vector<Object *> objects = gather_supported_objects(*C, *bmain, mode);
 
   Depsgraph *depsgraph_active = CTX_data_ensure_evaluated_depsgraph(C);
@@ -1235,6 +1237,13 @@ static void make_common_value_props(StructRNA &srna)
       srna, nodes::geometry_nodes_input_type_items_value, nodes::GeometryNodesInputType::Value);
 }
 
+static void make_common_fallback_props(StructRNA &srna)
+{
+  make_common_type_prop(srna,
+                        nodes::geometry_nodes_input_type_items_fallback,
+                        nodes::GeometryNodesInputType::Fallback);
+}
+
 static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
                                               OperatorTypeData &type_data)
 {
@@ -1357,6 +1366,7 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
     }
     case SOCK_IMAGE:
     case SOCK_COLLECTION:
+    case SOCK_TEXTURE:
     case SOCK_MATERIAL:
     case SOCK_FONT:
     case SOCK_SOUND:
@@ -1400,8 +1410,22 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
       make_common_value_props(*srna);
       break;
     }
-    default:
+    case SOCK_GEOMETRY:
+    case SOCK_MATRIX:
+    case SOCK_BUNDLE:
+    case SOCK_CLOSURE: {
+      make_common_fallback_props(*srna);
       break;
+    }
+    case SOCK_CUSTOM:
+    case SOCK_SHADER:
+    case SOCK_SCENE:
+    case SOCK_TEXT_ID:
+    case SOCK_MASK:
+    case SOCK_INT_VECTOR:
+    case SOCK_DYNAMIC: {
+      break;
+    }
   }
 
   return srna;
