@@ -22,3 +22,4 @@ Referenced by issue #157570, Crash undoing SVG as grease pencil import after ren
 Referenced by issue #157574, Shading artifacts when mixing two sky textures
 Referenced by issue #157554, Cycles: OSL and SVM render differently using Volume Attribute Node
 Referenced by pull request #164928, Fix: Curves: Select Linked doesn't select all attributes
+Referenced by commit b2a5939606a89f311bfb0a5d3e60c189e686f7b6, Fix: Curves: Select Linked doesn't select all attributes
