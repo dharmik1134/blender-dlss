@@ -469,6 +469,15 @@ static int gpu_shader_mix(GPUMaterial *mat,
   return ret;
 }
 
+static bool color_blend_type_supports_gpu(const int blend_type)
+{
+  /* HSV blend modes depend on `rgb_to_hsv`, whose shared BSL implementation differs from CPU
+   * `rgb_to_hsv` for finite negative RGB inputs (notably when `max(r, g, b) == 0` with negative
+   * components, and near `|max(r, g, b)| <= 1e-20`). Evaluate them on the CPU to preserve
+   * CPU/GPU parity without changing shared EEVEE/Shader/Compositor color utilities. */
+  return !ELEM(blend_type, MA_RAMP_HUE, MA_RAMP_SAT, MA_RAMP_VAL, MA_RAMP_COLOR);
+}
+
 class MixColorFunction : public gpu_field::MultiFunctionWithGPU {
  private:
   const bool clamp_factor_;
@@ -529,11 +538,15 @@ class MixColorFunction : public gpu_field::MultiFunctionWithGPU {
 
   bool has_gpu_implementation() const override
   {
-    return gpu_shader_get_name(SOCK_RGBA, false, blend_type_) != nullptr;
+    return color_blend_type_supports_gpu(blend_type_) &&
+           gpu_shader_get_name(SOCK_RGBA, false, blend_type_) != nullptr;
   }
 
   bool link_gpu(gpu_field::MultiFunctionGPULinkParams &params) const override
   {
+    if (!color_blend_type_supports_gpu(blend_type_)) {
+      return false;
+    }
     const char *name = gpu_shader_get_name(SOCK_RGBA, false, blend_type_);
     if (name == nullptr) {
       return false;
