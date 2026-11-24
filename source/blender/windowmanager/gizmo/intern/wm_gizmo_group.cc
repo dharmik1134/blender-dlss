@@ -164,30 +164,6 @@ int WM_gizmo_cmp_temp_fl_reverse(const void *gz_a_ptr, const void *gz_b_ptr)
   return 0;
 }
 
-static bool wm_gizmo_keymap_uses_event_modifier(wmWindowManager *wm,
-                                                const wmGizmoGroup *gzgroup,
-                                                const wmGizmo *gz,
-                                                const int event_modifier,
-                                                int *r_gzgroup_keymap_uses_modifier)
-{
-  if (gz->keymap) {
-    wmKeyMap *keymap = WM_keymap_active(wm, gz->keymap);
-    if (!WM_keymap_uses_event_modifier(keymap, event_modifier)) {
-      return false;
-    }
-  }
-  else if (gzgroup->type->keymap) {
-    if (*r_gzgroup_keymap_uses_modifier == -1) {
-      wmKeyMap *keymap = WM_keymap_active(wm, gzgroup->type->keymap);
-      *r_gzgroup_keymap_uses_modifier = WM_keymap_uses_event_modifier(keymap, event_modifier);
-    }
-    if (*r_gzgroup_keymap_uses_modifier == 0) {
-      return false;
-    }
-  }
-  return true;
-}
-
 static wmKeyMap *wm_gizmo_keymap_active(const wmWindowManager *wm, const wmGizmo *gz)
 {
   wmKeyMap *keymap = gz->keymap ? gz->keymap : gz->parent_gzgroup->type->keymap;
@@ -202,6 +178,42 @@ static bool wm_gizmo_keymap_item_is_tweak(const wmKeyMapItem &kmi)
 static int wm_gizmo_keymap_item_variant(const wmKeyMapItem &kmi)
 {
   return kmi.ptr ? RNA_enum_get(kmi.ptr, "variant") : GIZMO_TWEAK_VARIANT_DEFAULT;
+}
+
+static bool wm_gizmo_variant_is_supported(const wmGizmo *gz, const int variant)
+{
+  const wmGizmoOpElem *gzop = WM_gizmo_variant_operator_get(const_cast<wmGizmo *>(gz), variant);
+  return (gzop != nullptr) && (gzop->type != nullptr);
+}
+
+bool wm_gizmo_keymap_item_is_supported(const wmGizmo *gz, const wmKeyMapItem &kmi)
+{
+  if (!wm_gizmo_keymap_item_is_tweak(kmi)) {
+    return true;
+  }
+  const int variant = wm_gizmo_keymap_item_variant(kmi);
+  if (variant == GIZMO_TWEAK_VARIANT_DEFAULT) {
+    return true;
+  }
+  return wm_gizmo_variant_is_supported(gz, variant);
+}
+
+static bool wm_gizmo_keymap_uses_event_modifier(const wmWindowManager *wm,
+                                                const wmGizmo *gz,
+                                                const int event_modifier)
+{
+  const wmKeyMap *keymap = wm_gizmo_keymap_active(wm, gz);
+  if (keymap == nullptr) {
+    return true;
+  }
+  for (const wmKeyMapItem &kmi : keymap->items) {
+    if (((kmi.flag & KMI_INACTIVE) == 0) && wm_gizmo_keymap_item_is_supported(gz, kmi) &&
+        WM_keymap_item_uses_event_modifier(&kmi, event_modifier))
+    {
+      return true;
+    }
+  }
+  return false;
 }
 
 const wmKeyMapItem *WM_gizmo_variant_keymap_item_find(const wmWindowManager *wm,
@@ -227,14 +239,10 @@ wmGizmo *wm_gizmogroup_find_intersected_gizmo(wmWindowManager *wm,
                                               const int mval[2],
                                               int *r_part)
 {
-  int gzgroup_keymap_uses_modifier = -1;
-
   for (wmGizmo &gz : gzgroup->gizmos) {
     if (gz.type->test_select && (gz.flag & (WM_GIZMO_HIDDEN | WM_GIZMO_HIDDEN_SELECT)) == 0) {
 
-      if (!wm_gizmo_keymap_uses_event_modifier(
-              wm, gzgroup, &gz, event_modifier, &gzgroup_keymap_uses_modifier))
-      {
+      if (!wm_gizmo_keymap_uses_event_modifier(wm, &gz, event_modifier)) {
         continue;
       }
 
@@ -252,7 +260,6 @@ void wm_gizmogroup_intersectable_gizmos_to_list(wmWindowManager *wm,
                                                 const int event_modifier,
                                                 Vector<wmGizmo *, 128> *r_visible_gizmos)
 {
-  int gzgroup_keymap_uses_modifier = -1;
   for (wmGizmo &gz : gzgroup->gizmos.items_reversed()) {
     if ((gz.flag & (WM_GIZMO_HIDDEN | WM_GIZMO_HIDDEN_SELECT)) == 0) {
       if (((gzgroup->type->flag & WM_GIZMOGROUPTYPE_3D) &&
@@ -260,9 +267,7 @@ void wm_gizmogroup_intersectable_gizmos_to_list(wmWindowManager *wm,
           ((gzgroup->type->flag & WM_GIZMOGROUPTYPE_3D) == 0 && gz.type->test_select))
       {
 
-        if (!wm_gizmo_keymap_uses_event_modifier(
-                wm, gzgroup, &gz, event_modifier, &gzgroup_keymap_uses_modifier))
-        {
+        if (!wm_gizmo_keymap_uses_event_modifier(wm, &gz, event_modifier)) {
           continue;
         }
 
@@ -631,6 +636,12 @@ static wmOperatorStatus gizmo_tweak_invoke(bContext *C, wmOperator *op, const wm
   }
 
   const int variant = RNA_enum_get(op->ptr, "variant");
+  if ((variant != GIZMO_TWEAK_VARIANT_DEFAULT) && !wm_gizmo_variant_is_supported(gz, variant)) {
+    /* Let other items in the same key-map (e.g. the default tweak item on Shift-drag) or
+     * underlying handlers (e.g. loop select / viewport pan on Shift-Alt / Shift-MMB) handle it. */
+    gz->highlight_part = highlight_part_init;
+    return OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH;
+  }
 
   if (gizmo_tweak_start_and_finish(C, gzmap, gz, event, variant, nullptr)) {
     return OPERATOR_FINISHED;

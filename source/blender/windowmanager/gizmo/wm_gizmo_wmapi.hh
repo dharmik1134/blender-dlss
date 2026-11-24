@@ -28,7 +28,9 @@ struct wmGizmoGroup;
 struct wmGizmoMap;
 struct wmGizmoOpElem;
 struct wmKeyConfig;
+struct wmKeyMapItem;
 struct wmOperatorType;
+struct wmWindowManager;
 
 /* -------------------------------------------------------------------- */
 /** \name #wmGizmo
@@ -37,6 +39,11 @@ struct wmOperatorType;
 constexpr int GIZMO_TWEAK_VARIANT_DEFAULT = -1;
 
 wmGizmoOpElem *wm_gizmo_tweak_operator_get(wmGizmo *gz, int variant);
+/**
+ * Return false when \a kmi invokes a non-default #GIZMOGROUP_OT_gizmo_tweak variant that \a gz
+ * does not define, so unrelated gizmos sharing the same key-map do not highlight or consume it.
+ */
+bool wm_gizmo_keymap_item_is_supported(const wmGizmo *gz, const wmKeyMapItem &kmi);
 
 /* `wm_gizmo_type.cc`, for init/exit. */
 
