@@ -5240,28 +5240,6 @@ static int do_but_BUT(bContext *C, Button *but, HandleButtonData *data, const wm
   return WM_UI_HANDLER_CONTINUE;
 }
 
-static int do_but_TEAROFF(bContext *C, Button *but, HandleButtonData *data, const wmEvent *event)
-{
-  const PopupBlockHandle *menu = but->block->handle;
-  const bool is_close_button = menu && menu->is_tearoff;
-
-  if (!is_close_button && (data->state == BUTTON_STATE_WAIT_RELEASE) &&
-      (event->type == MOUSEMOVE))
-  {
-    /* The handle was pressed and is now dragged: tear off the menu right away and keep dragging
-     * the torn off menu until the mouse button is released (see #PopupBlockHandle::is_grab).
-     * Without dragging, releasing over the handle tears off the menu in place. */
-    const int movement = len_manhattan_v2v2_int(event->xy, event->prev_press_xy);
-    if (movement > WM_event_drag_threshold(event)) {
-      data->tearoff_is_drag = true;
-      button_activate_state(C, but, BUTTON_STATE_EXIT);
-      return WM_UI_HANDLER_BREAK;
-    }
-  }
-
-  return do_but_BUT(C, but, data, event);
-}
-
 static int do_but_HOTKEYEVT(bContext *C, Button *but, HandleButtonData *data, const wmEvent *event)
 {
   ButtonHotkeyEvent *hotkey_but = static_cast<ButtonHotkeyEvent *>(but);
@@ -9262,10 +9240,8 @@ static int do_button(bContext *C, Block *block, Button *but, const wmEvent *even
   switch (but->type) {
     case ButtonType::But:
     case ButtonType::Decorator:
-      retval = do_but_BUT(C, but, data, event);
-      break;
     case ButtonType::TearOff:
-      retval = do_but_TEAROFF(C, but, data, event);
+      retval = do_but_BUT(C, but, data, event);
       break;
     case ButtonType::KeyEvent:
       retval = do_but_KEYEVT(C, but, data, event);
@@ -10717,6 +10693,20 @@ static int handle_button_event(bContext *C, const wmEvent *event, Button *but)
         break;
       }
       case MOUSEMOVE: {
+        if ((but->type == ButtonType::TearOff) && !(block->handle && block->handle->is_tearoff)) {
+          /* The handle to tear off a menu was pressed and is now dragged: tear off the menu
+           * right away and keep dragging the torn off menu until the mouse button is released
+           * (see #PopupBlockHandle::is_grab). Without dragging, releasing over the handle
+           * tears off the menu in place. */
+          const int movement = len_manhattan_v2v2_int(event->xy, event->prev_press_xy);
+          if (movement > WM_event_drag_threshold(event)) {
+            data->cancel = false;
+            data->tearoff_is_drag = true;
+            button_activate_state(C, but, BUTTON_STATE_EXIT);
+            break;
+          }
+        }
+
         /* deselect the button when moving the mouse away */
         /* also de-activate for buttons that only show highlights */
         if (button_contains_point_px(but, region, event->xy)) {
