@@ -36,6 +36,7 @@
 #include "ED_view3d.hh"
 
 #include "GEO_curves_remove_and_split.hh"
+#include "GEO_resample_curves.hh"
 
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"
@@ -1077,7 +1078,7 @@ struct EraseOperationExecutor {
     /* Extend the path. */
     if (self.eraser_mode_ == GP_BRUSH_ERASER_HARD) {
       if (math::distance(float2(self.cut_curve.positions().last()),
-                         float2(this->mouse_position_pixels)) > 5.0f)
+                         float2(this->mouse_position_pixels)) > 1.0f)
       {
         self.cut_curve.resize(self.cut_curve.points_num() + 1, 1);
         self.cut_curve.offsets_for_write().last() = self.cut_curve.points_num();
@@ -1397,8 +1398,14 @@ void EraseOperation::overlay_cb(const bContext &C)
 
   float4 color = float4(1.0f, 0.0f, 0.0f, 0.5f);
 
-  const Span<float3> mouse_positions = this->cut_curve.positions();
-  const VArray<float> line_radius = this->cut_curve.radius();
+  const bke::CurvesGeometry cut_geometry = geometry::resample_to_length(
+      cut_curve,
+      cut_curve.curves_range(),
+      VArray<float>::from_single(3.0f, cut_curve.curves_num()),
+      {});
+
+  const Span<float3> mouse_positions = cut_geometry.positions();
+  const VArray<float> line_radius = cut_geometry.radius();
   Array<float3> line_positions(mouse_positions.size());
 
   threading::parallel_for(mouse_positions.index_range(), 8192, [&](const IndexRange range) {
