@@ -195,19 +195,14 @@ class DATA_PT_texture_space(MeshButtonsPanel, Panel):
         layout.prop(mesh, "texspace_size", text="Size")
 
 
-class DATA_PT_vertex_groups(MeshButtonsPanel, Panel):
-    bl_label = "Vertex Groups"
+class VertexGroupsPanel:
+    """Drawing for the "Vertex Groups" panel, shared by meshes, lattices and Grease Pencil."""
+
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
-
-    @classmethod
-    def poll(cls, context):
-        engine = context.engine
-        obj = context.object
-        return (obj and obj.type in {'MESH', 'LATTICE', 'GREASEPENCIL'} and (engine in cls.COMPAT_ENGINES))
 
     def draw(self, context):
         layout = self.layout
@@ -260,6 +255,16 @@ class DATA_PT_vertex_groups(MeshButtonsPanel, Panel):
             col.prop(context.tool_settings, "use_auto_normalize", text="Auto Normalize")
 
         draw_attribute_warnings(context, layout, None)
+
+
+class DATA_PT_vertex_groups(VertexGroupsPanel, MeshButtonsPanel, Panel):
+    bl_label = "Vertex Groups"
+
+    @classmethod
+    def poll(cls, context):
+        engine = context.engine
+        obj = context.object
+        return (obj and obj.type in {'MESH', 'LATTICE'} and (engine in cls.COMPAT_ENGINES))
 
 
 def draw_shape_key_properties(context, layout):

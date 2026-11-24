@@ -4,6 +4,7 @@
 import bpy
 from bpy.types import Panel, Menu, UIList
 from rna_prop_ui import PropertyPanel
+from bl_ui.properties_data_mesh import VertexGroupsPanel
 from bl_ui.space_properties import PropertiesAnimationMixin
 
 
@@ -358,6 +359,7 @@ class DATA_PT_grease_pencil_layer_group_display(Panel):
 
 class DATA_PT_grease_pencil_onion_skinning(DataButtonsPanel, Panel):
     bl_label = "Onion Skinning"
+    bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
         grease_pencil = context.grease_pencil
@@ -424,6 +426,7 @@ class DATA_PT_grease_pencil_onion_skinning_display(DataButtonsPanel, Panel):
 
 class DATA_PT_grease_pencil_settings(DataButtonsPanel, Panel):
     bl_label = "Settings"
+    bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
         layout = self.layout
@@ -506,6 +509,17 @@ class DATA_PT_grease_pencil_attributes(DataButtonsPanel, Panel):
         col.operator("geometry.attribute_remove", icon='REMOVE', text="")
 
 
+class DATA_PT_grease_pencil_vertex_groups(DataButtonsPanel, VertexGroupsPanel, Panel):
+    bl_label = "Vertex Groups"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        ob = context.object
+        return (ob is not None and ob.type == 'GREASEPENCIL' and
+                (context.engine in cls.COMPAT_ENGINES))
+
+
 classes = (
     GREASE_PENCIL_UL_masks,
     GREASE_PENCIL_MT_layer_mask_add,
@@ -527,6 +541,7 @@ classes = (
     DATA_PT_grease_pencil_animation,
     GREASE_PENCIL_UL_attributes,
     DATA_PT_grease_pencil_attributes,
+    DATA_PT_grease_pencil_vertex_groups,
 )
 
 
