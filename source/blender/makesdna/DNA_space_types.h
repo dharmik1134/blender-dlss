@@ -267,7 +267,7 @@ struct SpaceGraph {
   ListBaseT<struct SpaceChannelDNAState> channel_ui_states = {nullptr, nullptr};
   SpaceChannelDNAIdentifier active_channel_identifier = {};
 
-  struct SpaceGraph_Runtime *runtime;
+  struct SpaceGraph_Runtime *runtime = nullptr;
 };
 
 /** \} */

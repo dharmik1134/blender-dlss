@@ -1265,7 +1265,7 @@ struct SpaceAction {
   ListBaseT<struct SpaceChannelDNAState> channel_ui_states = {nullptr, nullptr};
   SpaceChannelDNAIdentifier active_channel_identifier = {};
 
-  struct SpaceAction_Runtime *runtime;
+  struct SpaceAction_Runtime *runtime = nullptr;
 };
 
 /* ************************************************ */
