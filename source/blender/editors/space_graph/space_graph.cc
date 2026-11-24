@@ -462,6 +462,9 @@ static void graph_draw_pre(const bContext *C, ScrArea * /*area*/)
 
 static void graph_on_show(ScrArea *area)
 {
+  if (!USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
+    return;
+  }
   SpaceGraph *sipo = area->spacedata.first_as<SpaceGraph>();
 
   if (sipo->next && sipo->next->spacetype == SPACE_ACTION) {
