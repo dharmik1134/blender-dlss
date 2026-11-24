@@ -52,24 +52,6 @@ class Paints : Overlay {
   bool show_paint_mask_ = false;
   bool masked_transparency_support_ = false;
 
-  void create_dummy_textures_()
-  {
-    dummy_texture_tx_.ensure_2d(gpu::TextureFormat::UNORM_8_8_8_8,
-                                int2(1),
-                                GPU_TEXTURE_USAGE_SHADER_READ,
-                                float4(0.0f, 0.0f, 0.0f, 0.0f));
-    dummy_tile_array_tx_.ensure_2d_array(gpu::TextureFormat::UNORM_8_8_8_8,
-                                         int2(1),
-                                         1,
-                                         GPU_TEXTURE_USAGE_SHADER_READ,
-                                         float4(0.0f, 0.0f, 0.0f, 0.0f));
-    dummy_tile_data_tx_.ensure_1d_array(gpu::TextureFormat::UNORM_8_8_8_8,
-                                        1,
-                                        1,
-                                        GPU_TEXTURE_USAGE_SHADER_READ,
-                                        float4(0.0f, 0.0f, 0.0f, 0.0f));
-  }
-
  public:
   void begin_sync(Resources &res, const State &state) final
   {
@@ -161,9 +143,23 @@ class Paints : Overlay {
                          (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL);
 
       if (show_paint_mask_) {
+        dummy_texture_tx_.ensure_2d(gpu::TextureFormat::UNORM_8_8_8_8,
+                                    int2(1),
+                                    GPU_TEXTURE_USAGE_SHADER_READ,
+                                    float4(0.0f, 0.0f, 0.0f, 0.0f));
+        dummy_tile_array_tx_.ensure_2d_array(gpu::TextureFormat::UNORM_8_8_8_8,
+                                             int2(1),
+                                             1,
+                                             GPU_TEXTURE_USAGE_SHADER_READ,
+                                             float4(0.0f, 0.0f, 0.0f, 0.0f));
+        dummy_tile_data_tx_.ensure_1d_array(gpu::TextureFormat::UNORM_8_8_8_8,
+                                            1,
+                                            1,
+                                            GPU_TEXTURE_USAGE_SHADER_READ,
+                                            float4(0.0f, 0.0f, 0.0f, 0.0f));
+
         ImageGPUTextures mask_textures = BKE_image_acquire_gpu_material_texture(
             paint_settings.stencil, nullptr, use_experimental_paint, false);
-        create_dummy_textures_();
         const bool mask_premult = (paint_settings.stencil->alpha_mode == IMA_ALPHA_PREMUL);
         const bool mask_inverted = (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV);
         DRW_manager_get()->hold_texture(mask_textures.texture);
