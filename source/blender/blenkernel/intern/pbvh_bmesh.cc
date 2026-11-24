@@ -672,7 +672,8 @@ struct EdgeQueueContext {
   int cd_vert_mask_offset;
   int cd_vert_node_offset;
   int cd_face_node_offset;
-  const ResolutionFn *resolution_fn;
+  /** Optional override for how edges are measured, see #EdgeLengthSquaredFn. */
+  EdgeLengthSquaredFn edge_length_squared_fn;
 };
 
 /* Only tagged edges are in the queue. */
@@ -714,6 +715,21 @@ static bool edge_queue_tri_in_circle(const EdgeQueue *queue, BMFace *f)
 
   /* Check if triangle intersects the sphere. */
   return math::distance_squared(queue->center_proj, c) <= queue->radius_squared;
+}
+
+static float edge_length_squared(const EdgeQueueContext *eq_ctx,
+                                 const BMVert *v1,
+                                 const BMVert *v2)
+{
+  if (eq_ctx->edge_length_squared_fn) {
+    return eq_ctx->edge_length_squared_fn(v1->co, v2->co);
+  }
+  return len_squared_v3v3(v1->co, v2->co);
+}
+
+static float edge_length_squared(const EdgeQueueContext *eq_ctx, const BMEdge *e)
+{
+  return edge_length_squared(eq_ctx, e->v1, e->v2);
 }
 
 /** Return true if the vertex mask is less than 1.0, false otherwise. */
@@ -805,14 +821,14 @@ static bool is_edge_adjacent_to_boundary(const BMEdge &edge)
  * the shape of the boundary, collapsing boundary edges distorts the boundary. Hence they are
  * handled last. */
 
-static float long_edge_queue_priority(const BMEdge &edge)
+static float long_edge_queue_priority(const float len_sq)
 {
-  return -BM_edge_calc_length_squared(&edge);
+  return -len_sq;
 }
 
-static float short_edge_queue_priority(const BMEdge &edge)
+static float short_edge_queue_priority(const BMEdge &edge, const float len_sq)
 {
-  float priority = BM_edge_calc_length_squared(&edge);
+  float priority = len_sq;
 
   if (is_boundary_edge(edge)) {
     priority *= 1.5f;
@@ -827,8 +843,9 @@ static float short_edge_queue_priority(const BMEdge &edge)
 static void long_edge_queue_edge_add(const EdgeQueueContext *eq_ctx, BMEdge *e)
 {
   if (!EDGE_QUEUE_TEST(e)) {
-    if (BM_edge_calc_length_squared(e) > eq_ctx->queue->limit_len_squared) {
-      edge_queue_insert(eq_ctx, e, long_edge_queue_priority(*e));
+    const float len_sq = edge_length_squared(eq_ctx, e);
+    if (len_sq > eq_ctx->queue->limit_len_squared) {
+      edge_queue_insert(eq_ctx, e, long_edge_queue_priority(len_sq));
     }
   }
 }
@@ -848,7 +865,7 @@ static void long_edge_queue_edge_add_recursive(const EdgeQueueContext *eq_ctx,
   }
 
   if (!EDGE_QUEUE_TEST(l_edge->e)) {
-    edge_queue_insert(eq_ctx, l_edge->e, long_edge_queue_priority(*l_edge->e));
+    edge_queue_insert(eq_ctx, l_edge->e, long_edge_queue_priority(len_sq));
   }
 
   /* temp support previous behavior! */
@@ -873,7 +890,7 @@ static void long_edge_queue_edge_add_recursive(const EdgeQueueContext *eq_ctx,
     do {
       std::array<BMLoop *, 2> l_adjacent = {l_iter->next, l_iter->prev};
       for (int i = 0; i < l_adjacent.size(); i++) {
-        const float len_sq_other = BM_edge_calc_length_squared(l_adjacent[i]->e);
+        const float len_sq_other = edge_length_squared(eq_ctx, l_adjacent[i]->e);
         if (len_sq_other > max_ff(len_sq_cmp, new_limit_len_sq)) {
           // edge_queue_insert(eq_ctx, l_adjacent[i]->e, -len_sq_other);
           long_edge_queue_edge_add_recursive(
@@ -887,16 +904,9 @@ static void long_edge_queue_edge_add_recursive(const EdgeQueueContext *eq_ctx,
 static void short_edge_queue_edge_add(const EdgeQueueContext *eq_ctx, BMEdge *e)
 {
   if (!EDGE_QUEUE_TEST(e)) {
-    float effective_limit_sq = eq_ctx->queue->limit_len_squared;
-    if (eq_ctx->resolution_fn) {
-      float3 mid;
-      mid_v3_v3v3(mid, e->v1->co, e->v2->co);
-      const float r = (*eq_ctx->resolution_fn)(mid);
-      /* Higher resolution -> lower collapse threshold (keep shorter edges). */
-      effective_limit_sq = eq_ctx->queue->limit_len_squared / (r * r);
-    }
-    if (BM_edge_calc_length_squared(e) < effective_limit_sq) {
-      edge_queue_insert(eq_ctx, e, short_edge_queue_priority(*e));
+    const float len_sq = edge_length_squared(eq_ctx, e);
+    if (len_sq < eq_ctx->queue->limit_len_squared) {
+      edge_queue_insert(eq_ctx, e, short_edge_queue_priority(*e, len_sq));
     }
   }
 }
@@ -914,23 +924,10 @@ static void long_edge_queue_face_add(const EdgeQueueContext *eq_ctx, BMFace *f)
     const BMLoop *l_first = BM_FACE_FIRST_LOOP(f);
     const BMLoop *l_iter = l_first;
     do {
-      const float len_sq = BM_edge_calc_length_squared(l_iter->e);
-
-      /* Scale the threshold per-edge when resolution modulation is active.
-       * Higher resolution -> lower threshold -> more subdivision. */
-      float effective_limit_sq = eq_ctx->queue->limit_len_squared;
-      float effective_limit = eq_ctx->queue->limit_len;
-      if (eq_ctx->resolution_fn) {
-        float3 mid;
-        mid_v3_v3v3(mid, l_iter->e->v1->co, l_iter->e->v2->co);
-        const float r = (*eq_ctx->resolution_fn)(mid);
-        effective_limit_sq = eq_ctx->queue->limit_len_squared / (r * r);
-        effective_limit = eq_ctx->queue->limit_len / r;
-      }
-
-      if (len_sq > effective_limit_sq) {
+      const float len_sq = edge_length_squared(eq_ctx, l_iter->e);
+      if (len_sq > eq_ctx->queue->limit_len_squared) {
         long_edge_queue_edge_add_recursive(
-            eq_ctx, l_iter->radial_next, l_iter, len_sq, effective_limit);
+            eq_ctx, l_iter->radial_next, l_iter, len_sq, eq_ctx->queue->limit_len);
       }
     } while ((l_iter = l_iter->next) != l_first);
   }
@@ -1232,7 +1229,7 @@ static bool pbvh_bmesh_subdivide_long_edges(const EdgeQueueContext *eq_ctx,
     }
     EDGE_QUEUE_DISABLE(e);
 
-    BLI_assert(len_squared_v3v3(v1->co, v2->co) > eq_ctx->queue->limit_len_squared);
+    BLI_assert(edge_length_squared(eq_ctx, v1, v2) > eq_ctx->queue->limit_len_squared);
 
     /* Check that the edge's vertices are still in the Tree. It's
      * possible that an edge collapse has deleted adjacent faces
@@ -1730,7 +1727,7 @@ static bool pbvh_bmesh_collapse_short_edges(const EdgeQueueContext *eq_ctx,
     }
     EDGE_QUEUE_DISABLE(e);
 
-    if (len_squared_v3v3(v1->co, v2->co) >= min_len_squared) {
+    if (edge_length_squared(eq_ctx, v1, v2) >= min_len_squared) {
       continue;
     }
 
@@ -2220,7 +2217,7 @@ bool bmesh_update_topology(BMesh &bm,
                            float radius,
                            const bool use_frontface,
                            const bool use_projected,
-                           const ResolutionFn *resolution_fn)
+                           const EdgeLengthSquaredFn edge_length_squared_fn)
 {
   const int cd_vert_node_offset = CustomData_get_offset_named(
       &bm.vdata, CD_PROP_INT32, ".sculpt_dyntopo_node_id_vertex");
@@ -2247,7 +2244,7 @@ bool bmesh_update_topology(BMesh &bm,
         cd_vert_mask_offset,
         cd_vert_node_offset,
         cd_face_node_offset,
-        resolution_fn,
+        edge_length_squared_fn,
     };
 
     short_edge_queue_create(
@@ -2274,7 +2271,7 @@ bool bmesh_update_topology(BMesh &bm,
         cd_vert_mask_offset,
         cd_vert_node_offset,
         cd_face_node_offset,
-        resolution_fn,
+        edge_length_squared_fn,
     };
 
     long_edge_queue_create(

@@ -228,28 +228,30 @@ struct StrokeToggleSettings {
 bool stroke_defers_dyntopo(const Brush &brush);
 
 /**
- * Grid of resolution multipliers derived from the brush texture's displacement slope.
- * Built at stroke end for anchored/drag-dot strokes with dynamic topology.
+ * Prediction of how a brush dab displaces the surface, sampled on a regular grid on the brush
+ * plane. Built at stroke end for anchored/drag dot strokes with dynamic topology, where the
+ * topology update runs before the final deformation is applied.
  *
- * Each cell holds 1 + displacement_slope, where the slope is the dimensionless
- * rate of displacement change per model-space distance (computed from the texture
- * gradient, brush strength, and brush radius — radius cancels out).
+ * It is used to measure edges by the length they will have after the dab is applied, so the
+ * detail size is matched on the deformed surface: steep parts of the brush texture get more
+ * subdivisions, and more so across the slope than along it.
  *
- * - resolution = 1.0 (flat texture): edges at the base dyntopo detail setting.
- * - resolution > 1.0 (steep displacement): shorter edges, finer subdivision.
+ * Everything is stored in the brush local space of the first symmetry pass (the brush plane is
+ * XY in the -1..1 range, Z is the brush normal), so the same data is valid for all passes.
  */
-struct DynTopoResolutionGrid {
+struct DeferredDyntopoDisplacement {
   static constexpr int SIZE = 256;
-  /** Resolution multiplier at each grid cell (SIZE*SIZE), >= 1.0. */
-  Array<float> resolution;
-  /** Transform from model-space to grid indices [0, SIZE-1]. */
-  float4x4 model_to_grid;
+  /** Displacement at full brush falloff, in brush local space at each grid point. */
+  Array<float3> displacement;
+  /** Brush falloff factors for evenly spaced distances from the brush center to its radius. */
+  Array<float> falloff;
+  /** Falloff is based on the distance in 3D, as opposed to the distance on the brush plane. */
+  bool use_sphere_falloff = true;
 
-  /**
-   * Look up the resolution multiplier for a model-space position.
-   * Returns 1.0 (base resolution) for positions outside the grid.
-   */
-  float lookup(const float3 &model_pos) const;
+  /** Bilinear interpolated displacement for a brush local space position. */
+  float3 lookup(const float3 &local_pos) const;
+  /** Length of the segment between two brush local space positions after displacement. */
+  float deformed_length(const float3 &local_a, const float3 &local_b) const;
 };
 
 /**
@@ -491,6 +493,9 @@ struct StrokeCache {
   float3 gravity_direction_symm = float3(0);
 
   std::unique_ptr<auto_mask::Cache> automasking;
+
+  /** Only set at the end of strokes that defer the topology update, see #stroke_defers_dyntopo. */
+  std::optional<DeferredDyntopoDisplacement> deferred_dyntopo_displacement;
 
   float4x4 stroke_local_mat = float4x4::identity();
   float multiplane_scrape_angle = 0.0f;

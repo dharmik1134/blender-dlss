@@ -477,13 +477,13 @@ ENUM_OPERATORS(PBVHTopologyUpdateMode);
 namespace bke::pbvh {
 
 /**
- * Optional per-edge resolution callback for dyntopo: maps a 3D position
- * (edge midpoint) to a resolution multiplier.
+ * Optional callback for dyntopo that returns the squared length of an edge between two positions.
  *
- * The effective edge-length threshold is: base_threshold / resolution.
- * So resolution of 1 = same as UI setting, anything over it means more subdivision.
+ * This allows measuring edges in a different space than the one they are currently in, e.g. the
+ * length they will have after a deformation which is only applied after the topology update.
+ * When empty, the current length of the edge is used.
  */
-using ResolutionFn = FunctionRef<float(const float3 &position)>;
+using EdgeLengthSquaredFn = FunctionRef<float(const float3 &a, const float3 &b)>;
 
 /**
  * Collapse short edges, subdivide long edges.
@@ -499,7 +499,7 @@ bool bmesh_update_topology(BMesh &bm,
                            float radius,
                            bool use_frontface,
                            bool use_projected,
-                           const ResolutionFn *resolution_fn = nullptr);
+                           EdgeLengthSquaredFn edge_length_squared_fn = {});
 
 }  // namespace bke::pbvh
 

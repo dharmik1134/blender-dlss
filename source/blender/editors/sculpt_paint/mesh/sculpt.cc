@@ -2486,143 +2486,6 @@ void sculpt_apply_texture(const SculptSession &ss,
   }
 }
 
-namespace ed::sculpt_paint {
-
-float DynTopoResolutionGrid::lookup(const float3 &model_pos) const
-{
-  const float3 grid_pos = math::transform_point(model_to_grid, model_pos);
-  const int ix = int(grid_pos.x);
-  const int iy = int(grid_pos.y);
-  if (ix < 0 || ix >= SIZE || iy < 0 || iy >= SIZE) {
-    return 1.0f;
-  }
-  return resolution[iy * SIZE + ix];
-}
-
-/**
- * Build a resolution grid by measuring distances between neighboring texture samples.
- *
- * Samples the brush texture on an NxN grid, then for each cell computes how much the
- * displacement changes between adjacent samples (central finite differences). Large
- * distances mean rapid texture variation — those areas need finer subdivision.
- *
- * The distance is scaled to model-space units: each cell spans `2 * radius / N`, and
- * displacement = `strength * radius * tex_value`. The radius cancels out, so the result
- * is `strength * (N / 2) * tex_distance_per_cell` — a dimensionless value that directly
- * becomes the resolution multiplier: `resolution = 1.0 + scaled_distance`.
- *
- * For VDM brushes, the distance is the Euclidean distance of the 3-channel (XYZ)
- * displacement vector change between neighboring samples.
- *
- * Returns std::nullopt if the brush has no texture assigned.
- */
-static std::optional<DynTopoResolutionGrid> build_resolution_grid(const SculptSession &ss,
-                                                                  const Brush &brush)
-{
-  const MTex *mtex = BKE_brush_mask_texture_get(&brush, OB_MODE_SCULPT);
-  if (!mtex->tex) {
-    return std::nullopt;
-  }
-
-  constexpr int N = DynTopoResolutionGrid::SIZE;
-
-  const StrokeCache &cache = *ss.cache;
-  const bool is_vdm = brush_uses_vector_displacement(brush);
-  /* VDM uses 3 channels (RGB = XYZ displacement), regular brushes use scalar intensity. */
-  const int num_channels = is_vdm ? 3 : 1;
-
-  DynTopoResolutionGrid grid;
-  grid.resolution.reinitialize(N * N);
-
-  /* Sample texture on a regular grid. For VDM we need all 3 RGB channels,
-   * for regular brushes only the scalar intensity. */
-  Array<float> values(N * N * num_channels);
-  for (int y = 0; y < N; y++) {
-    for (int x = 0; x < N; x++) {
-      /* Brush-local coordinates in [-1, 1]. */
-      const float u = (float(x) / float(N - 1)) * 2.0f - 1.0f;
-      const float v = (float(y) / float(N - 1)) * 2.0f - 1.0f;
-
-      /* Transform back to model-space. */
-      float3 model_pos(u, v, 0.0f);
-      mul_m4_v3(cache.brush_local_mat_inv.ptr(), model_pos);
-
-      float tex_value;
-      float4 rgba;
-      sculpt_apply_texture(ss, brush, model_pos, 0, &tex_value, rgba);
-
-      const int idx = y * N + x;
-      if (is_vdm) {
-        values[idx * 3 + 0] = rgba[0];
-        values[idx * 3 + 1] = rgba[1];
-        values[idx * 3 + 2] = rgba[2];
-      }
-      else {
-        values[idx] = tex_value;
-      }
-    }
-  }
-
-  /* Distance between neighboring samples, scaled to model-space displacement units. */
-  const float strength = std::abs(cache.bstrength);
-  const float distance_scale = strength * float(N) * 0.5f;
-
-  for (int y = 0; y < N; y++) {
-    for (int x = 0; x < N; x++) {
-      /* Sum of squared distances between neighboring samples across all channels. */
-      float dist_sq = 0.0f;
-
-      for (int ch = 0; ch < num_channels; ch++) {
-        float dx = 0.0f, dy = 0.0f;
-        if (x > 0 && x < N - 1) {
-          dx = (values[(y * N + (x + 1)) * num_channels + ch] -
-                values[(y * N + (x - 1)) * num_channels + ch]) *
-               0.5f;
-        }
-        else if (x == 0) {
-          dx = values[(y * N + 1) * num_channels + ch] -
-               values[(y * N + 0) * num_channels + ch];
-        }
-        else {
-          dx = values[(y * N + (N - 1)) * num_channels + ch] -
-               values[(y * N + (N - 2)) * num_channels + ch];
-        }
-        if (y > 0 && y < N - 1) {
-          dy = (values[((y + 1) * N + x) * num_channels + ch] -
-                values[((y - 1) * N + x) * num_channels + ch]) *
-               0.5f;
-        }
-        else if (y == 0) {
-          dy = values[(1 * N + x) * num_channels + ch] -
-               values[(0 * N + x) * num_channels + ch];
-        }
-        else {
-          dy = values[((N - 1) * N + x) * num_channels + ch] -
-               values[((N - 2) * N + x) * num_channels + ch];
-        }
-        dist_sq += dx * dx + dy * dy;
-      }
-
-      const float displacement_distance = distance_scale * sqrtf(dist_sq);
-      grid.resolution[y * N + x] = 1.0f + displacement_distance;
-    }
-  }
-
-  /* Build model-to-grid transform:
-   * brush_local_mat maps model-space -> [-1, 1] in XY.
-   * Then map [-1, 1] -> [0, N-1]. */
-  float4x4 scale_offset = float4x4::identity();
-  scale_offset[0][0] = float(N - 1) * 0.5f;
-  scale_offset[1][1] = float(N - 1) * 0.5f;
-  scale_offset[3][0] = float(N - 1) * 0.5f;
-  scale_offset[3][1] = float(N - 1) * 0.5f;
-  grid.model_to_grid = scale_offset * cache.brush_local_mat;
-
-  return grid;
-}
-
-}  // namespace ed::sculpt_paint
-
 void calc_vertex_displacement(const SculptSession &ss, const Brush &brush, float translation[3])
 {
   mul_v3_fl(translation, ss.cache->bstrength);
@@ -3357,6 +3220,201 @@ float brush_plane_offset_get(const Brush &brush, const SculptSession &ss)
 /** \name Sculpt Brush Utilities
  * \{ */
 
+/* -------------------------------------------------------------------- */
+/** \name Deferred Dynamic Topology
+ *
+ * Anchored and drag dot strokes restore the mesh on every step, so the topology can only be
+ * updated once at the end of the stroke, right before the final dab is applied.
+ * \{ */
+
+/** Same transform as used for sampling the brush texture, see #sculpt_apply_texture. */
+static float3 object_to_brush_local(const StrokeCache &cache, const float3 &position)
+{
+  float3 point = position - cache.plane_offset;
+  if (cache.radial_symmetry_pass) {
+    point = math::transform_point(cache.symm_rot_mat_inv, point);
+  }
+  point = symmetry_flip(point, cache.mirror_symmetry_pass);
+  return math::transform_point(cache.brush_local_mat, point);
+}
+
+static float3 brush_local_to_object(const StrokeCache &cache, const float3 &local_position)
+{
+  float3 point = math::transform_point(cache.brush_local_mat_inv, local_position);
+  point = symmetry_flip(point, cache.mirror_symmetry_pass);
+  if (cache.radial_symmetry_pass) {
+    point = math::transform_point(cache.symm_rot_mat, point);
+  }
+  return point + cache.plane_offset;
+}
+
+static float3 object_to_brush_local_direction(const StrokeCache &cache, const float3 &direction)
+{
+  float3 result = direction;
+  if (cache.radial_symmetry_pass) {
+    result = math::transform_direction(cache.symm_rot_mat_inv, result);
+  }
+  result = symmetry_flip(result, cache.mirror_symmetry_pass);
+  return math::transform_direction(cache.brush_local_mat, result);
+}
+
+float3 DeferredDyntopoDisplacement::lookup(const float3 &local_pos) const
+{
+  const float distance = use_sphere_falloff ? math::length(local_pos) :
+                                              math::length(local_pos.xy());
+  if (distance >= 1.0f) {
+    return float3(0.0f);
+  }
+
+  const float falloff_pos = distance * float(falloff.size() - 1);
+  const int falloff_index = math::min(int(falloff_pos), int(falloff.size()) - 2);
+  const float falloff_factor = math::interpolate(
+      falloff[falloff_index], falloff[falloff_index + 1], falloff_pos - float(falloff_index));
+
+  const float2 grid_pos = math::clamp(
+      (local_pos.xy() + 1.0f) * (float(SIZE - 1) * 0.5f), 0.0f, float(SIZE - 1));
+  const int x = math::min(int(grid_pos.x), SIZE - 2);
+  const int y = math::min(int(grid_pos.y), SIZE - 2);
+  const float2 t = grid_pos - float2(float(x), float(y));
+  const float3 *row = &displacement[y * SIZE + x];
+  const float3 value = math::interpolate(math::interpolate(row[0], row[1], t.x),
+                                         math::interpolate(row[SIZE], row[SIZE + 1], t.x),
+                                         t.y);
+  return value * falloff_factor;
+}
+
+float DeferredDyntopoDisplacement::deformed_length(const float3 &local_a,
+                                                   const float3 &local_b) const
+{
+  /* The displacement varies along the segment, so measure the length of the deformed curve
+   * instead of the distance between the deformed end points. Otherwise an edge crossing e.g. a
+   * narrow ridge of the texture would not be detected as being too long. */
+  constexpr int max_segments = 16;
+  const float grid_distance = math::distance(local_a.xy(), local_b.xy()) * float(SIZE - 1) * 0.5f;
+  const int segments = math::clamp(int(std::ceil(grid_distance)), 1, max_segments);
+
+  float length = 0.0f;
+  float3 prev = local_a + this->lookup(local_a);
+  for (int i = 1; i <= segments; i++) {
+    const float3 point = math::interpolate(local_a, local_b, float(i) / float(segments));
+    const float3 deformed = point + this->lookup(point);
+    length += math::distance(prev, deformed);
+    prev = deformed;
+  }
+  /* Limit how much finer than the detail size the topology can get. Without this, edges that
+   * cross a discontinuity of the displacement (e.g. a hard edge in the texture or a constant
+   * falloff) would be subdivided endlessly, as they never get shorter than the discontinuity. */
+  constexpr float max_stretch = 16.0f;
+  return math::min(length, math::distance(local_a, local_b) * max_stretch);
+}
+
+/**
+ * Brush types whose dab is close enough to an offset along the brush normal, scaled by the
+ * texture and falloff, to predict the deformation without running the brush.
+ */
+static bool brush_type_is_normal_offset(const eBrushSculptType type)
+{
+  return ELEM(type,
+              SCULPT_BRUSH_TYPE_DRAW,
+              SCULPT_BRUSH_TYPE_DRAW_SHARP,
+              SCULPT_BRUSH_TYPE_LAYER,
+              SCULPT_BRUSH_TYPE_INFLATE,
+              SCULPT_BRUSH_TYPE_BLOB,
+              SCULPT_BRUSH_TYPE_CREASE,
+              SCULPT_BRUSH_TYPE_CLAY);
+}
+
+/**
+ * Predict the displacement of the final dab of a stroke that defers the topology update.
+ * Returns #std::nullopt when the displacement of the brush can't be predicted, in which case
+ * the topology update uses the current edge lengths like regular strokes.
+ */
+static std::optional<DeferredDyntopoDisplacement> deferred_dyntopo_displacement_calc(
+    const SculptSession &ss, const Brush &brush)
+{
+  const StrokeCache &cache = *ss.cache;
+  const bool is_vector_displacement = brush_uses_vector_displacement(brush);
+  if (!is_vector_displacement &&
+      !brush_type_is_normal_offset(eBrushSculptType(brush.sculpt_brush_type)))
+  {
+    return std::nullopt;
+  }
+  if (math::is_zero(cache.brush_local_mat)) {
+    /* The stroke ended without any brush step. */
+    return std::nullopt;
+  }
+
+  constexpr int size = DeferredDyntopoDisplacement::SIZE;
+  DeferredDyntopoDisplacement result;
+  result.use_sphere_falloff = brush.falloff_shape == PAINT_FALLOFF_SHAPE_SPHERE;
+
+  Array<float> distances(size);
+  for (const int i : distances.index_range()) {
+    distances[i] = cache.radius * float(i) / float(size - 1);
+  }
+  result.falloff = Array<float>(size, 1.0f);
+  apply_hardness_to_distances(cache, distances);
+  calc_brush_strength_factors(cache, brush, distances, result.falloff);
+
+  /* Offset of the draw brush at full strength, the brush normal is the Z axis of the local
+   * space of the first symmetry pass. */
+  const float3 normal_offset = math::transform_direction(
+      cache.brush_local_mat,
+      math::normalize(cache.brush_local_mat_inv.z_axis()) * cache.radius * cache.scale *
+          cache.bstrength);
+
+  result.displacement.reinitialize(size * size);
+  for (int y = 0; y < size; y++) {
+    for (int x = 0; x < size; x++) {
+      const float3 local_pos(float(x) / float(size - 1) * 2.0f - 1.0f,
+                             float(y) / float(size - 1) * 2.0f - 1.0f,
+                             0.0f);
+      const float3 position = brush_local_to_object(cache, local_pos);
+
+      float texture_value;
+      float4 texture_rgba;
+      /* NOTE: This is not a thread-safe call. */
+      sculpt_apply_texture(ss, brush, position, 0, &texture_value, texture_rgba);
+
+      float3 &displacement = result.displacement[y * size + x];
+      if (is_vector_displacement) {
+        float3 translation = texture_rgba.xyz();
+        calc_vertex_displacement(ss, brush, translation);
+        displacement = object_to_brush_local_direction(cache, translation);
+      }
+      else {
+        displacement = normal_offset * texture_value;
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Store the original coordinates of the nodes within the brush radius while the mesh is in its
+ * restored state. Regular dyntopo strokes do this as part of the topology update, it is needed
+ * to find the stroke location on the original surface while the mesh is deformed.
+ */
+static void deferred_dyntopo_save_original(const Depsgraph & /*depsgraph*/,
+                                           const Scene & /*scene*/,
+                                           const Brush &brush,
+                                           Object &ob,
+                                           PaintModeData * /*paint_mode_data*/)
+{
+  SculptSession &ss = *ob.runtime->sculpt_session;
+  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
+  constexpr float radius_scale = 1.25f;
+
+  IndexMaskMemory memory;
+  const IndexMask node_mask = pbvh_gather_generic(ob, brush, false, radius_scale, memory);
+  MutableSpan<bke::pbvh::BMeshNode> nodes = pbvh.nodes<bke::pbvh::BMeshNode>();
+  node_mask.foreach_index(
+      [&](const int i) { BKE_pbvh_bmesh_node_save_orig(ss.bm, ss.bm_log, &nodes[i], false); });
+}
+
+/** \} */
+
 static void dynamic_topology_update(const Depsgraph &depsgraph,
                                     const Scene &scene,
                                     const Brush &brush,
@@ -3370,9 +3428,11 @@ static void dynamic_topology_update(const Depsgraph &depsgraph,
   /* Build a list of all nodes that are potentially within the brush's area of influence.
    * For anchored/drag dot strokes the mesh was just restored, so current == original. */
   const bool runs_at_stroke_end = stroke_defers_dyntopo(brush);
-  const bool use_original = runs_at_stroke_end ? false :
-                            (brush_type_needs_original(brush.sculpt_brush_type) ? true :
-                                                                                  !ss.cache->accum);
+  const bool use_original = runs_at_stroke_end ?
+                                false :
+                                (brush_type_needs_original(brush.sculpt_brush_type) ?
+                                     true :
+                                     !ss.cache->accum);
   constexpr float radius_scale = 1.25f;
 
   IndexMaskMemory memory;
@@ -3427,37 +3487,34 @@ static void dynamic_topology_update(const Depsgraph &depsgraph,
   }
   const float min_edge_len = max_edge_len * dyntopo::detail_size::EDGE_LENGTH_MIN_FACTOR;
 
-  /* For anchored/drag dot strokes, build a resolution grid from the brush texture gradient
-   * so high-gradient areas get finer subdivision. */
-  std::optional<DynTopoResolutionGrid> resolution_grid;
-  const bke::pbvh::ResolutionFn *resolution_fn_ptr = nullptr;
-
-  if (runs_at_stroke_end) {
-    resolution_grid = build_resolution_grid(ss, brush);
-  }
-
-  /* Lambda and FunctionRef must be named stack variables (not temporaries) because
-   * FunctionRef is non-owning and the lambda it references must outlive the call. */
-  auto resolution_lambda = [&resolution_grid](const float3 &pos) -> float {
-    return resolution_grid->lookup(pos);
+  /* For anchored/drag dot strokes the brush is applied after the topology update, so measure
+   * edges by the length they are predicted to have after that. */
+  const StrokeCache &cache = *ss.cache;
+  const DeferredDyntopoDisplacement *displacement = runs_at_stroke_end &&
+                                                            cache.deferred_dyntopo_displacement ?
+                                                        &*cache.deferred_dyntopo_displacement :
+                                                        nullptr;
+  const auto deformed_edge_length_squared = [&](const float3 &a, const float3 &b) {
+    /* The brush local space is scaled by the inverse of the radius. */
+    return math::square(cache.radius *
+                        displacement->deformed_length(object_to_brush_local(cache, a),
+                                                      object_to_brush_local(cache, b)));
   };
-  bke::pbvh::ResolutionFn resolution_fn_ref(resolution_lambda);
-  if (resolution_grid) {
-    resolution_fn_ptr = &resolution_fn_ref;
-  }
 
-  bke::pbvh::bmesh_update_topology(*ss.bm,
-                                   pbvh,
-                                   *ss.bm_log,
-                                   mode,
-                                   min_edge_len,
-                                   max_edge_len,
-                                   ss.cache->location_symm,
-                                   ss.cache->view_normal_symm,
-                                   ss.cache->radius,
-                                   (brush.flag & BRUSH_FRONTFACE) != 0,
-                                   (brush.falloff_shape != PAINT_FALLOFF_SHAPE_SPHERE),
-                                   resolution_fn_ptr);
+  bke::pbvh::bmesh_update_topology(
+      *ss.bm,
+      pbvh,
+      *ss.bm_log,
+      mode,
+      min_edge_len,
+      max_edge_len,
+      ss.cache->location_symm,
+      ss.cache->view_normal_symm,
+      ss.cache->radius,
+      (brush.flag & BRUSH_FRONTFACE) != 0,
+      (brush.falloff_shape != PAINT_FALLOFF_SHAPE_SPHERE),
+      displacement ? bke::pbvh::EdgeLengthSquaredFn(deformed_edge_length_squared) :
+                     bke::pbvh::EdgeLengthSquaredFn());
 }
 
 static bool brush_type_needs_all_pbvh_nodes(const Brush &brush)
@@ -6010,6 +6067,8 @@ static void stroke_cache_update(ViewContext &vc,
     cache.radius = paint_calc_object_space_radius(
         *cache.vc, cache.location, paint_runtime.pixel_radius);
     cache.radius_squared = cache.radius * cache.radius;
+    /* Keep the relative detail size in screen space for the dragged out radius. */
+    cache.dyntopo_pixel_radius = paint_runtime.pixel_radius;
   }
 
   brush_delta_update(depsgraph, paint, object, brush);
@@ -6042,10 +6101,15 @@ void SculptPaintStroke::update_step(wmOperator * /*op*/, const StrokeStep &strok
   stroke_cache_update(this->vc, depsgraph, sd.paint, brush, ob, stroke_step);
   restore_from_undo_step_if_necessary(depsgraph, sd, ob);
 
-  if (dyntopo::stroke_is_dyntopo(ob, brush) && !stroke_defers_dyntopo(brush)) {
+  if (dyntopo::stroke_is_dyntopo(ob, brush)) {
     cache->base_brush_strength = brush_strength(sd, *cache);
     do_symmetrical_brush_actions_with_tiling_and_feathering(
-        depsgraph, scene, sd.paint, ob, dynamic_topology_update, nullptr);
+        depsgraph,
+        scene,
+        sd.paint,
+        ob,
+        stroke_defers_dyntopo(brush) ? deferred_dyntopo_save_original : dynamic_topology_update,
+        nullptr);
   }
 
   cache->base_brush_strength = brush_strength(sd, *cache);
@@ -6124,8 +6188,9 @@ void SculptPaintStroke::done(bool is_cancel, bool stroke_started)
 
     restore_from_undo_step_if_necessary(depsgraph, sd, ob);
 
-    do_symmetrical_brush_actions(
-        depsgraph, scene, sd, ob, dynamic_topology_update, *this->paint_mode_settings_);
+    ss.cache->deferred_dyntopo_displacement = deferred_dyntopo_displacement_calc(ss, *brush);
+    do_symmetrical_brush_actions_with_tiling_and_feathering(
+        depsgraph, scene, sd.paint, ob, dynamic_topology_update, nullptr);
 
     /* Set accum=true so all internal use_original checks become false.
      * After dynamic topology, newly created vertices don't have original position data
@@ -6133,8 +6198,8 @@ void SculptPaintStroke::done(bool is_cancel, bool stroke_started)
     const bool saved_accum = ss.cache->accum;
     ss.cache->accum = true;
 
-    do_symmetrical_brush_actions(
-        depsgraph, scene, sd, ob, do_brush_action, *this->paint_mode_settings_);
+    do_symmetrical_brush_actions_with_tiling_and_feathering(
+        depsgraph, scene, sd.paint, ob, do_brush_action, nullptr);
 
     ss.cache->accum = saved_accum;
 
