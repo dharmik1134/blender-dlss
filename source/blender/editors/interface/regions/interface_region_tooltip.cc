@@ -1385,7 +1385,7 @@ static std::string tooltip_gizmo_variants_text(const bContext *C, wmGizmo *gz)
   const wmWindowManager *wm = CTX_wm_manager(C);
   std::string text;
   for (int variant = 0; variant < WM_GIZMO_OP_VARIANT_LEN; variant++) {
-    const wmGizmoOpElem *gzop = WM_gizmo_variant_operator_get(gz, variant);
+    const wmGizmoOpElem *gzop = WM_gizmo_variant_operator_resolve(wm, gz, variant);
     if (gzop == nullptr || gzop->type == nullptr || gzop->ui_description == nullptr) {
       continue;
     }

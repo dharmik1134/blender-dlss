@@ -1145,7 +1145,7 @@ void wm_gizmomap_modal_set(wmGizmoMap *gzmap,
       gzmap->gzmap_context.event_xy[0] = INT_MAX;
     }
 
-    wmGizmoOpElem *gzop = wm_gizmo_tweak_operator_get(gz, variant);
+    wmGizmoOpElem *gzop = wm_gizmo_tweak_operator_get(CTX_wm_manager(C), gz, variant);
     if (gzop && gzop->type) {
       const wmOperatorStatus retval = WM_gizmo_operator_invoke(C, gz, gzop, event);
       OPERATOR_RETVAL_CHECK(retval);

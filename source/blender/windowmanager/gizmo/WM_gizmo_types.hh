@@ -230,6 +230,12 @@ struct wmGizmoOpElem {
   bool is_redo = false;
 
   /**
+   * Optional #eWM_GizmoOpVariant (-1 if none) to delegate to when this variant has no operator of
+   * its own and that fallback variant has no active key-map item of its own.
+   */
+  int8_t fallback_variant = -1;
+
+  /**
    * Optional description of an operator variant (see #wmGizmo.variant_op_data), a sentence
    * whose "{}" is replaced by the keys, e.g. "{} to duplicate". When set, the gizmo's tooltip
    * lists the variant with the keys that select it in the gizmo's key-map.

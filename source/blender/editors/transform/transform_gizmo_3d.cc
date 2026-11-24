@@ -2083,15 +2083,14 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
             axis, WM_GIZMO_OP_VARIANT_CONSTRAIN_PLANE, ot_plane, plane_axis);
 
         /* Handles with no duplicate/extrude variant (any handle in pose mode, the scale handles
-         * when editing an armature, ...) would otherwise fall back to the handle's own
-         * axis-constrained transform, silently dropping the long-standing behavior of this
-         * modifier excluding the handle's axis.
-         * Keep that behavior by giving them the plane constraint as that variant. */
+         * when editing an armature, ...) keep the long-standing behavior of Shift excluding the
+         * handle's axis by delegating DUPLICATE to CONSTRAIN_PLANE whenever CONSTRAIN_PLANE has
+         * no explicit key-map binding of its own. */
         const wmGizmoOpElem *gzop_dup = WM_gizmo_variant_operator_get(
             axis, WM_GIZMO_OP_VARIANT_DUPLICATE);
         if (gzop_dup && gzop_dup->type == nullptr) {
-          gizmo_variant_plane_operator_set(
-              axis, WM_GIZMO_OP_VARIANT_DUPLICATE, ot_plane, plane_axis);
+          WM_gizmo_variant_operator_set_fallback(
+              axis, WM_GIZMO_OP_VARIANT_DUPLICATE, WM_GIZMO_OP_VARIANT_CONSTRAIN_PLANE);
         }
       }
     }

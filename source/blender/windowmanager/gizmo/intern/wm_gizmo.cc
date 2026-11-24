@@ -23,6 +23,7 @@
 #include "BKE_main.hh"
 
 #include "WM_api.hh"
+#include "WM_gizmo_api.hh"
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
 
@@ -249,6 +250,20 @@ PointerRNA *WM_gizmo_variant_operator_set(wmGizmo *gz,
   return gizmo_operator_elem_set(gz->variant_op_data[variant], ot, properties);
 }
 
+void WM_gizmo_variant_operator_set_fallback(wmGizmo *gz,
+                                            const eWM_GizmoOpVariant variant,
+                                            const eWM_GizmoOpVariant fallback_variant)
+{
+  BLI_assert(uint(variant) < uint(WM_GIZMO_OP_VARIANT_LEN));
+  BLI_assert(uint(fallback_variant) < uint(WM_GIZMO_OP_VARIANT_LEN));
+  if (uint(variant) >= uint(WM_GIZMO_OP_VARIANT_LEN) ||
+      uint(fallback_variant) >= uint(WM_GIZMO_OP_VARIANT_LEN))
+  {
+    return;
+  }
+  gz->variant_op_data[variant].fallback_variant = int8_t(fallback_variant);
+}
+
 void WM_gizmo_variant_operators_clear(wmGizmo *gz)
 {
   for (wmGizmoOpElem &gzop : gz->variant_op_data) {
@@ -257,10 +272,12 @@ void WM_gizmo_variant_operators_clear(wmGizmo *gz)
   }
 }
 
-wmGizmoOpElem *wm_gizmo_tweak_operator_get(wmGizmo *gz, const int variant)
+wmGizmoOpElem *wm_gizmo_tweak_operator_get(const wmWindowManager *wm,
+                                           wmGizmo *gz,
+                                           const int variant)
 {
   if (variant != GIZMO_TWEAK_VARIANT_DEFAULT) {
-    wmGizmoOpElem *gzop = WM_gizmo_variant_operator_get(gz, variant);
+    wmGizmoOpElem *gzop = WM_gizmo_variant_operator_resolve(wm, gz, variant);
     if (gzop && gzop->type) {
       return gzop;
     }

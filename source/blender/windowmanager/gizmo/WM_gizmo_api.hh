@@ -101,10 +101,22 @@ wmGizmoOpElem *WM_gizmo_operator_get(wmGizmo *gz, int part_index);
 
 wmGizmoOpElem *WM_gizmo_variant_operator_get(wmGizmo *gz, int variant);
 
+/**
+ * Resolve the operator for \a variant on \a gz, following #wmGizmoOpElem.fallback_variant when
+ * \a variant has no operator of its own and the fallback variant has no active key-map item.
+ */
+wmGizmoOpElem *WM_gizmo_variant_operator_resolve(const wmWindowManager *wm,
+                                                 wmGizmo *gz,
+                                                 int variant);
+
 PointerRNA *WM_gizmo_variant_operator_set(wmGizmo *gz,
                                           eWM_GizmoOpVariant variant,
                                           wmOperatorType *ot,
                                           IDProperty *properties);
+
+void WM_gizmo_variant_operator_set_fallback(wmGizmo *gz,
+                                            eWM_GizmoOpVariant variant,
+                                            eWM_GizmoOpVariant fallback_variant);
 
 void WM_gizmo_variant_operators_clear(wmGizmo *gz);
 
