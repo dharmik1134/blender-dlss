@@ -1245,6 +1245,10 @@ int foreach_expanded(AnimationChannel &root,
 /**
  * Does a linear depth first search through the tree starting at either the root or its children
  * depending on `visit_root`. Only counts visible channels, i.e. under expanded parents.
+ * This assumes that the channel height is known which, at the time of writing, is guaranteed
+ * due to how the drawing code is set up. See `draw_dopesheet_key_area`.
+ *
+ * \see ANIM_UI_get_channel_index
  *
  * \returns the channel with the given `search_index` or nullptr if that index does not exist.
  */

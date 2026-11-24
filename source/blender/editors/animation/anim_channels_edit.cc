@@ -5284,32 +5284,6 @@ static void ANIM_OT_channels_view_selected(wmOperatorType *ot)
                              "Ignore frames outside of the preview range");
 }
 
-/* Return the channel at the given y coordinates. This assumes that the channel height is known
- * which at the time of writing this is guaranteed due to how the drawing code is set up. See
- * `draw_dopesheet_key_area`. */
-static ed::animfilter::AnimationChannel *find_channel_at_y(ed::animfilter::ChannelArena &arena,
-                                                           ARegion &region,
-                                                           const float region_y,
-                                                           const bool show_summary)
-{
-  using namespace ed::animfilter;
-  if (!arena.root()) {
-    return nullptr;
-  }
-  const float channel_step = ANIM_UI_get_channel_step();
-  const float first_channel = ANIM_UI_get_first_channel_top(&region.v2d);
-
-  const float v2d_y = ui::view2d_region_to_view_y(&region.v2d, region_y);
-  AnimationChannel *channel_under_cursor = nullptr;
-  foreach_expanded(*arena.root(), show_summary, [&](AnimationChannel &channel, int row_index) {
-    const float row_top = first_channel - row_index * channel_step;
-    if (v2d_y < row_top && v2d_y > row_top - channel_step) {
-      channel_under_cursor = &channel;
-    }
-  });
-  return channel_under_cursor;
-}
-
 static wmOperatorStatus graphkeys_channel_view_pick_invoke(bContext *C,
                                                            wmOperator *op,
                                                            const wmEvent *event)
@@ -5351,8 +5325,10 @@ static wmOperatorStatus graphkeys_channel_view_pick_invoke(bContext *C,
     if (CTX_wm_area(C)->spacetype == SPACE_ACTION) {
       show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
     }
-    AnimationChannel *channel_under_cursor = find_channel_at_y(
-        *arena, *region, event->mval[1], show_summary);
+    const int channel_index = ANIM_UI_get_channel_index(
+        region->v2d, ui::view2d_region_to_view_y(&region->v2d, event->mval[1]));
+    AnimationChannel *channel_under_cursor = get_channel_by_index(
+        arena->root(), show_summary, channel_index);
     if (!channel_under_cursor) {
       return OPERATOR_CANCELLED;
     }
@@ -6186,8 +6162,10 @@ void setting_button_pushed(bContext *C, void *setting_key, void * /*arg2*/)
   const wmWindow *win = CTX_wm_window(C);
   float2 cursor(win->runtime->eventstate->xy);
   cursor -= float2(channels_region->winrct.xmin, channels_region->winrct.ymin);
-  AnimationChannel *channel_under_cursor = find_channel_at_y(
-      *arena, *channels_region, cursor.y, show_summary);
+  const int channel_index = ANIM_UI_get_channel_index(
+      channels_region->v2d, ui::view2d_region_to_view_y(&channels_region->v2d, cursor.y));
+  AnimationChannel *channel_under_cursor = get_channel_by_index(
+      arena->root(), show_summary, channel_index);
   if (!channel_under_cursor) {
     return;
   }
