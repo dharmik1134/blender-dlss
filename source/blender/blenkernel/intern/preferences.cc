@@ -237,6 +237,11 @@ void BKE_preferences_asset_library_read_data(BlendDataReader *reader, bUserAsset
   if (library->invalid_uuid) {
     BLO_read_string(reader, &library->invalid_uuid);
   }
+  if (library->flag & ASSET_LIBRARY_USE_REMOTE_URL) {
+    /* For online libraries, ensure `dirpath` points to the correct cache location of this machine.
+     * Relevant in case the preferences are copied between systems. */
+    BKE_preferences_remote_asset_library_url_set(library, library->remote_url);
+  }
   /* Ensure that the resolved path dir is up to date. */
   STRNCPY(library->resolved_dirpath, AS_asset_library_resolve_path(library->dirpath).c_str());
 }
