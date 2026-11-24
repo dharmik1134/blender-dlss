@@ -21,15 +21,6 @@ struct SpaceGraph_Runtime {
   char flag = 0;
   /** Sampled snapshots of F-Curves used as in-session guides */
   ListBaseT<FCurve> ghost_curves = {nullptr, nullptr};
-};
-
-struct SpaceGraph_Runtime {
-  /** #eGraphEdit_Runtime_Flag */
-  char flag = 0;
-  char _pad[7] = {};
-  /** Sampled snapshots of F-Curves used as in-session guides */
-  ListBaseT<FCurve> ghost_curves = {nullptr, nullptr};
-
   ed::animfilter::AnimfilterSpaceRuntime animfilter_runtime;
 };
 
