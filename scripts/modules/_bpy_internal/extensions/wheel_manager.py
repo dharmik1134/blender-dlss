@@ -17,6 +17,7 @@ import contextlib
 import os
 import re
 import shutil
+import stat
 import zipfile
 
 from collections.abc import (
@@ -404,6 +405,13 @@ def _zipfile_extractall_safe(
                     fh.write(data_transform)
             else:
                 zip_fh.extract(member, path_restrict)
+
+            # Preserve executable permissions if set in the archive (matching pip).
+            if (mode := member.external_attr >> 16) and stat.S_ISREG(mode) and (mode & 0o111):
+                try:
+                    os.chmod(filepath_native, os.stat(filepath_native).st_mode | 0o111)
+                except OSError:
+                    pass
         except Exception as ex:
             error_fn(ex)
 
