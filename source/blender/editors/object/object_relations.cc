@@ -1149,6 +1149,11 @@ static wmOperatorStatus parent_noinv_set_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   Object *par = context_active_object(C);
 
+  if (par == nullptr) {
+    BKE_report(op->reports, RPT_ERROR, "Context missing active object");
+    return OPERATOR_CANCELLED;
+  }
+
   const bool keep_transform = RNA_boolean_get(op->ptr, "keep_transform");
 
   DEG_id_tag_update(&par->id, ID_RECALC_TRANSFORM);
