@@ -945,6 +945,9 @@ void ED_info_draw_stats(
     stats_row(col1, labels[EDGES], col2, stats_fmt.totedge, nullptr, y, height);
     stats_row(col1, labels[FACES], col2, stats_fmt.totface, nullptr, y, height);
     stats_row(col1, labels[TRIS], col2, stats_fmt.tottri, nullptr, y, height);
+    if (v3d->overlay.stats_type_flag & V3D_STATS_EVALUATED) {
+      stats_row(col1, labels[INSTANCES], col2, stats_fmt.totinstances, nullptr, y, height);
+    }
     return;
   }
   else if (object_mode != OB_MODE_SCULPT_CURVES && !BKE_object_use_sculptsession(object_mode)) {
