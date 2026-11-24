@@ -1135,6 +1135,9 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     return captured;
   }
   const std::optional<bke::AttributeAccessor> attributes = component.attributes();
+  if (!attributes->domain_supported(domain)) {
+    return captured;
+  }
   const int domain_size = attributes->domain_size(domain);
   if (domain_size == 0) {
     return captured;
@@ -1145,8 +1148,27 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
 
   Vector<int> field_indices;
   for (const int i : fields.index_range()) {
-    if (!bke::attribute_name_is_anonymous(names[i]) || attributes->is_builtin(names[i])) {
+    if (names[i].is_empty() || attributes->is_builtin(names[i]) ||
+        has_vertex_group(component, names[i]) || attributes->lookup_validator(names[i]))
+    {
       continue;
+    }
+    if (const auto *input = std::get_if<fn::GField::Input>(&fields[i].deref_field_ref().variant()))
+    {
+      if (const auto *attr_input = dynamic_cast<const bke::AttributeFieldInput *>(
+              input->node.get()))
+      {
+        if (find_plain_attribute(component,
+                                 attr_input->attribute_name(),
+                                 domain,
+                                 domain_size,
+                                 fields[i].cpp_type()))
+        {
+          /* Plain same-domain attributes can be shared directly by the CPU capture path without
+           * dispatching a copy shader. */
+          continue;
+        }
+      }
     }
     Set<const void *> checked;
     Set<const fn::FieldInput *> attribute_inputs;
