@@ -247,6 +247,13 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
                  fcu->rna_path_parsed().slice(0, 2)});
     }
 
+    if (arena.filters.only_shape_key_eval_time) {
+      const bool is_eval_time_path = fcu->rna_path_parsed().size() > 0 &&
+                                     fcu->rna_path_parsed().last() ==
+                                         rna_path::Item(rna_path::Member("eval_time"_ustr));
+      skip_fcurve = !is_eval_time_path;
+    }
+
     if (!skip_fcurve) {
       PointerRNA fcurve_ptr = RNA_pointer_create_with_parent(channelbag_ptr, RNA_FCurve, fcu);
       FCurveChannel *channel = arena.allocate_data_channel<FCurveChannel>(
@@ -983,13 +990,20 @@ void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
     return;
   }
 
-  /* Note: only relative shape keys are shown in the shape key mode of the dope sheet editor. */
   Key *active_object_key = BKE_key_from_object(active_object);
-  if (!active_object_key || active_object_key->type != ShapekeyContainerType::KEY_RELATIVE) {
+  if (!active_object_key) {
     return;
   }
 
-  collect_shape_key_channels(arena, *active_object_key);
+  if (active_object_key->type != ShapekeyContainerType::KEY_RELATIVE) {
+    /* Non-relative shape keys just show shape key eval time, and only if keyed. */
+    arena.filters.only_shape_key_eval_time = true;
+    ChannelSourcingContext ctx(arena);
+    collect_channels_for_id(&active_object_key->id, ctx);
+  }
+  else {
+    collect_shape_key_channels(arena, *active_object_key);
+  }
 }
 
 void collect_animation_channels(const bContext &C, ChannelArena &arena)

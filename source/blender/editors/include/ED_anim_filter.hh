@@ -985,6 +985,9 @@ struct CollectionFilters {
   bool use_filter_text_invert = false;
   StringRefNull filter_text = "";
 
+  /* Bespoke flag for shape key mode of dopesheet. */
+  bool only_shape_key_eval_time = false;
+
   /* Limit the returned data to only channels of the given type.
    * If empty, all channel types are returned. */
   Set<DataChannelType> channel_type_allowlist;
