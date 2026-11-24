@@ -27,6 +27,7 @@ set(SRC
   anim_filter_collect.cc
   anim_filter_draw.cc
   anim_filter_fake_context.cc
+  anim_filter_grouping.cc
   anim_filter_read_write.cc
   anim_filter_space_runtime.cc
   anim_filter_tree_view.cc
