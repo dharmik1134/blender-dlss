@@ -1851,7 +1851,7 @@ void blo_do_versions_userdef(UserDef *userdef)
     }
   }
 
-  if (!USER_VERSION_ATLEAST(504, 7)) {
+  if (!USER_VERSION_ATLEAST(504, 12)) {
     userdef->uiflag2 = userdef->uiflag2 | USER_UIFLAG2_CURSOR_BLINKING;
   }
 
