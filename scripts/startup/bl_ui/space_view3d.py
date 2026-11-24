@@ -63,14 +63,6 @@ def _has_selected_object_type(context, types):
     return any(ob.type in types for ob in context.selected_objects)
 
 
-def _has_selected_object_not_linked(context):
-    # WARNING: this loops over all selected objects, *never* call from a poll function
-    # as it's too slow, only use when drawing menus.
-    selected_objects = context.selected_objects
-    selected_objects.remove(context.active_object)
-    return any(ob.library is None for ob in selected_objects)
-
-
 class VIEW3D_HT_tool_header(Header):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'TOOL_HEADER'
@@ -3435,19 +3427,17 @@ class VIEW3D_MT_object_parent(Menu):
         from _bl_ui_utils.layout import operator_context
 
         layout = self.layout
-        col = layout.column()
-        col.enabled = _has_selected_object_not_linked(_context)
-        col.operator_enum("object.parent_set", "type")
 
-        col.separator()
+        layout.operator_enum("object.parent_set", "type")
 
-        with operator_context(col, 'EXEC_REGION_WIN'):
-            col.operator("object.parent_no_inverse_set").keep_transform = False
-            props = col.operator("object.parent_no_inverse_set", text="Make Parent without Inverse (Keep Transform)")
+        layout.separator()
+
+        with operator_context(layout, 'EXEC_REGION_WIN'):
+            layout.operator("object.parent_no_inverse_set").keep_transform = False
+            props = layout.operator("object.parent_no_inverse_set", text="Make Parent without Inverse (Keep Transform)")
             props.keep_transform = True
 
-        col.separator()
-        del col
+        layout.separator()
 
         layout.operator_enum("object.parent_clear", "type")
 
