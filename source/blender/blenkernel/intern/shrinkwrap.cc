@@ -156,6 +156,7 @@ bool BKE_shrinkwrap_init_tree(ShrinkwrapTreeData *data,
     data->refine_tolerance = tolerance;
   }
   else {
+    /* Doing strict geometric distance comparison. */
     data->refine_tolerance = 1.0f;
   }
 
@@ -1091,8 +1092,8 @@ static void mesh_corner_tris_smooth_project(void *userdata,
   closest_on_tri_to_point_v3(raw_hit_co, co, UNPACK3(vtri_co));
   float dist_sq = len_squared_v3v3(co, raw_hit_co);
   if (dist_sq >= nearest->dist_sq * tree->refine_tolerance) {
-    /* Discard when dist_sq is bigger than the old distance for a margin, see `BKE_shrinkwrap_init_tree`
-     * where `refine_tolerance` is assigned for details. */
+    /* Discard when dist_sq is bigger than the old distance for a margin, see where
+     * `refine_tolerance` is assigned in `BKE_shrinkwrap_init_tree` for details. */
     return;
   }
 
@@ -1151,8 +1152,8 @@ static void mesh_corner_tris_target_project(void *userdata,
 #endif
 
   if (dist_sq >= nearest->dist_sq * tree->refine_tolerance) {
-    /* Discard when dist_sq is bigger than the old distance for a margin, see `BKE_shrinkwrap_init_tree`
-     * where `refine_tolerance` is assigned for details. */
+    /* Discard when dist_sq is bigger than the old distance for a margin, see where
+     * `refine_tolerance` is assigned in `BKE_shrinkwrap_init_tree` for details. */
     return;
   }
 
