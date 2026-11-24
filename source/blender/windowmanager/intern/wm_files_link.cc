@@ -58,6 +58,7 @@
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
+#include "RNA_enum_types.hh"
 
 #include "UI_interface_c.hh"
 
@@ -109,7 +110,15 @@ static wmOperatorStatus wm_link_append_invoke(bContext *C,
                                               const wmEvent * /*event*/)
 {
   wm_link_append_init(C, op);
-
+  PropertyPointerRNA *pprop = static_cast<PropertyPointerRNA *>(op->customdata);
+  if (pprop->ptr.has_data() && pprop->prop) {
+    StructRNA *type = RNA_property_pointer_type(&pprop->ptr, pprop->prop);
+    if (RNA_struct_is_ID(type)) {
+      const char *identifier;
+      RNA_enum_identifier(rna_enum_id_type_items, RNA_type_to_ID_code(type), &identifier);
+      RNA_string_set(op->ptr, "filter_id_type", identifier);
+    }
+  }
   if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
     const char *blendfile_path = BKE_main_blendfile_path_from_global();
     if (G.filepath_last_library[0] != '\0') {
@@ -532,6 +541,9 @@ void WM_OT_link(wmOperatorType *ot)
                                  FILE_SORT_DEFAULT);
 
   wm_link_append_properties_common(ot, true, false);
+  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_id_type", nullptr, 0, "ID Code Filter", "");
+  RNA_def_property_flag(prop, PROP_HIDDEN);
+  RNA_def_property_clear_flag(prop, PROP_SKIP_SAVE);
 }
 
 void WM_OT_append(wmOperatorType *ot)
@@ -543,6 +555,7 @@ void WM_OT_append(wmOperatorType *ot)
   ot->invoke = wm_link_append_invoke;
   ot->exec = wm_link_append_exec;
   ot->poll = wm_link_append_poll;
+  ot->cancel = wm_link_append_cancel;
 
   ot->flag = OPTYPE_UNDO;
 
@@ -567,6 +580,10 @@ void WM_OT_append(wmOperatorType *ot)
                   "Make Linked Local",
                   "Localize all appended data, including those indirectly linked from other "
                   "libraries, but excluding the packed linked data");
+
+  PropertyRNA *prop = RNA_def_string(ot->srna, "filter_id_type", nullptr, 0, "ID Code Filter", "");
+  RNA_def_property_flag(prop, PROP_HIDDEN);
+  RNA_def_property_clear_flag(prop, PROP_SKIP_SAVE);
 }
 
 static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)

@@ -60,6 +60,7 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
+#include "RNA_enum_types.hh"
 
 #include "UI_interface.hh"
 #include "UI_interface_icons.hh"
@@ -142,6 +143,26 @@ static void fileselect_ensure_updated_asset_params(SpaceFile *sfile)
   fileselect_initialize_params_common(sfile, base_params);
 }
 
+/** Returns the ID type filter for a given `filter_id_code` operator string property. */
+static std::optional<int> file_select_params_operator_id_type_filter(wmOperator *op)
+{
+  PropertyRNA *filter_id_code_prop = RNA_struct_find_property(op->ptr, "filter_id_type");
+  const bool id_code_filter = (filter_id_code_prop &&
+                               (RNA_property_type(filter_id_code_prop) == PROP_STRING) &&
+                               RNA_property_is_set_ex(op->ptr, filter_id_code_prop, false));
+
+  if (id_code_filter) {
+    std::string identifier = RNA_property_string_get(op->ptr, filter_id_code_prop);
+    int id_code = -1;
+    RNA_enum_value_from_identifier(rna_enum_id_type_items, identifier.c_str(), &id_code);
+    const int idcode_index = BKE_idtype_idcode_to_index(id_code);
+    if (idcode_index != -1) {
+      return BKE_idtype_idcode_to_idfilter(id_code);
+    }
+  }
+  return std::nullopt;
+}
+
 /**
  * \note #RNA_struct_property_is_set_ex is used here because we want
  * the previously used settings to be used here rather than overriding them.
@@ -179,6 +200,8 @@ static FileSelectParams *fileselect_ensure_updated_file_params(SpaceFile *sfile)
     const bool is_filename = (RNA_struct_find_property(op->ptr, "filename") != nullptr);
     const bool is_directory = (RNA_struct_find_property(op->ptr, "directory") != nullptr);
     const bool is_relative_path = (RNA_struct_find_property(op->ptr, "relative_path") != nullptr);
+
+    params->filter_id = file_select_params_operator_id_type_filter(op).value_or(params->filter_id);
 
     BLI_strncpy_utf8(
         params->title, WM_operatortype_name(op->type, op->ptr).c_str(), sizeof(params->title));
@@ -700,6 +723,9 @@ void ED_fileselect_set_params_from_userdef(SpaceFile *sfile)
   params->thumbnail_size = sfile_udata->thumbnail_size;
   params->details_flags = sfile_udata->details_flags;
   params->filter_id = sfile_udata->filter_id;
+
+  params->filter_id = file_select_params_operator_id_type_filter(op).value_or(
+      sfile_udata->filter_id);
 
   /* Combine flags we take from params with the flags we take from userdef. */
   params->flag = (params->flag & ~PARAMS_FLAGS_REMEMBERED) |
