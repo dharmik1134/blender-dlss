@@ -264,6 +264,14 @@ bool OptiXDenoiser::denoise_run(const DenoiseContext &context, const DenoisePass
 
   /* Finally run denoising. */
   OptixDenoiserParams params = {}; /* All parameters are disabled/zero. */
+  /* Temporal models only use previousOutput (and flow) when told the previous layers are valid,
+   * which is the case for every frame after the first one of a sequence. */
+  params.temporalModeUsePreviousLayers = (use_pass_motion_ && prev_output_layer.data != 0) ? 1 :
+                                                                                              0;
+  /* The guiding preprocess writes flow = -motion. For top-down image rows (as read by
+   * DenoiseImage with OIIO), OptiX needs (-motion.x, +motion.y), so undo the Y negation. */
+  params.flowMulX = 1.0f;
+  params.flowMulY = -1.0f;
 
   optix_device_assert(denoiser_device_,
                       optixUtilDenoiserInvokeTiled(
