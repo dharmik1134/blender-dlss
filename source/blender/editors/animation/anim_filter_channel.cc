@@ -1703,16 +1703,24 @@ void GreasePencilChannel::gather_channel_data()
   this->datapoints_.resize(layer.frames().size());
   int frame_index = 0;
   int prev_drawing_index = -1;
-  for (const auto &[frame, gp_frame] : layer.frames().items()) {
+  for (const int frame : layer.sorted_keys()) {
+    GreasePencilFrame *gp_frame = layer.frame_at(frame);
+    if (!gp_frame) {
+      /* For every key in `sorted_keys` there should be a drawing. If this doesn't hold we have to
+       * tweak the `datapoints_` size after the loop. */
+      BLI_assert_unreachable();
+      continue;
+    }
     KeyPoint &p = this->datapoints_[frame_index];
     p.frame = frame;
-    p.is_selected = gp_frame.is_selected();
+    p.is_selected = gp_frame->is_selected();
     /* Grease Pencil data has no useful interpolation information. */
     p.interpolation = InterpolationSummary::MIXED;
     if (frame_index > 0) {
-      this->datapoints_[frame_index - 1].has_motion = gp_frame.drawing_index != prev_drawing_index;
+      this->datapoints_[frame_index - 1].has_motion = gp_frame->drawing_index !=
+                                                      prev_drawing_index;
     }
-    prev_drawing_index = gp_frame.drawing_index;
+    prev_drawing_index = gp_frame->drawing_index;
     frame_index++;
   }
 }
@@ -1758,24 +1766,29 @@ void GreasePencilChannel::change_datapoint_selection(const SelectionMode mode,
   bke::greasepencil::Layer &layer = gp_layer->wrap();
   /* not using ed::greasepencil::select_frames_range because that uses inclusive/exclusive. for its
    * selection range. */
-  for (auto [frame, gp_frame] : layer.frames_for_write().items()) {
+  for (const int frame : layer.sorted_keys()) {
     if (frame < range.min) {
       continue;
     }
     if (frame > range.max) {
       break;
     }
+    GreasePencilFrame *gp_frame = layer.frame_at(frame);
+    if (!gp_frame) {
+      BLI_assert_unreachable();
+      continue;
+    }
     switch (mode) {
       case SelectionMode::ADD:
-        gp_frame.flag |= GP_FRAME_SELECTED;
+        gp_frame->flag |= GP_FRAME_SELECTED;
         break;
 
       case SelectionMode::SUBTRACT:
-        gp_frame.flag &= ~GP_FRAME_SELECTED;
+        gp_frame->flag &= ~GP_FRAME_SELECTED;
         break;
 
       case SelectionMode::INVERT:
-        gp_frame.flag ^= GP_FRAME_SELECTED;
+        gp_frame->flag ^= GP_FRAME_SELECTED;
         break;
     }
     layer.tag_frames_map_changed();
