@@ -2008,7 +2008,7 @@ class VIEW3D_MT_edit_mesh_loops(Menu):
 
         layout.operator("mesh.bridge_edge_loops", text="Bridge")
         layout.operator("mesh.circularize", text="To Circle")
-        layout.operator("mesh.curve_edge_loops_between_selected", text="To Curve")
+        layout.operator("mesh.curve_edge_loops_between_selected", text="Curve Between Selected")
         layout.operator("mesh.flatten", text="Flatten")
         layout.operator("mesh.relax_edge_loops", text="Relax")
         layout.operator("mesh.space_edge_loops_evenly", text="Space Evenly")
