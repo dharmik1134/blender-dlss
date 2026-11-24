@@ -1658,6 +1658,10 @@ static void mesh_set_custom_normals(Mesh &mesh,
   const std::optional<AttributeMetaData> custom = attributes.lookup_meta_data("custom_normal");
 
   if (custom.has_value() && custom->data_type == AttrType::Float3) {
+    /* This function currently can't handle merging new
+     * custom normals with existing free normals.
+     */
+    BLI_assert_unreachable();
     return;
   }
 
