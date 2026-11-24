@@ -1980,11 +1980,15 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
   const eContextObjectMode mode = CTX_data_mode_enum(C);
   ggd->mode_prev = mode;
 
+  /* NURBS surfaces share the curve edit extrude and duplicate operators. */
+  const eContextObjectMode variant_mode = (mode == CTX_MODE_EDIT_SURFACE) ? CTX_MODE_EDIT_CURVE :
+                                                                            mode;
+
   /* Resolve this mode's alternative operators once, up front. */
   wmOperatorType *variant_ots[GIZMO_HANDLE_TRANSFORM_LEN][gizmo_variant_table.size()] = {};
   const GizmoModeVariantOps *variant_row = nullptr;
   for (const GizmoModeVariantOps &row : gizmo_mode_variant_ops) {
-    if (row.mode != mode) {
+    if (row.mode != variant_mode) {
       continue;
     }
     for (const int t : IndexRange(GIZMO_HANDLE_TRANSFORM_LEN)) {
