@@ -25,6 +25,7 @@
 #include "FN_multi_function_builder.hh"
 
 #include "NOD_multi_function.hh"
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_socket_search_link.hh"
 
 #include "RNA_access.hh"
@@ -468,7 +469,7 @@ static int gpu_shader_mix(GPUMaterial *mat,
   return ret;
 }
 
-class MixColorFunction : public mf::MultiFunction {
+class MixColorFunction : public gpu_field::MultiFunctionWithGPU {
  private:
   const bool clamp_factor_;
   const bool clamp_result_;
@@ -525,56 +526,109 @@ class MixColorFunction : public mf::MultiFunction {
     hash.add(clamp_result_);
     hash.add(blend_type_);
   }
+
+  bool has_gpu_implementation() const override
+  {
+    return gpu_shader_get_name(SOCK_RGBA, false, blend_type_) != nullptr;
+  }
+
+  bool link_gpu(gpu_field::MultiFunctionGPULinkParams &params) const override
+  {
+    const char *name = gpu_shader_get_name(SOCK_RGBA, false, blend_type_);
+    if (name == nullptr) {
+      return false;
+    }
+    GPUNodeLink *factor = params.inputs[0];
+    if (clamp_factor_) {
+      const float min = 0.0f;
+      const float max = 1.0f;
+      if (!GPU_link(params.material,
+                    "node_mix_clamp_value",
+                    factor,
+                    GPU_constant(&min),
+                    GPU_constant(&max),
+                    &factor))
+      {
+        return false;
+      }
+    }
+    GPUNodeLink *result = nullptr;
+    if (!GPU_link(params.material, name, factor, params.inputs[1], params.inputs[2], &result)) {
+      return false;
+    }
+    if (clamp_result_) {
+      const float min[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+      const float max[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+      if (!GPU_link(params.material,
+                    "node_mix_clamp_color",
+                    result,
+                    GPU_constant(min),
+                    GPU_constant(max),
+                    &result))
+      {
+        return false;
+      }
+    }
+    params.outputs[0] = result;
+    return true;
+  }
 };
+
+static const mf::MultiFunction &get_float_fn(const bool clamp_factor)
+{
+  if (clamp_factor) {
+    static auto fn = mf::build::SI3_SO<float, float, float, float>(
+        "Clamp Mix Float", [](float t, const float a, const float b) {
+          return math::interpolate(a, b, std::clamp(t, 0.0f, 1.0f));
+        });
+    return fn;
+  }
+  static auto fn = mf::build::SI3_SO<float, float, float, float>(
+      "Mix Float",
+      [](const float t, const float a, const float b) { return math::interpolate(a, b, t); });
+  return fn;
+}
+
+static const mf::MultiFunction &get_vector_fn(const bool uniform_factor, const bool clamp_factor)
+{
+  if (clamp_factor) {
+    if (uniform_factor) {
+      static auto fn = mf::build::SI3_SO<float, float3, float3, float3>(
+          "Clamp Mix Vector", [](const float t, const float3 a, const float3 b) {
+            return math::interpolate(a, b, std::clamp(t, 0.0f, 1.0f));
+          });
+      return fn;
+    }
+    static auto fn = mf::build::SI3_SO<float3, float3, float3, float3>(
+        "Clamp Mix Vector Non Uniform", [](float3 t, const float3 a, const float3 b) {
+          t = math::clamp(t, 0.0f, 1.0f);
+          return a * (float3(1.0f) - t) + b * t;
+        });
+    return fn;
+  }
+  if (uniform_factor) {
+    static auto fn = mf::build::SI3_SO<float, float3, float3, float3>(
+        "Mix Vector",
+        [](const float t, const float3 a, const float3 b) { return math::interpolate(a, b, t); });
+    return fn;
+  }
+  static auto fn = mf::build::SI3_SO<float3, float3, float3, float3>(
+      "Mix Vector Non Uniform", [](const float3 t, const float3 a, const float3 b) {
+        return a * (float3(1.0f) - t) + b * t;
+      });
+  return fn;
+}
 
 static const mf::MultiFunction *get_multi_function(const bNode &node)
 {
   const NodeShaderMix *data = static_cast<NodeShaderMix *>(node.storage);
-  bool uniform_factor = data->factor_mode == NODE_MIX_MODE_UNIFORM;
+  const bool uniform_factor = data->factor_mode == NODE_MIX_MODE_UNIFORM;
   const bool clamp_factor = data->clamp_factor;
   switch (data->data_type) {
-    case SOCK_FLOAT: {
-      if (clamp_factor) {
-        static auto fn = mf::build::SI3_SO<float, float, float, float>(
-            "Clamp Mix Float", [](float t, const float a, const float b) {
-              return math::interpolate(a, b, std::clamp(t, 0.0f, 1.0f));
-            });
-        return &fn;
-      }
-      static auto fn = mf::build::SI3_SO<float, float, float, float>(
-          "Mix Float",
-          [](const float t, const float a, const float b) { return math::interpolate(a, b, t); });
-      return &fn;
-    }
-    case SOCK_VECTOR: {
-      if (clamp_factor) {
-        if (uniform_factor) {
-          static auto fn = mf::build::SI3_SO<float, float3, float3, float3>(
-              "Clamp Mix Vector", [](const float t, const float3 a, const float3 b) {
-                return math::interpolate(a, b, std::clamp(t, 0.0f, 1.0f));
-              });
-          return &fn;
-        }
-        static auto fn = mf::build::SI3_SO<float3, float3, float3, float3>(
-            "Clamp Mix Vector Non Uniform", [](float3 t, const float3 a, const float3 b) {
-              t = math::clamp(t, 0.0f, 1.0f);
-              return a * (float3(1.0f) - t) + b * t;
-            });
-        return &fn;
-      }
-      if (uniform_factor) {
-        static auto fn = mf::build::SI3_SO<float, float3, float3, float3>(
-            "Mix Vector", [](const float t, const float3 a, const float3 b) {
-              return math::interpolate(a, b, t);
-            });
-        return &fn;
-      }
-      static auto fn = mf::build::SI3_SO<float3, float3, float3, float3>(
-          "Mix Vector Non Uniform", [](const float3 t, const float3 a, const float3 b) {
-            return a * (float3(1.0f) - t) + b * t;
-          });
-      return &fn;
-    }
+    case SOCK_FLOAT:
+      return &get_float_fn(clamp_factor);
+    case SOCK_VECTOR:
+      return &get_vector_fn(uniform_factor, clamp_factor);
     case SOCK_ROTATION: {
       if (clamp_factor) {
         static auto fn =
@@ -667,6 +721,74 @@ NODE_SHADER_MATERIALX_BEGIN
 NODE_SHADER_MATERIALX_END
 
 }  // namespace nodes::node_sh_mix_cc
+
+void nodes::gpu_field::add_mix_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using Call = ShaderFunctionCall;
+
+  const auto link_clamped_float_factor = [](const char *name) -> LinkGPUFn {
+    return [name](MultiFunctionGPULinkParams &params) {
+      const float min = 0.0f;
+      const float max = 1.0f;
+      GPUNodeLink *factor = params.inputs[0];
+      if (!GPU_link(params.material,
+                    "node_mix_clamp_value",
+                    factor,
+                    GPU_constant(&min),
+                    GPU_constant(&max),
+                    &factor))
+      {
+        return false;
+      }
+      return GPU_link(
+          params.material, name, factor, params.inputs[1], params.inputs[2], &params.outputs[0]);
+    };
+  };
+
+  builder.add(node_sh_mix_cc::get_float_fn(false),
+              Call{"node_mix_float",
+                   {Call::parameter(0, GPU_FLOAT),
+                    Call::parameter(1, GPU_FLOAT),
+                    Call::parameter(2, GPU_FLOAT)},
+                   {{GPU_FLOAT, 0}}});
+  builder.add(node_sh_mix_cc::get_float_fn(true), link_clamped_float_factor("node_mix_float"));
+
+  builder.add(node_sh_mix_cc::get_vector_fn(true, false),
+              Call{"node_mix_vector",
+                   {Call::parameter(0, GPU_FLOAT),
+                    Call::parameter(1, GPU_VEC3),
+                    Call::parameter(2, GPU_VEC3)},
+                   {{GPU_VEC3, 0}}});
+  builder.add(node_sh_mix_cc::get_vector_fn(true, true),
+              link_clamped_float_factor("node_mix_vector"));
+
+  builder.add(node_sh_mix_cc::get_vector_fn(false, false),
+              Call{"node_mix_vector_non_uniform",
+                   {Call::parameter(0, GPU_VEC3),
+                    Call::parameter(1, GPU_VEC3),
+                    Call::parameter(2, GPU_VEC3)},
+                   {{GPU_VEC3, 0}}});
+  builder.add(node_sh_mix_cc::get_vector_fn(false, true), [](MultiFunctionGPULinkParams &params) {
+    const float min[3] = {0.0f, 0.0f, 0.0f};
+    const float max[3] = {1.0f, 1.0f, 1.0f};
+    GPUNodeLink *factor = params.inputs[0];
+    if (!GPU_link(params.material,
+                  "node_mix_clamp_vector",
+                  factor,
+                  GPU_constant(min),
+                  GPU_constant(max),
+                  &factor))
+    {
+      return false;
+    }
+    return GPU_link(params.material,
+                    "node_mix_vector_non_uniform",
+                    factor,
+                    params.inputs[1],
+                    params.inputs[2],
+                    &params.outputs[0]);
+  });
+}
 
 void register_node_type_sh_mix()
 {
