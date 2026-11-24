@@ -522,6 +522,32 @@ std::optional<const uchar4> ChannelItem::get_row_channel_color()
 
 std::optional<ChannelItem::SliderProperty> ChannelItem::get_row_slider_property()
 {
+  const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
+
+  /* Special case for shape key summary channels in shape key mode of dopesheet. */
+  if (tree_view.is_shape_key_editor() && channel_.type() == AnimationChannelType::SUMMARY &&
+      channel_.source_is_type(RNA_ShapeKey))
+  {
+    const SummaryChannel &summary_channel = static_cast<const SummaryChannel &>(channel_);
+    if (!summary_channel.children().is_empty() && !this->is_collapsed()) {
+      return {};
+    }
+
+    PointerRNA key_block_ptr = this->channel_.source();
+    PointerRNA ptr;
+    PropertyRNA *prop;
+    if (!RNA_path_resolve_property(&key_block_ptr,
+                                   {
+                                       rna_path::Item(rna_path::Member("value"_ustr)),
+                                   },
+                                   &ptr,
+                                   &prop))
+    {
+      return {};
+    }
+    return SliderProperty{ptr, prop, {}};
+  }
+
   if (channel_.type() != AnimationChannelType::DATA) {
     return {};
   }
