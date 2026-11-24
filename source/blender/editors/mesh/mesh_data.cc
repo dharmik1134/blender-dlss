@@ -12,10 +12,11 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_array.hh"
-#include "BLI_math_constants.h"
+#include "BLI_math_constants.hh"
 
 #include "BKE_attribute.h"
 #include "BKE_attribute.hh"
+#include "BKE_attribute_storage.hh"
 #include "BKE_context.hh"
 #include "BKE_customdata.hh"
 #include "BKE_editmesh.hh"
@@ -44,6 +45,10 @@
 #include "mesh_intern.hh" /* own include */
 
 namespace blender {
+
+/* -------------------------------------------------------------------- */
+/** \name UV Layer API
+ * \{ */
 
 static void mesh_uv_reset_array(float **fuv, const int len)
 {
@@ -264,6 +269,12 @@ void ED_mesh_uv_ensure(Mesh *mesh, const char *name)
   }
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Color Layer API
+ * \{ */
+
 std::string ED_mesh_color_add(Mesh *mesh,
                               const char *name,
                               const bool active_set,
@@ -282,7 +293,7 @@ std::string ED_mesh_color_add(Mesh *mesh,
   if (const BMEditMesh *em = mesh->runtime->edit_mesh.get()) {
     BM_data_layer_add_named(em->bm, &em->bm->ldata, CD_PROP_BYTE_COLOR, new_name);
     if (do_init) {
-      const BMDataLayerLookup active_attr = BM_data_layer_lookup(*em->bm, name);
+      const BMDataLayerLookup active_attr = BM_data_layer_lookup(*em->bm, active_name);
       if (active_attr.type == bke::AttrType::ColorByte &&
           active_attr.domain == bke::AttrDomain::Corner)
       {
@@ -313,7 +324,7 @@ std::string ED_mesh_color_add(Mesh *mesh,
     BKE_id_attributes_active_color_set(&mesh->id, new_name);
   }
 
-  DEG_id_tag_update(&mesh->id, 0);
+  DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);
   WM_main_add_notifier(NC_GEOM | ND_DATA, mesh);
 
   return new_name;
@@ -339,12 +350,16 @@ bool ED_mesh_color_ensure(Mesh *mesh, const char *name)
   BKE_id_attributes_active_color_set(&mesh->id, unique_name);
   BKE_id_attributes_default_color_set(&mesh->id, unique_name);
   BKE_mesh_tessface_clear(mesh);
-  DEG_id_tag_update(&mesh->id, 0);
+  DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);
 
   return true;
 }
 
-/*********************** UV texture operators ************************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name UV Map Operators
+ * \{ */
 
 static bool uv_maps_poll(bContext *C)
 {
@@ -443,6 +458,12 @@ void MESH_OT_uv_texture_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Custom Data Layer Operators
+ * \{ */
+
 static bool mesh_customdata_mask_clear_poll(bContext *C)
 {
   Object *ob = ed::object::context_object(C);
@@ -500,6 +521,60 @@ static wmOperatorStatus mesh_customdata_mask_clear_exec(bContext *C, wmOperator 
   return OPERATOR_FINISHED;
 }
 
+static bool mesh_customdata_face_sets_clear_poll(bContext *C)
+{
+  Object *object = ed::object::context_object(C);
+  if (!object || object->type != OB_MESH) {
+    return false;
+  }
+
+  Mesh *mesh = id_cast<Mesh *>(object->data);
+  if (!ID_IS_EDITABLE(mesh) || ID_IS_OVERRIDE_LIBRARY(mesh)) {
+    return false;
+  }
+
+  if (BMEditMesh *em = mesh->runtime->edit_mesh.get()) {
+    return CustomData_has_layer_named(&em->bm->pdata, CD_PROP_INT32, ".sculpt_face_set");
+  }
+
+  return mesh->attributes().contains(".sculpt_face_set");
+}
+
+static wmOperatorStatus mesh_customdata_face_sets_clear_exec(bContext *C, wmOperator * /*op*/)
+{
+  Object *object = ed::object::context_object(C);
+  Mesh *mesh = id_cast<Mesh *>(object->data);
+
+  bool changed = false;
+  if (BMEditMesh *em = mesh->runtime->edit_mesh.get()) {
+    changed = CustomData_free_layer_named(&em->bm->pdata, ".sculpt_face_set");
+  }
+  else {
+    changed = mesh->attributes_for_write().remove(".sculpt_face_set");
+  }
+
+  if (!changed) {
+    return OPERATOR_CANCELLED;
+  }
+
+  DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);
+  WM_event_add_notifier(C, NC_GEOM | ND_DATA, mesh);
+
+  return OPERATOR_FINISHED;
+}
+
+void MESH_OT_customdata_face_sets_clear(wmOperatorType *ot)
+{
+  ot->name = "Clear Sculpt Face Sets";
+  ot->idname = "MESH_OT_customdata_face_sets_clear";
+  ot->description = "Clear sculpt face set data from the mesh";
+
+  ot->exec = mesh_customdata_face_sets_clear_exec;
+  ot->poll = mesh_customdata_face_sets_clear_poll;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+}
+
 void MESH_OT_customdata_mask_clear(wmOperatorType *ot)
 {
   ot->name = "Clear Sculpt Mask Data";
@@ -531,11 +606,12 @@ static SkinState mesh_customdata_skin_state(bContext *C)
     return SkinState::Invalid;
   }
   if (BMEditMesh *em = mesh->runtime->edit_mesh.get()) {
-    return CustomData_has_layer(&em->bm->vdata, CD_MVERT_SKIN) ? SkinState::HasSkin :
-                                                                 SkinState::NoSkin;
+    return CustomData_has_layer_named(&em->bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius") ?
+               SkinState::HasSkin :
+               SkinState::NoSkin;
   }
-  return CustomData_has_layer(&mesh->vert_data, CD_MVERT_SKIN) ? SkinState::HasSkin :
-                                                                 SkinState::NoSkin;
+  return mesh->attributes().contains("skin_modifier_radius") ? SkinState::HasSkin :
+                                                               SkinState::NoSkin;
 }
 
 static bool mesh_customdata_skin_add_poll(bContext *C)
@@ -578,14 +654,19 @@ static wmOperatorStatus mesh_customdata_skin_clear_exec(bContext *C, wmOperator 
   Object *object = ed::object::context_object(C);
   Mesh *mesh = id_cast<Mesh *>(object->data);
   if (BMEditMesh *em = mesh->runtime->edit_mesh.get()) {
-    if (!CustomData_free_layers(&em->bm->vdata, CD_MVERT_SKIN)) {
+    if (!CustomData_has_layer_named(&em->bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius")) {
       return OPERATOR_CANCELLED;
     }
+    BM_data_layer_free_named(em->bm, &em->bm->vdata, "skin_modifier_radius");
+    BM_data_layer_free_named(em->bm, &em->bm->vdata, "skin_modifier_root");
+    BM_data_layer_free_named(em->bm, &em->bm->vdata, "skin_modifier_loose");
   }
   else {
-    if (!CustomData_free_layers(&mesh->vert_data, CD_MVERT_SKIN)) {
+    if (!mesh->attributes_for_write().remove("skin_modifier_radius")) {
       return OPERATOR_CANCELLED;
     }
+    mesh->attributes_for_write().remove("skin_modifier_root");
+    mesh->attributes_for_write().remove("skin_modifier_loose");
   }
   DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);
   WM_event_add_notifier(C, NC_GEOM | ND_DATA, mesh);
@@ -680,13 +761,20 @@ void MESH_OT_customdata_custom_splitnormals_clear(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Add Geometry
+ * \{ */
+
 static void mesh_add_verts(Mesh *mesh, int len)
 {
   if (len == 0) {
     return;
   }
 
-  int totvert = mesh->verts_num + len;
+  const int old_size = mesh->verts_num;
+  const int totvert = old_size + len;
   mesh->attribute_storage.wrap().resize(bke::AttrDomain::Point, totvert);
   CustomData_realloc(&mesh->vert_data, mesh->verts_num, totvert, CD_SET_DEFAULT);
 
@@ -695,6 +783,8 @@ static void mesh_add_verts(Mesh *mesh, int len)
   mesh->verts_num = totvert;
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
+  bke::fill_attribute_range_default(
+      attributes, bke::AttrDomain::Point, {}, IndexRange::from_begin_size(old_size, len));
   bke::SpanAttributeWriter<bool> select_vert = attributes.lookup_or_add_for_write_span<bool>(
       ".select_vert", bke::AttrDomain::Point);
   select_vert.span.take_back(len).fill(true);
@@ -704,14 +794,12 @@ static void mesh_add_verts(Mesh *mesh, int len)
 
 static void mesh_add_edges(Mesh *mesh, int len)
 {
-  int totedge;
-
   if (len == 0) {
     return;
   }
 
-  totedge = mesh->edges_num + len;
-
+  const int old_size = mesh->edges_num;
+  const int totedge = old_size + len;
   mesh->attribute_storage.wrap().resize(bke::AttrDomain::Edge, totedge);
   CustomData_realloc(&mesh->edge_data, mesh->edges_num, totedge, CD_SET_DEFAULT);
 
@@ -720,6 +808,8 @@ static void mesh_add_edges(Mesh *mesh, int len)
   mesh->edges_num = totedge;
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
+  bke::fill_attribute_range_default(
+      attributes, bke::AttrDomain::Edge, {}, IndexRange::from_begin_end(old_size, len));
   bke::SpanAttributeWriter<bool> select_edge = attributes.lookup_or_add_for_write_span<bool>(
       ".select_edge", bke::AttrDomain::Edge);
   select_edge.span.take_back(len).fill(true);
@@ -729,14 +819,12 @@ static void mesh_add_edges(Mesh *mesh, int len)
 
 static void mesh_add_loops(Mesh *mesh, int len)
 {
-  int totloop;
-
   if (len == 0) {
     return;
   }
 
-  totloop = mesh->corners_num + len; /* new face count */
-
+  const int old_size = mesh->corners_num;
+  const int totloop = old_size + len;
   mesh->attribute_storage.wrap().resize(bke::AttrDomain::Corner, totloop);
   CustomData_realloc(&mesh->corner_data, mesh->corners_num, totloop, CD_SET_DEFAULT);
 
@@ -745,6 +833,8 @@ static void mesh_add_loops(Mesh *mesh, int len)
   mesh->corners_num = totloop;
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
+  bke::fill_attribute_range_default(
+      attributes, bke::AttrDomain::Corner, {}, IndexRange::from_begin_end(old_size, len));
   attributes.add<int>(".corner_vert", bke::AttrDomain::Corner, bke::AttributeInitDefaultValue());
   attributes.add<int>(".corner_edge", bke::AttrDomain::Corner, bke::AttributeInitDefaultValue());
 
@@ -757,14 +847,12 @@ static void mesh_add_loops(Mesh *mesh, int len)
 
 static void mesh_add_faces(Mesh *mesh, int len)
 {
-  int faces_num;
-
   if (len == 0) {
     return;
   }
 
-  faces_num = mesh->faces_num + len; /* new face count */
-
+  const int old_size = mesh->faces_num;
+  const int faces_num = old_size + len;
   mesh->attribute_storage.wrap().resize(bke::AttrDomain::Face, faces_num);
   CustomData_realloc(&mesh->face_data, mesh->faces_num, faces_num, CD_SET_DEFAULT);
 
@@ -781,15 +869,13 @@ static void mesh_add_faces(Mesh *mesh, int len)
   mesh->faces_num = faces_num;
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
+  bke::fill_attribute_range_default(
+      attributes, bke::AttrDomain::Face, {}, IndexRange::from_begin_end(old_size, len));
   bke::SpanAttributeWriter<bool> select_poly = attributes.lookup_or_add_for_write_span<bool>(
       ".select_poly", bke::AttrDomain::Face);
   select_poly.span.take_back(len).fill(true);
   select_poly.finish();
 }
-
-/* -------------------------------------------------------------------- */
-/** \name Add Geometry
- * \{ */
 
 void ED_mesh_verts_add(Mesh *mesh, ReportList *reports, int count)
 {
@@ -943,6 +1029,10 @@ void ED_mesh_geometry_clear(Mesh *mesh)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Miscellaneous Public API
+ * \{ */
+
 void ED_mesh_report_mirror_ex(ReportList &reports, int totmirr, int totfail, char selectmode)
 {
   const char *elem_type;
@@ -1028,5 +1118,7 @@ void ED_mesh_split_faces(Mesh *mesh)
 
   geometry::split_edges(*mesh, split_mask, {});
 }
+
+/** \} */
 
 }  // namespace blender

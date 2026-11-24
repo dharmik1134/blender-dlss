@@ -8,6 +8,9 @@ set(INC
   ../../mikktspace
 )
 
+set(INC_SYS
+)
+
 set(SRC
   attribute.cpp
   background.cpp
@@ -28,6 +31,7 @@ set(SRC
   image_sky.cpp
   image_vdb.cpp
   integrator.cpp
+  scene_attributes.cpp
   light.cpp
   light_tree.cpp
   light_tree_debug.cpp
@@ -43,6 +47,7 @@ set(SRC
   curves.cpp
   scene.cpp
   shader.cpp
+  shader.tables
   shader_graph.cpp
   shader_nodes.cpp
   stats.cpp
@@ -81,6 +86,7 @@ set(SRC_HEADERS
   pointcloud.h
   curves.h
   scene.h
+  scene_attributes.h
   shader.h
   shader_graph.h
   shader_nodes.h

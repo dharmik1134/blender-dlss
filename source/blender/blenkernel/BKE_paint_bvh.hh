@@ -48,8 +48,8 @@ namespace bke::pbvh {
 class Node;
 class Tree;
 namespace pixels {
-struct PBVHData;
-struct NodeData;
+struct PixelData;
+struct PixelNode;
 }  // namespace pixels
 }  // namespace bke::pbvh
 
@@ -74,8 +74,6 @@ class Node : NonCopyable {
     FullyUnmasked = 1 << 12,
 
     UpdateTopology = 1 << 13,
-    RebuildPixels = 1 << 15,
-    TexLeaf = 1 << 16,
     /** Used internally by `pbvh_bmesh.cc`. */
     TopologyUpdated = 1 << 17,
   };
@@ -97,20 +95,11 @@ class Node : NonCopyable {
   Flags flag_ = None;
 
   /**
-   * Used for ray-casting: how close the bounding-box is to the ray point.
-   * \todo Remove and store elsewhere.
-   */
-  float tmin_ = 0.0f;
-
-  /**
    * Used to flash colors of updated node bounding boxes in
    * debug draw mode (when G.debug_value / bpy.app.debug_value is 889).
    * \todo Remove and store elsewhere.
    */
   int debug_draw_gen_ = 0;
-
-  /** \todo Move storage of image painting data to #Tree or elsewhere. */
-  pixels::NodeData *pixels_ = nullptr;
 
   std::optional<int> parent() const;
   const Bounds<float3> &bounds() const;
@@ -170,6 +159,8 @@ struct MeshNode : public Node {
   Span<int> faces() const;
   /** Return the "unique" vertices owned by the node, excluding vertices owned by other nodes. */
   Span<int> verts() const;
+  /** Return the vertices used by faces in this node that are owned by another node. */
+  Span<int> shared_verts() const;
   /**
    * Return all vertices used by faces in this node. The same as #verts(), with the shared
    * vertices added at the end of the array.
@@ -261,7 +252,7 @@ class Tree {
  public:
   std::variant<Vector<MeshNode>, Vector<GridsNode>, Vector<BMeshNode>> nodes_;
 
-  pixels::PBVHData *pixels_ = nullptr;
+  pixels::PixelData *pixels_ = nullptr;
 
   std::unique_ptr<DrawCache> draw_data;
 
@@ -337,12 +328,15 @@ class Tree {
 };
 
 void build_pixels(const Depsgraph &depsgraph, Object &object, Image &image, ImageUser &image_user);
+void pixels_free(bke::pbvh::Tree *pbvh);
 
-/* Ray-cast
+/**
+ * Ray-cast
  * the hit callback is called for all leaf nodes intersecting the ray;
  * it's up to the callback to find the primitive within the leaves that is
- * hit first */
-
+ * hit first
+ * \todo Return distance by value from hit_fn.
+ */
 void raycast(Tree &pbvh,
              FunctionRef<void(Node &node, float *tmin)> hit_fn,
              const float3 &ray_start,
@@ -511,7 +505,6 @@ bool bmesh_update_topology(BMesh &bm,
 
 /* Node Access */
 
-void BKE_pbvh_node_mark_update(bke::pbvh::Node &node);
 void BKE_pbvh_node_mark_topology_update(bke::pbvh::Node &node);
 void BKE_pbvh_node_fully_hidden_set(bke::pbvh::Node &node, int fully_hidden);
 bool BKE_pbvh_node_fully_hidden_get(const bke::pbvh::Node &node);
@@ -533,8 +526,6 @@ Span<int> node_face_indices_calc_grids(const SubdivCCG &subdiv_ccg,
                                        Vector<int> &faces);
 
 }  // namespace bke::pbvh
-
-float BKE_pbvh_node_get_tmin(const bke::pbvh::Node *node);
 
 const Set<BMVert *, 0> &BKE_pbvh_bmesh_node_unique_verts(bke::pbvh::BMeshNode *node);
 const Set<BMVert *, 0> &BKE_pbvh_bmesh_node_other_verts(bke::pbvh::BMeshNode *node);
@@ -665,6 +656,10 @@ inline Span<int> MeshNode::faces() const
 inline Span<int> MeshNode::verts() const
 {
   return vert_indices_.as_span().slice(0, unique_verts_num_);
+}
+inline Span<int> MeshNode::shared_verts() const
+{
+  return vert_indices_.as_span().drop_front(unique_verts_num_);
 }
 inline Span<int> MeshNode::all_verts() const
 {

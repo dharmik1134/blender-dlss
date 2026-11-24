@@ -22,8 +22,8 @@
 
 #  include "DNA_scene_types.h"
 
-#  include "BLI_string.h"
-#  include "BLI_utildefines.h"
+#  include "BLI_string.hh"
+#  include "BLI_utildefines.hh"
 
 #  include "BKE_report.hh"
 #  include "BKE_sound.hh"
@@ -208,7 +208,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
                              AVCodecID codec_id,
                              AVFormatContext *of,
                              char *error,
-                             int error_size,
+                             int error_maxncpy,
                              ReportList *reports)
 {
   AVStream *st;
@@ -388,7 +388,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
     CLOG_ERROR(&LOG, "Couldn't initialize audio codec: %s", error_str);
-    BLI_strncpy(error, ffmpeg_last_error(), error_size);
+    BLI_strncpy(error, ffmpeg_last_error(), error_maxncpy);
     avcodec_free_context(&c);
     context->audio_codec = nullptr;
     return nullptr;
@@ -402,7 +402,7 @@ AVStream *alloc_audio_stream(MovieWriter *context,
   if (c->codec->capabilities & AV_CODEC_CAP_VARIABLE_FRAME_SIZE) {
     /* If the audio format has a variable frame size, default to 1024.
      * This is because we won't try to encode any variable frame size.
-     * 1024 seems to be a good compromize between size and speed.
+     * 1024 seems to be a good compromise between size and speed.
      */
     context->audio_input_samples = 1024;
   }

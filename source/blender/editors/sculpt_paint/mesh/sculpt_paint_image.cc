@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup edsculpt
+ */
+
 /* Paint a color made from hash of node pointer. */
 // #define DEBUG_PIXEL_NODES
 
@@ -13,12 +17,20 @@
 #include "ED_paint.hh"
 
 #include "BLI_bit_vector.hh"
-#include "BLI_listbase.h"
-#include "BLI_math_color_blend.h"
-#include "BLI_math_geom.h"
+#include "BLI_bounds.hh"
+#include "BLI_colorspace.hh"
+#include "BLI_enumerable_thread_specific.hh"
+#include "BLI_listbase.hh"
+#include "BLI_math_color_blend.hh"
+#include "BLI_math_color_c.hh"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_matrix_types.hh"
+#include "BLI_math_vector.hh"
 #ifdef DEBUG_PIXEL_NODES
-#  include "BLI_hash.h"
+#  include "BLI_hash_c.hh"
 #endif
+
+#include "DNA_mesh_types.h"
 
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf.hh"
@@ -33,6 +45,8 @@
 #include "sculpt_automask.hh"
 #include "sculpt_intern.hh"
 
+#include <atomic>
+
 namespace blender {
 
 namespace ed::sculpt_paint::paint::image {
@@ -40,209 +54,145 @@ namespace ed::sculpt_paint::paint::image {
 using namespace blender::bke::pbvh::pixels;
 using namespace blender::bke::image;
 
-struct ImageData {
-  Image *image = nullptr;
-  ImageUser *image_user = nullptr;
-
-  ~ImageData() = default;
-
-  static bool init_active_image(Object &ob,
-                                ImageData *r_image_data,
-                                PaintModeSettings &paint_mode_settings)
-  {
-    return BKE_paint_canvas_image_get(
-        &paint_mode_settings, &ob, &r_image_data->image, &r_image_data->image_user);
-  }
-};
-
-/** Reading and writing to image buffer with 4 float channels. */
-class ImageBufferFloat4 {
- private:
-  int pixel_offset;
-
- public:
-  void set_image_position(ImBuf *image_buffer, ushort2 image_pixel_position)
-  {
-    pixel_offset = int(image_pixel_position.y) * image_buffer->x + int(image_pixel_position.x);
-  }
-
-  void next_pixel()
-  {
-    pixel_offset += 1;
-  }
-
-  float4 read_pixel(ImBuf *image_buffer) const
-  {
-    return &image_buffer->float_buffer.data[pixel_offset * 4];
-  }
-
-  void write_pixel(ImBuf *image_buffer, const float4 pixel_data) const
-  {
-    copy_v4_v4(&image_buffer->float_buffer.data[pixel_offset * 4], pixel_data);
-  }
-
-  const char *get_colorspace_name(ImBuf *image_buffer)
-  {
-    return IMB_colormanagement_get_float_colorspace(image_buffer);
-  }
-};
-
-/** Reading and writing to image buffer with 4 byte channels. */
-class ImageBufferByte4 {
- private:
-  int pixel_offset;
-
- public:
-  void set_image_position(ImBuf *image_buffer, ushort2 image_pixel_position)
-  {
-    pixel_offset = int(image_pixel_position.y) * image_buffer->x + int(image_pixel_position.x);
-  }
-
-  void next_pixel()
-  {
-    pixel_offset += 1;
-  }
-
-  float4 read_pixel(ImBuf *image_buffer) const
-  {
-    float4 result;
-    rgba_uchar_to_float(result,
-                        static_cast<const uchar *>(static_cast<const void *>(
-                            &(image_buffer->byte_buffer.data[4 * pixel_offset]))));
-    return result;
-  }
-
-  void write_pixel(ImBuf *image_buffer, const float4 pixel_data) const
-  {
-    rgba_float_to_uchar(static_cast<uchar *>(static_cast<void *>(
-                            &image_buffer->byte_buffer.data[4 * pixel_offset])),
-                        pixel_data);
-  }
-
-  const char *get_colorspace_name(ImBuf *image_buffer)
-  {
-    return IMB_colormanagement_get_rect_colorspace(image_buffer);
-  }
-};
-
-static float3 calc_pixel_position(const Span<float3> vert_positions,
-                                  const Span<int3> vert_tris,
-                                  const int tri_index,
-                                  const float2 &barycentric_weight)
+ImageData::~ImageData()
 {
-  const int3 &verts = vert_tris[tri_index];
-  const float3 weights(barycentric_weight.x,
-                       barycentric_weight.y,
-                       1.0f - barycentric_weight.x - barycentric_weight.y);
-  float3 result;
-  interp_v3_v3v3v3(result,
-                   vert_positions[verts[0]],
-                   vert_positions[verts[1]],
-                   vert_positions[verts[2]],
-                   weights);
-  return result;
+  if (!image || !image_user) {
+    return;
+  }
+
+  BLI_assert(image_buffers.size() <= image->tiles.count());
+  for (ImBuf *buffer : image_buffers.values()) {
+    BKE_image_release_ibuf(image, buffer, nullptr);
+  }
+  image_buffers.clear();
+}
+std::unique_ptr<ImageData> ImageData::init_active_image(Object &ob,
+                                                        PaintModeSettings &paint_mode_settings)
+{
+  std::unique_ptr<ImageData> image_data = std::make_unique<ImageData>();
+  if (!BKE_paint_canvas_image_get(
+          &paint_mode_settings, &ob, &image_data->image, &image_data->image_user))
+  {
+    return nullptr;
+  }
+
+  BLI_assert(image_data->image);
+  BLI_assert(image_data->image_user);
+
+  return image_data;
 }
 
-static void calc_pixel_row_positions(const Span<float3> vert_positions,
-                                     const Span<int3> vert_tris,
-                                     const Span<UVPrimitivePaintInput> uv_primitives,
-                                     const PackedPixelRow &pixel_row,
-                                     const MutableSpan<float3> positions)
+static void fetch_image_buffers(ImageData &image_data,
+                                bke::pbvh::Node & /*node*/,
+                                PixelNode &pixel_node)
 {
-  const float3 start = calc_pixel_position(vert_positions,
-                                           vert_tris,
-                                           uv_primitives[pixel_row.uv_primitive_index].tri_index,
-                                           pixel_row.start_barycentric_coord);
-  const float3 next = calc_pixel_position(
-      vert_positions,
-      vert_tris,
-      uv_primitives[pixel_row.uv_primitive_index].tri_index,
-      pixel_row.start_barycentric_coord +
-          uv_primitives[pixel_row.uv_primitive_index].delta_barycentric_coord_u);
-  const float3 delta = next - start;
-  for (const int i : IndexRange(pixel_row.num_pixels)) {
-    positions[i] = start + delta * i;
-  }
-}
+  PRF_scope(ProfileCategory::Editor);
+  for (const UDIMTilePixels &tile : pixel_node.tiles) {
+    ImBuf *buffer = image_data.image_buffers.lookup_or_add_cb(tile.tile_number, [&]() {
+      ImageUser tile_user = *image_data.image_user;
+      tile_user.tile = tile.tile_number;
 
-template<typename ImageBuffer> class PaintingKernel {
-  ImageBuffer image_accessor_;
+      ImBuf *ibuf = BKE_image_acquire_ibuf(image_data.image, &tile_user, nullptr);
+      return ibuf;
+    });
 
-  float4 brush_color_;
+    if (buffer) {
+      image_data.undo_tile_pushed.lookup_or_add_cb(tile.tile_number, [&]() {
+        const int64_t tiles_x = (buffer->x + ED_IMAGE_UNDO_TILE_SIZE - 1) >>
+                                ED_IMAGE_UNDO_TILE_BITS;
+        const int64_t tiles_y = (buffer->y + ED_IMAGE_UNDO_TILE_SIZE - 1) >>
+                                ED_IMAGE_UNDO_TILE_BITS;
+        return Array<uint32_t>(tiles_x * tiles_y, 0);
+      });
+      image_data.seam_tile_modified.lookup_or_add_cb(tile.tile_number, [&]() {
+        const int tiles_x = (buffer->x + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
+        const int tiles_y = (buffer->y + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
+        return Array<uint8_t>(int64_t(tiles_x) * tiles_y, 0);
+      });
+      image_data.processors.lookup_or_add_cb(tile.tile_number, [&]() {
+        const StringRefNull buffer_colorspace_name =
+            buffer->float_data() ? IMB_colormanagement_get_float_colorspace(buffer) :
+                                   IMB_colormanagement_get_byte_colorspace(buffer);
 
-  const char *last_used_color_space_ = nullptr;
+        const ColorSpace *buffer_colorspace = IMB_colormanagement_space_get_named(
+            buffer_colorspace_name);
 
- public:
-  explicit PaintingKernel() = default;
+        TileColorspaceProcessor processor;
+        if (!buffer_colorspace) {
+          return processor;
+        }
 
-  bool paint(const Brush &brush,
-             const PackedPixelRow &pixel_row,
-             const Span<float> factors,
-             ImBuf *image_buffer)
-  {
-    image_accessor_.set_image_position(image_buffer, pixel_row.start_image_coordinate);
-    bool pixels_painted = false;
-    for (int x = 0; x < pixel_row.num_pixels; x++) {
-      float4 color = image_accessor_.read_pixel(image_buffer);
-      float4 paint_color = brush_color_ * factors[x];
-      float4 buffer_color;
+        /* Fast path for sRGB byte, to avoid overhead of calling into OpenColorIO. */
+        if (!buffer->float_data() && buffer->byte_data() &&
+            IMB_colormanagement_space_is_srgb(buffer_colorspace))
+        {
+          processor.is_srgb_byte = true;
+          processor.is_noop = false;
+          return processor;
+        }
 
-#ifdef DEBUG_PIXEL_NODES
-      if ((pixel_row.start_image_coordinate.y >> 3) & 1) {
-        paint_color[0] *= 0.5f;
-        paint_color[1] *= 0.5f;
-        paint_color[2] *= 0.5f;
+        ColormanageProcessor buffer_to_linear =
+            ColormanageProcessor::colorspace_processor_to_scene_linear_new(*buffer_colorspace);
+        if (buffer_to_linear.is_noop()) {
+          return processor;
+        }
+
+        processor.buffer_to_linear_processor = std::move(buffer_to_linear);
+        processor.linear_to_buffer_processor =
+            ColormanageProcessor::colorspace_processor_from_scene_linear_new(*buffer_colorspace);
+        processor.is_noop = false;
+
+        return processor;
+      });
+      if (buffer->float_data()) {
+        BLI_assert(ELEM(buffer->channels, 0, 4));
+        image_data.data_buffers.add_overwrite(
+            tile.tile_number,
+            MutableSpan(reinterpret_cast<float4 *>(buffer->float_data_for_write()),
+                        IMB_get_pixel_count(buffer)));
       }
-#endif
-
-      blend_color_mix_float(buffer_color, color, paint_color);
-      buffer_color *= brush.alpha;
-      IMB_blend_color_float(color, color, buffer_color, static_cast<IMB_BlendMode>(brush.blend));
-      image_accessor_.write_pixel(image_buffer, color);
-      pixels_painted = true;
-
-      image_accessor_.next_pixel();
+      else {
+        image_data.data_buffers.add_overwrite(
+            tile.tile_number,
+            MutableSpan(reinterpret_cast<uchar4 *>(buffer->byte_data_for_write()),
+                        IMB_get_pixel_count(buffer)));
+      }
     }
-    return pixels_painted;
   }
+}
 
-  void init_brush_color(ImBuf *image_buffer, float in_brush_color[3])
-  {
-    const char *to_colorspace = image_accessor_.get_colorspace_name(image_buffer);
-    if (last_used_color_space_ == to_colorspace) {
-      return;
-    }
+static void calc_pixel_row_positions(const float3 P_start,
+                                     const float3 P_delta,
+                                     const MutableSpan<float3> positions,
+                                     IndexRange range)
+{
+  PRF_scope(ProfileCategory::Editor);
+  BLI_assert(range.size() == positions.size());
 
-    copy_v3_v3(brush_color_, in_brush_color);
-    brush_color_[3] = 1.0f;
-
-    const char *from_colorspace = IMB_colormanagement_role_colorspace_name_get(
-        COLOR_ROLE_SCENE_LINEAR);
-    ColormanageProcessor *cm_processor = IMB_colormanagement_colorspace_processor_new(
-        from_colorspace, to_colorspace);
-    IMB_colormanagement_processor_apply_v4(cm_processor, brush_color_);
-    IMB_colormanagement_processor_free(cm_processor);
-    last_used_color_space_ = to_colorspace;
+  const float3 start = P_start + P_delta * range.start();
+  for (const int i : positions.index_range()) {
+    positions[i] = start + P_delta * i;
   }
-};
+}
 
 static BitVector<> init_uv_primitives_brush_test(SculptSession &ss,
-                                                 const Span<int3> vert_tris,
-                                                 const Span<UVPrimitivePaintInput> uv_primitives,
+                                                 const Span<int> corner_verts,
+                                                 const Span<int3> corner_tris,
+                                                 const Span<int> tri_indices,
                                                  const Span<float3> positions)
 {
+  PRF_scope(ProfileCategory::Editor);
   const float3 location = ss.cache ? ss.cache->location_symm : ss.cursor_location;
   const float radius = ss.cache ? ss.cache->radius : ss.cursor_radius;
   const Bounds<float3> brush_bounds(location - radius, location + radius);
 
-  BitVector<> brush_test(uv_primitives.size());
-  for (const int i : uv_primitives.index_range()) {
-    const UVPrimitivePaintInput &paint_input = uv_primitives[i];
-    const int3 verts = vert_tris[paint_input.tri_index];
+  BitVector<> brush_test(tri_indices.size());
+  for (const int i : tri_indices.index_range()) {
+    const int3 &tri = corner_tris[tri_indices[i]];
 
-    Bounds<float3> tri_bounds(positions[verts[0]]);
-    math::min_max(positions[verts[1]], tri_bounds.min, tri_bounds.max);
-    math::min_max(positions[verts[2]], tri_bounds.min, tri_bounds.max);
+    Bounds<float3> tri_bounds(positions[corner_verts[tri[0]]]);
+    math::min_max(positions[corner_verts[tri[1]]], tri_bounds.min, tri_bounds.max);
+    math::min_max(positions[corner_verts[tri[2]]], tri_bounds.min, tri_bounds.max);
 
     brush_test[i].set(
         isect_aabb_aabb_v3(brush_bounds.min, brush_bounds.max, tri_bounds.min, tri_bounds.max));
@@ -250,189 +200,504 @@ static BitVector<> init_uv_primitives_brush_test(SculptSession &ss,
   return brush_test;
 }
 
+/** Cached settings for faster paint blending. */
+struct PaintBlendSettings {
+  PaintBlendSettings(const Paint &paint, const Brush &brush, const bool invert)
+  {
+    brush_color = float4(invert ? BKE_brush_secondary_color_get(&paint, &brush) :
+                                  BKE_brush_color_get(&paint, &brush),
+                         1.0f);
+    brush_alpha = brush.alpha;
+    blend_mode = IMB_BlendMode(brush.blend);
+  }
+
+  float4 brush_color;
+  float brush_alpha;
+  IMB_BlendMode blend_mode;
+};
+
+/** Blend one pixel with the brush. */
+BLI_INLINE float4 paint_blend_pixel(const float4 &brush_color,
+                                    const float brush_alpha,
+                                    const bool is_mix,
+                                    const IMB_BlendMode blend_mode,
+                                    const float factor,
+                                    const float4 color)
+{
+  float4 result;
+  blend_color_mix_float(result, color, brush_color * factor);
+  result *= brush_alpha;
+  /* TODO: try making IMB_blend_color_float inline instead. */
+  if (is_mix) {
+    blend_color_mix_float(result, color, result);
+  }
+  else {
+    IMB_blend_color_float(result, color, result, blend_mode);
+  }
+  return result;
+}
+
+#ifdef DEBUG_PIXEL_NODES
+static float4 paint_debug_color(float4 scene, const int img_y)
+{
+  if ((img_y >> 3) & 1) {
+    scene.x *= 0.5f;
+    scene.y *= 0.5f;
+    scene.z *= 0.5f;
+  }
+  return scene;
+}
+#endif
+
+/**
+ * Slower paint pixels blending with OpenColorIO conversion.
+ */
+template<typename PixelT>
+BLI_NOINLINE static void paint_blend_pixels_color_managed(
+    const PaintBlendSettings &settings,
+    const Span<float> factors,
+    const int start,
+    const int size,
+    const MutableSpan<PixelT> image_pixels,
+    const int img_x,
+    [[maybe_unused]] const int img_y,
+    const TileColorspaceProcessor &processors,
+    Vector<float4> &paint_pixels)
+{
+  constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
+  PRF_scope(ProfileCategory::Editor);
+
+  MutableSpan<float4> scene_linear_pixels;
+
+  /* Convert from image colorspace to scene linear. */
+  if constexpr (is_float) {
+    scene_linear_pixels = image_pixels.slice(img_x, size);
+  }
+  else {
+    paint_pixels.resize(size);
+    for (int i = 0; i < size; i++) {
+      rgba_uchar_to_float(paint_pixels[i], image_pixels[img_x + i]);
+    }
+    scene_linear_pixels = paint_pixels;
+  }
+
+  if (!processors.is_noop) {
+    processors.buffer_to_linear_processor.apply(
+        reinterpret_cast<float *>(scene_linear_pixels.data()), size, 1, 4, false);
+  }
+
+  /* Blend. */
+  const bool is_mix = settings.blend_mode == IMB_BLEND_MIX;
+  for (int i = 0; i < size; i++) {
+    float4 scene = scene_linear_pixels[i];
+#ifdef DEBUG_PIXEL_NODES
+    scene = paint_debug_color(scene, img_y);
+#endif
+    scene_linear_pixels[i] = paint_blend_pixel(settings.brush_color,
+                                               settings.brush_alpha,
+                                               is_mix,
+                                               settings.blend_mode,
+                                               factors[start + i],
+                                               scene);
+  }
+
+  /* Convert from scene linear to image colorspace. */
+  if (!processors.is_noop) {
+    processors.linear_to_buffer_processor.apply(
+        reinterpret_cast<float *>(scene_linear_pixels.data()), size, 1, 4, false);
+  }
+
+  /* Write out byte, float was already modified in place. */
+  if constexpr (!is_float) {
+    for (int i = 0; i < size; i++) {
+      rgba_float_to_uchar(image_pixels[img_x + i], scene_linear_pixels[i]);
+    }
+  }
+}
+
+/**
+ * Perform paint pixel blending with computed factors.
+ * Templated and specialized for common color spaces since this is a hot-spot.
+ */
+template<typename PixelT>
+static void paint_blend_pixels(const PaintBlendSettings &settings,
+                               const Span<float> factors,
+                               const int start,
+                               const int size,
+                               const MutableSpan<PixelT> image_pixels,
+                               const int img_x,
+                               const int img_y,
+                               const TileColorspaceProcessor &processors,
+                               Vector<float4> &paint_pixels)
+{
+  constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
+  const bool fast_colorspace = is_float ? processors.is_noop : processors.is_srgb_byte;
+  if (!fast_colorspace) {
+    /* Slow path with OpenColorIO. */
+    paint_blend_pixels_color_managed<PixelT>(
+        settings, factors, start, size, image_pixels, img_x, img_y, processors, paint_pixels);
+    return;
+  }
+
+  PRF_scope(ProfileCategory::Editor);
+
+  /* Keep variables in registers during the loop. */
+  const float4 brush_color = settings.brush_color;
+  const float brush_alpha = settings.brush_alpha;
+  const bool is_mix = settings.blend_mode == IMB_BLEND_MIX;
+  const IMB_BlendMode blend_mode = settings.blend_mode;
+
+  if constexpr (is_float) {
+    /* Scene linear float. */
+    for (int i = 0; i < size; i++) {
+      float4 scene = image_pixels[img_x + i];
+#ifdef DEBUG_PIXEL_NODES
+      scene = paint_debug_color(scene, img_y);
+#endif
+      image_pixels[img_x + i] = paint_blend_pixel(
+          brush_color, brush_alpha, is_mix, blend_mode, factors[start + i], scene);
+    }
+  }
+  else {
+    /* sRGB byte. */
+    paint_pixels.resize(size);
+    for (int i = 0; i < size; i++) {
+      float4 scene;
+      srgb_to_linearrgb_uchar4(scene, image_pixels[img_x + i]);
+      IMB_colormanagement_rec709_to_scene_linear(scene, scene);
+#ifdef DEBUG_PIXEL_NODES
+      scene = paint_debug_color(scene, img_y);
+#endif
+      paint_pixels[i] = paint_blend_pixel(
+          brush_color, brush_alpha, is_mix, blend_mode, factors[start + i], scene);
+    }
+
+    /* SIMD optimized write. */
+    const float (*matrix)[3] = blender::colorspace::scene_linear_is_rec709 ?
+                                   nullptr :
+                                   reinterpret_cast<const float (*)[3]>(
+                                       blender::colorspace::scene_linear_to_rec709.ptr());
+    linearrgb_to_srgb_uchar4_n(reinterpret_cast<uchar(*)[4]>(&image_pixels[img_x]),
+                               reinterpret_cast<const float (*)[4]>(paint_pixels.data()),
+                               size,
+                               matrix);
+  }
+}
+
+struct PaintLocalData {
+  Vector<float3> pixel_positions;
+  Vector<float> distances;
+  Vector<float> factors;
+
+  Vector<float4> paint_blend_pixels;
+
+  /** Spans that were painted on by the thread. */
+  struct ModifiedSpan {
+    int x, y, size;
+  };
+  Vector<ModifiedSpan> modified_spans;
+};
+
+static Bounds<int2> negative_bounds()
+{
+  return {int2(std::numeric_limits<int>::max()), int2(std::numeric_limits<int>::lowest())};
+}
+
+/**
+ * Save the pre-stroke pixels of an undo tile for a pixel row, just-in-time
+ * before painting. Uses a mask to quickly skip already pushed tiles.
+ */
+static void push_undo_tiles(ImageData &image_data,
+                            const image::TileNumber tile_number,
+                            ImBuf &image_buffer,
+                            MutableSpan<uint32_t> tile_pushed,
+                            const int img_x_start,
+                            const int img_x_end,
+                            const int img_y)
+{
+  const int tile_y = img_y >> ED_IMAGE_UNDO_TILE_BITS;
+  const int tile_x_start = img_x_start >> ED_IMAGE_UNDO_TILE_BITS;
+  const int tile_x_end = img_x_end >> ED_IMAGE_UNDO_TILE_BITS;
+  const int undo_tiles_x = (image_buffer.x + ED_IMAGE_UNDO_TILE_SIZE - 1) >>
+                           ED_IMAGE_UNDO_TILE_BITS;
+
+  for (int tile_x = tile_x_start; tile_x <= tile_x_end; tile_x++) {
+    const int tile_index = tile_y * undo_tiles_x + tile_x;
+    std::atomic_ref<uint32_t> pushed(tile_pushed[tile_index]);
+    /* This atomic load is free on x86_64, and cheap on arm64. */
+    if (pushed.load(std::memory_order_acquire)) {
+      continue;
+    }
+    ImageUser tile_user = *image_data.image_user;
+    tile_user.tile = tile_number;
+    PaintTileMap *undo_tiles = ED_image_paint_tile_map_get();
+    ED_image_paint_tile_push(
+        undo_tiles, image_data.image, &image_buffer, &tile_user, tile_x, tile_y, nullptr, nullptr);
+    pushed.store(1, std::memory_order_release);
+  }
+}
+
+/**
+ * Mark the seam tiles covering the given pixel row as modified. Dilated by one tile so a
+ * seam whose second source sits one pixel across a tile boundary is still handled.
+ */
+static void mark_seam_tiles_modified(MutableSpan<uint8_t> mask,
+                                     const int tiles_x,
+                                     const int tiles_y,
+                                     const int x_start,
+                                     const int x_end,
+                                     const int y)
+{
+  const int tile_y = y >> SEAM_TILE_BITS;
+  const int tile_y_min = (tile_y > 0) ? tile_y - 1 : 0;
+  const int tile_y_max = (tile_y + 1 < tiles_y) ? tile_y + 1 : tiles_y - 1;
+
+  const int tile_x_start = x_start >> SEAM_TILE_BITS;
+  const int tile_x_end = x_end >> SEAM_TILE_BITS;
+  const int tile_x_min = (tile_x_start > 0) ? tile_x_start - 1 : 0;
+  const int tile_x_max = (tile_x_end + 1 < tiles_x) ? tile_x_end + 1 : tiles_x - 1;
+
+  for (int dty = tile_y_min; dty <= tile_y_max; dty++) {
+    for (int dtx = tile_x_min; dtx <= tile_x_max; dtx++) {
+      mask[int64_t(dty) * tiles_x + dtx] = 1;
+    }
+  }
+}
+
 static void do_paint_pixels(const Depsgraph &depsgraph,
                             Object &object,
                             const Paint &paint,
                             const Brush &brush,
-                            ImageData image_data,
-                            bke::pbvh::Node &node)
+                            ImageData &image_data,
+                            bke::pbvh::Node & /*node*/,
+                            PixelNode &pixel_node)
 {
+  PRF_scope(ProfileCategory::Editor);
   SculptSession &ss = *object.runtime->sculpt_session;
   const StrokeCache &cache = *ss.cache;
-  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
-  PBVHData &pbvh_data = bke::pbvh::pixels::data_get(pbvh);
-  NodeData &node_data = bke::pbvh::pixels::node_data_get(node);
   const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, object);
 
+  const Mesh &mesh = *id_cast<const Mesh *>(object.data);
+  const Span<int> corner_verts = mesh.corner_verts();
+  const Span<int3> corner_tris = mesh.corner_tris();
   BitVector<> brush_test = init_uv_primitives_brush_test(
-      ss, pbvh_data.vert_tris, node_data.uv_primitives, positions);
+      ss, corner_verts, corner_tris, pixel_node.uv_primitives.tri_indices, positions);
 
-  PaintingKernel<ImageBufferFloat4> kernel_float4;
-  PaintingKernel<ImageBufferByte4> kernel_byte4;
-
-  float4 brush_color;
+  const PaintBlendSettings blend_settings(paint, brush, ss.cache->toggle_settings.invert);
 
 #ifdef DEBUG_PIXEL_NODES
+  float4 debug_color;
   uint hash = BLI_hash_int(POINTER_AS_UINT(&node));
 
-  brush_color[0] = float(hash & 255) / 255.0f;
-  brush_color[1] = float((hash >> 8) & 255) / 255.0f;
-  brush_color[2] = float((hash >> 16) & 255) / 255.0f;
-#else
-  copy_v3_v3(brush_color,
-             ss.cache->invert ? BKE_brush_secondary_color_get(&paint, &brush) :
-                                BKE_brush_color_get(&paint, &brush));
+  debug_color[0] = float(hash & 255) / 255.0f;
+  debug_color[1] = float((hash >> 8) & 255) / 255.0f;
+  debug_color[2] = float((hash >> 16) & 255) / 255.0f;
+  debug_color[3] = 1.0f;
 #endif
 
-  brush_color[3] = 1.0f;
-
-  Vector<float3> pixel_positions;
-  Vector<float> factors;
-  Vector<float> distances;
-
-  ImageUser image_user = *image_data.image_user;
   bool pixels_updated = false;
-  for (UDIMTilePixels &tile_data : node_data.tiles) {
-    for (ImageTile &tile : image_data.image->tiles) {
-      ImageTileWrapper image_tile(&tile);
-      if (image_tile.get_tile_number() == tile_data.tile_number) {
-        image_user.tile = image_tile.get_tile_number();
 
-        ImBuf *image_buffer = BKE_image_acquire_ibuf(image_data.image, &image_user, nullptr);
-        if (image_buffer == nullptr) {
-          continue;
-        }
+  const float3 location = ss.cache ? ss.cache->location_symm : ss.cursor_location;
+  const float radius = ss.cache ? ss.cache->radius : ss.cursor_radius;
+  const Bounds<float3> brush_bounds(location - radius, location + radius);
 
-        if (image_buffer->float_buffer.data != nullptr) {
-          kernel_float4.init_brush_color(image_buffer, brush_color);
-        }
-        else {
-          kernel_byte4.init_brush_color(image_buffer, brush_color);
-        }
-
-        for (const PackedPixelRow &pixel_row : tile_data.pixel_rows) {
-          if (!brush_test[pixel_row.uv_primitive_index]) {
-            continue;
-          }
-
-          pixel_positions.resize(pixel_row.num_pixels);
-          calc_pixel_row_positions(
-              positions, pbvh_data.vert_tris, node_data.uv_primitives, pixel_row, pixel_positions);
-
-          factors.resize(pixel_positions.size());
-          factors.fill(1.0f);
-
-          distances.resize(pixel_positions.size());
-          calc_brush_distances(
-              ss, pixel_positions, eBrushFalloffShape(brush.falloff_shape), distances);
-          filter_distances_with_radius(cache.radius, distances, factors);
-          apply_hardness_to_distances(cache, distances);
-          calc_brush_strength_factors(cache, brush, distances, factors);
-          calc_brush_texture_factors(ss, brush, pixel_positions, factors);
-          scale_factors(factors, cache.bstrength);
-
-          bool pixels_painted = false;
-          if (image_buffer->float_buffer.data != nullptr) {
-            pixels_painted = kernel_float4.paint(brush, pixel_row, factors, image_buffer);
-          }
-          else {
-            pixels_painted = kernel_byte4.paint(brush, pixel_row, factors, image_buffer);
-          }
-
-          if (pixels_painted) {
-            tile_data.mark_dirty(pixel_row);
-          }
-        }
-
-        BKE_image_release_ibuf(image_data.image, image_buffer, nullptr);
-        pixels_updated |= tile_data.flags.dirty;
-        break;
-      }
-    }
-  }
-
-  node_data.flags.dirty |= pixels_updated;
-}
-
-static void undo_region_tiles(
-    ImBuf *ibuf, int x, int y, int w, int h, int *tx, int *ty, int *tw, int *th)
-{
-  int srcx = 0, srcy = 0;
-  IMB_rectclip(ibuf, nullptr, &x, &y, &srcx, &srcy, &w, &h);
-  *tw = ((x + w - 1) >> ED_IMAGE_UNDO_TILE_BITS);
-  *th = ((y + h - 1) >> ED_IMAGE_UNDO_TILE_BITS);
-  *tx = (x >> ED_IMAGE_UNDO_TILE_BITS);
-  *ty = (y >> ED_IMAGE_UNDO_TILE_BITS);
-}
-
-static void push_undo(const NodeData &node_data,
-                      Image &image,
-                      ImageUser &image_user,
-                      const image::ImageTileWrapper &image_tile,
-                      ImBuf &image_buffer,
-                      ImBuf **tmpibuf)
-{
-  for (const UDIMTileUndo &tile_undo : node_data.undo_regions) {
-    if (tile_undo.tile_number != image_tile.get_tile_number()) {
-      continue;
-    }
-    int tilex, tiley, tilew, tileh;
-    PaintTileMap *undo_tiles = ED_image_paint_tile_map_get();
-    undo_region_tiles(&image_buffer,
-                      tile_undo.region.xmin,
-                      tile_undo.region.ymin,
-                      BLI_rcti_size_x(&tile_undo.region),
-                      BLI_rcti_size_y(&tile_undo.region),
-                      &tilex,
-                      &tiley,
-                      &tilew,
-                      &tileh);
-    for (int ty = tiley; ty <= tileh; ty++) {
-      for (int tx = tilex; tx <= tilew; tx++) {
-        ED_image_paint_tile_push(undo_tiles,
-                                 &image,
-                                 &image_buffer,
-                                 tmpibuf,
-                                 &image_user,
-                                 tx,
-                                 ty,
-                                 nullptr,
-                                 nullptr,
-                                 true,
-                                 true);
-      }
-    }
-  }
-}
-
-static void do_push_undo_tile(Image &image, ImageUser &image_user, bke::pbvh::Node &node)
-{
-  NodeData &node_data = bke::pbvh::pixels::node_data_get(node);
-
-  ImBuf *tmpibuf = nullptr;
-  ImageUser local_image_user = image_user;
-  for (ImageTile &tile : image.tiles) {
-    image::ImageTileWrapper image_tile(&tile);
-    local_image_user.tile = image_tile.get_tile_number();
-    ImBuf *image_buffer = BKE_image_acquire_ibuf(&image, &local_image_user, nullptr);
+  for (UDIMTilePixels &tile_data : pixel_node.tiles) {
+    ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number, nullptr);
     if (image_buffer == nullptr) {
       continue;
     }
 
-    push_undo(node_data, image, image_user, image_tile, *image_buffer, &tmpibuf);
-    BKE_image_release_ibuf(&image, image_buffer, nullptr);
+    BufferType mutable_buffer = image_data.data_buffers.lookup_default(tile_data.tile_number,
+                                                                       BufferType{});
+    if (std::holds_alternative<std::monostate>(mutable_buffer)) {
+      BLI_assert_unreachable();
+      continue;
+    }
+
+    const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
+        tile_data.tile_number);
+
+    const MutableSpan<uint32_t> undo_tile_pushed = image_data.undo_tile_pushed.lookup(
+        tile_data.tile_number);
+
+    threading::EnumerableThreadSpecific<PaintLocalData> all_factor_tls;
+
+    /* Parallelize over contiguous runs containing one or more per-triangle pixel rows. */
+    const int num_runs = tile_data.pixel_row_run_starts.size() - 1;
+    threading::parallel_for(IndexRange(num_runs), 32, [&](const IndexRange task_range) {
+      PaintLocalData &tls = all_factor_tls.local();
+      for (const int run_i : task_range) {
+        const int run_begin = tile_data.pixel_row_run_starts[run_i];
+        const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+
+        /* Compute run position and size. */
+        const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
+        const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
+        int run_size = 0;
+        for (int k = run_begin; k < run_end; k++) {
+          run_size += int(tile_data.pixel_rows[k].num_pixels);
+        }
+
+        /* Resize temporary data to match run size. */
+        tls.factors.resize(run_size);
+        tls.pixel_positions.resize(run_size);
+        tls.distances.resize(run_size);
+        const MutableSpan<float> factors = tls.factors;
+        const MutableSpan<float3> positions = tls.pixel_positions;
+        const MutableSpan<float> distances = tls.distances;
+
+        /* Tracking for active subset of run with nonzero factors. */
+        int run_active_begin = -1;
+        int run_active_end = -1;
+        int tri_skip_start = -1;
+        int tri_row_offset = 0;
+
+        /* For each triangle pixel row in the run. */
+        for (int k = run_begin; k < run_end; k++) {
+          const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
+          const int tri_row_size = int(tri_row.num_pixels);
+
+          /* Use pixel to position mapping to compute 3D position. */
+          const int tri_row_x = run_x + tri_row_offset;
+          const int uv_prim = tri_row.uv_primitive_index;
+          const float3x3 &pixel_to_position = pixel_node.uv_primitives.pixel_to_position[uv_prim];
+          const float3 P_delta = pixel_to_position[0];
+          const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
+                                 pixel_to_position[2];
+
+          /* Quick bounds check. */
+          if (brush_test[tri_row.uv_primitive_index] &&
+              brush_bounds.intersects_segment(P_start, P_start + P_delta * tri_row_size))
+          {
+            /* Compute brush factors per triangle. */
+            const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
+            const MutableSpan<float3> tri_positions = positions.slice(tri_row_offset,
+                                                                      tri_row_size);
+            const MutableSpan<float> tri_distances = distances.slice(tri_row_offset, tri_row_size);
+
+            tri_factors.fill(1.0f);
+            calc_pixel_row_positions(P_start, P_delta, tri_positions, IndexRange(tri_row_size));
+            calc_brush_distances(
+                ss, tri_positions, eBrushFalloffShape(brush.falloff_shape), tri_distances);
+            filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
+            apply_hardness_to_distances(cache, tri_distances);
+            calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
+            calc_brush_texture_factors(ss, brush, tri_positions, tri_factors);
+            scale_factors(tri_factors, cache.bstrength);
+
+            /* Track which subset of the run has non-zero factors. */
+            int tri_active_begin = -1;
+            int tri_active_end = -1;
+            for (int i = 0; i < tri_row_size; i++) {
+              if (tri_factors[i] != 0.0f) {
+                if (tri_active_begin < 0) {
+                  tri_active_begin = i;
+                }
+                tri_active_end = i;
+              }
+            }
+
+            if (tri_active_begin >= 0) {
+              if (run_active_begin < 0) {
+                run_active_begin = tri_row_offset + tri_active_begin;
+              }
+              else if (tri_skip_start >= 0) {
+                factors.slice(tri_skip_start, tri_row_offset - tri_skip_start).fill(0.0f);
+                tri_skip_start = -1;
+              }
+              run_active_end = tri_row_offset + tri_active_end;
+            }
+          }
+          else {
+            /* No intersection, skip this triangle row. */
+            if (run_active_begin >= 0 && tri_skip_start < 0) {
+              tri_skip_start = tri_row_offset;
+            }
+          }
+          tri_row_offset += tri_row_size;
+        }
+
+        if (run_active_begin < 0) {
+          continue;
+        }
+
+        /* Record modified spans. */
+        const int run_active_size = run_active_end - run_active_begin + 1;
+        const int run_active_x = run_x + run_active_begin;
+        tls.modified_spans.append({.x = run_active_x, .y = run_y, .size = run_active_size});
+
+        /* Push undo tiles before we edit the pixels. */
+        push_undo_tiles(image_data,
+                        tile_data.tile_number,
+                        *image_buffer,
+                        undo_tile_pushed,
+                        run_active_x,
+                        run_active_x + run_active_size - 1,
+                        run_y);
+
+        /* Blend pixels with computed factors. */
+        if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
+          paint_blend_pixels<float4>(blend_settings,
+                                     factors,
+                                     run_active_begin,
+                                     run_active_size,
+                                     std::get<MutableSpan<float4>>(mutable_buffer),
+                                     run_y * image_buffer->x + run_active_x,
+                                     run_y,
+                                     *processors,
+                                     tls.paint_blend_pixels);
+        }
+        else {
+          paint_blend_pixels<uchar4>(blend_settings,
+                                     factors,
+                                     run_active_begin,
+                                     run_active_size,
+                                     std::get<MutableSpan<uchar4>>(mutable_buffer),
+                                     run_y * image_buffer->x + run_active_x,
+                                     run_y,
+                                     *processors,
+                                     tls.paint_blend_pixels);
+        }
+      }
+    });
+
+    /* Mark the seam tiles modified and update dirty bounds. */
+    const MutableSpan<uint8_t> seam_tile_modified = image_data.seam_tile_modified.lookup(
+        tile_data.tile_number);
+    const int seam_tiles_x = (image_buffer->x + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
+    const int seam_tiles_y = (image_buffer->y + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
+    Bounds<int2> dirty_bounds = negative_bounds();
+    for (PaintLocalData &tls : all_factor_tls) {
+      for (const PaintLocalData::ModifiedSpan span : tls.modified_spans) {
+        mark_seam_tiles_modified(seam_tile_modified,
+                                 seam_tiles_x,
+                                 seam_tiles_y,
+                                 span.x,
+                                 span.x + span.size - 1,
+                                 span.y);
+        const int2 start(span.x, span.y);
+        const int2 end = start + int2(span.size + 1, 0);
+        dirty_bounds = bounds::merge(dirty_bounds, Bounds<int2>(start, end));
+      }
+    }
+    if (!dirty_bounds.is_empty()) {
+      tile_data.mark_dirty(dirty_bounds);
+    }
+
+    if (tile_data.flags.dirty) {
+      IMB_mark_dirty(image_buffer);
+    }
+    pixels_updated |= tile_data.flags.dirty;
   }
-  if (tmpibuf) {
-    IMB_freeImBuf(tmpibuf);
-  }
+
+  pixel_node.flags.dirty |= pixels_updated;
 }
 
 /* -------------------------------------------------------------------- */
-
 /** \name Fix non-manifold edge bleeding.
  * \{ */
 
-static Vector<image::TileNumber> collect_dirty_tiles(MutableSpan<bke::pbvh::MeshNode> nodes,
+static Vector<image::TileNumber> collect_dirty_tiles(MutableSpan<PixelNode> nodes,
                                                      const IndexMask &node_mask)
 {
   Vector<image::TileNumber> dirty_tiles;
@@ -441,23 +706,37 @@ static Vector<image::TileNumber> collect_dirty_tiles(MutableSpan<bke::pbvh::Mesh
   return dirty_tiles;
 }
 static void fix_non_manifold_seam_bleeding(bke::pbvh::Tree &pbvh,
-                                           Image &image,
-                                           ImageUser &image_user,
+                                           ImageData &image_data,
                                            Span<TileNumber> tile_numbers_to_fix)
 {
+  PRF_scope(ProfileCategory::Editor);
   for (image::TileNumber tile_number : tile_numbers_to_fix) {
-    bke::pbvh::pixels::copy_pixels(pbvh, image, image_user, tile_number);
+    ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_number, nullptr);
+    if (image_buffer == nullptr) {
+      continue;
+    }
+    const MutableSpan<uint32_t> undo_tile_pushed = image_data.undo_tile_pushed.lookup(tile_number);
+
+    bke::pbvh::pixels::copy_pixels(
+        pbvh,
+        image_data.image_buffers,
+        tile_number,
+        image_data.seam_tile_modified.lookup(tile_number),
+        [&](const int x_start, const int x_end, const int y) {
+          push_undo_tiles(
+              image_data, tile_number, *image_buffer, undo_tile_pushed, x_start, x_end, y);
+        });
   }
 }
 
 static void fix_non_manifold_seam_bleeding(Object &ob,
-                                           Image &image,
-                                           ImageUser &image_user,
-                                           MutableSpan<bke::pbvh::MeshNode> nodes,
+                                           ImageData &image_data,
+                                           MutableSpan<bke::pbvh::MeshNode> /*nodes*/,
+                                           MutableSpan<PixelNode> pixel_nodes,
                                            const IndexMask &node_mask)
 {
-  Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(nodes, node_mask);
-  fix_non_manifold_seam_bleeding(*bke::object::pbvh_get(ob), image, image_user, dirty_tiles);
+  Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(pixel_nodes, node_mask);
+  fix_non_manifold_seam_bleeding(*bke::object::pbvh_get(ob), image_data, dirty_tiles);
 }
 
 /** \} */
@@ -465,24 +744,6 @@ static void fix_non_manifold_seam_bleeding(Object &ob,
 }  // namespace ed::sculpt_paint::paint::image
 
 using namespace blender::ed::sculpt_paint::paint::image;
-
-bool SCULPT_paint_image_canvas_get(PaintModeSettings &paint_mode_settings,
-                                   Object &ob,
-                                   Image **r_image,
-                                   ImageUser **r_image_user)
-{
-  *r_image = nullptr;
-  *r_image_user = nullptr;
-
-  ImageData image_data;
-  if (!ImageData::init_active_image(ob, &image_data, paint_mode_settings)) {
-    return false;
-  }
-
-  *r_image = image_data.image;
-  *r_image_user = image_data.image_user;
-  return true;
-}
 
 bool SCULPT_use_image_paint_brush(PaintModeSettings &settings, Object &ob)
 {
@@ -498,32 +759,43 @@ bool SCULPT_use_image_paint_brush(PaintModeSettings &settings, Object &ob)
 }
 
 void SCULPT_do_paint_brush_image(const Depsgraph &depsgraph,
-                                 PaintModeSettings &paint_mode_settings,
                                  const Sculpt &sd,
                                  Object &ob,
                                  const IndexMask &node_mask)
 {
+  PRF_scope(ProfileCategory::Editor);
   const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
+  ed::sculpt_paint::StrokeCache &cache = *ob.runtime->sculpt_session->cache;
 
-  ImageData image_data;
-  if (!ImageData::init_active_image(ob, &image_data, paint_mode_settings)) {
+  if (!cache.image_data) {
     return;
   }
 
+  ImageData &image_data = *cache.image_data;
+
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
+  PixelData &pixel_data = *pbvh.pixels_;
+  MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
   node_mask.foreach_index(
-      [&](const int i) { do_push_undo_tile(*image_data.image, *image_data.image_user, nodes[i]); },
-      exec_mode::grain_size(1));
+      [&](const int i) { fetch_image_buffers(image_data, nodes[i], pixel_nodes[i]); });
+
+  for (Array<uint8_t> &modified : image_data.seam_tile_modified.values()) {
+    modified.as_mutable_span().fill(0);
+  }
+
   node_mask.foreach_index(
-      [&](const int i) { do_paint_pixels(depsgraph, ob, sd.paint, *brush, image_data, nodes[i]); },
+      [&](const int i) {
+        do_paint_pixels(depsgraph, ob, sd.paint, *brush, image_data, nodes[i], pixel_nodes[i]);
+      },
       exec_mode::grain_size(1));
 
-  fix_non_manifold_seam_bleeding(ob, *image_data.image, *image_data.image_user, nodes, node_mask);
+  fix_non_manifold_seam_bleeding(ob, image_data, nodes, pixel_nodes, node_mask);
 
   node_mask.foreach_index([&](const int i) {
-    bke::pbvh::pixels::mark_image_dirty(nodes[i], *image_data.image, *image_data.image_user);
+    bke::pbvh::pixels::mark_image_dirty(
+        nodes[i], pixel_nodes[i], *image_data.image, image_data.image_buffers);
   });
 }
 

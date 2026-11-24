@@ -55,6 +55,7 @@ struct wmKeyConfig;
 struct wmKeyMap;
 struct wmOperator;
 struct wmOperatorType;
+struct wmPaintCursor;
 
 namespace bke::pbvh {
 class Node;
@@ -89,9 +90,8 @@ enum class BrushSwitchMode : int8_t {
 
 namespace ed::sculpt_paint {
 
-using StrokeDone = void (*)(PaintStroke *stroke, bool is_cancel);
-
 /* stroke operator */
+#define PAINT_STROKE_MODAL_CANCEL 1
 
 struct PaintSample {
   float2 mouse = float2(0.0f, 0.0f);
@@ -108,6 +108,14 @@ struct PaintSample {
  */
 struct PaintStroke : NonCopyable, NonMovable {
  public:
+  struct StrokeStep {
+    float size;
+    float3 location;
+    float2 mouse;
+    float2 mouse_event;
+    float pressure;
+    float2 tilt;
+  };
   /* TODO: Temporary, used to assist removing usage of bContext in PaintStroke callbacks.
    * See #149378 */
   bContext *evil_C = nullptr;
@@ -121,7 +129,7 @@ struct PaintStroke : NonCopyable, NonMovable {
   Brush *brush = nullptr;
   UnifiedPaintSettings *ups = nullptr;
 
-  /* TODO: These are only public so that cursor drawing code can use them. Find a better place.*/
+  /* TODO: These are only public so that cursor drawing code can use them. Find a better place. */
   float2 last_mouse_position = float2(0.0f, 0.0f);
   bool constrain_line = false;
   float2 constrained_pos = float2(0.0f, 0.0f);
@@ -159,7 +167,7 @@ struct PaintStroke : NonCopyable, NonMovable {
   int event_type_ = 0;
   /* check if stroke variables have been initialized */
   bool stroke_init_ = false;
-  /* check if input variables have been initialized (e.g. cursor position & pressure)*/
+  /** Check if input variables have been initialized (e.g. cursor position & pressure). */
   bool input_init_ = false;
   float2 initial_mouse_ = float2(0.0f, 0.0f);
   float cached_size_pressure_ = 0.0f;
@@ -180,30 +188,37 @@ struct PaintStroke : NonCopyable, NonMovable {
 
  public:
   PaintStroke() = delete;
+  virtual ~PaintStroke() = default;
 
   /**
    * The main modal callback shared by any custom operator that implements a form of painting.
    *
    * At a high level, this function performs the following steps for interactive stroke types:
    * 1. Initialization of necessary common `PaintStroke` values.
-   * 2. Custom paint initialization via `StrokeTestStart`>
-   * 3. Create an `OperatorStrokeElement` for a given mouse position by calling `StrokeGetLocation`
+   * 2. Custom paint initialization via `test_start`>
+   * 3. Create an `OperatorStrokeElement` for a given mouse position by calling `get_location`
    *    to potentially turn screen space coordinates into object space coordinates.
-   * 4. Call `StrokeUpdateStep` to perform custom paint operation on the most recent
+   * 4. Call `update_step` to perform custom paint operation on the most recent
    *    `OperatorStrokeElement` data.
-   * 5. Tag extra redraws if necessary via `StrokeRedraw`.
+   * 5. Tag extra redraws if necessary via `redraw`.
    * 6. Return to step 3 while stroke is ongoing.
-   * 7. Call `StrokeDone` when finished to perform any cleanup or finalization.
+   * 7. Call `done` when finished to perform any cleanup or finalization.
    */
   wmOperatorStatus modal(bContext *C, wmOperator *op, const wmEvent *event);
   wmOperatorStatus exec(bContext *C, wmOperator *op);
-  /** Cancel a stroke and return to the initial state. */
-  void cancel(bContext *C, wmOperator *op);
-  /**
-   * Free internal stroke data, not a destructor due to needed parameters.
-   * TODO: This might not need to be exposed, all internal code paths should end up calling this.
+
+  /** Cancel a stroke and return to the initial state.
+   *
+   * \note Typically handled as part of modal operator actions. Consumers of this API may need
+   * to call this if returning OPERATOR_CANCELLED during the `invoke` operator callback.
    */
-  void free(bContext *C, wmOperator *op);
+  void cancel(bContext *C);
+  /** Finish a stroke, performing any necessary cleanup actions.
+   *
+   * \note Typically handled as part of modal operator actions. Consumers of this API may need
+   * to call this if returning OPERATOR_FINISHED during the `invoke` operator callback.
+   */
+  void finish(bContext *C);
 
   /* TODO: The following accessors should all be parameters passed into various callbacks */
   bool stroke_flipped() const
@@ -222,27 +237,25 @@ struct PaintStroke : NonCopyable, NonMovable {
   }
 
  protected:
-  ~PaintStroke() = default;
-  PaintStroke(bContext *C, wmOperator *op, int event_type);
+  PaintStroke(bContext *C, wmOperator *op, const wmEvent *event);
 
   /**
    * Callback function to retrieve the object space coordinates based on screen space coordinates.
-   * \param location: resulting object space coordinates
-   * \returns whether or not a value was actually found & the value in location is usable
+   * \returns whether a value was actually found & the value in location is usable
    */
-  virtual bool get_location(float location[3], const float mouse[2], bool force_original) = 0;
+  virtual std::optional<float3> get_location(float2 mouse, bool force_original) = 0;
 
   /**
    * Callback function to determine whether a stroke has started, and performing initialization.
    *
    * In many cases, this is a check to whether the stroke is over the active mesh.
    */
-  virtual bool test_start(wmOperator *op, const float mouse[2]) = 0;
+  virtual bool test_start(wmOperator *op, float2 mouse) = 0;
 
   /**
    * Callback function for performing a paint stroke for a new step.
    */
-  virtual void update_step(wmOperator *op, PointerRNA *itemptr) = 0;
+  virtual void update_step(wmOperator *op, const StrokeStep &stroke_step) = 0;
 
   /**
    * Callback function for performing necessary redraw functions based on the stroke.
@@ -259,10 +272,13 @@ struct PaintStroke : NonCopyable, NonMovable {
    *
    * \param is_cancel: Some paint modes support cancelling a stroke and returning to the initial
    * state. This parameter indicates this case so that appropriate cleanup actions can be taken.
+   * \param stroke_started: Whether the stroke started. Subclasses can use this to determine if
+   * undo steps should be created. See \test_start.
    */
-  virtual void done(bool is_cancel) = 0;
+  virtual void done(bool is_cancel, bool stroke_started) = 0;
 
-  /* TODO: This can probably be private, but `paint_image_ops_paint` depends on this */
+ private:
+  void done(bContext *C, bool is_cancel);
   bool update(bContext *C,
               const Brush &brush,
               PaintMode mode,
@@ -271,10 +287,6 @@ struct PaintStroke : NonCopyable, NonMovable {
               float pressure,
               float r_location[3],
               bool *r_location_is_set);
-
- private:
-  void stroke_done(bContext *C, wmOperator *op, bool is_cancel);
-
   void add_step(bContext *C, wmOperator *op, float2 mval, float pressure);
 
   void add_sample(int input_samples, float x, float y, float pressure);
@@ -301,7 +313,7 @@ float2 paint_stroke_jitter_pos(Paint *paint,
                                const float2 &mval);
 
 /**
- * Returns zero if the stroke dots should not be spaced, non-zero otherwise.
+ * Returns true if the stroke dots should be spaced.
  */
 bool paint_space_stroke_enabled(const Brush &br, PaintMode mode);
 /**
@@ -316,11 +328,6 @@ bool paint_supports_smooth_stroke(const Brush &brush,
                                   PaintMode mode,
                                   BrushSwitchMode brush_switch_mode);
 bool paint_supports_texture(PaintMode mode);
-
-/**
- * Called in paint_ops.cc, on each regeneration of key-maps.
- */
-wmKeyMap *paint_stroke_modal_keymap(wmKeyConfig *keyconf);
 
 class PaintModeData {
  public:
@@ -346,6 +353,9 @@ void BRUSH_OT_asset_revert(wmOperatorType *ot);
 
 }  // namespace ed::sculpt_paint
 
+/** Initialize viewport pivot from evaluated bounding box center of `ob`. */
+void paint_init_pivot(Object *ob, Scene *scene, Paint *paint);
+
 /**
  * Delete overlay cursor textures to preserve memory and invalidate all overlay flags.
  */
@@ -359,32 +369,16 @@ bool weight_paint_mode_poll(bContext *C);
 bool weight_paint_mode_region_view3d_poll(bContext *C);
 bool vertex_paint_poll(bContext *C);
 bool vertex_paint_poll_ignore_tool(bContext *C);
-/**
- * Returns true if vertex paint mode is active.
- */
 bool vertex_paint_mode_poll(bContext *C);
-
-using VPaintTransform_Callback = void (*)(const float col[3],
-                                          const void *user_data,
-                                          float r_col[3]);
 
 void PAINT_OT_weight_paint_toggle(wmOperatorType *ot);
 void PAINT_OT_weight_paint(wmOperatorType *ot);
 void PAINT_OT_weight_set(wmOperatorType *ot);
 
-enum {
-  WPAINT_GRADIENT_TYPE_LINEAR,
-  WPAINT_GRADIENT_TYPE_RADIAL,
-};
 void PAINT_OT_weight_gradient(wmOperatorType *ot);
 
 void PAINT_OT_vertex_paint_toggle(wmOperatorType *ot);
 void PAINT_OT_vertex_paint(wmOperatorType *ot);
-
-/**
- * \note weight-paint has an equivalent function: #ED_wpaint_blend_tool
- */
-unsigned int ED_vpaint_blend_tool(int tool, uint col, uint paintcol, int alpha_i);
 
 /* `paint_vertex_weight_utils.cc` */
 
@@ -393,8 +387,6 @@ unsigned int ED_vpaint_blend_tool(int tool, uint col, uint paintcol, int alpha_i
  *
  * \return The final weight, note that this is _not_ clamped from [0-1].
  * Clamping must be done on the final #MDeformWeight.weight
- *
- * \note vertex-paint has an equivalent function: #ED_vpaint_blend_tool
  */
 float ED_wpaint_blend_tool(int tool, float weight, float paintval, float alpha);
 /* Utility for tools to ensure vertex groups exist before they begin. */
@@ -445,8 +437,7 @@ struct ImagePaintPartialRedraw {
 
 bool image_texture_paint_poll(bContext *C);
 bool image_paint_poll_ignore_tool(bContext *C);
-void imapaint_image_update(
-    SpaceImage *sima, Image *image, ImBuf *ibuf, ImageUser *iuser, short texpaint);
+void imapaint_image_update(ImBuf *ibuf);
 ImagePaintPartialRedraw *get_imapaintpartial();
 void set_imapaintpartial(ImagePaintPartialRedraw *ippr);
 void imapaint_region_tiles(
@@ -454,7 +445,7 @@ void imapaint_region_tiles(
 bool get_imapaint_zoom(bContext *C, float *zoomx, float *zoomy);
 void *paint_2d_new_stroke(bContext *, wmOperator *, BrushStrokeMode mode);
 void paint_2d_redraw(const bContext *C, void *ps, bool final);
-void paint_2d_stroke_done(void *ps);
+void paint_2d_stroke_done(void *ps, wmPaintCursor *cursor);
 void paint_2d_stroke(void *ps,
                      const float prev_mval[2],
                      const float mval[2],
@@ -487,7 +478,7 @@ void paint_proj_stroke(const bContext *C,
                        float distance,
                        float size);
 void paint_proj_redraw(const bContext *C, void *ps_handle_p, bool final);
-void paint_proj_stroke_done(void *ps_handle_p);
+void paint_proj_stroke_done(void *ps_handle_p, wmPaintCursor *cursor);
 
 void paint_brush_color_get(const Paint *paint,
                            Brush *br,
@@ -559,19 +550,6 @@ void SCULPT_OT_uv_sculpt_relax(wmOperatorType *ot);
 void SCULPT_OT_uv_sculpt_pinch(wmOperatorType *ot);
 
 /* paint_utils.cc */
-
-/**
- * Convert the object-space axis-aligned bounding box (expressed as
- * its minimum and maximum corners) into a screen-space rectangle,
- * returns zero if the result is empty.
- */
-bool paint_convert_bb_to_rect(rcti *rect,
-                              const float bb_min[3],
-                              const float bb_max[3],
-                              const ARegion &region,
-                              const RegionView3D &rv3d,
-                              const Object &ob);
-
 float paint_calc_object_space_radius(const ViewContext &vc,
                                      const float3 &center,
                                      float pixel_radius);
@@ -588,9 +566,6 @@ bool paint_get_tex_pixel(const MTex *mtex,
                          float r_rgba[4]);
 
 void paint_stroke_operator_properties(wmOperatorType *ot);
-
-void BRUSH_OT_curve_preset(wmOperatorType *ot);
-void BRUSH_OT_sculpt_curves_falloff_preset(wmOperatorType *ot);
 
 void PAINT_OT_face_select_linked(wmOperatorType *ot);
 void PAINT_OT_face_select_linked_pick(wmOperatorType *ot);
@@ -611,11 +586,10 @@ void PAINT_OT_vert_select_more(wmOperatorType *ot);
 void PAINT_OT_vert_select_less(wmOperatorType *ot);
 void PAINT_OT_vert_select_loop(wmOperatorType *ot);
 
+bool facemask_paint_poll(bContext *C);
 bool vert_paint_poll(bContext *C);
 bool mask_paint_poll(bContext *C);
 bool paint_curve_poll(bContext *C);
-
-bool facemask_paint_poll(bContext *C);
 
 namespace ed::sculpt_paint {
 
@@ -659,6 +633,7 @@ inline float3 symmetry_flip(const float3 &src, const ePaintSymmetryFlags symm)
 }  // namespace ed::sculpt_paint
 
 /* `paint_curve.cc` */
+#define PAINT_CURVE_NUM_SEGMENTS 40
 
 void PAINTCURVE_OT_new(wmOperatorType *ot);
 void PAINTCURVE_OT_add_point(wmOperatorType *ot);
@@ -683,65 +658,15 @@ struct BlurKernel {
 BlurKernel *paint_new_blur_kernel(Brush *br, bool proj);
 void paint_delete_blur_kernel(BlurKernel *);
 
-/** Initialize viewport pivot from evaluated bounding box center of `ob`. */
-void paint_init_pivot(Object *ob, Scene *scene, Paint *paint);
+/* palette.cc */
 
-/* paint curve defines */
-#define PAINT_CURVE_NUM_SEGMENTS 40
+void PALETTE_OT_new(wmOperatorType *ot);
+void PALETTE_OT_color_add(wmOperatorType *ot);
+void PALETTE_OT_color_delete(wmOperatorType *ot);
 
-namespace ed::sculpt_paint::vwpaint {
-struct NormalAnglePrecalc {
-  bool do_mask_normal;
-  /* what angle to mask at */
-  float angle;
-  /* cos(angle), faster to compare */
-  float angle__cos;
-  float angle_inner;
-  float angle_inner__cos;
-  /* difference between angle and angle_inner, for easy access */
-  float angle_range;
-};
-
-void view_angle_limits_init(NormalAnglePrecalc *a, float angle, bool do_mask_normal);
-float view_angle_limits_apply_falloff(const NormalAnglePrecalc *a, float angle_cos, float *mask_p);
-bool test_brush_angle_falloff(const Brush &brush,
-                              const NormalAnglePrecalc &normal_angle_precalc,
-                              float angle_cos,
-                              float *brush_strength);
-bool use_normal(const VPaint &vp);
-
-bool brush_use_accumulate_ex(const Brush &brush, eObjectMode ob_mode);
-bool brush_use_accumulate(const VPaint &vp);
-
-void get_brush_alpha_data(const SculptSession &ss,
-                          const Paint &paint,
-                          const Brush &brush,
-                          float *r_brush_size_pressure,
-                          float *r_brush_alpha_value,
-                          float *r_brush_alpha_pressure);
-
-void init_stroke(Depsgraph &depsgraph, Object &ob);
-
-IndexMask pbvh_gather_generic(const Depsgraph &depsgraph,
-                              const Object &ob,
-                              const VPaint &wp,
-                              const Brush &brush,
-                              IndexMaskMemory &memory);
-
-void mode_enter_generic(
-    Main &bmain, Depsgraph &depsgraph, Scene &scene, Object &ob, eObjectMode mode_flag);
-void mode_exit_generic(Object &ob, eObjectMode mode_flag);
-bool mode_toggle_poll_test(bContext *C);
-
-void smooth_brush_toggle_off(Paint *paint, StrokeCache *cache);
-void smooth_brush_toggle_on(Main *bmain, Paint *paint, StrokeCache *cache);
-
-/** Initialize the stroke cache variants from operator properties. */
-void update_cache_variants(const Depsgraph &depsgraph, VPaint &vp, Object &ob, PointerRNA *ptr);
-/** Initialize the stroke cache invariants from operator properties. */
-void update_cache_invariants(
-    Main *bmain, VPaint &vp, SculptSession &ss, wmOperator *op, const float mval[2]);
-void last_stroke_update(const float location[3], Paint &paint);
-}  // namespace ed::sculpt_paint::vwpaint
+void PALETTE_OT_extract_from_image(wmOperatorType *ot);
+void PALETTE_OT_sort(wmOperatorType *ot);
+void PALETTE_OT_color_move(wmOperatorType *ot);
+void PALETTE_OT_join(wmOperatorType *ot);
 
 }  // namespace blender

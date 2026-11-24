@@ -15,6 +15,7 @@
 #include "BLI_multi_value_map.hh"
 #include "BLI_mutex.hh"
 #include "BLI_set.hh"
+#include "BLI_ustring.hh"
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
@@ -25,6 +26,7 @@
 #include "BKE_node_tree_interface.hh"
 
 #include "NOD_socket_usage_inference_fwd.hh"
+#include "NOD_warning.hh"
 
 namespace blender {
 
@@ -33,14 +35,14 @@ struct bNodeSocket;
 struct bNodeTree;
 
 namespace nodes {
-struct FieldInferencingInterface;
-struct GeometryNodesEvalDependencies;
+struct EvalDependencies;
+struct GeneratedTreeSrnaData;
 class NodeDeclaration;
 struct GeometryNodesLazyFunctionGraphInfo;
 struct StructureTypeInterface;
-namespace anonymous_attribute_lifetime {
+namespace reference_lifetimes {
 }
-namespace aal = anonymous_attribute_lifetime;
+namespace rl = reference_lifetimes;
 namespace gizmos {
 struct TreeGizmoPropagation;
 }
@@ -159,10 +161,15 @@ class bNodeTreeRuntime : NonCopyable, NonMovable {
    */
   bNodeTreeExec *execdata = nullptr;
 
-  /** Information about how inputs and outputs of the node group interact with fields. */
-  std::unique_ptr<nodes::FieldInferencingInterface> field_inferencing_interface;
-  /** Field status for every socket, accessed with #bNodeSocket::index_in_tree(). */
-  Array<FieldSocketState> field_states;
+  /** Contains RNA types generated for the geometry nodes modifier interface. */
+  std::shared_ptr<nodes::GeneratedTreeSrnaData> geometry_nodes_srna_data;
+  /** Contains RNA types generated for the compositor strip modifier interface. */
+  std::shared_ptr<nodes::GeneratedTreeSrnaData> compositor_nodes_srna_data;
+  /** Contains RNA types generated for the compositor effect strip interface. */
+  std::shared_ptr<nodes::GeneratedTreeSrnaData> compositor_effect_nodes_srna_data;
+  /** Contains RNA types generated for the scene compositor effect interface. */
+  std::shared_ptr<nodes::GeneratedTreeSrnaData> scene_compositor_effect_srna_data;
+
   /** Information about usage of anonymous attributes within the group. */
   std::unique_ptr<node_tree_reference_lifetimes::ReferenceLifetimesInfo> reference_lifetimes_info;
   std::unique_ptr<nodes::gizmos::TreeGizmoPropagation> gizmo_propagation;
@@ -198,9 +205,9 @@ class bNodeTreeRuntime : NonCopyable, NonMovable {
 
   /**
    * Error messages for shading nodes. Those don't have more contextual information yet. Maps
-   * #bNode::identifier to error messages.
+   * #bNode::identifier to warnings.
    */
-  Map<int32_t, VectorSet<std::string>> shader_node_errors;
+  Map<int32_t, VectorSet<nodes::NodeWarning>> shader_node_errors;
   Mutex shader_node_errors_mutex;
 
   /**
@@ -235,15 +242,9 @@ class bNodeTreeRuntime : NonCopyable, NonMovable {
    * Cache of dependencies used by the node tree itself. Does not account for data that's passed
    * into the node tree from the outside.
    * NOTE: The node tree may reference additional data-blocks besides the ones included here. But
-   * those are not used when the node tree is evaluated by Geometry Nodes.
+   * those are not used when the node tree is evaluated.
    */
-  std::unique_ptr<nodes::GeometryNodesEvalDependencies> geometry_nodes_eval_dependencies;
-
-  /**
-   * Node previews for the compositor.
-   * Only available in base node trees (e.g. scene->compositing_node_group).
-   */
-  Map<bNodeInstanceKey, bNodePreview> previews;
+  std::unique_ptr<nodes::EvalDependencies> eval_dependencies;
 
   /** Only valid when #topology_cache_is_dirty is false. */
   Vector<bNodeLink *> links;
@@ -273,6 +274,9 @@ class bNodeSocketRuntime : NonCopyable, NonMovable {
    * #AllowUsingOutdatedInfo.
    */
   const nodes::SocketDeclaration *declaration = nullptr;
+
+  /** This is set eagerly when the socket identifier is set. */
+  UString identifier_ustr;
 
   /** #eNodeTreeChangedFlag. */
   uint32_t changed_flag = 0;
@@ -401,8 +405,8 @@ class bNodeRuntime : NonCopyable, NonMovable {
   /** Only valid if #topology_cache_is_dirty is false. */
   Vector<bNodeSocket *> inputs;
   Vector<bNodeSocket *> outputs;
-  Map<StringRefNull, bNodeSocket *> inputs_by_identifier;
-  Map<StringRefNull, bNodeSocket *> outputs_by_identifier;
+  Map<UString, bNodeSocket *> inputs_by_identifier;
+  Map<UString, bNodeSocket *> outputs_by_identifier;
   bool has_available_linked_inputs = false;
   bool has_available_linked_outputs = false;
   Vector<bNode *> direct_children_in_frame;
@@ -476,10 +480,6 @@ inline bool topology_cache_is_available(const bNodeSocket &socket)
 
 }  // namespace node_tree_runtime
 
-namespace node_field_inferencing {
-bool update_field_inferencing(const bNodeTree &tree);
-}
-
 namespace node_structure_type_inferencing {
 bool update_structure_type_interface(bNodeTree &tree);
 }
@@ -514,16 +514,16 @@ inline const bNode *bNodeTree::node_by_id(const int32_t identifier) const
   return node ? *node : nullptr;
 }
 
-inline Span<bNode *> bNodeTree::nodes_by_type(const StringRefNull type_idname)
+inline Span<bNode *> bNodeTree::nodes_by_type(const UString type_idname)
 {
   BLI_assert(bke::node_tree_runtime::topology_cache_is_available(*this));
-  return this->runtime->nodes_by_type.lookup(bke::node_type_find(type_idname.c_str()));
+  return this->runtime->nodes_by_type.lookup(bke::node_type_find(type_idname));
 }
 
-inline Span<const bNode *> bNodeTree::nodes_by_type(const StringRefNull type_idname) const
+inline Span<const bNode *> bNodeTree::nodes_by_type(const UString type_idname) const
 {
   BLI_assert(bke::node_tree_runtime::topology_cache_is_available(*this));
-  return this->runtime->nodes_by_type.lookup(bke::node_type_find(type_idname.c_str()));
+  return this->runtime->nodes_by_type.lookup(bke::node_type_find(type_idname));
 }
 
 inline Span<const bNode *> bNodeTree::toposort_left_to_right() const
@@ -588,12 +588,12 @@ inline const bNode *bNodeTree::group_output_node() const
 
 inline Span<bNode *> bNodeTree::group_input_nodes()
 {
-  return this->nodes_by_type("NodeGroupInput");
+  return this->nodes_by_type("NodeGroupInput"_ustr);
 }
 
 inline Span<const bNode *> bNodeTree::group_input_nodes() const
 {
-  return this->nodes_by_type("NodeGroupInput");
+  return this->nodes_by_type("NodeGroupInput"_ustr);
 }
 
 inline Span<const bNodeSocket *> bNodeTree::all_input_sockets() const
@@ -832,25 +832,25 @@ inline const bNodeSocket &bNode::output_socket(int index) const
   return *this->runtime->outputs[index];
 }
 
-inline const bNodeSocket *bNode::input_by_identifier(StringRef identifier) const
+inline const bNodeSocket *bNode::input_by_identifier(UString identifier) const
 {
   BLI_assert(bke::node_tree_runtime::topology_cache_is_available(*this));
   return this->runtime->inputs_by_identifier.lookup_default_as(identifier, nullptr);
 }
 
-inline const bNodeSocket *bNode::output_by_identifier(StringRef identifier) const
+inline const bNodeSocket *bNode::output_by_identifier(UString identifier) const
 {
   BLI_assert(bke::node_tree_runtime::topology_cache_is_available(*this));
   return this->runtime->outputs_by_identifier.lookup_default_as(identifier, nullptr);
 }
 
-inline bNodeSocket *bNode::input_by_identifier(StringRef identifier)
+inline bNodeSocket *bNode::input_by_identifier(UString identifier)
 {
   BLI_assert(bke::node_tree_runtime::topology_cache_is_available(*this));
   return this->runtime->inputs_by_identifier.lookup_default_as(identifier, nullptr);
 }
 
-inline bNodeSocket *bNode::output_by_identifier(StringRef identifier)
+inline bNodeSocket *bNode::output_by_identifier(UString identifier)
 {
   BLI_assert(bke::node_tree_runtime::topology_cache_is_available(*this));
   return this->runtime->outputs_by_identifier.lookup_default_as(identifier, nullptr);
@@ -916,7 +916,7 @@ inline bool bNode::is_undefined() const
   return this->typeinfo == &bke::NodeTypeUndefined;
 }
 
-inline bool bNode::is_type(const StringRef query_idname) const
+inline bool bNode::is_type(const UString query_idname) const
 {
   return this->typeinfo->is_type(query_idname);
 }
@@ -1005,6 +1005,11 @@ inline int bNodeSocket::index_in_all_outputs() const
   BLI_assert(bke::node_tree_runtime::topology_cache_is_available(*this));
   BLI_assert(this->is_output());
   return this->runtime->index_in_inout_sockets;
+}
+
+inline UString bNodeSocket::identifier_ustr() const
+{
+  return this->runtime->identifier_ustr;
 }
 
 inline bool bNodeSocket::is_user_hidden() const

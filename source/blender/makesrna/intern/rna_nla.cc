@@ -79,9 +79,9 @@ const EnumPropertyItem rna_enum_nla_mode_extend_items[] = {
 #  include <math.h>
 #  include <stdio.h>
 
-#  include "BLI_listbase.h"
-#  include "BLI_string.h"
-#  include "BLI_string_utf8.h"
+#  include "BLI_listbase.hh"
+#  include "BLI_string.hh"
+#  include "BLI_string_utf8.hh"
 
 /* needed for some of the validation stuff... */
 #  include "BKE_anim_data.hh"
@@ -445,7 +445,7 @@ static void rna_NlaStrip_action_set(PointerRNA *ptr, PointerRNA value, ReportLis
 {
   using namespace animrig;
   BLI_assert(ptr->owner_id);
-  BLI_assert(ptr->data);
+  BLI_assert(*ptr);
 
   ID &animated_id = *ptr->owner_id;
   NlaStrip &strip = *static_cast<NlaStrip *>(ptr->data);
@@ -689,6 +689,20 @@ static void rna_NlaStrip_remove(
 
   DEG_relations_tag_update(bmain);
   DEG_id_tag_update_ex(bmain, id, ID_RECALC_ANIMATION | ID_RECALC_SYNC_TO_EVAL);
+}
+
+static std::optional<std::string> rna_NlaTrack_path(const PointerRNA *ptr)
+{
+  const NlaTrack *nlt = static_cast<const NlaTrack *>(ptr->data);
+  const AnimData *adt = BKE_animdata_from_id(ptr->owner_id);
+
+  if (!adt) {
+    return "";
+  }
+
+  char name_esc[sizeof(nlt->name) * 2];
+  BLI_str_escape(name_esc, nlt->name, sizeof(name_esc));
+  return fmt::format("animation_data.nla_tracks[\"{}\"]", name_esc);
 }
 
 /* Set the 'solo' setting for the given NLA-track, making sure that it is the only one
@@ -1165,6 +1179,7 @@ static void rna_api_nlatrack_strips(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
   /* return type */
   parm = RNA_def_pointer(func, "strip", "NlaStrip", "", "New NLA Strip");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "remove", "rna_NlaStrip_remove");
@@ -1184,6 +1199,7 @@ static void rna_def_nlatrack(BlenderRNA *brna)
   srna = RNA_def_struct(brna, "NlaTrack", nullptr);
   RNA_def_struct_ui_text(
       srna, "NLA Track", "An animation layer containing Actions referenced as NLA strips");
+  RNA_def_struct_path_func(srna, "rna_NlaTrack_path");
   RNA_def_struct_ui_icon(srna, ICON_NLA);
 
   /* strips collection */

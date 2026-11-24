@@ -18,7 +18,7 @@
 #include "BLI_color.hh"
 #include "BLI_color_mix.hh"
 #include "BLI_enumerable_thread_specific.hh"
-#include "BLI_math_geom.h"
+#include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
 #include "BLI_vector.hh"
@@ -56,7 +56,6 @@
 #include "ED_image.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
-#include "ED_object_vgroup.hh"
 #include "ED_paint.hh"
 #include "ED_screen.hh"
 #include "ED_sculpt.hh"
@@ -69,16 +68,17 @@
 
 #include "../paint_intern.hh" /* own include */
 #include "mesh_brush_common.hh"
+#include "mesh_paint.hh"
 #include "sculpt_automask.hh"
 #include "sculpt_intern.hh"
 #include "sculpt_pose.hh"
+#include "vw_paint_intern.hh" /* own include */
 
 namespace blender {
 
 using bke::AttrDomain;
 using namespace color;
 using namespace ed::sculpt_paint; /* For vwpaint namespace. */
-using ed::sculpt_paint::vwpaint::NormalAnglePrecalc;
 
 static CLG_LogRef LOG = {"paint.vertex"};
 
@@ -122,67 +122,27 @@ template<typename BlendType> struct VPaintAverageAccum {
   BlendType value[3];
 };
 
+/** \} */
+
 namespace ed::sculpt_paint::vwpaint {
 
 /* -------------------------------------------------------------------- */
 /** \name Shared vertex/weight paint code.
  * \{ */
 
-void view_angle_limits_init(NormalAnglePrecalc *a, float angle, bool do_mask_normal)
+bool test_brush_angle_falloff(const Brush &brush, const float angle_cos)
 {
-  angle = RAD2DEGF(angle);
-  a->do_mask_normal = do_mask_normal;
-  if (do_mask_normal) {
-    a->angle_inner = angle;
-    a->angle = (a->angle_inner + 90.0f) * 0.5f;
-  }
-  else {
-    a->angle_inner = a->angle = angle;
-  }
-
-  a->angle_inner *= float(M_PI_2 / 90);
-  a->angle *= float(M_PI_2 / 90);
-  a->angle_range = a->angle - a->angle_inner;
-
-  if (a->angle_range <= 0.0f) {
-    a->do_mask_normal = false; /* no need to do blending */
-  }
-
-  a->angle__cos = cosf(a->angle);
-  a->angle_inner__cos = cosf(a->angle_inner);
-}
-
-float view_angle_limits_apply_falloff(const NormalAnglePrecalc *a, float angle_cos, float *mask_p)
-{
-  if (angle_cos <= a->angle__cos) {
-    /* outsize the normal limit */
-    return false;
-  }
-  if (angle_cos < a->angle_inner__cos) {
-    *mask_p *= (a->angle - acosf(angle_cos)) / a->angle_range;
+  if ((brush.flag & BRUSH_FRONTFACE) == 0) {
     return true;
   }
-  return true;
-}
 
-bool test_brush_angle_falloff(const Brush &brush,
-                              const NormalAnglePrecalc &normal_angle_precalc,
-                              const float angle_cos,
-                              float *brush_strength)
-{
-  if (((brush.flag & BRUSH_FRONTFACE) == 0 || (angle_cos > 0.0f)) &&
-      ((brush.flag & BRUSH_FRONTFACE_FALLOFF) == 0 ||
-       vwpaint::view_angle_limits_apply_falloff(&normal_angle_precalc, angle_cos, brush_strength)))
-  {
-    return true;
-  }
-  return false;
+  return angle_cos > 0.0f;
 }
 
 bool use_normal(const VPaint &vp)
 {
   const Brush &brush = *BKE_paint_brush_for_read(&vp.paint);
-  return ((brush.flag & BRUSH_FRONTFACE) != 0) || ((brush.flag & BRUSH_FRONTFACE_FALLOFF) != 0);
+  return ((brush.flag & BRUSH_FRONTFACE) != 0);
 }
 
 bool brush_use_accumulate_ex(const Brush &brush, const eObjectMode ob_mode)
@@ -199,9 +159,9 @@ bool brush_use_accumulate(const VPaint &vp)
   return brush_use_accumulate_ex(*brush, eObjectMode(vp.paint.runtime->ob_mode));
 }
 
-void init_stroke(Depsgraph &depsgraph, Object &ob)
+void init_stroke(const wmOperator &op, Main &main, Paint &paint, Depsgraph &depsgraph, Object &ob)
 {
-  BKE_sculpt_update_object_for_edit(&depsgraph, &ob, true);
+  BKE_sculptsession_update_for_edit(&depsgraph, &ob, true);
   SculptSession &ss = *ob.runtime->sculpt_session;
 
   /* Ensure ss.cache is allocated.  It will mostly be initialized in
@@ -209,156 +169,35 @@ void init_stroke(Depsgraph &depsgraph, Object &ob)
    */
   if (!ss.cache) {
     ss.cache = MEM_new<StrokeCache>(__func__);
+    ss.cache->toggle_settings = vwpaint::create_toggle_settings(op, main, paint);
   }
 }
 
-IndexMask pbvh_gather_generic(const Depsgraph &depsgraph,
-                              const Object &ob,
-                              const VPaint &wp,
-                              const Brush &brush,
-                              IndexMaskMemory &memory)
+void update_sculpt_normal(const Depsgraph &depsgraph,
+                          const Object &ob,
+                          const VPaint &vp,
+                          const Brush &brush,
+                          const IndexMask node_mask)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
-  const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-  const bool use_normal = vwpaint::use_normal(wp);
-  IndexMask nodes;
 
-  /* Build a list of all nodes that are potentially within the brush's area of influence */
+  const bool use_normal = vwpaint::use_normal(vp);
+
+  if (!use_normal) {
+    ss.cache->sculpt_normal_symm = float3(0);
+    return;
+  }
+
   if (brush.falloff_shape == PAINT_FALLOFF_SHAPE_SPHERE) {
-    nodes = bke::pbvh::search_nodes(pbvh, memory, [&](const bke::pbvh::Node &node) {
-      return node_in_sphere(node, ss.cache->location_symm, ss.cache->radius_squared, true);
-    });
-
+    /* TODO: This is inefficient for symmetry */
     ss.cache->sculpt_normal_symm =
-        use_normal ? calc_area_normal(depsgraph, brush, ob, nodes).value_or(float3(0)) : float3(0);
-  }
-  else {
-    const DistRayAABB_Precalc ray_dist_precalc = dist_squared_ray_to_aabb_v3_precalc(
-        ss.cache->location_symm, ss.cache->view_normal_symm);
-    nodes = bke::pbvh::search_nodes(pbvh, memory, [&](const bke::pbvh::Node &node) {
-      return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius_squared, true);
-    });
-
-    ss.cache->sculpt_normal_symm = use_normal ? ss.cache->view_normal_symm : float3(0);
-  }
-  return nodes;
-}
-
-/** Toggle operator for turning vertex paint mode on or off (copied from `sculpt.cc`) */
-static void init_session(Main &bmain,
-                         Depsgraph &depsgraph,
-                         Scene &scene,
-                         Paint &paint,
-                         Object &ob,
-                         eObjectMode object_mode)
-{
-  /* Create persistent sculpt mode data */
-  BKE_sculpt_toolsettings_data_ensure(&bmain, &scene);
-
-  BLI_assert(ob.runtime->sculpt_session == nullptr);
-  ob.runtime->sculpt_session = MEM_new<SculptSession>(__func__);
-  ob.runtime->sculpt_session->mode_type = object_mode;
-  BKE_sculpt_update_object_for_edit(&depsgraph, &ob, true);
-
-  ensure_valid_pivot(ob, paint);
-}
-
-void mode_enter_generic(
-    Main &bmain, Depsgraph &depsgraph, Scene &scene, Object &ob, const eObjectMode mode_flag)
-{
-  ob.mode |= mode_flag;
-  Mesh *mesh = BKE_mesh_from_object(&ob);
-
-  /* Same as sculpt mode, make sure we don't have cached derived mesh which
-   * points to freed arrays.
-   */
-  BKE_object_free_derived_caches(&ob);
-
-  Paint *paint = nullptr;
-  if (mode_flag == OB_MODE_VERTEX_PAINT) {
-    const PaintMode paint_mode = PaintMode::Vertex;
-    ED_mesh_color_ensure(mesh, nullptr);
-
-    BKE_paint_ensure(scene.toolsettings, reinterpret_cast<Paint **>(&scene.toolsettings->vpaint));
-    paint = BKE_paint_get_active_from_paintmode(&scene, paint_mode);
-    ED_paint_cursor_start(paint, vertex_paint_poll);
-    BKE_paint_init(&bmain, &scene, paint_mode);
-  }
-  else if (mode_flag == OB_MODE_WEIGHT_PAINT) {
-    const PaintMode paint_mode = PaintMode::Weight;
-
-    BKE_paint_ensure(scene.toolsettings, reinterpret_cast<Paint **>(&scene.toolsettings->wpaint));
-    paint = BKE_paint_get_active_from_paintmode(&scene, paint_mode);
-    ED_paint_cursor_start(paint, weight_paint_poll);
-    BKE_paint_init(&bmain, &scene, paint_mode);
-
-    /* weight paint specific */
-    ED_mesh_mirror_spatial_table_end(&ob);
-    ed::object::vgroup_sync_from_pose(&ob);
-  }
-  else {
-    BLI_assert(0);
+        calc_area_normal(depsgraph, brush, ob, node_mask).value_or(float3(0));
+    return;
   }
 
-  /* Create vertex/weight paint mode session data */
-  if (ob.runtime->sculpt_session) {
-    MEM_delete(ob.runtime->sculpt_session->cache);
-    ob.runtime->sculpt_session->cache = nullptr;
-    BKE_sculptsession_free(&ob);
-  }
-
-  BLI_assert(paint != nullptr);
-  init_session(bmain, depsgraph, scene, *paint, ob, mode_flag);
-
-  /* Flush object mode. */
-  DEG_id_tag_update(&ob.id, ID_RECALC_SYNC_TO_EVAL);
-}
-
-void mode_exit_generic(Object &ob, const eObjectMode mode_flag)
-{
-  Mesh *mesh = BKE_mesh_from_object(&ob);
-  ob.mode &= ~mode_flag;
-
-  if (mode_flag == OB_MODE_VERTEX_PAINT) {
-    if (mesh->editflag & ME_EDIT_PAINT_FACE_SEL) {
-      bke::mesh_select_face_flush(*mesh);
-    }
-    else if (mesh->editflag & ME_EDIT_PAINT_VERT_SEL) {
-      bke::mesh_select_vert_flush(*mesh);
-    }
-  }
-  else if (mode_flag == OB_MODE_WEIGHT_PAINT) {
-    if (mesh->editflag & ME_EDIT_PAINT_VERT_SEL) {
-      bke::mesh_select_vert_flush(*mesh);
-    }
-    else if (mesh->editflag & ME_EDIT_PAINT_FACE_SEL) {
-      bke::mesh_select_face_flush(*mesh);
-    }
-  }
-  else {
-    BLI_assert(0);
-  }
-
-  /* If the cache is not released by a cancel or a done, free it now. */
-  if (ob.runtime->sculpt_session) {
-    MEM_delete(ob.runtime->sculpt_session->cache);
-    ob.runtime->sculpt_session->cache = nullptr;
-  }
-
-  BKE_sculptsession_free(&ob);
-
-  paint_cursor_delete_textures();
-
-  if (mode_flag == OB_MODE_WEIGHT_PAINT) {
-    ED_mesh_mirror_spatial_table_end(&ob);
-    ED_mesh_mirror_topo_table_end(&ob);
-  }
-
-  /* Never leave derived meshes behind. */
-  BKE_object_free_derived_caches(&ob);
-
-  /* Flush object mode. */
-  DEG_id_tag_update(&ob.id, ID_RECALC_SYNC_TO_EVAL);
+  /* TODO: This should be removed after the normal is fixed */
+  BLI_assert(brush.falloff_shape == PAINT_FALLOFF_SHAPE_TUBE);
+  ss.cache->sculpt_normal_symm = ss.cache->view_normal_symm;
 }
 
 bool mode_toggle_poll_test(bContext *C)
@@ -379,103 +218,76 @@ void smooth_brush_toggle_off(Paint *paint, StrokeCache *cache)
   /* The current brush should match with what we have stored in the cache. */
   BLI_assert(brush == cache->brush);
 
-  /* If saved_active_brush is not set, brush was not switched/affected in
+  /* If original_active_brush is not set, brush was not switched/affected in
    * smooth_brush_toggle_on(). */
-  if (cache->saved_active_brush) {
-    BKE_brush_size_set(paint, brush, cache->saved_smooth_size);
-    BKE_paint_brush_set(paint, cache->saved_active_brush);
-    cache->saved_active_brush = nullptr;
+  if (cache->toggle_settings.original_active_brush) {
+    BKE_brush_size_set(paint, brush, cache->toggle_settings.original_brush_size);
+    BKE_paint_brush_set(paint, cache->toggle_settings.original_active_brush);
+    cache->toggle_settings.original_active_brush = nullptr;
   }
 }
-void update_cache_invariants(
-    Main *bmain, VPaint &vp, SculptSession &ss, wmOperator *op, const float mval[2])
+
+StrokeToggleSettings create_toggle_settings(const wmOperator &op, Main &bmain, Paint &paint)
 {
-  PaintStroke *stroke = static_cast<PaintStroke *>(op->customdata);
-  StrokeCache *cache;
-  bke::PaintRuntime &paint_runtime = *vp.paint.runtime;
-  ViewContext *vc = &stroke->vc;
-  Object &ob = *stroke->object;
-  float mat[3][3];
-  float view_dir[3] = {0.0f, 0.0f, 1.0f};
+  const BrushStrokeMode stroke_mode = BrushStrokeMode(RNA_enum_get(op.ptr, "mode"));
+  const BrushSwitchMode brush_switch_mode = BrushSwitchMode(RNA_enum_get(op.ptr, "brush_toggle"));
+  const bool pen_flip = RNA_boolean_get(op.ptr, "pen_flip");
 
-  /* VW paint needs to allocate stroke cache before update is called. */
-  if (!ss.cache) {
-    cache = MEM_new<StrokeCache>(__func__);
-    ss.cache = cache;
-  }
-  else {
-    cache = ss.cache;
-  }
+  StrokeToggleSettings toggle_settings;
 
-  /* Initial mouse location */
-  if (mval) {
-    copy_v2_v2(cache->initial_mouse, mval);
-  }
-  else {
-    zero_v2(cache->initial_mouse);
-  }
-
-  const auto mode = BrushStrokeMode(RNA_enum_get(op->ptr, "mode"));
-  cache->invert = mode == BrushStrokeMode::Invert;
-
-  const auto brush_switch_mode = BrushSwitchMode(RNA_enum_get(op->ptr, "brush_toggle"));
-  cache->alt_smooth = brush_switch_mode == BrushSwitchMode::Smooth;
+  toggle_settings.invert = stroke_mode == BrushStrokeMode::Invert || pen_flip;
+  toggle_settings.alt_smooth = brush_switch_mode == BrushSwitchMode::Smooth;
   /* not very nice, but with current events system implementation
    * we can't handle brush appearance inversion hotkey separately (sergey) */
-  if (cache->invert) {
-    paint_runtime.draw_inverted = true;
-  }
-  else {
-    paint_runtime.draw_inverted = false;
+
+  if (toggle_settings.alt_smooth) {
+    vwpaint::smooth_brush_toggle_on(&bmain, &paint, toggle_settings);
   }
 
-  if (cache->alt_smooth) {
-    vwpaint::smooth_brush_toggle_on(bmain, &vp.paint, cache);
-  }
+  return toggle_settings;
+}
 
-  copy_v2_v2(cache->mouse, cache->initial_mouse);
-  const Brush *brush = BKE_paint_brush(&vp.paint);
-  /* Truly temporary data that isn't stored in properties */
-  cache->vc = vc;
-  cache->brush = brush;
-  cache->paint = &vp.paint;
-  cache->first_time = true;
+void update_cache_invariants(VPaint &vp, SculptSession &ss, wmOperator *op, const float mval[2])
+{
+  PaintStroke *stroke = static_cast<PaintStroke *>(op->customdata);
+  StrokeCache *cache = ss.cache;
+  ViewContext *vc = &stroke->vc;
 
-  /* cache projection matrix */
-  cache->projection_mat = ED_view3d_ob_project_mat_get(cache->vc->rv3d, &ob);
+  stroke_cache_common_init(*vc, vp.paint, *stroke->brush, *stroke->object, mval);
 
-  invert_m4_m4(ob.runtime->world_to_object.ptr(), ob.object_to_world().ptr());
-  copy_m3_m4(mat, cache->vc->rv3d->viewinv);
-  mul_m3_v3(mat, view_dir);
-  copy_m3_m4(mat, ob.world_to_object().ptr());
-  mul_m3_v3(mat, view_dir);
-  normalize_v3_v3(cache->view_normal, view_dir);
-
-  cache->view_normal_symm = cache->view_normal;
-  cache->bstrength = BKE_brush_alpha_get(&vp.paint, brush);
-  cache->is_last_valid = false;
+  cache->base_brush_strength = BKE_brush_alpha_get(&vp.paint, stroke->brush);
+  cache->bstrength = cache->base_brush_strength;
 
   cache->accum = true;
 
-  if (BKE_brush_color_jitter_get_settings(&vp.paint, brush)) {
+  if (BKE_brush_color_jitter_get_settings(&vp.paint, stroke->brush)) {
     cache->initial_hsv_jitter = seed_hsv_jitter();
   }
 }
 
-void update_cache_variants(const Depsgraph &depsgraph, VPaint &vp, Object &ob, PointerRNA *ptr)
+/** \see #stroke_cache_update for a similar implementation for Sculpt Mode */
+void update_cache_variants(Depsgraph &depsgraph,
+                           ViewContext &vc,
+                           VPaint &vp,
+                           Object &ob,
+                           Base &base,
+                           const PaintStroke::StrokeStep &stroke_step)
 {
   const PaintMode paint_mode = vp.paint.runtime->paint_mode;
   SculptSession &ss = *ob.runtime->sculpt_session;
   StrokeCache *cache = ss.cache;
   Brush &brush = *BKE_paint_brush(&vp.paint);
 
-  /* This effects the actual brush radius, so things farther away
-   * are compared with a larger radius and vice versa. */
-  if (cache->first_time) {
-    RNA_float_get_array(ptr, "location", cache->location);
-  }
+  /* TODO: When anchored strokes get supported, this needs to match the implementation in
+   * #stroke_cache_update */
+  cache->location = stroke_step.location;
+  cache->mouse = stroke_step.mouse;
+  cache->mouse_event = stroke_step.mouse_event;
 
-  RNA_float_get_array(ptr, "mouse", cache->mouse);
+  if (stroke_is_first_brush_step_of_symmetry_pass(*cache)) {
+    cursor_geometry_info_update(
+        depsgraph, vp.paint, nullptr, vc, &base, cache->mouse_event, false);
+  }
 
   /* XXX: Use pressure value from first brush step for brushes which don't
    * support strokes (grab, thumb). They depends on initial state and
@@ -483,11 +295,11 @@ void update_cache_variants(const Depsgraph &depsgraph, VPaint &vp, Object &ob, P
    * It's more an events design issue, which doesn't split coordinate/pressure/angle
    * changing events. We should avoid this after events system re-design */
   if (paint_supports_dynamic_size(brush, paint_mode) || cache->first_time) {
-    cache->pressure = RNA_float_get(ptr, "pressure");
+    cache->pressure = stroke_step.pressure;
   }
 
   /* Truly temporary data that isn't stored in properties */
-  if (cache->first_time) {
+  if (stroke_is_first_brush_step_of_symmetry_pass(*cache)) {
     cache->initial_radius = paint_calc_object_space_radius(
         *cache->vc, cache->location, BKE_brush_radius_get(&vp.paint, &brush));
     BKE_brush_unprojected_size_set(&vp.paint, &brush, cache->initial_radius * 2.0f);
@@ -527,17 +339,9 @@ void get_brush_alpha_data(const SculptSession &ss,
                                 1.0f;
 }
 
-void last_stroke_update(const float location[3], Paint &paint)
-{
-  bke::PaintRuntime &paint_runtime = *paint.runtime;
-  paint_runtime.average_stroke_counter++;
-  add_v3_v3(paint_runtime.average_stroke_accum, location);
-  paint_runtime.last_stroke_valid = true;
-}
-
 /* -------------------------------------------------------------------- */
 
-void smooth_brush_toggle_on(Main *bmain, Paint *paint, StrokeCache *cache)
+void smooth_brush_toggle_on(Main *bmain, Paint *paint, StrokeToggleSettings &toggle_settings)
 {
   Brush *cur_brush = BKE_paint_brush(paint);
 
@@ -545,20 +349,24 @@ void smooth_brush_toggle_on(Main *bmain, Paint *paint, StrokeCache *cache)
   if (!BKE_paint_brush_set_essentials(bmain, paint, "Blur")) {
     BKE_paint_brush_set(paint, cur_brush);
     CLOG_WARN(&LOG, "Unable to switch to the 'Blur' essentials brush asset");
-    cache->saved_active_brush = nullptr;
+    toggle_settings.original_active_brush = nullptr;
     return;
   }
 
   Brush *smooth_brush = BKE_paint_brush(paint);
   int cur_brush_size = BKE_brush_size_get(paint, cur_brush);
 
-  cache->saved_active_brush = cur_brush;
-  cache->saved_smooth_size = BKE_brush_size_get(paint, smooth_brush);
+  toggle_settings.original_active_brush = cur_brush;
+  toggle_settings.original_brush_size = BKE_brush_size_get(paint, smooth_brush);
   BKE_brush_size_set(paint, smooth_brush, cur_brush_size);
   bke::brush::common_pressure_curves_init(*smooth_brush);
 }
 /** \} */
 }  // namespace ed::sculpt_paint::vwpaint
+
+/* -------------------------------------------------------------------- */
+/** \name Vertex Paint Mode Poll & Sampling
+ * \{ */
 
 bool vertex_paint_mode_poll(bContext *C)
 {
@@ -572,10 +380,6 @@ bool vertex_paint_mode_poll(bContext *C)
     return false;
   }
 
-  if (!BKE_id_attributes_color_find(&mesh->id, mesh->active_color_attribute)) {
-    return false;
-  }
-
   return true;
 }
 
@@ -584,10 +388,11 @@ static bool vertex_paint_poll_ex(bContext *C, bool check_tool)
   if (vertex_paint_mode_poll(C) && BKE_paint_brush(&CTX_data_tool_settings(C)->vpaint->paint)) {
     ScrArea *area = CTX_wm_area(C);
     if (area && area->spacetype == SPACE_VIEW3D) {
-      ARegion *region = CTX_wm_region(C);
-      if (region->regiontype == RGN_TYPE_WINDOW) {
-        if (!check_tool || WM_toolsystem_active_tool_is_brush(C)) {
-          return true;
+      if (ARegion *region = CTX_wm_region(C)) {
+        if (region->regiontype == RGN_TYPE_WINDOW) {
+          if (!check_tool || WM_toolsystem_active_tool_is_brush(C)) {
+            return true;
+          }
         }
       }
     }
@@ -615,7 +420,7 @@ static ColorPaint4f vpaint_get_current_col(VPaint &vp, bool secondary)
   return ColorPaint4f(brush_color.x, brush_color.y, brush_color.z, 1.0f);
 }
 
-/* wpaint has 'wpaint_blend' */
+/* Weight-paint has `wpaint_blend`. */
 template<typename Color, typename Traits>
 static Color vpaint_blend(const VPaint &vp,
                           Color color_curr,
@@ -679,7 +484,7 @@ static Color vpaint_blend(const VPaint &vp,
  * stroke_buffer and blend the stroke onto the mesh.
  *
  * \param brush_mark_alpha: Modulated strength on a per-vertex basis
- * \param brush_strength: Unmodified raw value of the brush
+ * \param brush_strength: Primary mix strength, brush and optional automasking factor
  */
 template<typename Color, typename Traits>
 static Color vpaint_blend_stroke(const VPaint &vp,
@@ -701,7 +506,7 @@ static Color vpaint_blend_stroke(const VPaint &vp,
     }
 
     /* Mix with mesh color under the stroke (a bit easier than trying to premultiply
-     * byte Color types */
+     * byte Color types) */
     if (isZero(stroke_buffer[index])) {
       stroke_buffer[index] = vertex_colors[index];
       stroke_buffer[index].a = 0;
@@ -756,11 +561,6 @@ static void paint_and_tex_color_alpha_intern(const VPaint &vp,
   }
 }
 
-static void vertex_paint_init_stroke(Depsgraph &depsgraph, Object &ob)
-{
-  vwpaint::init_stroke(depsgraph, ob);
-}
-
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -769,7 +569,12 @@ static void vertex_paint_init_stroke(Depsgraph &depsgraph, Object &ob)
 
 void ED_object_vpaintmode_enter_ex(Main &bmain, Depsgraph &depsgraph, Scene &scene, Object &ob)
 {
-  vwpaint::mode_enter_generic(bmain, depsgraph, scene, ob, OB_MODE_VERTEX_PAINT);
+  ed::sculpt_paint::mode_enter_generic(bmain, depsgraph, scene, ob, OB_MODE_VERTEX_PAINT);
+  Mesh *mesh = BKE_mesh_from_object(&ob);
+  ED_mesh_color_ensure(mesh, nullptr);
+
+  /* Flush object mode. */
+  DEG_id_tag_update(&ob.id, ID_RECALC_SYNC_TO_EVAL);
 }
 void ED_object_vpaintmode_enter(bContext *C, Depsgraph &depsgraph)
 {
@@ -787,7 +592,7 @@ void ED_object_vpaintmode_enter(bContext *C, Depsgraph &depsgraph)
 
 void ED_object_vpaintmode_exit_ex(Object &ob)
 {
-  vwpaint::mode_exit_generic(ob, OB_MODE_VERTEX_PAINT);
+  ed::sculpt_paint::mode_exit_generic(ob, OB_MODE_VERTEX_PAINT);
 }
 void ED_object_vpaintmode_exit(bContext *C)
 {
@@ -812,7 +617,6 @@ static wmOperatorStatus vpaint_mode_toggle_exec(bContext *C, wmOperator *op)
   const int mode_flag = OB_MODE_VERTEX_PAINT;
   const bool is_mode_set = (ob.mode & mode_flag) != 0;
   Scene &scene = *CTX_data_scene(C);
-  ToolSettings &ts = *scene.toolsettings;
 
   if (!is_mode_set) {
     if (!ed::object::mode_compat_set(C, &ob, eObjectMode(mode_flag), op->reports)) {
@@ -831,7 +635,6 @@ static wmOperatorStatus vpaint_mode_toggle_exec(bContext *C, wmOperator *op)
       depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
     }
     ED_object_vpaintmode_enter_ex(bmain, *depsgraph, scene, ob);
-    BKE_paint_brushes_validate(&bmain, &ts.vpaint->paint);
   }
 
   BKE_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob.data), BKE_MESH_BATCH_DIRTY_ALL);
@@ -904,8 +707,6 @@ struct VPaintData : public PaintModeData {
   AttrDomain domain;
   bke::AttrType type;
 
-  NormalAnglePrecalc normal_angle_precalc;
-
   ColorPaint4f paintcol;
 
   bool is_texbrush;
@@ -935,10 +736,6 @@ static std::unique_ptr<VPaintData> vpaint_init_vpaint(wmOperator *op,
   vpd->domain = domain;
 
   vpd->vc = vc;
-
-  vwpaint::view_angle_limits_init(&vpd->normal_angle_precalc,
-                                  brush.falloff_angle,
-                                  (brush.flag & BRUSH_FRONTFACE_FALLOFF) != 0);
 
   vpd->paintcol = vpaint_get_current_col(
       vp, (BrushStrokeMode(RNA_enum_get(op->ptr, "mode")) == BrushStrokeMode::Invert));
@@ -977,27 +774,28 @@ static std::unique_ptr<VPaintData> vpaint_init_vpaint(wmOperator *op,
 struct VertexPaintStroke final : public PaintStroke {
   Main *bmain_;
   VPaint *vertex_paint_;
+  Base *base_;
 
-  VertexPaintStroke(bContext *C, wmOperator *op, const int event_type)
-      : PaintStroke(C, op, event_type)
+  VertexPaintStroke(bContext *C, wmOperator *op, const wmEvent *event) : PaintStroke(C, op, event)
   {
     bmain_ = CTX_data_main(C);
     ToolSettings *ts = CTX_data_tool_settings(C);
     vertex_paint_ = ts->vpaint;
+    base_ = CTX_data_active_base(C);
   }
 
-  bool get_location(float out[3], const float mouse[2], bool force_original) override;
-  bool test_start(wmOperator *op, const float mouse[2]) override;
+  std::optional<float3> get_location(float2 mouse, bool force_original) override;
+  bool test_start(wmOperator *op, float2 mouse) override;
   void redraw(bool final) override;
   bool test_cancel() override;
-  void update_step(wmOperator *op, PointerRNA *itemptr) override;
-  void done(bool is_cancel) override;
+  void update_step(wmOperator *op, const StrokeStep &stroke_step) override;
+  void done(bool is_cancel, bool stroke_started) override;
 };
 
-bool VertexPaintStroke::get_location(float out[3], const float mouse[2], bool force_original)
+std::optional<float3> VertexPaintStroke::get_location(const float2 mouse, bool force_original)
 {
   return stroke_get_location_bvh(
-      *this->depsgraph, this->vc, *this->paint, this->brush, out, mouse, force_original);
+      *this->depsgraph, this->vc, *this->paint, this->brush, mouse, force_original);
 }
 
 static void init_session_data(Object &ob)
@@ -1007,7 +805,7 @@ static void init_session_data(Object &ob)
   UNUSED_VARS_NDEBUG(ob);
 }
 
-bool VertexPaintStroke::test_start(wmOperator *op, const float mouse[2])
+bool VertexPaintStroke::test_start(wmOperator *op, const float2 mouse)
 {
   Scene &scene = *this->scene;
   ToolSettings &ts = *scene.toolsettings;
@@ -1015,7 +813,6 @@ bool VertexPaintStroke::test_start(wmOperator *op, const float mouse[2])
   Brush &brush = *BKE_paint_brush(&vp.paint);
   Object &ob = *this->object;
   SculptSession &ss = *ob.runtime->sculpt_session;
-  Depsgraph &depsgraph = *this->depsgraph;
 
   /* context checks could be a poll() */
   Mesh *mesh = BKE_mesh_from_object(&ob);
@@ -1023,11 +820,13 @@ bool VertexPaintStroke::test_start(wmOperator *op, const float mouse[2])
     return false;
   }
 
-  ED_mesh_color_ensure(mesh, nullptr);
+  if (!ED_mesh_color_ensure(mesh, nullptr)) {
+    return false;
+  }
 
   const std::optional<bke::AttributeMetaData> meta_data = mesh->attributes().lookup_meta_data(
       mesh->active_color_attribute);
-  if (!BKE_id_attributes_color_find(&mesh->id, mesh->active_color_attribute)) {
+  if (!meta_data) {
     return false;
   }
 
@@ -1040,9 +839,7 @@ bool VertexPaintStroke::test_start(wmOperator *op, const float mouse[2])
   BKE_curvemapping_init(brush.curve_rand_saturation);
   BKE_curvemapping_init(brush.curve_rand_value);
 
-  /* If not previously created, create vertex/weight paint mode session data */
-  vertex_paint_init_stroke(depsgraph, ob);
-  vwpaint::update_cache_invariants(this->bmain_, vp, ss, op, mouse);
+  vwpaint::update_cache_invariants(vp, ss, op, mouse);
   init_session_data(ob);
 
   return true;
@@ -1089,7 +886,7 @@ static void do_vpaint_brush_blur_loops(const Depsgraph &depsgraph,
                             0;
   const bool use_face_sel = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
 
-  const float *sculpt_normal_frontface = SCULPT_brush_frontface_normal_from_falloff_shape(
+  const float *sculpt_normal_frontface = brush_frontface_normal_from_falloff_shape(
       ss, brush.falloff_shape);
 
   GMutableSpan g_previous_color = vpd.prev_colors;
@@ -1134,6 +931,9 @@ static void do_vpaint_brush_blur_loops(const Depsgraph &depsgraph,
         filter_distances_with_radius(cache.radius, distances, factors);
         calc_brush_strength_factors(cache, brush, distances, factors);
 
+        auto_mask::calc_vert_factors(
+            depsgraph, ob, cache.automasking.get(), nodes[i], verts, factors);
+
         for (const int i : verts.index_range()) {
           const int vert = verts[i];
           if (factors[i] == 0.0f) {
@@ -1144,9 +944,7 @@ static void do_vpaint_brush_blur_loops(const Depsgraph &depsgraph,
           const float angle_cos = use_normal ?
                                       dot_v3v3(sculpt_normal_frontface, vert_normals[vert]) :
                                       1.0f;
-          if (!vwpaint::test_brush_angle_falloff(
-                  brush, vpd.normal_angle_precalc, angle_cos, &brush_strength))
-          {
+          if (!vwpaint::test_brush_angle_falloff(brush, angle_cos)) {
             continue;
           }
 
@@ -1250,7 +1048,7 @@ static void do_vpaint_brush_blur_verts(const Depsgraph &depsgraph,
                             0;
   const bool use_face_sel = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
 
-  const float *sculpt_normal_frontface = SCULPT_brush_frontface_normal_from_falloff_shape(
+  const float *sculpt_normal_frontface = brush_frontface_normal_from_falloff_shape(
       ss, brush.falloff_shape);
 
   GMutableSpan g_previous_color = vpd.prev_colors;
@@ -1295,6 +1093,9 @@ static void do_vpaint_brush_blur_verts(const Depsgraph &depsgraph,
         filter_distances_with_radius(cache.radius, distances, factors);
         calc_brush_strength_factors(cache, brush, distances, factors);
 
+        auto_mask::calc_vert_factors(
+            depsgraph, ob, cache.automasking.get(), nodes[i], verts, factors);
+
         for (const int i : verts.index_range()) {
           const int vert = verts[i];
           if (factors[i] == 0.0f) {
@@ -1305,9 +1106,7 @@ static void do_vpaint_brush_blur_verts(const Depsgraph &depsgraph,
           const float angle_cos = use_normal ?
                                       dot_v3v3(sculpt_normal_frontface, vert_normals[vert]) :
                                       1.0f;
-          if (!vwpaint::test_brush_angle_falloff(
-                  brush, vpd.normal_angle_precalc, angle_cos, &brush_strength))
-          {
+          if (!vwpaint::test_brush_angle_falloff(brush, angle_cos)) {
             continue;
           }
           const float brush_fade = factors[i];
@@ -1387,7 +1186,9 @@ static void do_vpaint_brush_smear(const Depsgraph &depsgraph,
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
   StrokeCache &cache = *ss.cache;
-  if (!cache.is_last_valid) {
+
+  if (stroke_is_first_brush_step_of_symmetry_pass(cache)) {
+    /* We need a directional component to calculate the effect of this brush */
     return;
   }
 
@@ -1412,7 +1213,7 @@ static void do_vpaint_brush_smear(const Depsgraph &depsgraph,
     return;
   }
 
-  const float *sculpt_normal_frontface = SCULPT_brush_frontface_normal_from_falloff_shape(
+  const float *sculpt_normal_frontface = brush_frontface_normal_from_falloff_shape(
       ss, brush.falloff_shape);
 
   const Span<float3> vert_positions = bke::pbvh::vert_positions_eval(depsgraph, ob);
@@ -1455,6 +1256,9 @@ static void do_vpaint_brush_smear(const Depsgraph &depsgraph,
         filter_distances_with_radius(cache.radius, distances, factors);
         calc_brush_strength_factors(cache, brush, distances, factors);
 
+        auto_mask::calc_vert_factors(
+            depsgraph, ob, cache.automasking.get(), nodes[i], verts, factors);
+
         for (const int i : verts.index_range()) {
           const int vert = verts[i];
           if (factors[i] == 0.0f) {
@@ -1467,9 +1271,7 @@ static void do_vpaint_brush_smear(const Depsgraph &depsgraph,
           const float angle_cos = use_normal ?
                                       dot_v3v3(sculpt_normal_frontface, vert_normals[vert]) :
                                       1.0f;
-          if (!vwpaint::test_brush_angle_falloff(
-                  brush, vpd.normal_angle_precalc, angle_cos, &brush_strength))
-          {
+          if (!vwpaint::test_brush_angle_falloff(brush, angle_cos)) {
             continue;
           }
           const float brush_fade = factors[i];
@@ -1746,7 +1548,7 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
                             0;
   const bool use_face_sel = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
 
-  const float *sculpt_normal_frontface = SCULPT_brush_frontface_normal_from_falloff_shape(
+  const float *sculpt_normal_frontface = brush_frontface_normal_from_falloff_shape(
       ss, brush.falloff_shape);
 
   GMutableSpan g_previous_color = vpd.prev_colors;
@@ -1772,6 +1574,7 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
 
   struct LocalData {
     Vector<float> factors;
+    Vector<float> automask_factors;
     Vector<float> distances;
   };
   threading::EnumerableThreadSpecific<LocalData> all_tls;
@@ -1794,6 +1597,16 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
         filter_distances_with_radius(cache.radius, distances, factors);
         calc_brush_strength_factors(cache, brush, distances, factors);
 
+        MutableSpan<float> automask_factors;
+        if (cache.automasking) {
+          tls.automask_factors.resize(verts.size());
+          automask_factors = tls.automask_factors;
+          automask_factors.fill(1.0f);
+          auto_mask::calc_vert_factors(
+              depsgraph, ob, *cache.automasking, nodes[i], verts, automask_factors);
+          scale_factors(factors, automask_factors);
+        }
+
         for (const int i : verts.index_range()) {
           const int vert = verts[i];
           if (factors[i] == 0.0f) {
@@ -1806,9 +1619,7 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
           const float angle_cos = use_normal ?
                                       dot_v3v3(sculpt_normal_frontface, vert_normals[vert]) :
                                       1.0f;
-          if (!vwpaint::test_brush_angle_falloff(
-                  brush, vpd.normal_angle_precalc, angle_cos, &brush_strength))
-          {
+          if (!vwpaint::test_brush_angle_falloff(brush, angle_cos)) {
             continue;
           }
           const float brush_fade = factors[i];
@@ -1845,6 +1656,10 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
               tex_alpha = paint_and_tex_color_alpha<Color>(vp, vpd, symm_point, &color_final);
             }
 
+            /* Use the automasking factor again when calculating the final brush strength to avoid
+             * washing out non-binary values. Note that this only has an effect for non-accumulate
+             * brushes. */
+            const float automask_factor = automask_factors.is_empty() ? 1.0f : automask_factors[i];
             const float final_alpha = Traits::frange * brush_fade * brush_strength * tex_alpha *
                                       brush_alpha_pressure;
 
@@ -1855,7 +1670,7 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
                                                                 stroke_buffer,
                                                                 color_final,
                                                                 final_alpha,
-                                                                brush_strength,
+                                                                brush_strength * automask_factor,
                                                                 vert);
             }
             else {
@@ -1872,7 +1687,8 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
                                                                     stroke_buffer,
                                                                     color_final,
                                                                     final_alpha,
-                                                                    brush_strength,
+                                                                    brush_strength *
+                                                                        automask_factor,
                                                                     corner);
               }
             }
@@ -1928,22 +1744,25 @@ static void vpaint_paint_leaves(const Depsgraph &depsgraph,
 }
 
 static void vpaint_do_paint(const Depsgraph &depsgraph,
-                            const VPaint &vp,
-                            VPaintData &vpd,
-                            Object &ob,
-                            Mesh &mesh,
+                            const Scene &scene,
                             const Brush &brush,
-                            const ePaintSymmetryFlags symm,
-                            const int axis,
-                            const int i,
-                            const float angle)
+                            Object &ob,
+                            PaintModeData *paint_mode_data)
 {
-  SculptSession &ss = *ob.runtime->sculpt_session;
-  ss.cache->radial_symmetry_pass = i;
-  SCULPT_cache_calc_brushdata_symm(*ss.cache, symm, axis, angle);
-
+  VPaintData &vpd = *static_cast<VPaintData *>(paint_mode_data);
+  const VPaint &vp = *scene.toolsettings->vpaint;
+  Mesh &mesh = *id_cast<Mesh *>(ob.data);
   IndexMaskMemory memory;
-  const IndexMask node_mask = vwpaint::pbvh_gather_generic(depsgraph, ob, vp, brush, memory);
+  const IndexMask node_mask = gather_brush_nodes(
+      ob, brush, memory, BKE_pbvh_node_fully_hidden_get);
+  vwpaint::update_sculpt_normal(depsgraph, ob, vp, brush, node_mask);
+
+  if (auto_mask::is_enabled(vp.paint, ob, &brush)) {
+    auto_mask::Cache &cache = auto_mask::stroke_cache_ensure(depsgraph, vp.paint, &brush, ob);
+    if (cache.settings.flags & BRUSH_AUTOMASKING_CAVITY_ALL) {
+      cache.calc_cavity_factor(depsgraph, ob, node_mask);
+    }
+  }
 
   bke::GSpanAttributeWriter attribute = mesh.attributes_for_write().lookup_for_write_span(
       mesh.active_color_attribute);
@@ -1962,93 +1781,23 @@ static void vpaint_do_paint(const Depsgraph &depsgraph,
   attribute.finish();
 }
 
-static void vpaint_do_radial_symmetry(const Depsgraph &depsgraph,
-                                      const VPaint &vp,
-                                      VPaintData &vpd,
-                                      Object &ob,
-                                      Mesh &mesh,
-                                      const Brush &brush,
-                                      const ePaintSymmetryFlags symm,
-                                      const int axis)
-{
-  for (int i = 1; i < mesh.radial_symmetry[axis - 'X']; i++) {
-    const float angle = (2.0 * M_PI) * i / mesh.radial_symmetry[axis - 'X'];
-    vpaint_do_paint(depsgraph, vp, vpd, ob, mesh, brush, symm, axis, i, angle);
-  }
-}
-
-/* near duplicate of: sculpt.cc's,
- * 'do_symmetrical_brush_actions' and 'wpaint_do_symmetrical_brush_actions'. */
-static void vpaint_do_symmetrical_brush_actions(const Depsgraph &depsgraph,
-                                                const VPaint &vp,
-                                                VPaintData &vpd,
-                                                Object &ob)
-{
-  const Brush &brush = *BKE_paint_brush_for_read(&vp.paint);
-  Mesh &mesh = *id_cast<Mesh *>(ob.data);
-  SculptSession &ss = *ob.runtime->sculpt_session;
-  StrokeCache &cache = *ss.cache;
-  const char symm = SCULPT_mesh_symmetry_xyz_get(ob);
-  int i = 0;
-
-  /* initial stroke */
-  const ePaintSymmetryFlags initial_symm = ePaintSymmetryFlags(0);
-  cache.mirror_symmetry_pass = ePaintSymmetryFlags(0);
-  vpaint_do_paint(depsgraph, vp, vpd, ob, mesh, brush, initial_symm, 'X', 0, 0);
-  vpaint_do_radial_symmetry(depsgraph, vp, vpd, ob, mesh, brush, initial_symm, 'X');
-  vpaint_do_radial_symmetry(depsgraph, vp, vpd, ob, mesh, brush, initial_symm, 'Y');
-  vpaint_do_radial_symmetry(depsgraph, vp, vpd, ob, mesh, brush, initial_symm, 'Z');
-
-  cache.symmetry = symm;
-
-  for (i = 1; i <= symm; i++) {
-    if (is_symmetry_iteration_valid(i, symm)) {
-      const ePaintSymmetryFlags symm_pass = ePaintSymmetryFlags(i);
-      cache.mirror_symmetry_pass = symm_pass;
-      cache.radial_symmetry_pass = 0;
-      SCULPT_cache_calc_brushdata_symm(cache, symm_pass, 0, 0);
-
-      if (i & (1 << 0)) {
-        vpaint_do_paint(depsgraph, vp, vpd, ob, mesh, brush, symm_pass, 'X', 0, 0);
-        vpaint_do_radial_symmetry(depsgraph, vp, vpd, ob, mesh, brush, symm_pass, 'X');
-      }
-      if (i & (1 << 1)) {
-        vpaint_do_paint(depsgraph, vp, vpd, ob, mesh, brush, symm_pass, 'Y', 0, 0);
-        vpaint_do_radial_symmetry(depsgraph, vp, vpd, ob, mesh, brush, symm_pass, 'Y');
-      }
-      if (i & (1 << 2)) {
-        vpaint_do_paint(depsgraph, vp, vpd, ob, mesh, brush, symm_pass, 'Z', 0, 0);
-        vpaint_do_radial_symmetry(depsgraph, vp, vpd, ob, mesh, brush, symm_pass, 'Z');
-      }
-    }
-  }
-
-  copy_v3_v3(cache.last_location, cache.location);
-  cache.is_last_valid = true;
-}
-
-void VertexPaintStroke::update_step(wmOperator * /*op*/, PointerRNA *itemptr)
+void VertexPaintStroke::update_step(wmOperator * /*op*/, const StrokeStep &stroke_step)
 {
   VPaintData &vpd = *static_cast<VPaintData *>(mode_data_.get());
   ViewContext &vc = vpd.vc;
   Object &ob = *vc.obact;
   SculptSession &ss = *ob.runtime->sculpt_session;
+  StrokeCache &cache = *ss.cache;
 
   ss.cache->stroke_distance = this->stroke_distance();
 
-  vwpaint::update_cache_variants(*this->depsgraph, *vertex_paint_, ob, itemptr);
+  vwpaint::update_cache_variants(*this->depsgraph, vc, *vertex_paint_, ob, *base_, stroke_step);
 
-  float mat[4][4];
+  ed::sculpt_paint::do_symmetrical_brush_actions(
+      *this->depsgraph, *this->scene, vertex_paint_->paint, ob, vpaint_do_paint, &vpd);
 
-  ED_view3d_init_mats_rv3d(&ob, vc.rv3d);
-
-  mul_m4_m4m4(mat, vc.rv3d->persmat, ob.object_to_world().ptr());
-
-  swap_m4m4(vc.rv3d->persmat, mat);
-
-  vpaint_do_symmetrical_brush_actions(*this->depsgraph, *vertex_paint_, vpd, ob);
-
-  swap_m4m4(vc.rv3d->persmat, mat);
+  ss.cache->first_time = false;
+  copy_v3_v3(cache.last_location, cache.location);
 
   BKE_mesh_batch_cache_dirty_tag(id_cast<Mesh *>(ob.data), BKE_MESH_BATCH_DIRTY_ALL);
 
@@ -2061,21 +1810,21 @@ void VertexPaintStroke::update_step(wmOperator * /*op*/, PointerRNA *itemptr)
    * also needed for "Frame Selected" on last stroke. */
   float loc_world[3];
   mul_v3_m4v3(loc_world, ob.object_to_world().ptr(), ss.cache->location);
-  vwpaint::last_stroke_update(loc_world, *this->paint);
+  bke::paint::stroke_track_location(*this->paint, loc_world);
 
   ED_region_tag_redraw(vc.region);
 
   DEG_id_tag_update(ob.data, ID_RECALC_GEOMETRY);
 }
 
-void VertexPaintStroke::done(bool /*is_cancel*/)
+void VertexPaintStroke::done(bool /*is_cancel*/, bool /*stroke_started*/)
 {
   VPaintData *vpd = static_cast<VPaintData *>(mode_data_.get());
   Object &ob = *vpd->vc.obact;
 
   SculptSession &ss = *ob.runtime->sculpt_session;
 
-  if (ss.cache && ss.cache->alt_smooth) {
+  if (ss.cache && ss.cache->toggle_settings.alt_smooth) {
     vwpaint::smooth_brush_toggle_off(this->paint, ss.cache);
   }
 
@@ -2087,8 +1836,10 @@ void VertexPaintStroke::done(bool /*is_cancel*/)
 
 static wmOperatorStatus vpaint_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  VertexPaintStroke *stroke = MEM_new<VertexPaintStroke>(__func__, C, op, event->type);
+  VertexPaintStroke *stroke = MEM_new<VertexPaintStroke>(__func__, C, op, event);
   op->customdata = stroke;
+
+  vwpaint::init_stroke(*op, *stroke->bmain_, *stroke->paint, *stroke->depsgraph, *stroke->object);
 
   const wmOperatorStatus retval = op->type->modal(C, op, event);
   OPERATOR_RETVAL_CHECK(retval);
@@ -2096,7 +1847,7 @@ static wmOperatorStatus vpaint_invoke(bContext *C, wmOperator *op, const wmEvent
   if (retval == OPERATOR_FINISHED) {
     VertexPaintStroke *stroke = static_cast<VertexPaintStroke *>(op->customdata);
     if (stroke) {
-      stroke->free(C, op);
+      stroke->finish(C);
       MEM_delete(stroke);
     }
     return OPERATOR_FINISHED;
@@ -2111,8 +1862,10 @@ static wmOperatorStatus vpaint_invoke(bContext *C, wmOperator *op, const wmEvent
 
 static wmOperatorStatus vpaint_exec(bContext *C, wmOperator *op)
 {
-  VertexPaintStroke *stroke = MEM_new<VertexPaintStroke>(__func__, C, op, 0);
+  VertexPaintStroke *stroke = MEM_new<VertexPaintStroke>(__func__, C, op, nullptr);
   op->customdata = stroke;
+
+  vwpaint::init_stroke(*op, *stroke->bmain_, *stroke->paint, *stroke->depsgraph, *stroke->object);
 
   stroke->exec(C, op);
 
@@ -2170,11 +1923,15 @@ static void fill_bm_face_or_corner_attribute(BMesh &bm,
                                              const T &value,
                                              const AttrDomain domain,
                                              const int cd_offset,
-                                             const bool use_vert_sel)
+                                             const bool use_vert_sel,
+                                             const bool only_visible = false)
 {
   BMFace *f;
   BMIter iter;
   BM_ITER_MESH (f, &iter, &bm, BM_FACES_OF_MESH) {
+    if (only_visible && paint_is_bmesh_face_hidden(f)) {
+      continue;
+    }
     BMLoop *l = f->l_first;
     do {
       if (!(use_vert_sel && !BM_elem_flag_test(l->v, BM_ELEM_SELECT))) {
@@ -2196,9 +1953,11 @@ static void fill_mesh_face_or_corner_attribute(Mesh &mesh,
                                                const MutableSpan<T> data,
                                                const bool use_vert_sel,
                                                const bool use_face_sel,
-                                               const bool affect_alpha)
+                                               const bool affect_alpha,
+                                               const bool only_visible = false)
 {
   const bke::AttributeAccessor attributes = mesh.attributes();
+  const VArraySpan hide_poly = *attributes.lookup<bool>(".hide_poly", bke::AttrDomain::Face);
   VArraySpan<bool> select_vert;
   if (use_vert_sel) {
     select_vert = *attributes.lookup<bool>(".select_vert", bke::AttrDomain::Point);
@@ -2212,6 +1971,9 @@ static void fill_mesh_face_or_corner_attribute(Mesh &mesh,
   const Span<int> corner_verts = mesh.corner_verts();
 
   for (const int i : faces.index_range()) {
+    if (only_visible && !hide_poly.is_empty() && hide_poly[i]) {
+      continue;
+    }
     if (!select_poly.is_empty() && !select_poly[i]) {
       continue;
     }
@@ -2238,18 +2000,23 @@ static void fill_mesh_color(Mesh &mesh,
                             const StringRef name,
                             const bool use_vert_sel,
                             const bool use_face_sel,
-                            const bool affect_alpha)
+                            const bool affect_alpha,
+                            const bool only_visible = false)
 {
   if (BMEditMesh *em = mesh.runtime->edit_mesh.get()) {
     BMesh *bm = em->bm;
     const BMDataLayerLookup attr = BM_data_layer_lookup(*mesh.runtime->edit_mesh->bm, name);
     if (attr.type == bke::AttrType::ColorFloat) {
       fill_bm_face_or_corner_attribute<ColorPaint4f>(
-          *bm, color, attr.domain, attr.offset, use_vert_sel);
+          *bm, color, attr.domain, attr.offset, use_vert_sel, only_visible);
     }
     else if (attr.type == bke::AttrType::ColorByte) {
-      fill_bm_face_or_corner_attribute<ColorPaint4b>(
-          *bm, blender::color::encode(color), attr.domain, attr.offset, use_vert_sel);
+      fill_bm_face_or_corner_attribute<ColorPaint4b>(*bm,
+                                                     blender::color::encode(color),
+                                                     attr.domain,
+                                                     attr.offset,
+                                                     use_vert_sel,
+                                                     only_visible);
     }
   }
   else {
@@ -2262,7 +2029,8 @@ static void fill_mesh_color(Mesh &mesh,
           attribute.span.typed<ColorGeometry4f>().cast<ColorPaint4f>(),
           use_vert_sel,
           use_face_sel,
-          affect_alpha);
+          affect_alpha,
+          only_visible);
     }
     else if (attribute.span.type().is<ColorGeometry4b>()) {
       fill_mesh_face_or_corner_attribute<ColorPaint4b>(
@@ -2272,7 +2040,8 @@ static void fill_mesh_color(Mesh &mesh,
           attribute.span.typed<ColorGeometry4b>().cast<ColorPaint4b>(),
           use_vert_sel,
           use_face_sel,
-          affect_alpha);
+          affect_alpha,
+          only_visible);
     }
     attribute.finish();
   }
@@ -2281,7 +2050,8 @@ static void fill_mesh_color(Mesh &mesh,
 static bool fill_active_color(Object &ob,
                               ColorPaint4f fill_color,
                               bool only_selected = true,
-                              bool affect_alpha = true)
+                              bool affect_alpha = true,
+                              const bool only_visible = false)
 {
   Mesh *mesh = BKE_mesh_from_object(&ob);
   if (!mesh) {
@@ -2290,8 +2060,13 @@ static bool fill_active_color(Object &ob,
 
   const bool use_face_sel = only_selected ? (mesh->editflag & ME_EDIT_PAINT_FACE_SEL) != 0 : false;
   const bool use_vert_sel = only_selected ? (mesh->editflag & ME_EDIT_PAINT_VERT_SEL) != 0 : false;
-  fill_mesh_color(
-      *mesh, fill_color, mesh->active_color_attribute, use_vert_sel, use_face_sel, affect_alpha);
+  fill_mesh_color(*mesh,
+                  fill_color,
+                  mesh->active_color_attribute,
+                  use_vert_sel,
+                  use_face_sel,
+                  affect_alpha,
+                  only_visible);
 
   DEG_id_tag_update(&mesh->id, ID_RECALC_SYNC_TO_EVAL);
 
@@ -2301,9 +2076,9 @@ static bool fill_active_color(Object &ob,
   return true;
 }
 
-bool object_active_color_fill(Object &ob, const float fill_color[4], bool only_selected)
+bool object_active_color_init(Object &ob, const float fill_color[4])
 {
-  return fill_active_color(ob, ColorPaint4f(fill_color), only_selected);
+  return fill_active_color(ob, ColorPaint4f(fill_color), false, true, false);
 }
 
 }  // namespace ed::sculpt_paint
@@ -2313,7 +2088,11 @@ static wmOperatorStatus vertex_color_set_exec(bContext *C, wmOperator *op)
   using namespace blender::ed::sculpt_paint;
   Scene &scene = *CTX_data_scene(C);
   Object &obact = *CTX_data_active_object(C);
-  if (!BKE_mesh_from_object(&obact)) {
+  Mesh *mesh = BKE_mesh_from_object(&obact);
+  if (!mesh) {
+    return OPERATOR_CANCELLED;
+  }
+  if (!ED_mesh_color_ensure(mesh, nullptr)) {
     return OPERATOR_CANCELLED;
   }
 
@@ -2321,18 +2100,16 @@ static wmOperatorStatus vertex_color_set_exec(bContext *C, wmOperator *op)
   const bool affect_alpha = RNA_boolean_get(op->ptr, "use_alpha");
 
   /* Ensure valid sculpt state. */
-  BKE_sculpt_update_object_for_edit(CTX_data_ensure_evaluated_depsgraph(C), &obact, true);
+  BKE_sculptsession_update_for_edit(CTX_data_ensure_evaluated_depsgraph(C), &obact, true);
 
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(obact);
 
   IndexMaskMemory memory;
   const IndexMask node_mask = bke::pbvh::all_leaf_nodes(pbvh, memory);
 
-  Mesh &mesh = *id_cast<Mesh *>(obact.data);
+  fill_active_color(obact, paintcol, true, affect_alpha, true);
 
-  fill_active_color(obact, paintcol, true, affect_alpha);
-
-  pbvh.tag_attribute_changed(node_mask, mesh.active_color_attribute);
+  pbvh.tag_attribute_changed(node_mask, mesh->active_color_attribute);
 
   WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, &obact);
   return OPERATOR_FINISHED;

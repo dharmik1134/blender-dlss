@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.1.0 Beta (b'57dd016d99c8')\n"
+"Project-Id-Version: Blender 5.3.0 Alpha (b'32296898e057')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-02-23 10:33+0000\n"
-"PO-Revision-Date: 2026-02-01 08:12+0000\n"
+"POT-Creation-Date: 2026-08-31 07:41+0000\n"
+"PO-Revision-Date: 2026-03-19 12:41+0000\n"
 "Last-Translator: Banditer1483 <pleum.wongvarit@gmail.com>\n"
 "Language-Team: Thai <https://translate.blender.org/projects/blender-ui/ui/th/>\n"
 "Language: th\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 5.14.3"
+"X-Generator: Weblate 5.16.2"
 
 
 msgid "Shader AOV"
@@ -668,22 +668,6 @@ msgstr "ด้านล่าง"
 
 msgid "Place the Mix node at the same height as the lowest node"
 msgstr "วางโหนดผสมไว้ที่ความสูงเดียวกับโหนดที่อยู่ต่ำที่สุด"
-
-
-msgid "Show Hotkey List"
-msgstr "แสดงรายการปุ่มลัด"
-
-
-msgid "Expand this box into a list of all the hotkeys for functions in this addon"
-msgstr "ขยายกล่องนี้เพื่อแสดงรายการปุ่มลัดทั้งหมดสำหรับฟังก์ชันต่างๆ ในส่วนเสริมนี้"
-
-
-msgid "Show Principled Naming Tags"
-msgstr "แสดงป้ายระบุการตั้งชื่อตามหลักการ"
-
-
-msgid "Expand this box into a list of all naming tags for Principled Texture setup"
-msgstr "ขยายกล่องนี้ให้เป็นรายการป้ายระบุชื่อทั้งหมดสำหรับการตั้งค่าพื้นผิวตามหลักการ"
 
 
 msgid "Fribidi Library"
@@ -1646,6 +1630,38 @@ msgid "Armatures active edit bone"
 msgstr "แก้ไขโครงกระดูกที่ใช้งานอยู่"
 
 
+msgid "Asset Library"
+msgstr "คลังสินทรัพย์"
+
+
+msgid "All Libraries"
+msgstr "คลังทั้งหมด"
+
+
+msgid "Show assets from all of the listed asset libraries"
+msgstr "แสดงเนื้อหาจากคลังเนื้อหาทั้งหมดที่ระบุไว้"
+
+
+msgid "Current File"
+msgstr "ไฟล์ปัจจุบัน"
+
+
+msgid "Show the assets currently available in this Blender session"
+msgstr "แสดงสินทรัพย์ที่มีอยู่ในช่วงสมัยของเบลนเดอร์นี้"
+
+
+msgid "Essentials"
+msgstr "รากแก่น"
+
+
+msgid "Custom"
+msgstr "กำหนดเอง"
+
+
+msgid "Show assets from the asset libraries configured in the Preferences"
+msgstr "แสดงเนื้อหาจากคลังเนื้อหาที่กำหนดค่าไว้ในส่วนการตั้งค่า"
+
+
 msgid "User Asset Libraries"
 msgstr "คลังสินทรัพย์ของผู้ใช้"
 
@@ -1726,6 +1742,10 @@ msgid "The type of license this asset is distributed under. An empty license nam
 msgstr "ประเภทของใบอนุญาตที่ใช้ในการเผยแพร่สินทรัพย์นี้ ชื่อใบอนุญาตที่ว่างเปล่าไม่ได้หมายความว่าสินทรัพย์นี้ปราศจากข้อกำหนดด้านใบอนุญาตเสมอไป โปรดติดต่อผู้สร้างหากต้องการคำชี้แจงเพิ่มเติม"
 
 
+msgid "Link"
+msgstr "เชื่อมโยง"
+
+
 msgid "Tags"
 msgstr "ป้ายระบุ"
 
@@ -1787,44 +1807,8 @@ msgid "Regions for quick access to assets"
 msgstr "บริเวณที่เข้าถึงสินทรัพย์ได้อย่างรวดเร็ว"
 
 
-msgid "Asset Library"
-msgstr "คลังสินทรัพย์"
-
-
 msgid "Choose the asset library to display assets from"
 msgstr "เลือกคลังสินทรัพย์เพื่อแสดงสินทรัพย์จาก"
-
-
-msgid "All Libraries"
-msgstr "คลังทั้งหมด"
-
-
-msgid "Show assets from all of the listed asset libraries"
-msgstr "แสดงเนื้อหาจากคลังเนื้อหาทั้งหมดที่ระบุไว้"
-
-
-msgid "Current File"
-msgstr "ไฟล์ปัจจุบัน"
-
-
-msgid "Show the assets currently available in this Blender session"
-msgstr "แสดงสินทรัพย์ที่มีอยู่ในช่วงสมัยของเบลนเดอร์นี้"
-
-
-msgid "Essentials"
-msgstr "รากแก่น"
-
-
-msgid "Show the basic building blocks and utilities coming with Blender"
-msgstr "แสดงส่วนประกอบพื้นฐานและเครื่องมือต่างๆ ที่มาพร้อมกับเบลนเดอร์"
-
-
-msgid "Custom"
-msgstr "กำหนดเอง"
-
-
-msgid "Show assets from the asset libraries configured in the Preferences"
-msgstr "แสดงเนื้อหาจากคลังเนื้อหาที่กำหนดค่าไว้ในส่วนการตั้งค่า"
 
 
 msgid "Activate Operator"
@@ -2351,56 +2335,28 @@ msgid "Point"
 msgstr "จุด"
 
 
-msgid "Attribute on point"
-msgstr "ลักษณะประจำบนจุด"
-
-
 msgid "Edge"
 msgstr "ขอบ"
-
-
-msgid "Attribute on mesh edge"
-msgstr "ลักษณะประจำบนขอบตาข่าย"
 
 
 msgid "Face"
 msgstr "หน้า"
 
 
-msgid "Attribute on mesh faces"
-msgstr "ลักษณะประจำบนหน้าตาข่าย"
-
-
 msgid "Face Corner"
 msgstr "มุมหน้า"
-
-
-msgid "Attribute on mesh face corner"
-msgstr "ลักษณะประจำที่มุมของหน้าตาข่าย"
 
 
 msgid "Spline"
 msgstr "ร่องสลัก"
 
 
-msgid "Attribute on spline"
-msgstr "ลักษณะประจำบนร่องสลัก"
-
-
 msgid "Instance"
 msgstr "กรณีตัวอย่าง"
 
 
-msgid "Attribute on instance"
-msgstr "ลักษณะประจำบนกรณีตัวอย่าง"
-
-
 msgid "Layer"
 msgstr "ชั้นภาพ"
-
-
-msgid "Attribute on Grease Pencil layer"
-msgstr "ลักษณะประจำบนชั้นภาพดินสอไขมัน"
 
 
 msgid "Is Internal"
@@ -3654,32 +3610,16 @@ msgid "A color space, view or display was not found, which likely means the Open
 msgstr "ไม่พบพื้นที่สี มุมมอง หรือการแสดงผล ซึ่งอาจหมายความว่าไฟล์การกำหนดค่า OpenColorIO ที่ใช้สร้างไฟล์ Blend นี้หายไป"
 
 
-msgid "Working Space"
-msgstr "พื้นที่ทำงาน"
-
-
 msgid "Color space used for all scene linear colors in this file, and for compositing, shader and geometry nodes processing"
 msgstr "พื้นที่สีที่ใช้สำหรับสีเชิงเส้นทั้งหมดในฉากในไฟล์นี้ รวมถึงการประมวลผลโหนดการจัดองค์ประกอบภาพ เชเดอร์ และเรขาคณิต"
-
-
-msgid "Linear Rec.709"
-msgstr "ลิเนียร์ เรค.709"
 
 
 msgid "Linear BT.709 with illuminant D65 white point"
 msgstr "เส้นตรง BT.709 พร้อมแหล่งกำเนิดแสงจุดขาว D65"
 
 
-msgid "Linear Rec.2020"
-msgstr "ลิเนียร์ เรค.2020"
-
-
 msgid "Linear BT.2020 with illuminant D65 white point"
 msgstr "ไฟส่องสว่างแบบเส้นตรง BT.2020 พร้อมจุดสีขาว D65"
-
-
-msgid "ACEScg"
-msgstr "เอซีเอสซีจี"
 
 
 msgid "Linear AP1 with ACES white point"
@@ -3704,6 +3644,10 @@ msgstr "ข้อมูลบริบทสำหรับการดำเน
 
 msgid "Options for this blendfile import operation"
 msgstr "ตัวเลือกสำหรับการนำเข้าไฟล์ Blendfile นี้"
+
+
+msgid "Only link data, instead of appending it"
+msgstr "เพียงแค่เชื่อมโยงข้อมูล ไม่ใช่เพิ่มข้อมูลต่อท้าย"
 
 
 msgid "Speed"
@@ -3823,16 +3767,8 @@ msgid "Status"
 msgstr "สถิติ"
 
 
-msgid "Display"
-msgstr "แสดง"
-
-
 msgid "Curve"
 msgstr "เส้นโค้ง"
-
-
-msgid "View"
-msgstr "มุมมอง"
 
 
 msgid "Brightness"
@@ -3954,6 +3890,10 @@ msgstr "พื้นผิว"
 
 msgid "Plane"
 msgstr "ระนาบ"
+
+
+msgid "View"
+msgstr "มุมมอง"
 
 
 msgid "Radius"
@@ -4173,10 +4113,6 @@ msgstr "แสดงไฟล์ .blend"
 
 msgid "Show .blend files items (objects, materials, etc.)"
 msgstr "แสดงรายการในไฟล์ .blend (วัตถุ วัสดุ อื่น ๆ)"
-
-
-msgid "Link"
-msgstr "เชื่อมโยง"
 
 
 msgid "Matrix"
@@ -4694,6 +4630,10 @@ msgid "Display Color"
 msgstr "สีที่แสดง"
 
 
+msgid "Display"
+msgstr "แสดง"
+
+
 msgid "Particle"
 msgstr "อนุภาค"
 
@@ -4728,6 +4668,10 @@ msgstr "เฟรมสุดท้ายปัจจุบัน"
 
 msgid "Final frame of the playback/rendering range"
 msgstr "เฟรมสุดท้ายของความยาวการเล่น/เรนเดอร์"
+
+
+msgid "Restore Frame"
+msgstr "คืนค่าเฟรม"
 
 
 msgid "Render Data"
@@ -4949,54 +4893,6 @@ msgid "Mix Color"
 msgstr "ผสมสี"
 
 
-msgid "UV"
-msgstr "UV"
-
-
-msgid "Apply"
-msgstr "นำไปใช้"
-
-
-msgid "Track"
-msgstr "แทร็ค"
-
-
-msgid "Hooks"
-msgstr "ตะขอ"
-
-
-msgid "Names"
-msgstr "ชื่อ"
-
-
-msgid "Face Data"
-msgstr "ข้อมูลด้าน"
-
-
-msgid "Merge"
-msgstr "ผสาน"
-
-
-msgid "Layout"
-msgstr "เค้าโครง"
-
-
-msgid "Metaball"
-msgstr "เมตาบอล"
-
-
-msgid "Keying"
-msgstr "คีย์"
-
-
-msgid "Math"
-msgstr "คณิตศาสตร์"
-
-
-msgid "Pivot Point"
-msgstr "จุดหมุน"
-
-
 msgid "Snap"
 msgstr "ยึดติด"
 
@@ -5007,6 +4903,10 @@ msgstr "แก้ไข"
 
 msgid "Mask Edit"
 msgstr "การแก้ไขหน้ากาก"
+
+
+msgid "Import"
+msgstr "นำเข้า"
 
 
 msgid "Mirror"
@@ -5037,8 +4937,16 @@ msgid "View Regions"
 msgstr "ขอบเขตมุมมอง"
 
 
-msgid "Import"
-msgstr "นำเข้า"
+msgid "Math"
+msgstr "คณิตศาสตร์"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Metaball"
+msgstr "เมตาบอล"
 
 
 msgid "Light"
@@ -5047,6 +4955,42 @@ msgstr "แสง"
 
 msgid "Add Image"
 msgstr "เพิ่มภาพ"
+
+
+msgid "Apply"
+msgstr "นำไปใช้"
+
+
+msgid "Track"
+msgstr "แทร็ค"
+
+
+msgid "Layout"
+msgstr "เค้าโครง"
+
+
+msgid "Hooks"
+msgstr "ตะขอ"
+
+
+msgid "Keying"
+msgstr "คีย์"
+
+
+msgid "Names"
+msgstr "ชื่อ"
+
+
+msgid "Face Data"
+msgstr "ข้อมูลด้าน"
+
+
+msgid "Merge"
+msgstr "ผสาน"
+
+
+msgid "Pivot Point"
+msgstr "จุดหมุน"
 
 
 msgid "Zoom"
@@ -5072,6 +5016,10 @@ msgstr "จุดต่อ"
 
 msgid "Add Modifier"
 msgstr "เพิ่มการปรับแต่ง"
+
+
+msgid "Save & Load"
+msgstr "บันทึกและโหลด"
 
 
 msgid "Blender"
@@ -5116,10 +5064,6 @@ msgstr "ช่วยเหลือ"
 
 msgid "Presets"
 msgstr "รูปแบบล่วงหน้า"
-
-
-msgid "Save & Load"
-msgstr "บันทึกและโหลด"
 
 
 msgctxt "Operator"
@@ -5333,10 +5277,6 @@ msgid "YCbCr"
 msgstr "YCbCr"
 
 
-msgid "To"
-msgstr "ไปยัง"
-
-
 msgid "RGB Curves"
 msgstr "เส้นโค้ง RGB"
 
@@ -5452,6 +5392,10 @@ msgstr "แกนมุมมอง"
 
 msgid "Move"
 msgstr "เคลื่อนที่"
+
+
+msgid "Search"
+msgstr "ค้นหา"
 
 
 msgctxt "Operator"
@@ -6070,10 +6014,6 @@ msgid "New"
 msgstr "ใหม่"
 
 
-msgid "Restore Frame"
-msgstr "คืนค่าเฟรม"
-
-
 msgctxt "Operator"
 msgid "Play Animation"
 msgstr "เล่นแอนิเมชัน"
@@ -6135,6 +6075,10 @@ msgstr "คัดลอก"
 msgctxt "Operator"
 msgid "Paste"
 msgstr "วาง"
+
+
+msgid "Movie"
+msgstr "ภาพยนตร์"
 
 
 msgid "Sound Name"
@@ -6339,6 +6283,10 @@ msgid "Movement"
 msgstr "การเคลื่อนไหว"
 
 
+msgid "Working Space"
+msgstr "พื้นที่ทำงาน"
+
+
 msgid "Shadows"
 msgstr "เงา"
 
@@ -6398,11 +6346,6 @@ msgstr "อินเตอร์เฟสผู้ใช้"
 msgctxt "Operator"
 msgid "Measure"
 msgstr "วัดขนาด"
-
-
-msgctxt "Operator"
-msgid "Bone Size"
-msgstr "ขนาดกระดูก"
 
 
 msgctxt "Operator"
@@ -6848,8 +6791,8 @@ msgid "Error Message"
 msgstr "ข้อความแสดงข้อผิดพลาด"
 
 
-msgid "Search"
-msgstr "ค้นหา"
+msgid "Cancel"
+msgstr "ยกเลิก"
 
 
 msgctxt "WindowManager"
@@ -6943,11 +6886,6 @@ msgstr "เอกสาร"
 
 msgid "File:"
 msgstr "ไฟล์:"
-
-
-msgctxt "Operator"
-msgid "Apply"
-msgstr "นำไปใช้"
 
 
 msgid "3D View"
@@ -7334,13 +7272,14 @@ msgid "Next Word"
 msgstr "คำถัดไป"
 
 
-msgid "New Keyframe Type"
-msgstr "ชนิดคีย์เฟรมใหม่"
-
-
 msgctxt "Operator"
 msgid "Install Application Template..."
 msgstr "ติดตั้งแม่แบบแอปพลิเคชั่น..."
+
+
+msgctxt "Operator"
+msgid "Save Copy..."
+msgstr "บันทึกเป็น..."
 
 
 msgctxt "Operator"
@@ -7411,11 +7350,6 @@ msgstr "พื้นที่ใช้งานถัดไป"
 msgctxt "Operator"
 msgid "Back to Previous"
 msgstr "กลับไปยังก่อนหน้านี้"
-
-
-msgctxt "Operator"
-msgid "Save Copy..."
-msgstr "บันทึกเป็น..."
 
 
 msgctxt "Operator"
@@ -7779,6 +7713,11 @@ msgstr "ลบแผ่นผิว"
 
 
 msgctxt "Operator"
+msgid "Apply"
+msgstr "นำไปใช้"
+
+
+msgctxt "Operator"
 msgid "Apply Camera Image"
 msgstr "นำรูปของกล้องไปใช้"
 
@@ -7817,10 +7756,6 @@ msgid "Key %d"
 msgstr "คีย์ %d"
 
 
-msgid "Cancel"
-msgstr "ยกเลิก"
-
-
 msgctxt "Curve"
 msgid "CurvePath"
 msgstr "เส้นทางโค้ง"
@@ -7845,10 +7780,6 @@ msgstr "ทำอีกครั้ง"
 
 msgid "OK"
 msgstr "ตกลง"
-
-
-msgid "Movie"
-msgstr "ภาพยนตร์"
 
 
 msgctxt "Operator"

@@ -9,6 +9,7 @@
 /* ALlow using deprecated color for sync legacy. */
 #define DNA_DEPRECATED_ALLOW
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <optional>
@@ -29,14 +30,14 @@
 #include "DNA_view3d_types.h"
 #include "DNA_workspace_types.h"
 
-#include "BLI_hash.h"
-#include "BLI_listbase.h"
-#include "BLI_math_color.h"
+#include "BLI_hash_c.hh"
+#include "BLI_listbase.hh"
+#include "BLI_math_color_c.hh"
 #include "BLI_math_matrix.hh"
-#include "BLI_math_vector.h"
+#include "BLI_math_vector_c.hh"
 #include "BLI_noise.hh"
-#include "BLI_string.h"
-#include "BLI_utildefines.h"
+#include "BLI_string.hh"
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
@@ -71,6 +72,8 @@
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
+
+#include "PRF_profile.hh"
 
 #include "RNA_enum_types.hh"
 
@@ -110,7 +113,7 @@ static void palette_free_data(ID *id)
 {
   Palette *palette = id_cast<Palette *>(id);
 
-  BLI_freelistN(&palette->colors);
+  palette->colors.free_no_destruct();
 }
 
 static void palette_foreach_working_space_color(ID *id,
@@ -218,7 +221,7 @@ static void paint_curve_blend_write(BlendWriter *writer, ID *id, const void *id_
 static void paint_curve_blend_read_data(BlendDataReader *reader, ID *id)
 {
   PaintCurve *pc = id_cast<PaintCurve *>(id);
-  BLO_read_struct_array(reader, PaintCurvePoint, pc->tot_points, &pc->points);
+  BLO_read_array_and_validate_size(reader, &pc->points, &pc->tot_points);
 }
 
 IDTypeInfo IDType_ID_PC = {
@@ -252,11 +255,14 @@ IDTypeInfo IDType_ID_PC = {
     .lib_override_apply_post = nullptr,
 };
 
-static ePaintOverlayControlFlags overlay_flags = ePaintOverlayControlFlags(0);
+static ePaintOverlayControlFlags overlay_flags = ePaintOverlayControlFlags{};
 
-void BKE_paint_invalidate_overlay_tex(Scene *scene, ViewLayer *view_layer, const Tex *tex)
+void BKE_paint_invalidate_overlay_tex(const Main &bmain,
+                                      Scene *scene,
+                                      ViewLayer *view_layer,
+                                      const Tex *tex)
 {
-  Paint *paint = BKE_paint_get_active(scene, view_layer);
+  Paint *paint = BKE_paint_get_active(bmain, scene, view_layer);
   if (!paint) {
     return;
   }
@@ -274,9 +280,12 @@ void BKE_paint_invalidate_overlay_tex(Scene *scene, ViewLayer *view_layer, const
   }
 }
 
-void BKE_paint_invalidate_cursor_overlay(Scene *scene, ViewLayer *view_layer, CurveMapping *curve)
+void BKE_paint_invalidate_cursor_overlay(const Main &bmain,
+                                         Scene *scene,
+                                         ViewLayer *view_layer,
+                                         CurveMapping *curve)
 {
-  Paint *paint = BKE_paint_get_active(scene, view_layer);
+  Paint *paint = BKE_paint_get_active(bmain, scene, view_layer);
   if (paint == nullptr) {
     return;
   }
@@ -432,11 +441,11 @@ const EnumPropertyItem *BKE_paint_get_tool_enum_from_paintmode(const PaintMode m
   return nullptr;
 }
 
-Paint *BKE_paint_get_active(Scene *sce, ViewLayer *view_layer)
+Paint *BKE_paint_get_active(const Main &bmain, Scene *sce, ViewLayer *view_layer)
 {
   if (sce && view_layer) {
     ToolSettings *ts = sce->toolsettings;
-    BKE_view_layer_synced_ensure(sce, view_layer);
+    BKE_view_layer_synced_ensure(bmain, sce, view_layer);
     Object *actob = BKE_view_layer_active_object_get(view_layer);
 
     if (actob) {
@@ -473,12 +482,13 @@ Paint *BKE_paint_get_active(Scene *sce, ViewLayer *view_layer)
 
 Paint *BKE_paint_get_active_from_context(const bContext *C)
 {
+  const Main *bmain = CTX_data_main(C);
   Scene *sce = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   if (sce && view_layer) {
     ToolSettings *ts = sce->toolsettings;
-    BKE_view_layer_synced_ensure(sce, view_layer);
+    BKE_view_layer_synced_ensure(*bmain, sce, view_layer);
     Object *obact = BKE_view_layer_active_object_get(view_layer);
 
     SpaceImage *sima = CTX_wm_space_image(C);
@@ -493,7 +503,7 @@ Paint *BKE_paint_get_active_from_context(const bContext *C)
       }
     }
     else {
-      return BKE_paint_get_active(sce, view_layer);
+      return BKE_paint_get_active(*bmain, sce, view_layer);
     }
   }
 
@@ -502,11 +512,12 @@ Paint *BKE_paint_get_active_from_context(const bContext *C)
 
 PaintMode BKE_paintmode_get_active_from_context(const bContext *C)
 {
+  const Main *bmain = CTX_data_main(C);
   Scene *sce = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
 
   if (sce && view_layer) {
-    BKE_view_layer_synced_ensure(sce, view_layer);
+    BKE_view_layer_synced_ensure(*bmain, sce, view_layer);
     Object *obact = BKE_view_layer_active_object_get(view_layer);
 
     SpaceImage *sima = CTX_wm_space_image(C);
@@ -594,16 +605,6 @@ PaintMode BKE_paintmode_get_from_tool(const bToolRef *tref)
   }
 
   return PaintMode::Invalid;
-}
-
-bool BKE_paint_use_unified_color(const Paint *paint)
-{
-  /* Grease pencil draw mode never uses unified paint. */
-  if (paint->runtime->ob_mode == OB_MODE_PAINT_GREASE_PENCIL) {
-    return false;
-  }
-
-  return paint->unified_paint_settings.flag & UNIFIED_PAINT_COLOR;
 }
 
 /**
@@ -808,24 +809,11 @@ static void paint_brush_set_essentials_reference(Paint *paint, const char *name)
   paint->brush = nullptr;
 }
 
-static void paint_eraser_brush_set_essentials_reference(Paint *paint, const char *name)
-{
-  /* Set brush asset reference to a named brush in the essentials asset library. */
-  MEM_delete(paint->eraser_brush_asset_reference);
-
-  BLI_assert(paint->runtime->initialized);
-  paint->eraser_brush_asset_reference = paint_brush_asset_reference_ptr_from_essentials(
-      name, paint->runtime->paint_mode);
-  paint->eraser_brush = nullptr;
-}
-
 static void paint_brush_default_essentials_name_get(const PaintMode paint_mode,
                                                     std::optional<int> brush_type,
-                                                    StringRefNull *r_name,
-                                                    StringRefNull *r_eraser_name = nullptr)
+                                                    StringRefNull *r_name)
 {
   const char *name = "";
-  const char *eraser_name = "";
 
   switch (paint_mode) {
     case PaintMode::Sculpt:
@@ -875,7 +863,7 @@ static void paint_brush_default_essentials_name_get(const PaintMode paint_mode,
       }
       break;
     case PaintMode::Weight:
-      name = "Paint";
+      name = "Add Weight";
       if (brush_type) {
         switch (eBrushWeightPaintType(*brush_type)) {
           case WPAINT_BRUSH_TYPE_BLUR:
@@ -956,7 +944,6 @@ static void paint_brush_default_essentials_name_get(const PaintMode paint_mode,
             break;
         }
       }
-      eraser_name = "Eraser Soft";
       break;
     case PaintMode::VertexGPencil:
       name = "Paint";
@@ -1021,9 +1008,6 @@ static void paint_brush_default_essentials_name_get(const PaintMode paint_mode,
   }
 
   *r_name = name;
-  if (r_eraser_name) {
-    *r_eraser_name = eraser_name;
-  }
 }
 
 std::optional<AssetWeakReference> BKE_paint_brush_type_default_reference(
@@ -1031,7 +1015,7 @@ std::optional<AssetWeakReference> BKE_paint_brush_type_default_reference(
 {
   StringRefNull name;
 
-  paint_brush_default_essentials_name_get(paint_mode, brush_type, &name, nullptr);
+  paint_brush_default_essentials_name_get(paint_mode, brush_type, &name);
   if (name.is_empty()) {
     return {};
   }
@@ -1039,9 +1023,7 @@ std::optional<AssetWeakReference> BKE_paint_brush_type_default_reference(
   return paint_brush_asset_reference_from_essentials(name.c_str(), paint_mode);
 }
 
-static void paint_brush_set_default_reference(Paint *paint,
-                                              const bool do_regular = true,
-                                              const bool do_eraser = true)
+static void paint_brush_set_default_reference(Paint *paint, const bool do_regular = true)
 {
   if (!paint->runtime || !paint->runtime->initialized) {
     /* Can happen when loading old file where toolsettings are created in versioning, without
@@ -1050,16 +1032,11 @@ static void paint_brush_set_default_reference(Paint *paint,
   }
 
   StringRefNull name;
-  StringRefNull eraser_name;
 
-  paint_brush_default_essentials_name_get(
-      paint->runtime->paint_mode, std::nullopt, &name, &eraser_name);
+  paint_brush_default_essentials_name_get(paint->runtime->paint_mode, std::nullopt, &name);
 
   if (do_regular && !name.is_empty()) {
     paint_brush_set_essentials_reference(paint, name.c_str());
-  }
-  if (do_eraser && !eraser_name.is_empty()) {
-    paint_eraser_brush_set_essentials_reference(paint, eraser_name.c_str());
   }
 }
 
@@ -1094,7 +1071,7 @@ void BKE_paint_brushes_set_default_references(ToolSettings *ts)
 
 bool BKE_paint_brush_set_default(Main *bmain, Paint *paint)
 {
-  paint_brush_set_default_reference(paint, true, false);
+  paint_brush_set_default_reference(paint, true);
   return paint_brush_update_from_asset_reference(bmain, paint);
 }
 
@@ -1127,102 +1104,6 @@ void BKE_paint_brushes_validate(Main *bmain, Paint *paint)
     BKE_paint_brush_set(paint, nullptr);
     BKE_paint_brush_set_default(bmain, paint);
   }
-
-  Brush *eraser_brush = BKE_paint_eraser_brush(paint);
-  if (eraser_brush && (paint->runtime->ob_mode & eraser_brush->ob_mode) == 0) {
-    BKE_paint_eraser_brush_set(paint, nullptr);
-    BKE_paint_eraser_brush_set_default(bmain, paint);
-  }
-}
-
-static bool paint_eraser_brush_set_from_asset_reference(Main *bmain, Paint *paint)
-{
-  /* Don't resolve this during file read, it will be done after. */
-  if (bmain->is_locked_for_linking) {
-    return false;
-  }
-  /* Attempt to restore a valid active brush from brush asset information. */
-  if (paint->eraser_brush != nullptr) {
-    return false;
-  }
-  if (paint->eraser_brush_asset_reference == nullptr) {
-    return false;
-  }
-
-  Brush *brush = reinterpret_cast<Brush *>(
-      bke::asset_edit_id_from_weak_reference(*bmain, ID_BR, *paint->eraser_brush_asset_reference));
-  BLI_assert(brush == nullptr || bke::asset_edit_id_is_editable(brush->id));
-
-  /* Ensure we have a brush with appropriate mode to assign.
-   * Could happen if contents of asset blend was manually changed. */
-  if (brush == nullptr || (paint->runtime->ob_mode & brush->ob_mode) == 0) {
-    MEM_delete(paint->eraser_brush_asset_reference);
-    paint->eraser_brush_asset_reference = nullptr;
-    return false;
-  }
-
-  paint->eraser_brush = brush;
-  return true;
-}
-
-Brush *BKE_paint_eraser_brush(Paint *paint)
-{
-  return paint ? paint->eraser_brush : nullptr;
-}
-
-const Brush *BKE_paint_eraser_brush_for_read(const Paint *paint)
-{
-  return paint ? paint->eraser_brush : nullptr;
-}
-
-bool BKE_paint_eraser_brush_set(Paint *paint, Brush *brush)
-{
-  if (paint == nullptr || paint->eraser_brush == brush) {
-    return false;
-  }
-  if (brush && (paint->runtime->ob_mode & brush->ob_mode) == 0) {
-    return false;
-  }
-
-  paint->eraser_brush = brush;
-
-  MEM_delete(paint->eraser_brush_asset_reference);
-  paint->eraser_brush_asset_reference = nullptr;
-
-  if (brush != nullptr) {
-    std::optional<AssetWeakReference> weak_ref = bke::asset_edit_weak_reference_from_id(brush->id);
-    if (weak_ref.has_value()) {
-      paint->eraser_brush_asset_reference = MEM_new<AssetWeakReference>(__func__, *weak_ref);
-    }
-  }
-
-  return true;
-}
-
-Brush *BKE_paint_eraser_brush_from_essentials(Main *bmain,
-                                              const PaintMode paint_mode,
-                                              const char *name)
-{
-  std::optional<AssetWeakReference> weak_ref = paint_brush_asset_reference_from_essentials(
-      name, paint_mode);
-  if (!weak_ref) {
-    return {};
-  }
-
-  return reinterpret_cast<Brush *>(
-      bke::asset_edit_id_from_weak_reference(*bmain, ID_BR, *weak_ref));
-}
-
-bool BKE_paint_eraser_brush_set_default(Main *bmain, Paint *paint)
-{
-  paint_brush_set_default_reference(paint, false, true);
-  return paint_eraser_brush_set_from_asset_reference(bmain, paint);
-}
-
-bool BKE_paint_eraser_brush_set_essentials(Main *bmain, Paint *paint, const char *name)
-{
-  paint_eraser_brush_set_essentials_reference(paint, name);
-  return paint_eraser_brush_set_from_asset_reference(bmain, paint);
 }
 
 static void paint_runtime_init(const ToolSettings *ts, Paint *paint)
@@ -1274,34 +1155,6 @@ static void paint_runtime_init(const ToolSettings *ts, Paint *paint)
   }
 
   paint->runtime->initialized = true;
-}
-
-uint BKE_paint_get_brush_type_offset_from_paintmode(const PaintMode mode)
-{
-  switch (mode) {
-    case PaintMode::Texture2D:
-    case PaintMode::Texture3D:
-      return offsetof(Brush, image_brush_type);
-    case PaintMode::Sculpt:
-      return offsetof(Brush, sculpt_brush_type);
-    case PaintMode::Vertex:
-      return offsetof(Brush, vertex_brush_type);
-    case PaintMode::Weight:
-      return offsetof(Brush, weight_brush_type);
-    case PaintMode::GPencil:
-      return offsetof(Brush, gpencil_brush_type);
-    case PaintMode::VertexGPencil:
-      return offsetof(Brush, gpencil_vertex_brush_type);
-    case PaintMode::SculptGPencil:
-      return offsetof(Brush, gpencil_sculpt_brush_type);
-    case PaintMode::WeightGPencil:
-      return offsetof(Brush, gpencil_weight_brush_type);
-    case PaintMode::SculptCurves:
-      return offsetof(Brush, curves_sculpt_brush_type);
-    case PaintMode::Invalid:
-      break; /* We don't use these yet. */
-  }
-  return 0;
 }
 
 std::optional<int> BKE_paint_get_brush_type_from_obmode(const Brush *brush,
@@ -1395,7 +1248,7 @@ void BKE_palette_color_remove(Palette *palette, PaletteColor *color)
 
   BLI_remlink(&palette->colors, color);
 
-  if (palette->active_color < 0 && !BLI_listbase_is_empty(&palette->colors)) {
+  if (palette->active_color < 0 && !palette->colors.is_empty()) {
     palette->active_color = 0;
   }
 
@@ -1404,7 +1257,7 @@ void BKE_palette_color_remove(Palette *palette, PaletteColor *color)
 
 void BKE_palette_clear(Palette *palette)
 {
-  BLI_freelistN(&palette->colors);
+  palette->colors.free_no_destruct();
   palette->active_color = 0;
 }
 
@@ -1430,206 +1283,6 @@ PaletteColor *BKE_palette_color_add(Palette *palette)
   PaletteColor *color = MEM_new<PaletteColor>(__func__);
   BLI_addtail(&palette->colors, color);
   return color;
-}
-
-bool BKE_palette_is_empty(const Palette *palette)
-{
-  return BLI_listbase_is_empty(&palette->colors);
-}
-
-static int palettecolor_compare_hsv(const void *a1, const void *a2)
-{
-  const tPaletteColorHSV *ps1 = static_cast<const tPaletteColorHSV *>(a1);
-  const tPaletteColorHSV *ps2 = static_cast<const tPaletteColorHSV *>(a2);
-
-  /* Hue */
-  if (ps1->h > ps2->h) {
-    return 1;
-  }
-  if (ps1->h < ps2->h) {
-    return -1;
-  }
-
-  /* Saturation. */
-  if (ps1->s > ps2->s) {
-    return 1;
-  }
-  if (ps1->s < ps2->s) {
-    return -1;
-  }
-
-  /* Value. */
-  if (1.0f - ps1->v > 1.0f - ps2->v) {
-    return 1;
-  }
-  if (1.0f - ps1->v < 1.0f - ps2->v) {
-    return -1;
-  }
-
-  return 0;
-}
-
-void BKE_palette_sort_hsv(tPaletteColorHSV *color_array, const int totcol)
-{
-  qsort(color_array, totcol, sizeof(tPaletteColorHSV), palettecolor_compare_hsv);
-}
-
-static int palettecolor_compare_svh(const void *a1, const void *a2)
-{
-  const tPaletteColorHSV *ps1 = static_cast<const tPaletteColorHSV *>(a1);
-  const tPaletteColorHSV *ps2 = static_cast<const tPaletteColorHSV *>(a2);
-
-  /* Saturation. */
-  if (ps1->s > ps2->s) {
-    return 1;
-  }
-  if (ps1->s < ps2->s) {
-    return -1;
-  }
-
-  /* Value. */
-  if (1.0f - ps1->v > 1.0f - ps2->v) {
-    return 1;
-  }
-  if (1.0f - ps1->v < 1.0f - ps2->v) {
-    return -1;
-  }
-
-  /* Hue */
-  if (ps1->h > ps2->h) {
-    return 1;
-  }
-  if (ps1->h < ps2->h) {
-    return -1;
-  }
-
-  return 0;
-}
-
-void BKE_palette_sort_svh(tPaletteColorHSV *color_array, const int totcol)
-{
-  qsort(color_array, totcol, sizeof(tPaletteColorHSV), palettecolor_compare_svh);
-}
-
-static int palettecolor_compare_vhs(const void *a1, const void *a2)
-{
-  const tPaletteColorHSV *ps1 = static_cast<const tPaletteColorHSV *>(a1);
-  const tPaletteColorHSV *ps2 = static_cast<const tPaletteColorHSV *>(a2);
-
-  /* Value. */
-  if (1.0f - ps1->v > 1.0f - ps2->v) {
-    return 1;
-  }
-  if (1.0f - ps1->v < 1.0f - ps2->v) {
-    return -1;
-  }
-
-  /* Hue */
-  if (ps1->h > ps2->h) {
-    return 1;
-  }
-  if (ps1->h < ps2->h) {
-    return -1;
-  }
-
-  /* Saturation. */
-  if (ps1->s > ps2->s) {
-    return 1;
-  }
-  if (ps1->s < ps2->s) {
-    return -1;
-  }
-
-  return 0;
-}
-
-void BKE_palette_sort_vhs(tPaletteColorHSV *color_array, const int totcol)
-{
-  qsort(color_array, totcol, sizeof(tPaletteColorHSV), palettecolor_compare_vhs);
-}
-
-static int palettecolor_compare_luminance(const void *a1, const void *a2)
-{
-  const tPaletteColorHSV *ps1 = static_cast<const tPaletteColorHSV *>(a1);
-  const tPaletteColorHSV *ps2 = static_cast<const tPaletteColorHSV *>(a2);
-
-  float lumi1 = (ps1->rgb[0] + ps1->rgb[1] + ps1->rgb[2]) / 3.0f;
-  float lumi2 = (ps2->rgb[0] + ps2->rgb[1] + ps2->rgb[2]) / 3.0f;
-
-  if (lumi1 > lumi2) {
-    return -1;
-  }
-  if (lumi1 < lumi2) {
-    return 1;
-  }
-
-  return 0;
-}
-
-void BKE_palette_sort_luminance(tPaletteColorHSV *color_array, const int totcol)
-{
-  /* Sort by Luminance (calculated with the average, enough for sorting). */
-  qsort(color_array, totcol, sizeof(tPaletteColorHSV), palettecolor_compare_luminance);
-}
-
-bool BKE_palette_from_hash(Main *bmain, GHash *color_table, const char *name)
-{
-  tPaletteColorHSV *color_array = nullptr;
-  tPaletteColorHSV *col_elm = nullptr;
-  bool done = false;
-
-  const int totpal = BLI_ghash_len(color_table);
-
-  if (totpal > 0) {
-    color_array = MEM_new_array<tPaletteColorHSV>(totpal, __func__);
-    /* Put all colors in an array. */
-    GHashIterator gh_iter;
-    int t = 0;
-    GHASH_ITER (gh_iter, color_table) {
-      const uint col = POINTER_AS_INT(BLI_ghashIterator_getValue(&gh_iter));
-      float r, g, b;
-      float h, s, v;
-      cpack_to_rgb(col, &r, &g, &b);
-      rgb_to_hsv(r, g, b, &h, &s, &v);
-
-      col_elm = &color_array[t];
-      col_elm->rgb[0] = r;
-      col_elm->rgb[1] = g;
-      col_elm->rgb[2] = b;
-      col_elm->h = h;
-      col_elm->s = s;
-      col_elm->v = v;
-      t++;
-    }
-  }
-
-  /* Create the Palette. */
-  if (totpal > 0) {
-    /* Sort by Hue and saturation. */
-    BKE_palette_sort_hsv(color_array, totpal);
-
-    Palette *palette = BKE_palette_add(bmain, name);
-    if (palette) {
-      for (int i = 0; i < totpal; i++) {
-        col_elm = &color_array[i];
-        PaletteColor *palcol = BKE_palette_color_add(palette);
-        if (palcol) {
-          /* Hex was stored as sRGB. */
-          IMB_colormanagement_srgb_to_scene_linear_v3(palcol->color, col_elm->rgb);
-        }
-      }
-      done = true;
-    }
-  }
-  else {
-    done = false;
-  }
-
-  if (totpal > 0) {
-    MEM_SAFE_DELETE(color_array);
-  }
-
-  return done;
 }
 
 bool BKE_paint_select_face_test(const Object *ob)
@@ -1679,7 +1332,7 @@ void BKE_paint_cavity_curve_preset(Paint *paint, int preset)
   }
   cumap = paint->cavity_curve;
   cumap->flag &= ~CUMA_EXTEND_EXTRAPOLATE;
-  cumap->preset = preset;
+  cumap->preset = eCurveMappingPreset(preset);
 
   cuma = cumap->cm;
   BKE_curvemap_reset(cuma, &cumap->clipr, cumap->preset, CurveMapSlopeType::Positive);
@@ -1770,12 +1423,14 @@ bool BKE_paint_ensure(ToolSettings *ts, Paint **r_paint)
     VPaint *data = MEM_new<VPaint>(__func__);
     paint = &data->paint;
     paint_init_data(*paint);
+    BKE_paint_mesh_automasking_settings_ensure(*paint);
   }
   else if (reinterpret_cast<Sculpt **>(r_paint) == &ts->sculpt) {
     Sculpt *data = MEM_new<Sculpt>(__func__);
 
     paint = &data->paint;
     paint_init_data(*paint);
+    BKE_paint_mesh_automasking_settings_ensure(*paint);
   }
   else if (reinterpret_cast<GpPaint **>(r_paint) == &ts->gp_paint) {
     GpPaint *data = MEM_new<GpPaint>(__func__);
@@ -1821,21 +1476,23 @@ void BKE_paint_brushes_ensure(Main *bmain, Paint *paint)
   if (paint->brush_asset_reference) {
     paint_brush_update_from_asset_reference(bmain, paint);
   }
-  if (paint->eraser_brush_asset_reference) {
-    paint_eraser_brush_set_from_asset_reference(bmain, paint);
-  }
 
   if (!paint->brush) {
     BKE_paint_brush_set_default(bmain, paint);
   }
-  if (!paint->eraser_brush) {
-    BKE_paint_eraser_brush_set_default(bmain, paint);
+}
+
+void BKE_paint_mesh_automasking_settings_ensure(Paint &paint)
+{
+  if (!paint.mesh_automasking_settings) {
+    paint.mesh_automasking_settings = MEM_new<MeshAutomaskingSettings>(__func__);
+    paint.mesh_automasking_settings->cavity_curve = BKE_sculpt_default_cavity_curve();
+    paint.mesh_automasking_settings->cavity_curve_op = BKE_sculpt_default_cavity_curve();
   }
 }
 
 void BKE_paint_init(Main *bmain, Scene *sce, PaintMode mode, const bool ensure_brushes)
 {
-
   BKE_paint_ensure_from_paintmode(sce, mode);
   Paint *paint = BKE_paint_get_active_from_paintmode(sce, mode);
 
@@ -1846,6 +1503,10 @@ void BKE_paint_init(Main *bmain, Scene *sce, PaintMode mode, const bool ensure_b
   if (!paint->cavity_curve) {
     BKE_paint_cavity_curve_preset(paint, CURVE_PRESET_LINE);
   }
+
+  if (ELEM(mode, PaintMode::Sculpt, PaintMode::Vertex, PaintMode::Weight)) {
+    BKE_paint_mesh_automasking_settings_ensure(*paint);
+  }
 }
 
 void BKE_paint_free(Paint *paint)
@@ -1853,7 +1514,6 @@ void BKE_paint_free(Paint *paint)
   BKE_curvemapping_free(paint->cavity_curve);
   MEM_delete(paint->brush_asset_reference);
   MEM_delete(paint->tool_brush_bindings.main_brush_asset_reference);
-  MEM_delete(paint->eraser_brush_asset_reference);
 
   for (NamedBrushAssetReference &brush_ref :
        paint->tool_brush_bindings.active_brush_per_brush_type.items_mutable())
@@ -1866,6 +1526,13 @@ void BKE_paint_free(Paint *paint)
   BKE_curvemapping_free(paint->unified_paint_settings.curve_rand_hue);
   BKE_curvemapping_free(paint->unified_paint_settings.curve_rand_saturation);
   BKE_curvemapping_free(paint->unified_paint_settings.curve_rand_value);
+
+  if (paint->mesh_automasking_settings) {
+    BKE_curvemapping_free(paint->mesh_automasking_settings->cavity_curve);
+    BKE_curvemapping_free(paint->mesh_automasking_settings->cavity_curve_op);
+    MEM_delete(paint->mesh_automasking_settings);
+  }
+
   MEM_SAFE_DELETE(paint->runtime);
 }
 
@@ -1881,10 +1548,6 @@ void BKE_paint_copy(const Paint *src, Paint *dst, const int flag)
   if (src->tool_brush_bindings.main_brush_asset_reference) {
     dst->tool_brush_bindings.main_brush_asset_reference = MEM_new<AssetWeakReference>(
         __func__, *src->tool_brush_bindings.main_brush_asset_reference);
-  }
-  if (src->eraser_brush_asset_reference) {
-    dst->eraser_brush_asset_reference = MEM_new<AssetWeakReference>(
-        __func__, *src->eraser_brush_asset_reference);
   }
   BLI_duplicatelist(&dst->tool_brush_bindings.active_brush_per_brush_type,
                     &src->tool_brush_bindings.active_brush_per_brush_type);
@@ -1904,6 +1567,15 @@ void BKE_paint_copy(const Paint *src, Paint *dst, const int flag)
 
   if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
     id_us_plus(id_cast<ID *>(dst->palette));
+  }
+
+  if (src->mesh_automasking_settings) {
+    dst->mesh_automasking_settings = MEM_new<MeshAutomaskingSettings>(
+        __func__, dna::shallow_copy(*src->mesh_automasking_settings));
+    dst->mesh_automasking_settings->cavity_curve = BKE_curvemapping_copy(
+        src->mesh_automasking_settings->cavity_curve);
+    dst->mesh_automasking_settings->cavity_curve_op = BKE_curvemapping_copy(
+        src->mesh_automasking_settings->cavity_curve_op);
   }
 
   dst->runtime = MEM_new<bke::PaintRuntime>(__func__);
@@ -1943,17 +1615,32 @@ void BKE_paint_settings_foreach_mode(ToolSettings *ts, FunctionRef<void(Paint *p
   fn(reinterpret_cast<Paint *>(&ts->imapaint));
 }
 
-void BKE_paint_stroke_get_average(const Paint *paint, const Object *ob, float stroke[3])
+namespace bke::paint {
+float3 stroke_get_average(const Paint *paint, const Object *ob)
 {
-  const bke::PaintRuntime &paint_runtime = *paint->runtime;
+  const PaintRuntime &paint_runtime = *paint->runtime;
   if (paint_runtime.last_stroke_valid && paint_runtime.average_stroke_counter > 0) {
     float fac = 1.0f / paint_runtime.average_stroke_counter;
-    mul_v3_v3fl(stroke, paint_runtime.average_stroke_accum, fac);
+    return paint_runtime.average_stroke_accum * fac;
   }
-  else {
-    copy_v3_v3(stroke, ob->object_to_world().location());
-  }
+
+  return ob->object_to_world().location();
 }
+void stroke_track_location(Paint &paint, float3 location)
+{
+  PaintRuntime &paint_runtime = *paint.runtime;
+  paint_runtime.average_stroke_accum += location;
+  paint_runtime.average_stroke_counter++;
+  paint_runtime.last_stroke_valid = true;
+}
+void stroke_set_location(Paint &paint, float3 location)
+{
+  PaintRuntime &paint_runtime = *paint.runtime;
+  paint_runtime.average_stroke_accum = location;
+  paint_runtime.average_stroke_counter = 1;
+  paint_runtime.last_stroke_valid = true;
+}
+}  // namespace bke::paint
 
 float3 BKE_paint_randomize_color(const BrushColorJitterSettings &color_jitter,
                                  const float3 &initial_hsv_jitter,
@@ -2019,9 +1706,6 @@ void BKE_paint_blend_write(BlendWriter *writer, Paint *paint)
   if (paint->brush_asset_reference) {
     BKE_asset_weak_reference_write(writer, paint->brush_asset_reference);
   }
-  if (paint->eraser_brush_asset_reference) {
-    BKE_asset_weak_reference_write(writer, paint->eraser_brush_asset_reference);
-  }
 
   {
     /* Write tool system bindings. */
@@ -2032,7 +1716,7 @@ void BKE_paint_blend_write(BlendWriter *writer, Paint *paint)
     }
     writer->write_struct_list(&tool_brush_bindings.active_brush_per_brush_type);
     for (NamedBrushAssetReference &brush_ref : tool_brush_bindings.active_brush_per_brush_type) {
-      BLO_write_string(writer, brush_ref.name);
+      writer->write_string(brush_ref.name);
       if (brush_ref.brush_asset_reference) {
         BKE_asset_weak_reference_write(writer, brush_ref.brush_asset_reference);
       }
@@ -2050,6 +1734,18 @@ void BKE_paint_blend_write(BlendWriter *writer, Paint *paint)
   if (paint->unified_paint_settings.curve_rand_value) {
     BKE_curvemapping_blend_write(writer, paint->unified_paint_settings.curve_rand_value);
   }
+
+  if (paint->mesh_automasking_settings) {
+    writer->write_struct(paint->mesh_automasking_settings);
+    MeshAutomaskingSettings &automasking_settings = *paint->mesh_automasking_settings;
+    if (automasking_settings.cavity_curve) {
+      BKE_curvemapping_blend_write(writer, automasking_settings.cavity_curve);
+    }
+
+    if (automasking_settings.cavity_curve_op) {
+      BKE_curvemapping_blend_write(writer, automasking_settings.cavity_curve_op);
+    }
+  }
 }
 
 void BKE_paint_blend_read_data(BlendDataReader *reader, const Scene *scene, Paint *paint)
@@ -2065,10 +1761,6 @@ void BKE_paint_blend_read_data(BlendDataReader *reader, const Scene *scene, Pain
   BLO_read_struct(reader, AssetWeakReference, &paint->brush_asset_reference);
   if (paint->brush_asset_reference) {
     BKE_asset_weak_reference_read(reader, paint->brush_asset_reference);
-  }
-  BLO_read_struct(reader, AssetWeakReference, &paint->eraser_brush_asset_reference);
-  if (paint->eraser_brush_asset_reference) {
-    BKE_asset_weak_reference_read(reader, paint->eraser_brush_asset_reference);
   }
 
   {
@@ -2110,6 +1802,23 @@ void BKE_paint_blend_read_data(BlendDataReader *reader, const Scene *scene, Pain
     BKE_curvemapping_init(ups->curve_rand_value);
   }
 
+  BLO_read_struct(reader, MeshAutomaskingSettings, &paint->mesh_automasking_settings);
+  if (paint->mesh_automasking_settings) {
+    MeshAutomaskingSettings &automasking_settings = *paint->mesh_automasking_settings;
+
+    BLO_read_struct(reader, CurveMapping, &automasking_settings.cavity_curve);
+    if (automasking_settings.cavity_curve) {
+      BKE_curvemapping_blend_read(reader, automasking_settings.cavity_curve);
+      BKE_curvemapping_init(automasking_settings.cavity_curve);
+    }
+
+    BLO_read_struct(reader, CurveMapping, &automasking_settings.cavity_curve_op);
+    if (automasking_settings.cavity_curve_op) {
+      BKE_curvemapping_blend_read(reader, automasking_settings.cavity_curve_op);
+      BKE_curvemapping_init(automasking_settings.cavity_curve_op);
+    }
+  }
+
   paint->runtime = MEM_new<bke::PaintRuntime>(__func__);
 
   paint_runtime_init(scene->toolsettings, paint);
@@ -2141,6 +1850,59 @@ bool paint_is_bmesh_face_hidden(const BMFace *f)
   return false;
 }
 
+namespace bke::paint {
+bool supports_scene_size(const PaintMode paint_mode)
+{
+  switch (paint_mode) {
+    case PaintMode::Sculpt:
+      return true;
+    case PaintMode::Vertex:
+    case PaintMode::Weight:
+    case PaintMode::Texture3D:
+      return false;
+    case PaintMode::GPencil:
+    case PaintMode::VertexGPencil:
+    case PaintMode::SculptGPencil:
+    case PaintMode::WeightGPencil:
+      return true;
+    case PaintMode::SculptCurves:
+      return false;
+    case PaintMode::Texture2D:
+      return false;
+    case PaintMode::Invalid:
+      BLI_assert_unreachable();
+      return false;
+  }
+  BLI_assert_unreachable();
+  return false;
+}
+bool supports_symmetry_tiling(const PaintMode paint_mode)
+{
+  switch (paint_mode) {
+    case PaintMode::Sculpt:
+      return true;
+    case PaintMode::Vertex:
+    case PaintMode::Weight:
+    case PaintMode::Texture3D:
+      return false;
+    case PaintMode::GPencil:
+    case PaintMode::VertexGPencil:
+    case PaintMode::SculptGPencil:
+    case PaintMode::WeightGPencil:
+      return false;
+    case PaintMode::SculptCurves:
+      return false;
+    case PaintMode::Texture2D:
+      return false;
+    case PaintMode::Invalid:
+      BLI_assert_unreachable();
+      return false;
+  }
+  BLI_assert_unreachable();
+  return false;
+}
+}  // namespace bke::paint
+
 float paint_grid_paint_mask(const GridPaintMask *gpm, uint level, uint x, uint y)
 {
   int factor = CCG_grid_factor(level, gpm->level);
@@ -2150,9 +1912,24 @@ float paint_grid_paint_mask(const GridPaintMask *gpm, uint level, uint x, uint y
 }
 
 /* Threshold to move before updating the brush rotation, reduces jitter. */
-static float paint_rake_rotation_spacing(const Paint & /*ups*/, const Brush &brush)
+static float paint_rake_rotation_spacing(const Paint & /*paint*/,
+                                         const Brush &brush,
+                                         bool in_stroke,
+                                         bool is_first_dab)
 {
-  return brush.sculpt_brush_type == SCULPT_BRUSH_TYPE_CLAY_STRIPS ? 1.0f : 20.0f;
+  const float rotation_spacing = brush.sculpt_brush_type == SCULPT_BRUSH_TYPE_CLAY_STRIPS ? 1.0f :
+                                                                                            20.0f;
+  if (!in_stroke) {
+    /* Increase spacing when not in stroke to avoid cursor jitter. */
+    return std::max(rotation_spacing, 20.0f);
+  }
+  else if (is_first_dab) {
+    /* Use a smaller limit if the stroke hasn't started to prevent excessive pre-roll. */
+    return std::min(rotation_spacing, 4.0f);
+  }
+  else {
+    return rotation_spacing;
+  }
 }
 
 void paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)
@@ -2183,19 +1960,15 @@ bool paint_calculate_rake_rotation(Paint &paint,
                                    const Brush &brush,
                                    const float mouse_pos[2],
                                    const PaintMode paint_mode,
-                                   bool stroke_has_started)
+                                   bool in_stroke,
+                                   bool is_first_dab)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
 
   bool ok = false;
   if (paint_rake_rotation_active(brush, paint_mode)) {
-    float r = paint_rake_rotation_spacing(paint, brush);
+    const float r = paint_rake_rotation_spacing(paint, brush, in_stroke, is_first_dab);
     float rotation;
-
-    /* Use a smaller limit if the stroke hasn't started to prevent excessive pre-roll. */
-    if (!stroke_has_started) {
-      r = min_ff(r, 4.0f);
-    }
 
     float dpos[2];
     sub_v2_v2v2(dpos, mouse_pos, paint_runtime.last_rake);
@@ -2253,10 +2026,6 @@ void BKE_sculptsession_bm_to_me(Object *ob)
 {
   if (ob && ob->runtime->sculpt_session) {
     sculptsession_bm_to_me_update_data_only(ob);
-
-    /* Ensure the objects evaluated mesh doesn't hold onto arrays
-     * now realloc'd in the mesh #34473. */
-    DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
   }
 }
 
@@ -2284,28 +2053,6 @@ void BKE_sculptsession_free_pbvh(Object &object)
   ss->clear_active_elements(false);
 }
 
-void BKE_sculptsession_bm_to_me_for_render(Object *object)
-{
-  if (object && object->runtime->sculpt_session) {
-    if (object->runtime->sculpt_session->bm) {
-      /* Ensure no points to old arrays are stored in DM
-       *
-       * Apparently, we could not use DEG_id_tag_update
-       * here because this will lead to the while object
-       * surface to disappear, so we'll release DM in place.
-       */
-      BKE_object_free_derived_caches(object);
-
-      sculptsession_bm_to_me_update_data_only(object);
-
-      /* In contrast with sculptsession_bm_to_me no need in
-       * DAG tag update here - derived mesh was freed and
-       * old pointers are nowhere stored.
-       */
-    }
-  }
-}
-
 void BKE_sculptsession_free(Object *ob)
 {
   if (ob && ob->runtime->sculpt_session) {
@@ -2313,6 +2060,7 @@ void BKE_sculptsession_free(Object *ob)
 
     if (ss->bm) {
       BKE_sculptsession_bm_to_me(ob);
+      DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
       BM_mesh_free(ss->bm);
     }
 
@@ -2521,7 +2269,7 @@ static bool sculpt_modifiers_active(const Scene *scene, const Sculpt *sd, Object
   for (ModifierData *md = BKE_modifiers_get_virtual_modifierlist(ob, &virtual_modifier_data); md;
        md = md->next)
   {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(static_cast<ModifierType>(md->type));
+    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
     if (!BKE_modifier_is_enabled(scene, md, eModifierMode_Realtime)) {
       continue;
     }
@@ -2539,7 +2287,7 @@ static bool sculpt_modifiers_active(const Scene *scene, const Sculpt *sd, Object
     if (mti->type == ModifierTypeType::OnlyDeform) {
       return true;
     }
-    if ((sd->flags & SCULPT_ONLY_DEFORM) == 0) {
+    if (sd == nullptr || (sd->flags & SCULPT_ONLY_DEFORM) == 0) {
       return true;
     }
   }
@@ -2547,7 +2295,7 @@ static bool sculpt_modifiers_active(const Scene *scene, const Sculpt *sd, Object
   return false;
 }
 
-static void sculpt_update_object(Depsgraph *depsgraph,
+static void sculptsession_update(Depsgraph *depsgraph,
                                  Object *ob,
                                  Object *ob_eval,
                                  bool is_paint_tool)
@@ -2573,7 +2321,8 @@ static void sculpt_update_object(Depsgraph *depsgraph,
 
   ss.deform_modifiers_active = sculpt_modifiers_active(scene, sd, ob);
 
-  ss.shapekey_active = (mmd == nullptr) ? BKE_keyblock_from_object(ob) : nullptr;
+  ss.shapekey_active = (mmd == nullptr && ss.bm == nullptr) ? BKE_keyblock_from_object(ob) :
+                                                              nullptr;
 
   ss.multires_modifier = mmd;
 
@@ -2587,7 +2336,7 @@ static void sculpt_update_object(Depsgraph *depsgraph,
 
     if (ob->mode & (OB_MODE_VERTEX_PAINT | OB_MODE_WEIGHT_PAINT)) {
       const Mesh *me_eval_deform = BKE_object_get_mesh_deform_eval(ob_eval);
-
+      BLI_assert(me_eval_deform != nullptr);
       /* If the fully evaluated mesh has the same topology as the deform-only version, use it.
        * This matters because crazyspace evaluation is very restrictive and excludes even modifiers
        * that simply recompute vertex weights (which can even include Geometry Nodes). */
@@ -2659,7 +2408,7 @@ static void sculpt_update_object(Depsgraph *depsgraph,
   bke::pbvh::update_normals(*depsgraph, *ob, pbvh);
 }
 
-void BKE_sculpt_update_object_before_eval(Object *ob_eval)
+void BKE_sculptsession_update_before_eval(Object *ob_eval)
 {
   /* Update before mesh evaluation in the dependency graph. */
   Object *ob_orig = DEG_get_original(ob_eval);
@@ -2691,33 +2440,17 @@ void BKE_sculpt_update_object_before_eval(Object *ob_eval)
     IndexMaskMemory memory;
     const IndexMask node_mask = bke::pbvh::all_leaf_nodes(*pbvh, memory);
     pbvh->tag_positions_changed(node_mask);
-    switch (pbvh->type()) {
-      case bke::pbvh::Type::Mesh: {
-        MutableSpan<bke::pbvh::MeshNode> nodes = pbvh->nodes<bke::pbvh::MeshNode>();
-        node_mask.foreach_index([&](const int i) { BKE_pbvh_node_mark_update(nodes[i]); });
-        break;
-      }
-      case bke::pbvh::Type::Grids: {
-        MutableSpan<bke::pbvh::GridsNode> nodes = pbvh->nodes<bke::pbvh::GridsNode>();
-        node_mask.foreach_index([&](const int i) { BKE_pbvh_node_mark_update(nodes[i]); });
-        break;
-      }
-      case bke::pbvh::Type::BMesh: {
-        MutableSpan<bke::pbvh::BMeshNode> nodes = pbvh->nodes<bke::pbvh::BMeshNode>();
-        node_mask.foreach_index([&](const int i) { BKE_pbvh_node_mark_update(nodes[i]); });
-        break;
-      }
-    }
+    BKE_pbvh_mark_rebuild_pixels(*pbvh);
   }
 }
 
-void BKE_sculpt_update_object_after_eval(Depsgraph *depsgraph, Object *ob_eval)
+void BKE_sculptsession_update_after_eval(Depsgraph *depsgraph, Object *ob_eval)
 {
   /* Update after mesh evaluation in the dependency graph, to rebuild pbvh::Tree or
    * other data when modifiers change the mesh. */
   Object *ob_orig = DEG_get_original(ob_eval);
 
-  sculpt_update_object(depsgraph, ob_orig, ob_eval, false);
+  sculptsession_update(depsgraph, ob_orig, ob_eval, false);
 }
 
 void BKE_sculpt_color_layer_create_if_needed(Object *object)
@@ -2743,13 +2476,14 @@ void BKE_sculpt_color_layer_create_if_needed(Object *object)
   BKE_mesh_tessface_clear(orig_me);
 }
 
-void BKE_sculpt_update_object_for_edit(Depsgraph *depsgraph, Object *ob_orig, bool is_paint_tool)
+void BKE_sculptsession_update_for_edit(Depsgraph *depsgraph, Object *ob_orig, bool is_paint_tool)
 {
+  PRF_scope(ProfileCategory::Editor);
   BLI_assert(ob_orig == DEG_get_original(ob_orig));
 
   Object *ob_eval = DEG_get_evaluated(depsgraph, ob_orig);
 
-  sculpt_update_object(depsgraph, ob_orig, ob_eval, is_paint_tool);
+  sculptsession_update(depsgraph, ob_orig, ob_eval, is_paint_tool);
 }
 
 void BKE_sculpt_mask_layers_ensure(Depsgraph *depsgraph,
@@ -2815,64 +2549,6 @@ void BKE_sculpt_mask_layers_ensure(Depsgraph *depsgraph,
   }
   else {
     attributes.add<float>(".sculpt_mask", AttrDomain::Point, AttributeInitDefaultValue());
-  }
-}
-
-void BKE_sculpt_cavity_curves_ensure(Sculpt *sd)
-{
-  if (!sd->automasking_cavity_curve) {
-    sd->automasking_cavity_curve = BKE_sculpt_default_cavity_curve();
-  }
-
-  if (!sd->automasking_cavity_curve_op) {
-    sd->automasking_cavity_curve_op = BKE_sculpt_default_cavity_curve();
-  }
-}
-
-void BKE_sculpt_toolsettings_data_ensure(Main *bmain, Scene *scene)
-{
-  BKE_paint_ensure(scene->toolsettings, reinterpret_cast<Paint **>(&scene->toolsettings->sculpt));
-  BKE_paint_brushes_ensure(bmain, &scene->toolsettings->sculpt->paint);
-
-  Sculpt *sd = scene->toolsettings->sculpt;
-
-  const Sculpt defaults = {};
-
-  /* We have file versioning code here for historical
-   * reasons.  Don't add more checks here, do it properly
-   * in blenloader.
-   */
-  if (sd->automasking_start_normal_limit == 0.0f) {
-    sd->automasking_start_normal_limit = defaults.automasking_start_normal_limit;
-    sd->automasking_start_normal_falloff = defaults.automasking_start_normal_falloff;
-
-    sd->automasking_view_normal_limit = defaults.automasking_view_normal_limit;
-    sd->automasking_view_normal_falloff = defaults.automasking_view_normal_limit;
-  }
-
-  if (sd->detail_percent == 0.0f) {
-    sd->detail_percent = defaults.detail_percent;
-  }
-  if (sd->constant_detail == 0.0f) {
-    sd->constant_detail = defaults.constant_detail;
-  }
-  if (sd->detail_size == 0.0f) {
-    sd->detail_size = defaults.detail_size;
-  }
-
-  /* Set sane default tiling offsets. */
-  if (!sd->paint.tile_offset[0]) {
-    sd->paint.tile_offset[0] = 1.0f;
-  }
-  if (!sd->paint.tile_offset[1]) {
-    sd->paint.tile_offset[1] = 1.0f;
-  }
-  if (!sd->paint.tile_offset[2]) {
-    sd->paint.tile_offset[2] = 1.0f;
-  }
-
-  if (!sd->automasking_cavity_curve || !sd->automasking_cavity_curve_op) {
-    BKE_sculpt_cavity_curves_ensure(sd);
   }
 }
 
