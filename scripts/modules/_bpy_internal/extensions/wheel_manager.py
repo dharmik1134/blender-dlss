@@ -332,10 +332,17 @@ def _wheel_zipfile_normalize(
 # Generic ZIP File Extractions
 
 MODE_EXEC_ALL = stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+MODE_RWX_ALL = stat.S_IRWXU | stat.S_IRWXG | stat.S_IRWXO
+
+
+def _current_umask() -> int:
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask
 
 
 def _set_extracted_file_to_default_mode_plus_executable(filepath: str) -> None:
-    os.chmod(filepath, os.stat(filepath).st_mode | MODE_EXEC_ALL)
+    os.chmod(filepath, (MODE_RWX_ALL & ~_current_umask()) | MODE_EXEC_ALL)
 
 
 def _zip_item_is_executable(member: zipfile.ZipInfo) -> bool:
