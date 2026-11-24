@@ -1367,10 +1367,6 @@ class VIEW3D_MT_transform(VIEW3D_MT_transform_base, Menu):
         layout = self.layout
         layout.separator()
         if context.mode == 'EDIT_MESH':
-            layout.menu("VIEW3D_MT_edit_mesh_loops")
-
-            layout.separator()
-
             layout.operator("transform.shrink_fatten", text="Shrink/Fatten")
             layout.operator("transform.skin_resize")
         elif context.mode in {'EDIT_CURVE', 'EDIT_GREASE_PENCIL', 'EDIT_CURVES', 'EDIT_POINTCLOUD'}:
@@ -4678,6 +4674,7 @@ class VIEW3D_MT_edit_mesh(Menu):
 
         layout.separator()
 
+        layout.menu("VIEW3D_MT_edit_mesh_loops")
         layout.menu("VIEW3D_MT_edit_mesh_merge", text="Merge")
         layout.menu("VIEW3D_MT_edit_mesh_split", text="Split")
         layout.operator_menu_enum("mesh.separate", "type")
@@ -5042,14 +5039,11 @@ class VIEW3D_MT_edit_mesh_edges(Menu):
 
         with_freestyle = bpy.app.build_options.freestyle
 
-        layout.menu("VIEW3D_MT_edit_mesh_loops")
-
-        layout.separator()
-
         layout.operator_context = 'INVOKE_REGION_WIN'
 
         layout.operator("mesh.extrude_edges_move", text="Extrude Edges")
         layout.operator("mesh.bevel", text="Bevel Edges").affect = 'EDGES'
+        layout.operator("mesh.bridge_edge_loops")
         layout.operator("mesh.screw")
 
         layout.separator()
