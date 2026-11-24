@@ -240,9 +240,22 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
                                                                  TSE_ACTIVE))
     {
       collection = outliner_collection_from_tree_element(active_te);
-      if (active_te->idcode == ID_OB) {
-        collection = BKE_collection_object_find(
-            bmain, scene, nullptr, reinterpret_cast<Object *>(active_te->store_elem->id));
+      if (!collection && active_te->idcode == ID_OB) {
+        /* Try to place the new collection in the same collection as the active object. */
+        for (const TreeElement *parent = active_te->parent; parent; parent = parent->parent) {
+          /* Walk the parents until we find a collection, allowing to find the selected tree
+           * element collection even if the actual object is linked into multiple collections. */
+          collection = outliner_collection_from_tree_element(parent);
+          if (collection) {
+            break;
+          }
+        }
+        if (!collection) {
+          /* Default back to looking up the collection from the object, used in rare case, such as
+           * when collection visibility is hidden in the outliner. */
+          collection = BKE_collection_object_find(
+              bmain, scene, nullptr, reinterpret_cast<Object *>(active_te->store_elem->id));
+        }
       }
     }
     if (!collection && view_layer->active_collection) {
