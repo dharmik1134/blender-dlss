@@ -57,12 +57,6 @@ def _toggle_xray_operator(layout, context, text=None):
     )
 
 
-def _has_selected_object_override(context):
-    # WARNING: this loops over all selected objects, *never* call from a poll function
-    # as it's too slow, only use when drawing menus.
-    return any(ob.override_library is not None for ob in context.selected_objects)
-
-
 def _has_selected_object_type(context, types):
     # WARNING: this loops over all selected objects, *never* call from a poll function
     # as it's too slow, only use when drawing menus.
@@ -2957,12 +2951,8 @@ class VIEW3D_MT_object_liboverride(Menu):
         layout = self.layout
 
         layout.operator("object.make_override_library", text="Make")
-        # Greyed out here instead of the operator's poll function, see: #166443.
-        col = layout.column()
-        col.enabled = _has_selected_object_override(_context)
-        col.operator("object.reset_override_library", text="Reset")
-        col.operator("object.clear_override_library", text="Clear")
-        del col
+        layout.operator("object.reset_override_library", text="Reset")
+        layout.operator("object.clear_override_library", text="Clear")
 
 
 class VIEW3D_MT_object(Menu):

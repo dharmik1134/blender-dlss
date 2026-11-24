@@ -2826,8 +2826,6 @@ void OBJECT_OT_reset_override_library(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = reset_override_library_exec;
-  /* No poll iterating selected objects, but still grey out in menus, see
-   * _has_selected_object_override(). */
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -2904,8 +2902,6 @@ void OBJECT_OT_clear_override_library(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = clear_override_library_exec;
-  /* No poll iterating selected objects, but still grey out in menus, see
-   * _has_selected_object_override(). */
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
