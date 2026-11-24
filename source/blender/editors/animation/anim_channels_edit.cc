@@ -74,7 +74,7 @@
 
 #include "BLT_translation.hh"
 
-#include "anim_filter_source_intern.hh"
+#include "anim_filter_collect_intern.hh"
 
 namespace blender {
 

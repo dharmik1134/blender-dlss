@@ -24,10 +24,10 @@ set(SRC
   anim_draw.cc
   anim_filter.cc
   anim_filter_channel.cc
+  anim_filter_collect.cc
   anim_filter_draw.cc
   anim_filter_fake_context.cc
   anim_filter_read_write.cc
-  anim_filter_source.cc
   anim_filter_space_runtime.cc
   anim_filter_tree_view.cc
   anim_ipo_utils.cc
@@ -46,6 +46,7 @@ set(SRC
   transformable.cc
   world_space_copy.cc
 
+  anim_filter_collect_intern.hh
   anim_intern.hh
   keyframes_general_intern.hh
 )

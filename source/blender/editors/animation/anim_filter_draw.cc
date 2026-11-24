@@ -42,8 +42,8 @@
 
 #include "WM_api.hh"
 
+#include "anim_filter_collect_intern.hh"
 #include "anim_filter_draw_intern.hh"
-#include "anim_filter_source_intern.hh"
 
 namespace blender::ed::animfilter {
 

@@ -26,7 +26,7 @@
 
 #include "BLI_listbase.hh"
 
-#include "anim_filter_source_intern.hh"
+#include "anim_filter_collect_intern.hh"
 
 #include "testing/testing.h"
 

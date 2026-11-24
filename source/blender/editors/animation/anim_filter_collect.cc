@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /**
- * Animation Channel Collection/Sourcing code.
+ * Animation Channel Collection code.
  *
  * WARNING: This code CANNOT call into any context function that's implemented with (eventually) a
  * call to #ctx_data_get(). See anim_filter_fake_context.cc for further explanation.
  */
 
-#include "anim_filter_source_intern.hh"
+#include "anim_filter_collect_intern.hh"
 
 #include "BLI_assert.hh"
 #include "BLI_listbase.hh"
