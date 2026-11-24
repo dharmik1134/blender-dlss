@@ -28,13 +28,8 @@ struct Resource {
   [[sampler(0)]]    sampler2D region_tx; /* Region color, its alpha drives the fallback mask. */
   [[sampler(1)]]    sampler2D blur_tx;   /* Blurred backdrop (Kawase level 0). */
 
-  [[push_constant]] float4 glass_gradient0;
-  [[push_constant]] float4 glass_gradient1;
-  [[push_constant]] float4 glass_layer_style[3];
-  [[push_constant]] float4 glass_layer_rim[3];
   [[push_constant]] float4 glass_params;
   [[push_constant]] float4 glass_light; /* xy: key light direction (view space), zw: unused. */
-  [[push_constant]] float4 glass_shadow;
   [[push_constant]] float4 glass_lens;
 };
 
@@ -79,14 +74,6 @@ float2 liquidGlassRotate(float2 v, float angle) // TODO(Tri): Use common helpers
 
 float liquidGlassLightDir(float2 outward, float2 dir, float spreadCos)
 {
-  return liquidGlassSaturate((dot(outward, dir) - spreadCos) / (1.0f - spreadCos));
-}
-
-/* Directional light lobe on the normal. */
-float liquidGlassLight(float2 outward, float angle, float spread)
-{
-  float2 dir = float2(cos(angle), sin(angle));
-  float spreadCos = cos(spread);
   return liquidGlassSaturate((dot(outward, dir) - spreadCos) / (1.0f - spreadCos));
 }
 
@@ -189,8 +176,8 @@ struct FragOut {
   float3 backdrop;
   if (hasSplit) {
     float edgeWeight = depth * depth;
-    /* -pi/12 ~ -0.2617993878; + to follow dispersion's direction. */
-    /* negative: rotate outward so R (long wavelength) shifts toward the edge, matching dispersion. */
+    /* -pi/12 ~ -0.2617993878; Positive: to follow dispersion's direction;
+     * Negative: rotate outward so R (long wave) shifts toward the edge, matching dispersion. */
     float2 aberrationDir = liquidGlassRotate(shape.inwardNormal, -0.2617994f);
     /* Edge-weighted. */
     float2 aberrationOffset = aberrationDir * (srt.glass_lens.z * edgeWeight);
@@ -215,34 +202,6 @@ struct FragOut {
   /* Saturation + Contrast + Brightness + Bloom. */
   backdrop = backdrop::grade(backdrop, srt.material);
 
-//   /* Shadow (liquidGlassApplyOver with black). */
-//   if (glass_shadow.x > 0.0f) { // !!!(Tri): Would cause dual shadowing
-//     float shadowDistance = shape.distance - glass_shadow.z * shape.inwardNormal.y;
-//     float shadow = glass_shadow.x * liquidGlassBlurredCoverage(shadowDistance, glass_shadow.y);
-//     multiplier *= 1.0f - shadow;
-//     addend = addend * (1.0f - shadow);
-//   }
-
-  /* Layers (fill / matte / saturation). */
-  float gradientLength = srt.glass_shadow.w;
-  float3 gradient = mix(srt.glass_gradient0.rgb,
-                        srt.glass_gradient1.rgb,
-                        liquidGlassSaturate((t.x * srt.mask_info.z) / gradientLength));
-  float3 multiplier = float3(1.0f);
-  float3 addend     = float3(0.0f);
-
-  for (int i = 0; i < 3; i++) {
-    float4 style = srt.glass_layer_style[i];
-    /* Composite fill + matte + saturation layers, each with their own alpha. */
-    float fillAlpha = style.x * style.y;
-    float matteAlpha = style.w * style.x;
-    float3 groupColor = gradient * fillAlpha * (1.0f - matteAlpha) + matteAlpha;
-    float groupAlpha = (fillAlpha + matteAlpha - fillAlpha * matteAlpha) * coverage;
-
-    multiplier *= 1.0f - groupAlpha;
-    addend = addend * (1.0f - groupAlpha) + groupColor * coverage;
-  }
-
   /* Edge lighting (lens effect), within the shape. */
   float2 outward = -shape.inwardNormal;
   float rimBand = max(srt.glass_params.z, 1.0f);
@@ -250,8 +209,7 @@ struct FragOut {
   edgeSmooth = edgeSmooth * edgeSmooth * coverage;
 
   /* Rim/edgeLighting (light located on the top-left). */
-  float rimAmount = (srt.glass_layer_rim[0].x + srt.glass_layer_rim[1].x + srt.glass_layer_rim[2].x) *
-                     srt.glass_params.w;
+  float rimAmount = srt.glass_params.w;
   // float rim = rimAmount * edgeSmooth * abs(dot(outward, normalize(float2(-1.0f, -1.0f))));
   float2 keyDir = srt.glass_light.xy;
   /* Rim: soft, direction-aware, using the light axis. */
@@ -270,8 +228,8 @@ struct FragOut {
                     (liquidGlassLightDir(outward, keyDir, spreadCos) +
                      liquidGlassLightDir(outward, -keyDir, spreadCos));
 
-  float3 color = addend + coverage * backdrop * multiplier + float3(rim + highlight) * coverage;
-  float alpha = 1.0f - (1.0f - coverage) * multiplier.r;
+  float3 color = coverage * backdrop + float3(rim + highlight) * coverage;
+  float alpha = coverage;
 
   frag_out.color = float4(color, alpha);
 }

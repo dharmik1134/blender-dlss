@@ -142,23 +142,6 @@ void crystal_blur_pass(gpu::Texture *src,
 
 // MARK: - Glass Appearance
 
-// TODO(Tri): Expose through the theme. Values are placeholders to tune by eye...
-LiquidGlassShapesAppearance liquidGlassAppearance()
-{
-  const float s = UI_SCALE_FAC;
-  LiquidGlassShapesAppearance a{};
-
-  a.layers[0] = {1.0f, 0.0f, 0.0f, 0.0f, 0.35f, true, 0.0f};
-  a.layers[1] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false, 0.0f};
-  a.layers[2] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false, 0.0f};
-  a.shadowStrength = 0.0f; /* Blender already draws the menu shadow. */
-  a.shadowBlur = 8.0f * s;
-  a.shadowDrop = 4.0f * s;
-  a.rimDarkAppearanceScale = 1.0f;
- 
-  return a;
-}
-
 /* Radius -> (levels, offset): blur size is roughly `offset * 2^levels`, and offsets above
  * ~2.5 get blocky, so large radii use more levels instead. */
 static void blur_levels_from_radius(const float radius, int &r_levels, float &r_offset)
@@ -405,8 +388,16 @@ static void blur_composite_rect(const BackdropBlurParams &p,
 {
   const float2 rect_size(BLI_rcti_size_x(&rect), BLI_rcti_size_y(&rect));
 
-  const float material[4] = {p.saturation, p.brightness, p.bloom, 1.0f + p.contrast};
-  const float material2[4] = {p.dispersion, 0.0f, 0.0f, 0.0f}; // TODO(Tri): Alpha? 
+  const float material[4] = {
+      p.saturation,
+      p.brightness,
+      p.bloom,
+      1.0f + p.contrast
+  };
+  const float material2[4] = {
+      p.dispersion,
+      0.0f, 0.0f, 0.0f // TODO(Tri): Alpha?
+  };
 
   const float half_x = 0.5f * rect_size.x, half_y = 0.5f * rect_size.y;
   const float mask_rect[4] = {
@@ -451,39 +442,26 @@ static void blur_composite_rect(const BackdropBlurParams &p,
   GPU_texture_bind(blur_tx,    GPU_shader_get_sampler_binding(sh, "blur_tx"));
 
   if (use_glass) {
-    const LiquidGlassShapesAppearance a = liquidGlassAppearance();
-    const float gradient[4] = {1, 1, 1, 1};
-    float layer_style[3][4], layer_rim[3][4];
-
-    for (int i = 0; i < 3; i++) {
-      const LiquidGlassLayerStyle &l = a.layers[i];
-      const float style[4] = {l.alpha, l.fill, l.saturation, l.matte};
-      const float rim[4] = {l.rim, l.refracts ? 1.0f : 0.0f, l.plainAlpha, 0.0f};
-      memcpy(layer_style[i], style, sizeof(style));
-      memcpy(layer_rim[i], rim, sizeof(rim));
-    }
     const float min_dim = 2.0f * min(half_x, half_y);
     const float params[4] = {
         0.0f,
         0.0f,
         math::max(p.glass_edge * min_dim, 1.0f),
-        a.rimDarkAppearanceScale
+        LIQUID_GLASS_RIM_STRENGTH
     };
-    const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
-                           p.glass_aberration * min_dim, p.glass_highlight};
-    const float light[4] = {p.light_dir[0], p.light_dir[1], 0.0f, 0.0f};
-    const float shadow[4] = {a.shadowStrength, a.shadowBlur, a.shadowDrop, rect_size.x};
+    const float lens[4] = {
+        p.glass_refraction * min_dim, p.glass_curve * min_dim,
+        p.glass_aberration * min_dim, p.glass_highlight
+    };
+    const float light[4] = {
+        p.light_dir[0],
+        p.light_dir[1],
+        0.0f, 0.0f
+    };
 
     set4("glass_lens", lens);
-    set4("glass_gradient0", gradient);
-    set4("glass_gradient1", gradient);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"),
-                                4, 3, &layer_style[0][0]);
-    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"),
-                                4, 3, &layer_rim[0][0]);
     set4("glass_params", params);
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_light"), 4, 1, light);
-    set4("glass_shadow", shadow);
   }
 
   GPU_blend(GPU_BLEND_ALPHA_PREMULT);

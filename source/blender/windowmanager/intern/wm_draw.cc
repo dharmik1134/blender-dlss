@@ -834,35 +834,13 @@ static void wm_draw_region_backdrop_blur(
     GPU_texture_bind(blur.texture, GPU_shader_get_sampler_binding(sh, "blur_tx"));
 
     if (use_glass) {
-      const LiquidGlassShapesAppearance a = liquidGlassAppearance();
-
-      const float gradient0[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-      const float gradient1[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-      float layer_style[3][4], layer_rim[3][4];
-      for (int i = 0; i < 3; i++) {
-        const LiquidGlassLayerStyle &l = a.layers[i];
-        const float style[4] = {l.alpha, l.fill, l.saturation, l.matte};
-        const float rim[4] = {l.rim, l.refracts ? 1.0f : 0.0f, l.plainAlpha, 0.0f};
-
-        memcpy(layer_style[i], style, sizeof(style));
-        memcpy(layer_rim[i], rim, sizeof(rim));
-      }
-
-      /* x: shadow strength, y: shadow blur px, z: shadow drop px (all unused while strength is 0),
-      * w: gradient length px. */
-      const float shadow[4] = {
-          a.shadowStrength,
-          a.shadowBlur,
-          a.shadowDrop,
-          float(reg_size.x)
-      };
-
       const float min_dim = 2.0f * min(mask_rect[2], mask_rect[3]);
-      /* z: rim band px, w: rim scale. x, y unused. */
+
+      /* z: rim band px, w: rim strength. x, y unused. */
       const float params[4] = {
           0.0f, 0.0f,
           max(p.glass_edge * min_dim, 1.0f),
-          a.rimDarkAppearanceScale
+          LIQUID_GLASS_RIM_STRENGTH
       };
       /* x: lens band px, y: edge pull px, z: aberration px, w: highlight amount. */
       const float lens[4] = {
@@ -879,12 +857,7 @@ static void wm_draw_region_backdrop_blur(
 
       GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_lens"), 4, 1, lens);
       GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_light"), 4, 1, light);
-      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient0"), 4, 1, gradient0);
-      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient1"), 4, 1, gradient1);
-      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"), 4, 3, &layer_style[0][0]);
-      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"), 4, 3, &layer_rim[0][0]);
       GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_params"), 4, 1, params);
-      GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_shadow"), 4, 1, shadow);
     }
 
     GPU_blend(GPU_BLEND_ALPHA_PREMULT);

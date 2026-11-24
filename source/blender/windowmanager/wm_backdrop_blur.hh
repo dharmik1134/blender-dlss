@@ -20,6 +20,9 @@ struct wmWindow;
 
 constexpr int BLUR_LEVELS_MAX = 5;
 
+/* Strength of the soft rim light along glass edges. */
+constexpr float LIQUID_GLASS_RIM_STRENGTH = 0.35f;
+
 struct BackdropBlurParams {
   float radius, saturation, contrast, brightness, dispersion, bloom;
   float corner_radius = 0.0f;
@@ -76,22 +79,7 @@ void crystal_blur_pass(gpu::Texture *src, // TODO(Tri): Rename
                        const int mode,
                        const float offset);
 
-// MARK: - Appearance
-
-struct LiquidGlassLayerStyle {
-  float alpha, fill, saturation, matte, rim;
-  bool refracts;
-  float plainAlpha;
-};
-
-struct LiquidGlassShapesAppearance {
-  LiquidGlassLayerStyle layers[3];
-  float shadowStrength, shadowBlur, shadowDrop;
-  float rimWidth, rimDarkAppearanceScale;
-  float glassBand, glassShift;
-};
-
-LiquidGlassShapesAppearance liquidGlassAppearance();
+// MARK: - Final Texture
 
 struct BackdropBlurResult {
   gpu::Texture *texture; /* cache.level[0]. */
