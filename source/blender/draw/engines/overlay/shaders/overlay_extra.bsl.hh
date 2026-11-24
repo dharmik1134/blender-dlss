@@ -339,7 +339,6 @@ struct ExtraWire {
     [[resource_table]] const ExtraWire &srt,
     [[resource_table]] const Clipping &clip,
     [[resource_table]] const draw::Model &models,
-    [[resource_table]] const draw::Infos &infos,
     [[resource_table]] const draw::View &views,
     [[resource_table]] const Uniform &uni,
     [[resource_table, condition(selectable)]] const draw::Select &sel,
@@ -413,7 +412,6 @@ struct ExtraWire {
     [[resource_table]] const ExtraWire &srt,
     [[resource_table]] const Clipping &clip,
     [[resource_table]] const draw::Model &models,
-    [[resource_table]] const draw::Infos &infos,
     [[resource_table]] const draw::View &views,
     [[resource_table]] const Uniform &uni,
     [[resource_table, condition(selectable)]] const draw::Select &sel,
@@ -490,6 +488,10 @@ struct ExtraWire {
    * the depth and creating mini-spheres.
    * Disabled as it has performance impact. */
   // out_depth = frag_co.z + 1e-6f * fac;
+
+  if (sel.consts.selectable) [[static_branch]] {
+    sel.select_id_output(sel_out.select_id, frag_co);
+  }
 }
 
 /* Extra points. Usually used for object center.  */
@@ -497,7 +499,6 @@ struct ExtraWire {
     [[resource_table]] const ExtraWire &srt,
     [[resource_table]] const Clipping &clip,
     [[resource_table]] const draw::Model &models,
-    [[resource_table]] const draw::Infos &infos,
     [[resource_table]] const draw::View &views,
     [[resource_table]] const Uniform &uni,
     [[resource_table, condition(selectable)]] const draw::Select &sel,
@@ -562,11 +563,9 @@ struct ExtraWire {
 }
 
 [[vertex]] void lattice_main(
-    [[resource_table]] const Resources &srt,
     [[resource_table]] const Uniform &uni,
     [[resource_table]] const Clipping &clip,
     [[resource_table]] const draw::Model &models,
-    [[resource_table]] const draw::Infos &infos,
     [[resource_table]] const draw::View &views,
     [[resource_table, condition(selectable)]] const draw::Select &sel,
     [[resource_table, condition(!selectable)]] const draw::Resource &resources,

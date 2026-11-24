@@ -45,7 +45,6 @@ set(SRC_GLSL_VERT
   overlay_edit_uv_stretching_vert.glsl
   overlay_edit_uv_tiled_image_borders_vert.glsl
   overlay_edit_uv_verts_vert.glsl
-  overlay_extra_lightprobe_grid_vert.glsl
   overlay_facing_vert.glsl
   overlay_fullscreen_vert.glsl
   overlay_grid_vert.glsl

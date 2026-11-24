@@ -17,47 +17,6 @@
 #include "overlay_common_infos.hh"
 
 /* -------------------------------------------------------------------- */
-/** \name Extra shapes
- * \{ */
-
-GPU_SHADER_INTERFACE_INFO(overlay_extra_iface)
-NO_PERSPECTIVE(float2, edge_pos)
-FLAT(float2, edge_start)
-FLAT(float4, final_color)
-GPU_SHADER_INTERFACE_END()
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Irradiance Grid
- * \{ */
-
-GPU_SHADER_INTERFACE_INFO(overlay_extra_grid_iface)
-FLAT(float4, final_color)
-GPU_SHADER_INTERFACE_END()
-
-GPU_SHADER_CREATE_INFO(overlay_extra_grid_base)
-SAMPLER(0, sampler2DDepth, depth_buffer)
-PUSH_CONSTANT(float4x4, grid_model_matrix)
-PUSH_CONSTANT(bool, is_transform)
-VERTEX_OUT(overlay_extra_grid_iface)
-FRAGMENT_OUT(0, float4, frag_color)
-VERTEX_SOURCE("overlay_extra_lightprobe_grid_vert.glsl")
-FRAGMENT_SOURCE("overlay_point_varying_color_frag.glsl")
-ADDITIONAL_INFO(draw_view)
-ADDITIONAL_INFO(draw_globals)
-GPU_SHADER_CREATE_END()
-
-/* clang-format off */
-CREATE_INFO_VARIANT(overlay_extra_grid, overlay_extra_grid_base, draw_modelmat)
-CREATE_INFO_VARIANT(overlay_extra_grid_selectable, overlay_extra_grid_base, draw_modelmat_with_custom_id, overlay_select)
-CREATE_INFO_VARIANT(overlay_extra_grid_clipped, overlay_extra_grid, drw_clipped)
-CREATE_INFO_VARIANT(overlay_extra_grid_selectable_clipped, overlay_extra_grid_selectable, drw_clipped)
-/* clang-format on */
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Motion Path
  * \{ */
 
