@@ -324,11 +324,17 @@ static void blo_update_defaults_screen(bScreen *screen,
         v3d->flag2 |= V3D_SHOW_ANNOTATION;
 
         if (ARegion *region_ui = BKE_area_find_region_type(&area, RGN_TYPE_UI)) {
-          /* Keep the sidebar closed by default. */
-          region_ui->flag |= RGN_FLAG_HIDDEN;
+          if (STREQ(workspace_name, "2D Animation")) {
+            /* Open the sidebar by default and make it as small as possible. */
+            region_ui->flag &= ~RGN_FLAG_HIDDEN;
+            region_ui->sizex = 230;
+          }
+          else {
+            /* 2D Full Canvas workspace. */
+            region_ui->flag |= RGN_FLAG_HIDDEN;
+          }
 
-          /* Show the "Tool" sidebar tab by default. This is useful even when the sidebar is closed
-           * by default because accessing brush color is only one key stroke away. */
+          /* Show the "Tool" sidebar tab by default. */
           PanelCategoryStack *pc_act = MEM_new<PanelCategoryStack>(__func__);
           STRNCPY_UTF8(pc_act->idname, "Tool");
           BLI_addtail(&region_ui->panels_category_active, pc_act);
@@ -702,9 +708,9 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       if (ts->gp_paint) {
         ts->gp_paint->paint.flags |= PAINT_SHOW_BRUSH;
 
-        /* Paint using the color attribute by default for the 2D Animation template. */
+        /* Paint using the material color by default for the 2D Animation template. */
         if (app_template && STREQ(app_template, "2D_Animation")) {
-          ts->gp_paint->mode = GPPAINT_FLAG_USE_VERTEXCOLOR;
+          ts->gp_paint->mode = GPPAINT_FLAG_USE_MATERIAL;
         }
       }
 
