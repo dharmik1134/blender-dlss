@@ -674,16 +674,17 @@ static void block_bounds_calc_tearoff_buttons(Block *block)
     if (but.type != ButtonType::TearOff) {
       continue;
     }
-    but.rect.xmax = xmax;
     if (but.icon != ICON_NONE) {
       /* Close button: a square, inset from the side of the menu like the menu items are
        * (see #UI_MENU_ITEM_PADDING_X). */
-      const float size = BLI_rctf_size_y(&but.rect) + UI_MENU_ITEM_PADDING_X;
-      but.rect.xmin = std::max(xmin, xmax - size);
+      const float size = BLI_rctf_size_y(&but.rect);
+      but.rect.xmax = std::max(xmin, xmax - UI_MENU_ITEM_PADDING_X);
+      but.rect.xmin = std::max(xmin, but.rect.xmax - size);
       but_close = &but;
     }
     else {
       but.rect.xmin = xmin;
+      but.rect.xmax = xmax;
     }
     button_update(&but);
   }

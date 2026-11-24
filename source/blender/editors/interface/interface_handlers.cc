@@ -588,6 +588,7 @@ static void do_but_extra_operator_icons_mousemove(Button *but,
                                                   HandleButtonData *data,
                                                   const wmEvent *event);
 static void numedit_begin_set_values(Button *but, HandleButtonData *data);
+static void popup_tearoff_raise(bContext *C, wmWindow *win, PopupBlockHandle *menu);
 
 #ifdef USE_DRAG_MULTINUM
 static void multibut_restore(bContext *C, HandleButtonData *data, Block *block);
@@ -4960,6 +4961,14 @@ static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
       /* quiet warnings for unhandled types */
     default:
       break;
+  }
+
+  if ((func || handlefunc || menufunc || popoverfunc) && but->block->handle &&
+      but->block->handle->is_tearoff)
+  {
+    /* Raise the parent torn off menu before creating the sub-menu so both the parent and its
+     * sub-menu are in front of other torn off menus in both draw and event order. */
+    popup_tearoff_raise(C, data->window, but->block->handle);
   }
 
   if (func || handlefunc) {
@@ -10585,9 +10594,10 @@ static int handle_button_event(bContext *C, const wmEvent *event, Button *but)
         Button *but_other = but_find_mouse_over(region, event);
         bool exit = false;
 
-        /* always deactivate button for pie menus,
-         * else moving to blank space will leave activated */
-        if ((!block_is_menu(block) || block_is_pie_menu(block)) &&
+        /* Always deactivate button for pie menus and tear-off buttons (handle & close button),
+         * else moving to blank space or a separator will leave them activated. */
+        if ((!block_is_menu(block) || block_is_pie_menu(block) ||
+             but->type == ButtonType::TearOff) &&
             !button_contains_point_px(but, region, event->xy))
         {
           exit = true;
@@ -13294,6 +13304,7 @@ static void popup_tearoff_raise(bContext *C, wmWindow *win, PopupBlockHandle *me
   /* Move before the first torn off menu, keeping the order relative to other handlers. */
   ListBaseT<wmEventHandler> *handlers = &win->runtime->modalhandlers;
   wmEventHandler *handler_first = nullptr;
+  PopupBlockHandle *menu_first = nullptr;
   wmEventHandler *handler_menu = nullptr;
   for (wmEventHandler &handler_base : *handlers) {
     PopupBlockHandle *menu_iter = popup_tearoff_from_handler(&handler_base);
@@ -13302,6 +13313,7 @@ static void popup_tearoff_raise(bContext *C, wmWindow *win, PopupBlockHandle *me
     }
     if (handler_first == nullptr) {
       handler_first = &handler_base;
+      menu_first = menu_iter;
     }
     if (menu_iter == menu) {
       handler_menu = &handler_base;
@@ -13311,15 +13323,47 @@ static void popup_tearoff_raise(bContext *C, wmWindow *win, PopupBlockHandle *me
   if (handler_menu && (handler_menu != handler_first)) {
     BLI_remlink(handlers, handler_menu);
     BLI_insertlinkbefore(handlers, handler_first, handler_menu);
-  }
 
-  /* Regions are drawn in order. */
-  ARegion *region = menu->region;
-  if (screen->regionbase.last() != region) {
+    /* Regions are drawn in order: place after the topmost torn off menu's region so it stays
+     * behind any non-tearoff popups or tooltips. */
+    ARegion *region = menu->region;
     BLI_remlink(&screen->regionbase, region);
-    BLI_addtail(&screen->regionbase, region);
+    BLI_insertlinkafter(&screen->regionbase, menu_first->region, region);
     ED_region_tag_redraw(region);
   }
+}
+
+/**
+ * \return true if another torn off menu (or one of its open sub-menus) in front of \a menu
+ * covers \a xy.
+ */
+static bool popup_tearoff_is_occluded(const wmWindow *win,
+                                      const PopupBlockHandle *menu,
+                                      const int xy[2])
+{
+  for (wmEventHandler &handler_base : win->runtime->modalhandlers) {
+    PopupBlockHandle *menu_other = popup_tearoff_from_handler(&handler_base);
+    if (menu_other == nullptr) {
+      continue;
+    }
+    if (menu_other == menu) {
+      return false;
+    }
+    for (PopupBlockHandle *sub = menu_other; sub != nullptr;) {
+      ARegion *region_other = sub->region;
+      if (Block *block_other = region_other->runtime->uiblocks.first()) {
+        int mx = xy[0];
+        int my = xy[1];
+        window_to_block(region_other, block_other, &mx, &my);
+        if (BLI_rctf_isect_pt(&block_other->rect, mx, my)) {
+          return true;
+        }
+      }
+      Button *but_other = region_find_active_but(region_other);
+      sub = but_other ? but_other->active->menu : nullptr;
+    }
+  }
+  return false;
 }
 
 /**
@@ -13349,7 +13393,8 @@ static bool popup_tearoff_handle_event_poll(bContext *C,
   int mx = event->xy[0];
   int my = event->xy[1];
   window_to_block(region, block, &mx, &my);
-  const bool inside = BLI_rctf_isect_pt(&block->rect, mx, my);
+  const bool is_occluded = popup_tearoff_is_occluded(win, menu, event->xy);
+  const bool inside = !is_occluded && BLI_rctf_isect_pt(&block->rect, mx, my);
 
   if (inside != menu->tearoff_is_inside) {
     menu->tearoff_is_inside = inside;
@@ -13361,7 +13406,7 @@ static bool popup_tearoff_handle_event_poll(bContext *C,
       }
       popup_tearoff_others_clear_hover(C, win, menu);
     }
-    else if (!is_interacting) {
+    else if (!is_interacting && !is_occluded) {
       /* Restore the cursor of the region under the menu. */
       win->tag_cursor_refresh = true;
     }
@@ -13372,7 +13417,7 @@ static bool popup_tearoff_handle_event_poll(bContext *C,
   }
 
   if (inside) {
-    if ((event->type == LEFTMOUSE) && (event->val == KM_PRESS)) {
+    if (ELEM(event->type, LEFTMOUSE, MIDDLEMOUSE, RIGHTMOUSE) && (event->val == KM_PRESS)) {
       /* Not while interacting: an open sub-menu must stay in front of this menu. */
       popup_tearoff_raise(C, win, menu);
     }

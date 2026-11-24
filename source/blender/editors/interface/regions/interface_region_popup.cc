@@ -529,6 +529,9 @@ static void block_region_popup_refresh_listener(const wmRegionListenerParams *pa
     case NC_GEOM:
       refresh = (wmn->data == ND_SELECT);
       break;
+    case NC_UI:
+      refresh = (wmn->data == ND_UI_FONT);
+      break;
   }
 
   if (refresh) {
@@ -924,8 +927,11 @@ Block *popup_block_refresh(bContext *C, PopupBlockHandle *handle, ARegion *butre
     popup_block_clip(window, block);
 
     /* Avoid menu moving down and losing cursor focus by keeping it at the same height when the
-     * popup is displaced down by at least one window unit. */
-    if (handle->refresh && (handle->prev_block_rect.ymax - block->rect.ymax) > 1.0f) {
+     * popup is displaced down by at least one window unit.
+     * Skip for torn off menus so UI scaling and content changes can always update their bounds. */
+    if (handle->refresh && !handle->is_tearoff &&
+        (handle->prev_block_rect.ymax - block->rect.ymax) > 1.0f)
+    {
       if (block->bounds_type != BLOCK_BOUNDS_POPUP_CENTER) {
         const float offset = handle->prev_block_rect.ymax - block->rect.ymax;
         block_translate(block, 0, offset);

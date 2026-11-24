@@ -4301,11 +4301,10 @@ static void draw_menu_tearoff_close(const uiWidgetColors *wcol,
   const float zoom = 1.0f / but->block->aspect;
   const bool is_hover = (but->flag & (UI_HOVER | UI_SELECT)) != 0;
 
-  /* The button is a square with the menu item padding added on the right. */
+  /* Keep the highlight square even if block-to-pixel rounding differs by a pixel. */
   const int size = BLI_rcti_size_y(rect);
   rcti box = *rect;
-  box.xmax = std::max(rect->xmin + size, rect->xmax - int(roundf(zoom * UI_MENU_ITEM_PADDING_X)));
-  box.xmin = box.xmax - size;
+  box.xmin = std::max(rect->xmin, box.xmax - size);
 
   if (is_hover) {
     rctf boxf;
