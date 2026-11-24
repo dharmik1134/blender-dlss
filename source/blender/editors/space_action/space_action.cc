@@ -482,6 +482,7 @@ static void action_channel_region_draw(const bContext *C, ARegion *region)
     settings.setting_blocklist = {ChannelSettingKey::VISIBLE_ANIM_EDITOR};
     if (saction->mode == SACTCONT_SHAPEKEY) {
       settings.is_shape_key_editor = true;
+      settings.show_property_sliders = true;
       settings.setting_blocklist = {ChannelSettingKey::VISIBLE_ANIM_EDITOR,
                                     ChannelSettingKey::LOCKED};
     }
