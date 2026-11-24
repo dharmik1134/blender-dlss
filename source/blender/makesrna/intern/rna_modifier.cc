@@ -545,6 +545,11 @@ const EnumPropertyItem rna_enum_shrinkwrap_type_items[] = {
      "Target Normal Project",
      "Shrink the mesh to the nearest target surface "
      "along the interpolated vertex normals of the target"},
+    {MOD_SHRINKWRAP_SMOOTH,
+     "SMOOTH",
+     0,
+     "Smooth Shrinkwrap",
+     "Shink the mesh to the approximate smooth surface of the target"},
     {0, nullptr, 0, nullptr, nullptr},
 };
 

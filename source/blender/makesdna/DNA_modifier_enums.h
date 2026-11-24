@@ -77,6 +77,7 @@ enum eShrinkwrap_Type : short {
   MOD_SHRINKWRAP_PROJECT = 1,
   MOD_SHRINKWRAP_NEAREST_VERTEX = 2,
   MOD_SHRINKWRAP_TARGET_PROJECT = 3,
+  MOD_SHRINKWRAP_SMOOTH = 4,
 };
 
 /** #ShrinkwrapModifierData.shrinkMode */

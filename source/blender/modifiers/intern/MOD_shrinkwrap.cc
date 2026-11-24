@@ -136,7 +136,8 @@ static void panel_draw(const bContext * /*C*/, Panel *panel)
   if (ELEM(wrap_method,
            MOD_SHRINKWRAP_PROJECT,
            MOD_SHRINKWRAP_NEAREST_SURFACE,
-           MOD_SHRINKWRAP_TARGET_PROJECT))
+           MOD_SHRINKWRAP_TARGET_PROJECT,
+           MOD_SHRINKWRAP_SMOOTH))
   {
     layout.prop(ptr, "wrap_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
