@@ -868,7 +868,7 @@ struct EraseOperationExecutor {
     cut_drawing.strokes_for_write() = cut_curve;
 
     const bke::CurvesGeometry outline = create_curves_outline(
-        cut_drawing, cut_curve.curves_range(), float4x4::identity(), 3, 0.0f, 0.0f, -1);
+        cut_drawing, cut_curve.curves_range(), float4x4::identity(), 3, 0.0f, 0.0f, -1, true);
 
     const Span<float3> pos = outline.positions();
     Array<float2> cut_pos2d(outline.points_num());
