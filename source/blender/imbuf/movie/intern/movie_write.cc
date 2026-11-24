@@ -988,7 +988,7 @@ static int64_t nvenc_quality_max_rate(const AVCodecContext *c,
 }
 
 /* Map the quality enum / custom CRF to encoder-specific quality controls. */
-static bool set_hardware_quality_rate_options(const MovieWriter *context,
+static void set_hardware_quality_rate_options(const MovieWriter *context,
                                               const AVCodecID codec_id,
                                               const FFMpegCodecData *ffcodecdata,
                                               const AVPixelFormat sw_format,
@@ -1000,14 +1000,8 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
   const bool is_videotoolbox = BLI_str_endswith(c->codec->name, "_videotoolbox");
 
   if (context->ffmpeg_crf < 0) {
-    /* Bit-rate based path. */
-    if (ffcodecdata->rc_min_rate > 0 && ffcodecdata->rc_min_rate != context->ffmpeg_video_bitrate)
-    {
-      CLOG_INFO(&LOG,
-                "ffmpeg: minimum bitrate is unsupported by %s; falling back to software",
-                c->codec->name);
-      return false;
-    }
+    /* Bit-rate based path. Unsupported minimum bitrate was already checked by
+     * #ffmpeg_hw_encode_settings_unsupported_reason. */
     const bool use_cbr = ffcodecdata->rc_min_rate == context->ffmpeg_video_bitrate;
     c->bit_rate = int64_t(context->ffmpeg_video_bitrate) * 1000;
     c->rc_min_rate = int64_t(ffcodecdata->rc_min_rate) * 1000;
@@ -1023,7 +1017,7 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
       /* FFmpeg reports unsupported OS/device configurations during encoder initialization. */
       ffmpeg_dict_set_int(opts, "constant_bit_rate", use_cbr);
     }
-    return true;
+    return;
   }
 
   /* Quality & custom CRF use 0..51 input scale (0 implies "lossless"). */
@@ -1078,7 +1072,6 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
     c->flags |= AV_CODEC_FLAG_QSCALE;
     c->global_quality = qscale * FF_QP2LAMBDA;
   }
-  return true;
 }
 
 static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspace)
@@ -1171,7 +1164,13 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
 
   if (use_hw_encoding && ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_H265, AV_CODEC_ID_AV1)) {
     if (const char *reason = ffmpeg_hw_encode_settings_unsupported_reason(
-            codec_id, context->ffmpeg_crf == FFM_CRF_LOSSLESS, imf->depth, rectx, recty))
+            codec_id,
+            context->ffmpeg_crf,
+            rd->ffcodecdata.rc_min_rate,
+            context->ffmpeg_video_bitrate,
+            imf->depth,
+            rectx,
+            recty))
     {
       CLOG_INFO(&LOG,
                 "ffmpeg: hardware encoding not possible (%s); "
@@ -1262,11 +1261,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
   }
 
   if (hw_config) {
-    if (!set_hardware_quality_rate_options(
-            context, codec_id, &rd->ffcodecdata, hw_sw_format, &opts))
-    {
-      return retry_software("a minimum bitrate is not supported");
-    }
+    set_hardware_quality_rate_options(context, codec_id, &rd->ffcodecdata, hw_sw_format, &opts);
   }
   else {
     set_quality_rate_options(context, codec_id, &rd->ffcodecdata, imf, &opts);

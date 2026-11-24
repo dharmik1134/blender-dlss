@@ -61,8 +61,9 @@ int ffmpeg_hw_setup_frames(AVCodecContext *codec_ctx,
 /** Software pixel format used for uploading frames to hardware encoders. */
 AVPixelFormat ffmpeg_hw_encode_sw_format(int depth);
 
+/** `crf` is negative for bitrate based rate control; `min_rate` and `bitrate` are in kbit/s. */
 const char *ffmpeg_hw_encode_settings_unsupported_reason(
-    AVCodecID codec_id, bool lossless, int depth, int width, int height);
+    AVCodecID codec_id, int crf, int min_rate, int bitrate, int depth, int width, int height);
 
 /** Checks whether given FFMPEG codec and profile combination supports alpha channel (RGBA). */
 bool MOV_codec_supports_alpha(AVCodecID codec_id, int ffmpeg_profile);

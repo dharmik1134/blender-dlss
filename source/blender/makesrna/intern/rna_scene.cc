@@ -3155,6 +3155,7 @@ static std::optional<std::string> rna_FFmpegSettings_path(const PointerRNA * /*p
   return "render.ffmpeg";
 }
 
+#  ifdef WITH_FFMPEG
 static bool rna_FFmpegSettings_hardware_encoder_available_get(PointerRNA *ptr)
 {
   const ID *id = ptr->owner_id;
@@ -3165,7 +3166,6 @@ static bool rna_FFmpegSettings_hardware_encoder_available_get(PointerRNA *ptr)
   return MOV_hardware_encoder_available(scene->r);
 }
 
-#  ifdef WITH_FFMPEG
 /* FFMpeg Codec setting update hook. */
 static void rna_FFmpegSettings_codec_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
@@ -6968,13 +6968,13 @@ static void rna_def_scene_ffmpeg_settings(BlenderRNA *brna)
        0,
        "Software",
        "Encode video on the CPU. This is usually slowest, but can be better quality or smaller "
-       "file size."},
+       "file size"},
       {FFM_ENCODER_HARDWARE,
        "HARDWARE",
        0,
        "Hardware",
        "Encode video using hardware acceleration when available. This is usually faster, but can "
-       "result in lower quality or larger file size."},
+       "result in lower quality or larger file size"},
       {0, nullptr, 0, nullptr, nullptr},
   };
 

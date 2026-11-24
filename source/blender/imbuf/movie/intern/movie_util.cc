@@ -754,7 +754,9 @@ AVPixelFormat ffmpeg_hw_encode_sw_format(const int depth)
 }
 
 const char *ffmpeg_hw_encode_settings_unsupported_reason(const AVCodecID codec_id,
-                                                         const bool lossless,
+                                                         const int crf,
+                                                         const int min_rate,
+                                                         const int bitrate,
                                                          const int depth,
                                                          const int width,
                                                          const int height)
@@ -762,9 +764,14 @@ const char *ffmpeg_hw_encode_settings_unsupported_reason(const AVCodecID codec_i
   if (!ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_H265, AV_CODEC_ID_AV1)) {
     return "the codec is not supported";
   }
-  if (lossless) {
+  if (crf == FFM_CRF_LOSSLESS) {
     /* NV12/P010 always subsample chroma, so we can't do real lossless. */
     return "lossless output is not supported";
+  }
+  if (crf < 0 && min_rate > 0 && min_rate != bitrate) {
+    /* Hardware encoders only do either CBR (min == max == target rate), or VBR with
+     * no minimum. */
+    return "a minimum bitrate is not supported";
   }
   if (!ELEM(depth, R_IMF_CHAN_DEPTH_8, R_IMF_CHAN_DEPTH_10) || width % 2 != 0 || height % 2 != 0) {
     return "8-bit or 10-bit output with even dimensions is required";
@@ -779,15 +786,22 @@ bool MOV_hardware_encoder_available(const RenderData &rd)
 #ifdef WITH_FFMPEG
   const AVCodecID codec_id = mov_av_codec_id_get(rd.ffcodecdata.codec_id_get());
 
-  /* Match movie writer lossless logic. */
-  const bool lossless = rd.ffcodecdata.constant_rate_factor == FFM_CRF_LOSSLESS ||
-                        (rd.ffcodecdata.constant_rate_factor == FFM_CRF_CUSTOM &&
-                         rd.ffcodecdata.custom_constant_rate_factor <= 0);
+  /* Match the movie writer: custom CRF is clamped to 0..51 for the hardware encodable codecs. */
+  const int crf = rd.ffcodecdata.constant_rate_factor == FFM_CRF_CUSTOM ?
+                      std::max(rd.ffcodecdata.custom_constant_rate_factor, 0) :
+                      int(rd.ffcodecdata.constant_rate_factor);
 
   const int depth = rd.im_format.depth;
   int width, height;
   BKE_render_resolution(&rd, false, &width, &height);
-  if (ffmpeg_hw_encode_settings_unsupported_reason(codec_id, lossless, depth, width, height)) {
+  if (ffmpeg_hw_encode_settings_unsupported_reason(codec_id,
+                                                   crf,
+                                                   rd.ffcodecdata.rc_min_rate,
+                                                   rd.ffcodecdata.video_bitrate,
+                                                   depth,
+                                                   width,
+                                                   height))
+  {
     return false;
   }
   return ffmpeg_hw_encoder_find(codec_id, ffmpeg_hw_encode_sw_format(depth)).codec != nullptr;
