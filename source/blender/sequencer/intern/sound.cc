@@ -524,16 +524,14 @@ AUD_Sound compressormodifier_recreator(Strip * /*strip*/,
   const float threshold_ratio = std::pow(10.0f, cmd->threshold / 20.0f);
   const float makeup_gain_ratio = std::pow(10.0f, cmd->makeup_gain / 20.0f);
   const float knee_ratio = std::pow(10.0f, cmd->knee / 20.0f);
-  const float attack_seconds = cmd->attack / 1000.0f;
-  const float release_seconds = cmd->release / 1000.0f;
 
   AUD_Sound sidechain = AUD_Sound(new aud::PeakDetector(sound_in));
   AUD_Sound sound_out = AUD_Sound(new aud::Compressor(sound_in,
                                                       sidechain,
                                                       threshold_ratio,
                                                       cmd->ratio,
-                                                      attack_seconds,
-                                                      release_seconds,
+                                                      cmd->attack,
+                                                      cmd->release,
                                                       makeup_gain_ratio,
                                                       knee_ratio));
   needs_update = true;

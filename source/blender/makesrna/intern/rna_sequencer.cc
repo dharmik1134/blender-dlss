@@ -4893,19 +4893,19 @@ static void rna_def_compressor_modifier(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
 
-  prop = RNA_def_property(srna, "attack", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "attack", PROP_FLOAT, PROP_TIME_ABSOLUTE);
   RNA_def_property_float_sdna(prop, nullptr, "attack");
-  RNA_def_property_range(prop, 0.1, 400.0);
-  RNA_def_property_ui_range(prop, 0.1f, 400.0f, 1.0f, 0);
+  RNA_def_property_range(prop, 0.0001, 0.4);
+  RNA_def_property_ui_range(prop, 0.0001f, 0.4f, 0.001f, -1);
   RNA_def_property_ui_text(
       prop, "Attack", "Time in ms for compression to apply once threshold is exceeded");
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
 
-  prop = RNA_def_property(srna, "release", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "release", PROP_FLOAT, PROP_TIME_ABSOLUTE);
   RNA_def_property_float_sdna(prop, nullptr, "release");
-  RNA_def_property_range(prop, 1.0, 4000.0);
-  RNA_def_property_ui_range(prop, 1.0f, 4000.0f, 10.0f, 0);
+  RNA_def_property_range(prop, 0.001, 4.0);
+  RNA_def_property_ui_range(prop, 0.001f, 4.0f, 0.01f, -1);
   RNA_def_property_ui_text(
       prop, "Release", "Time in ms for compression to stop after signal drops below threshold");
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
