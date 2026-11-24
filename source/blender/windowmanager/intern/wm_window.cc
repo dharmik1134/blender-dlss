@@ -88,6 +88,7 @@
 #include "IMB_imbuf_types.hh"
 
 #include "UI_interface.hh"
+#include "UI_interface_c.hh"
 #include "UI_interface_icons.hh"
 #include "UI_interface_layout.hh"
 
@@ -3569,14 +3570,11 @@ std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
 
   /* A temporary popup is modal, it takes precedence over the region below it,
    * otherwise any redraw while the popup is open re-enables the IME, see #ED_region_do_draw.
-   * Tool-tips are excluded, they take no input and may outlive the cursor leaving
-   * their region (gizmo tool-tips for e.g.), which would prevent beginning the IME. */
+   * Tool-tips and non-modal popups (torn-off menus) are excluded, they take no modal input
+   * over regions below them. */
   const bScreen *screen = WM_window_get_active_screen(win);
-  const ARegion *tooltip_region = screen->tool_tip ? screen->tool_tip->region : nullptr;
-  for (const ARegion &region_iter : screen->regionbase) {
-    if ((region_iter.regiontype == RGN_TYPE_TEMPORARY) && (&region_iter != tooltip_region)) {
-      return std::nullopt;
-    }
+  if (ui::screen_has_blocking_popup(screen, false)) {
+    return std::nullopt;
   }
 
   /* NOTE: ending mid-composition cancels it, so the draw-time refresh opts out via

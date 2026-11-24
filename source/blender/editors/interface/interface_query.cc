@@ -699,6 +699,11 @@ bool block_is_popover(const Block *block)
   return (block->flag & BLOCK_POPOVER) != 0;
 }
 
+bool block_is_tearoff(const Block *block)
+{
+  return block->handle && block->handle->is_tearoff;
+}
+
 bool block_is_pie_menu(const Block *block)
 {
   return ((block->flag & BLOCK_PIE_MENU) != 0);

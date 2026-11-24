@@ -938,6 +938,9 @@ static eHandlerActionFlag wm_handler_ui_call(bContext *C,
     CTX_wm_region_popup_set(C, handler->context.region_popup);
   }
 
+  /* Read before calling `handle_fn`, which may free the handler. */
+  const bool is_non_modal = bool(handler->head.flag & WM_HANDLER_NON_MODAL);
+
   int retval = handler->handle_fn(C, event, handler->user_data);
 
   /* Putting back screen context. */
@@ -958,8 +961,10 @@ static eHandlerActionFlag wm_handler_ui_call(bContext *C,
     return WM_HANDLER_BREAK;
   }
 
-  /* Event not handled in UI, if wheel then we temporarily disable it. */
-  if (is_wheel) {
+  /* Event not handled in UI, if wheel then we temporarily disable it.
+   * Non-modal handlers (e.g. torn-off menus) pass through outside events,
+   * so scrollable regions/lists under the cursor must still receive wheel events. */
+  if (is_wheel && !is_non_modal) {
     do_wheel_ui = false;
   }
 

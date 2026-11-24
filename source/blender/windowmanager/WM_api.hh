@@ -709,7 +709,8 @@ enum eWM_EventHandlerFlag {
   WM_HANDLER_ACCEPT_DBL_CLICK = (1 << 1),
   /**
    * A handler in the window's modal handlers which only handles the events meant for it
-   * and passes on the rest (a torn off menu), so the window isn't in a modal state.
+   * and passes on the rest (a torn off menu), so the window isn't in a modal state and
+   * wheel events it passes on keep UI wheel handling enabled for regions below it.
    */
   WM_HANDLER_NON_MODAL = (1 << 2),
 

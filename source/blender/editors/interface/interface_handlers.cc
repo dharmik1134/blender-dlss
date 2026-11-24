@@ -4963,9 +4963,7 @@ static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
       break;
   }
 
-  if ((func || handlefunc || menufunc || popoverfunc) && but->block->handle &&
-      but->block->handle->is_tearoff)
-  {
+  if ((func || handlefunc || menufunc || popoverfunc) && block_is_tearoff(but->block)) {
     /* Raise the parent torn off menu before creating the sub-menu so both the parent and its
      * sub-menu are in front of other torn off menus in both draw and event order. */
     popup_tearoff_raise(C, data->window, but->block->handle);
@@ -9943,7 +9941,7 @@ static void button_activate_exit(
 #endif
 
     /* popup menu memory */
-    if (block->flag & BLOCK_POPUP_MEMORY) {
+    if ((block->flag & BLOCK_POPUP_MEMORY) && (but->type != ButtonType::TearOff)) {
       popup_menu_memory_set(block, but);
     }
 
@@ -10703,7 +10701,7 @@ static int handle_button_event(bContext *C, const wmEvent *event, Button *but)
         break;
       }
       case MOUSEMOVE: {
-        if ((but->type == ButtonType::TearOff) && !(block->handle && block->handle->is_tearoff)) {
+        if ((but->type == ButtonType::TearOff) && !block_is_tearoff(block)) {
           /* The handle to tear off a menu was pressed and is now dragged: tear off the menu
            * right away and keep dragging the torn off menu until the mouse button is released
            * (see #PopupBlockHandle::is_grab). Without dragging, releasing over the handle
@@ -11358,8 +11356,11 @@ static bool mouse_motion_keynav_test(KeyNavLock *keynav, const wmEvent *event)
 static char menu_scroll_test(Block *block, int2 xy)
 {
   rctf auto_scroll_bounds = block->rect;
-  const float shadow_width = theme::get_menu_shadow_width() / block->aspect;
-  BLI_rctf_pad(&auto_scroll_bounds, shadow_width, shadow_width);
+  /* Torn-off menus pass outside events on, so their shadow margin belongs to the UI behind them. */
+  if (!block_is_tearoff(block)) {
+    const float shadow_width = theme::get_menu_shadow_width() / block->aspect;
+    BLI_rctf_pad(&auto_scroll_bounds, shadow_width, shadow_width);
+  }
   if (!BLI_rctf_isect_pt(&auto_scroll_bounds, UNPACK2(xy))) {
     return 0;
   }
@@ -11657,17 +11658,22 @@ static int handle_menu_mmb_event(bContext *C,
     retval = WM_UI_HANDLER_BREAK;
   }
 
-  if (menu->mmb_panning && event->type == MIDDLEMOUSE && event->val == KM_RELEASE) {
+  if (menu->mmb_panning &&
+      ((event->type == MIDDLEMOUSE && event->val == KM_RELEASE) ||
+       (event->type == WINDEACTIVATE && menu->is_tearoff)))
+  {
     WM_cursor_set(win, WM_CURSOR_DEFAULT);
     WM_cursor_grab_disable(win, nullptr);
     menu->mmb_panning = false;
-    if (!inside) {
+    if (event->type == MIDDLEMOUSE && !inside && !menu->is_tearoff) {
       /* Set the threshold to prevent from closing the menu when middle mouse button panning ends
        * outside the menu bounds. */
       menu->keep_open_timer = WM_event_timer_add(
           CTX_wm_manager(C), CTX_wm_window(C), TIMER, menu_keep_open_duration);
     }
-    retval = WM_UI_HANDLER_BREAK;
+    if (event->type == MIDDLEMOUSE) {
+      retval = WM_UI_HANDLER_BREAK;
+    }
   }
   /* Handle middle mouse panning. */
   else if (menu->mmb_panning && event->type == MOUSEMOVE) {
@@ -11786,10 +11792,12 @@ static int handle_menu_event(bContext *C,
   }
 
   if (menu->is_grab) {
-    if (event->type == LEFTMOUSE) {
+    if (event->type == LEFTMOUSE || (event->type == WINDEACTIVATE && menu->is_tearoff)) {
       menu->is_grab = false;
       WM_cursor_set(win, WM_CURSOR_DEFAULT);
-      retval = WM_UI_HANDLER_BREAK;
+      if (event->type == LEFTMOUSE) {
+        retval = WM_UI_HANDLER_BREAK;
+      }
     }
     else {
       if (event->type == MOUSEMOVE) {
@@ -13180,6 +13188,9 @@ static int handler_region_menu(bContext *C, const wmEvent *event, void * /*userd
     HandleButtonData *data = but->active;
 
     if ((data->state == BUTTON_STATE_MENU_OPEN) &&
+        /* Don't hand over to a neighbor menu if this menu is already closing
+         * (e.g. a fast drag off the tear-off handle onto an adjacent header menu). */
+        (data->menu->menuretval == 0) &&
         /* Make sure this popup isn't dragging a button.
          * can happen with popovers (see #67882). */
         (region_find_active_but(data->menu->region) == nullptr) &&
@@ -13254,6 +13265,10 @@ static int handler_region_menu(bContext *C, const wmEvent *event, void * /*userd
   /* we block all events, this is modal interaction */
   return WM_UI_HANDLER_BREAK;
 }
+
+/* -------------------------------------------------------------------- */
+/** \name Tear-Off Popups
+ * \{ */
 
 /**
  * \return the torn off menu of \a handler_base, null for any other handler.
@@ -13449,6 +13464,8 @@ static bool popup_tearoff_handle_event_poll(bContext *C,
   return false;
 }
 
+/** \} */
+
 /* two types of popups, one with operator + enum, other with regular callbacks */
 static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
 {
@@ -13599,16 +13616,21 @@ void popup_handlers_add(bContext *C,
 #ifdef WITH_INPUT_IME
   /* A popup is modal, end the region's IME session so key presses reach the popup.
    * Button owned sessions are kept, the popup may belong to the button being edited
-   * (a search menu for e.g.), see #wmIMEOwnerType. */
+   * (a search menu for e.g.), see #wmIMEOwnerType.
+   * Non-modal popups (torn-off menus) keep the editor's IME session active. */
   if (wmWindow *win = CTX_wm_window(C)) {
-    if (win->runtime->ime_owner == bke::wmIMEOwnerType::Region) {
+    if (win->runtime->ime_owner == bke::wmIMEOwnerType::Region && !popup->is_tearoff) {
       WM_window_IME_end(win);
     }
   }
 #endif
 
+  eWM_EventHandlerFlag handler_flag = eWM_EventHandlerFlag(flag);
+  if (popup->is_tearoff) {
+    handler_flag |= WM_HANDLER_NON_MODAL;
+  }
   WM_event_add_ui_handler(
-      C, handlers, popup_handler, popup_handler_remove, popup, eWM_EventHandlerFlag(flag));
+      C, handlers, popup_handler, popup_handler_remove, popup, handler_flag);
 }
 
 void popup_handlers_remove(ListBaseT<wmEventHandler> *handlers, PopupBlockHandle *popup)
@@ -13644,7 +13666,7 @@ void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers)
   WM_event_free_ui_handler_all(C, handlers, popup_handler, popup_handler_remove);
 }
 
-void popup_menu_tearoff_close_by_context(bContext *C, const ScrArea *area, const ARegion *region)
+static void popup_tearoff_close_by_context(bContext *C, const ScrArea *area, const ARegion *region)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
   if (wm == nullptr) {
@@ -13656,20 +13678,14 @@ void popup_menu_tearoff_close_by_context(bContext *C, const ScrArea *area, const
     }
     ListBaseT<wmEventHandler> *handlers = &win.runtime->modalhandlers;
     for (wmEventHandler &handler_base : handlers->items_mutable()) {
-      if (handler_base.type != WM_HANDLER_TYPE_UI || (handler_base.flag & WM_HANDLER_DO_FREE)) {
-        continue;
-      }
-      wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(&handler_base);
-      if (handler->handle_fn != popup_handler || handler->remove_fn != popup_handler_remove) {
-        continue;
-      }
-      PopupBlockHandle *menu = static_cast<PopupBlockHandle *>(handler->user_data);
-      if (!menu->is_tearoff) {
+      PopupBlockHandle *menu = popup_tearoff_from_handler(&handler_base);
+      if (menu == nullptr) {
         continue;
       }
       if (!((area && menu->ctx_area == area) || (region && menu->ctx_region == region))) {
         continue;
       }
+      wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(&handler_base);
       /* Freeing the popup looks up the screen from the context. */
       wmWindow *win_prev = CTX_wm_window(C);
       ScrArea *area_prev = CTX_wm_area(C);
@@ -13692,6 +13708,16 @@ void popup_menu_tearoff_close_by_context(bContext *C, const ScrArea *area, const
       }
     }
   }
+}
+
+void popup_tearoff_area_exit(bContext *C, const ScrArea *area)
+{
+  popup_tearoff_close_by_context(C, area, nullptr);
+}
+
+void popup_tearoff_region_exit(bContext *C, const ARegion *region)
+{
+  popup_tearoff_close_by_context(C, nullptr, region);
 }
 
 /**
@@ -13766,6 +13792,15 @@ static bool popup_needs_update_for_unreg_srna_recursive(bContext *C,
   {
     have_reference = true;
     valid_for_refresh = false;
+  }
+
+  /* A torn-off menu already tagged for refresh may hold buttons referencing an earlier
+   * unregistered type that has since been freed (e.g. Reload Scripts or disabling an add-on).
+   * Its owner type was checked above, so skip scanning stale buttons. */
+  if (popup_block_handle->is_tearoff && !have_reference &&
+      (popup_block_handle->region->runtime->do_draw & RGN_REFRESH_UI))
+  {
+    return false;
   }
   [&]() {
     for (Block &block : popup_block_handle->region->runtime->uiblocks) {

@@ -59,6 +59,7 @@
 
 #include "PRF_profile.hh"
 
+#include "UI_interface_c.hh"
 #include "UI_resources.hh"
 
 #include "paint_intern.hh"
@@ -1049,11 +1050,9 @@ static void paint_update_mouse_cursor(PaintCursorOverlayContext &pcontext)
     return;
   }
 
-  /* Don't set the cursor when a temporary popup is opened (e.g. a context menu, pie menu or
-   * dialog), see: #137386. */
-  if (!pcontext.screen->regionbase.is_empty() &&
-      (BKE_screen_find_region_type(pcontext.screen, RGN_TYPE_TEMPORARY) != nullptr))
-  {
+  /* Don't set the cursor when a temporary blocking popup is opened (e.g. a context menu, pie menu
+   * or dialog), see: #137386. Non-modal popups (torn-off menus) don't block the viewport cursor. */
+  if (ui::screen_has_blocking_popup(pcontext.screen)) {
     return;
   }
 

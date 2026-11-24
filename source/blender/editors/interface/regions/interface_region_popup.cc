@@ -540,9 +540,10 @@ static void block_region_popup_refresh_listener(const wmRegionListenerParams *pa
   }
 }
 
-void popup_block_region_listen_for_refresh(ARegion *region)
+static ARegionType *popup_tearoff_region_type_get()
 {
-  /* A copy of the type set in #popup_block_create since that one is shared by all popups. */
+  /* A dedicated type so popups created later don't overwrite the listener on the shared type
+   * in #popup_block_create. */
   static ARegionType type;
   static bool is_init = false;
   if (!is_init) {
@@ -553,7 +554,24 @@ void popup_block_region_listen_for_refresh(ARegion *region)
     type.regionid = RGN_TYPE_TEMPORARY;
     is_init = true;
   }
-  region->runtime->type = &type;
+  return &type;
+}
+
+bool screen_has_blocking_popup(const bScreen *screen, const bool include_tooltip)
+{
+  const ARegion *tooltip_region = (!include_tooltip && screen->tool_tip) ?
+                                      screen->tool_tip->region :
+                                      nullptr;
+  for (const ARegion &region : screen->regionbase) {
+    if (region.regiontype != RGN_TYPE_TEMPORARY || &region == tooltip_region) {
+      continue;
+    }
+    const Block *block = region.runtime->uiblocks.first();
+    if (!block || !block_is_tearoff(block)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 static void popup_block_clip(wmWindow *window, Block *block)
@@ -1012,7 +1030,8 @@ PopupBlockHandle *popup_block_create(bContext *C,
                                      BlockHandleCreateFunc handle_create_func,
                                      void *arg,
                                      FreeArgFunc arg_free,
-                                     const bool can_refresh)
+                                     const bool can_refresh,
+                                     const bool is_tearoff)
 {
   wmWindow *window = CTX_wm_window(C);
 
@@ -1036,8 +1055,9 @@ PopupBlockHandle *popup_block_create(bContext *C,
   /* store context for operator */
   handle->ctx_area = CTX_wm_area(C);
   handle->ctx_region = CTX_wm_region(C);
-  handle->ctx_region_popup = CTX_wm_region_popup(C);
+  handle->ctx_region_popup = is_tearoff ? nullptr : CTX_wm_region_popup(C);
   handle->can_refresh = can_refresh;
+  handle->is_tearoff = is_tearoff;
 
   /* store vars to refresh popup (RGN_REFRESH_UI) */
   handle->popup_create_vars.create_func = create_func;
@@ -1053,11 +1073,16 @@ PopupBlockHandle *popup_block_create(bContext *C,
   handle->region = region;
 
   static ARegionType type;
-  memset(&type, 0, sizeof(ARegionType));
-  type.draw = block_region_draw;
-  type.layout = block_region_refresh;
-  type.regionid = RGN_TYPE_TEMPORARY;
-  region->runtime->type = &type;
+  if (is_tearoff) {
+    region->runtime->type = popup_tearoff_region_type_get();
+  }
+  else {
+    memset(&type, 0, sizeof(ARegionType));
+    type.draw = block_region_draw;
+    type.layout = block_region_refresh;
+    type.regionid = RGN_TYPE_TEMPORARY;
+    region->runtime->type = &type;
+  }
 
   region_handlers_add(&region->runtime->handlers);
 
@@ -1097,7 +1122,7 @@ PopupBlockHandle *popup_block_create(bContext *C,
   }
 
   /* keep centered on window resizing */
-  if (block->bounds_type == BLOCK_BOUNDS_POPUP_CENTER) {
+  if (!is_tearoff && block->bounds_type == BLOCK_BOUNDS_POPUP_CENTER) {
     type.listener = block_region_popup_window_listener;
   }
 
@@ -1124,8 +1149,9 @@ void popup_block_free(bContext *C, PopupBlockHandle *handle)
     }
   }
 
-  /* Clear the status bar text that is set when opening a menu. */
-  if (!is_submenu) {
+  /* Clear the status bar text that is set when opening a menu.
+   * Torn-off menus don't set status bar text, so closing one shouldn't clear it. */
+  if (!is_submenu && !handle->is_tearoff) {
     ED_workspace_status_text(C, nullptr);
   }
 

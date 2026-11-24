@@ -176,8 +176,6 @@ struct PopupMenu {
   int mx, my;
   bool popup, slideout;
 
-  /** A torn off menu, see #PopupBlockHandle::is_tearoff. */
-  bool tearoff = false;
   /** Operator context & context of the menu that was torn off. */
   wm::OpCallContext tearoff_opcontext = wm::OpCallContext::InvokeDefault;
   std::optional<bContextStore> tearoff_context;
@@ -209,7 +207,7 @@ static bool popup_menu_tearoff_context_is_supported(const bContextStore *context
 /**
  * Add the handle at the top of a menu which tears it off, see #popup_menu_tearoff.
  */
-static void popup_menu_tearoff_handle_add(Layout &layout, PopupMenuTearoffSource source)
+void popup_menu_tearoff_handle_add(Layout &layout, PopupMenuTearoffSource source)
 {
   Block *block = layout.block();
   block_layout_set_current(block, &layout);
@@ -269,7 +267,8 @@ static void popup_menu_tearoff_header_add(Layout &layout, const StringRef title)
 static void popup_menu_create_block(bContext *C,
                                     PopupMenu *pup,
                                     const StringRef title,
-                                    const StringRef block_name)
+                                    const StringRef block_name,
+                                    const bool is_tearoff = false)
 {
   const uiStyle *style = style_get_dpi();
 
@@ -282,7 +281,7 @@ static void popup_menu_create_block(bContext *C,
    * `puphash` later (see `button_activate_exit`) though multiple menus without a label might fight
    * for the same storage of the menu memory. Using `idname` instead (or in combination with the
    * label) for the hash could be investigated to solve this. */
-  if (!pup->tearoff) {
+  if (!is_tearoff) {
     pup->block->flag |= BLOCK_POPUP_MEMORY;
     if (!title.is_empty()) {
       pup->block->puphash = popup_menu_hash(title);
@@ -303,9 +302,9 @@ static void popup_menu_create_block(bContext *C,
    * where having invoke doesn't make sense.
    * When the menu was opened from a button, use invoke still for compatibility. This used to be
    * the default and changing now could cause issues. */
-  const wm::OpCallContext opcontext = pup->tearoff ? pup->tearoff_opcontext :
-                                      pup->but     ? wm::OpCallContext::InvokeRegionWin :
-                                                     wm::OpCallContext::ExecRegionWin;
+  const wm::OpCallContext opcontext = is_tearoff ? pup->tearoff_opcontext :
+                                      pup->but   ? wm::OpCallContext::InvokeRegionWin :
+                                                   wm::OpCallContext::ExecRegionWin;
 
   pup->layout->operator_context_set(opcontext);
 
@@ -314,7 +313,7 @@ static void popup_menu_create_block(bContext *C,
       pup->layout->context_copy(pup->but->context);
     }
   }
-  else if (pup->tearoff && pup->tearoff_context) {
+  else if (is_tearoff && pup->tearoff_context) {
     pup->layout->context_copy(&*pup->tearoff_context);
   }
 }
@@ -326,11 +325,15 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
   int minwidth = 0;
 
   if (!pup->layout) {
-    popup_menu_create_block(C, pup, pup->title, __func__);
+    popup_menu_create_block(C, pup, pup->title, __func__, handle->is_tearoff);
 
     if (pup->menu_func) {
       pup->block->handle = handle;
-      if (pup->but && popup_menu_tearoff_context_is_supported(pup->but->context)) {
+      /* Menus opened from a button bound to a property (e.g. color space) read `rnaprop`
+       * from the source button while drawing, which a torn-off menu doesn't have. */
+      if (pup->but && (pup->but->rnaprop == nullptr) &&
+          popup_menu_tearoff_context_is_supported(pup->but->context))
+      {
         /* Pull-down menus and sub-menus, other menus add this with their title. */
         if (std::optional<PopupMenuTearoffSource> source = button_menu_tearoff_source_get(
                 pup->but))
@@ -397,7 +400,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
 
   block_layout_resolve(block);
 
-  if (pup->tearoff) {
+  if (handle->is_tearoff) {
     /* Stays open when moving the cursor away, see #PopupBlockHandle::is_tearoff. */
     block_flag_enable(block, BLOCK_NUMSELECT);
   }
@@ -405,7 +408,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
     block_flag_enable(block, BLOCK_MOVEMOUSE_QUIT | BLOCK_NUMSELECT);
   }
 
-  if (pup->tearoff) {
+  if (handle->is_tearoff) {
     block_flag_enable(block, BLOCK_LOOP);
     block_theme_style_set(block, BLOCK_THEME_STYLE_POPUP);
     block_direction_set(block, direction);
@@ -780,7 +783,6 @@ void popup_menu_tearoff(bContext *C,
 
   PopupMenu *pup = MEM_new<PopupMenu>(__func__);
   pup->popup = true;
-  pup->tearoff = true;
   pup->tearoff_opcontext = opcontext;
   if (context) {
     pup->tearoff_context = *context;
@@ -801,24 +803,16 @@ void popup_menu_tearoff(bContext *C,
     source.draw_fn(C, layout);
   };
 
-  /* The menu outlives the popup it may have been torn off from. */
-  ARegion *region_popup_prev = CTX_wm_region_popup(C);
-  CTX_wm_region_popup_set(C, nullptr);
-
   PopupBlockHandle *handle = popup_block_create(
-      C, nullptr, nullptr, nullptr, block_func_POPUP, pup, block_free_func_POPUP, true);
+      C, nullptr, nullptr, nullptr, block_func_POPUP, pup, block_free_func_POPUP, true, true);
   handle->popup = true;
-  handle->is_tearoff = true;
   /* Close when the type that owns the menu is unregistered. */
   handle->srna_owner = source.srna_owner;
-  popup_block_region_listen_for_refresh(handle->region);
   if (is_drag) {
     /* The handle to tear off the menu is being dragged, continue by dragging this menu. */
     handle->is_grab = true;
     copy_v2_v2_int(handle->grab_xy_prev, window->runtime->eventstate->xy);
   }
-
-  CTX_wm_region_popup_set(C, region_popup_prev);
 
   popup_handlers_add(C, &window->runtime->modalhandlers, handle, WM_HANDLER_NON_MODAL);
   WM_event_add_mousemove(window);

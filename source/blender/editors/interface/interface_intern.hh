@@ -1224,7 +1224,8 @@ PopupBlockHandle *popup_block_create(bContext *C,
                                      BlockHandleCreateFunc handle_create_func,
                                      void *arg,
                                      FreeArgFunc arg_free,
-                                     bool can_refresh);
+                                     bool can_refresh,
+                                     bool is_tearoff = false);
 /**
  * \param can_refresh: Allow menus to re-run their layout definitions using
  *    `ED_region_tag_refresh_ui()`. This can be used to update the grayed out state of items or the
@@ -1260,6 +1261,11 @@ struct PopupMenuTearoffSource {
   /** Optional type that owns the menu, the torn off menu is closed when it's unregistered. */
   StructRNA *srna_owner = nullptr;
 };
+
+/**
+ * Add the handle at the top of a menu/popup which tears it off, see #popup_menu_tearoff.
+ */
+void popup_menu_tearoff_handle_add(Layout &layout, PopupMenuTearoffSource source);
 
 /**
  * Open a torn off menu: a floating menu that stays open until it's closed,
@@ -1321,12 +1327,6 @@ void popup_block_free(bContext *C, PopupBlockHandle *handle);
 void popup_block_scrolltest(Block *block);
 /** Padding between the side of a menu and the highlight of its items. */
 #define UI_MENU_ITEM_PADDING_X (0.125f * U.widget_unit)
-
-/**
- * Make the popup region refresh when the state it displays may have changed,
- * for popups that stay open while the user keeps working (torn off menus).
- */
-void popup_block_region_listen_for_refresh(ARegion *region);
 
 /** \} */
 
@@ -1791,6 +1791,7 @@ bool button_draw_as_link(const Button *button);
 Button *block_active_but_get(const Block *block);
 bool block_is_menu(const Block *block) ATTR_WARN_UNUSED_RESULT;
 bool block_is_popover(const Block *block) ATTR_WARN_UNUSED_RESULT;
+bool block_is_tearoff(const Block *block) ATTR_WARN_UNUSED_RESULT;
 bool block_is_pie_menu(const Block *block) ATTR_WARN_UNUSED_RESULT;
 bool block_is_popup_any(const Block *block) ATTR_WARN_UNUSED_RESULT;
 

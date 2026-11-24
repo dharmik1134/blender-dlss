@@ -2455,10 +2455,19 @@ void popup_handlers_add(bContext *C,
 void popup_handlers_remove(ListBaseT<wmEventHandler> *handlers, PopupBlockHandle *popup);
 void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers);
 /**
- * Close torn off menus which were torn off from \a area or \a region (either may be null),
- * to be called before these are freed or re-initialized.
+ * Notify torn-off popups that \a area is exiting (being freed or re-initialized).
  */
-void popup_menu_tearoff_close_by_context(bContext *C, const ScrArea *area, const ARegion *region);
+void popup_tearoff_area_exit(bContext *C, const ScrArea *area);
+/**
+ * Notify torn-off popups that \a region is exiting (being freed or re-initialized).
+ */
+void popup_tearoff_region_exit(bContext *C, const ARegion *region);
+/**
+ * Return true if \a screen has a temporary popup region that takes modal input over regions
+ * below it. Non-modal popups (torn-off menus) are excluded.
+ * \param include_tooltip: Whether tool-tip regions count as blocking.
+ */
+bool screen_has_blocking_popup(const bScreen *screen, bool include_tooltip = true);
 
 /**
  * Tags for refresh popup/menu handlers referencing a #StructRNA that is being unregistered,

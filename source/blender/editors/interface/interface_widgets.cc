@@ -6273,12 +6273,13 @@ void draw_menu_back(uiStyle * /*style*/, Block *block, const rcti *rect)
   wt->state(wt, &STATE_INFO_NULL, EmbossType::Undefined);
   if (block) {
     const float zoom = 1.0f / block->aspect;
-    wt->draw_block(&wt->wcol,
-                   rect,
-                   block->flag,
-                   block->alert_level == BlockAlertLevel::None ? block->direction :
-                                                                 char(UI_DIR_DOWN),
-                   zoom);
+    char direction = block->alert_level == BlockAlertLevel::None ? block->direction :
+                                                                   char(UI_DIR_DOWN);
+    if (block_is_tearoff(block)) {
+      /* No longer attached to a button, so round all corners. */
+      direction = 0;
+    }
+    wt->draw_block(&wt->wcol, rect, block->flag, direction, zoom);
     if (block->alert_level != BlockAlertLevel::None) {
       draw_dialog_alert(block, rect);
     }
