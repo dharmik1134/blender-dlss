@@ -43,6 +43,10 @@
 
 #include "grease_pencil_intern.hh"
 
+#include "GPU_immediate.hh"
+#include "GPU_state.hh"
+#include "GPU_vertex_format.hh"
+
 namespace blender::ed::sculpt_paint::greasepencil {
 
 class EraseOperation : public GreasePencilStrokeOperation {
@@ -1386,17 +1390,15 @@ void EraseOperation::overlay_cb(const bContext &C)
   const ARegion &region = *CTX_wm_region(&C);
   const RegionView3D &rv3d = *CTX_wm_region_view3d(&C);
   const View3D &view3d = *CTX_wm_view3d(&C);
-  Main &bmain = *CTX_data_main(&C);
-  Object &object = *CTX_data_active_object(&C);
 
   const float4x4 world_to_view = float4x4(rv3d.viewmat);
   /* Note: The initial view matrix is already set, clear to draw in view space. */
   ed::greasepencil::image_render::clear_view_matrix();
 
   float4 color = float4(1.0f, 0.0f, 0.0f, 0.5f);
-  const float line_width = 6.0f;
 
   const Span<float3> mouse_positions = this->cut_curve.positions();
+  const VArray<float> line_radius = this->cut_curve.radius();
   Array<float3> line_positions(mouse_positions.size());
 
   threading::parallel_for(mouse_positions.index_range(), 8192, [&](const IndexRange range) {
@@ -1411,11 +1413,25 @@ void EraseOperation::overlay_cb(const bContext &C)
     return;
   }
 
-  const VArray<ColorGeometry4f> line_colors = VArray<ColorGeometry4f>::from_single(
-      ColorGeometry4f(color), line_positions.size());
+  GPUVertFormat *format = immVertexFormat();
+  uint attr_pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
+  uint attr_size = GPU_vertformat_attr_add(format, "size", gpu::VertAttrType::SFLOAT_32);
+  uint attr_color = GPU_vertformat_attr_add(
+      format, "color", gpu::VertAttrType::SFLOAT_32_32_32_32);
 
-  ed::greasepencil::image_render::draw_polyline(
-      world_to_view, line_positions.index_range(), line_positions, line_colors, false, line_width);
+  GPU_program_point_size(true);
+  immBindBuiltinProgram(GPU_SHADER_3D_POINT_VARYING_SIZE_VARYING_COLOR);
+  immBegin(GPU_PRIM_POINTS, mouse_positions.size());
+
+  for (const int point_i : line_positions.index_range()) {
+    immAttr1f(attr_size, line_radius[point_i] * 2.0f);
+    immAttr4fv(attr_color, color);
+    immVertex3fv(attr_pos, math::transform_point(world_to_view, line_positions[point_i]));
+  }
+
+  immEnd();
+  immUnbindProgram();
+  GPU_program_point_size(false);
 }
 
 void EraseOperation::on_stroke_done(const bContext &C)
