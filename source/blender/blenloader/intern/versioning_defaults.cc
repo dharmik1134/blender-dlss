@@ -325,15 +325,15 @@ static void blo_update_defaults_screen(bScreen *screen,
 
         if (ARegion *region_ui = BKE_area_find_region_type(&area, RGN_TYPE_UI)) {
           if (STREQ(workspace_name, "2D Animation")) {
-            /* Open the sidebar by default and make it as small as possible. */
+            /* Open the sidebar by default. */
             region_ui->flag &= ~RGN_FLAG_HIDDEN;
-            region_ui->sizex = 230;
           }
           else {
             /* 2D Full Canvas workspace. */
             region_ui->flag |= RGN_FLAG_HIDDEN;
           }
-
+          /* Sidebar is as small as possible, also when hidden by default. */
+          region_ui->sizex = 230;
           /* Show the "Tool" sidebar tab by default. */
           PanelCategoryStack *pc_act = MEM_new<PanelCategoryStack>(__func__);
           STRNCPY_UTF8(pc_act->idname, "Tool");
