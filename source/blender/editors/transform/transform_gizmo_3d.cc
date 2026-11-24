@@ -1766,8 +1766,11 @@ static wmOperatorStatus gizmo_modal(bContext *C,
         break;
       }
     }
-    if (op == nullptr) {
-      for (const wmGizmoOpElem &gzop : widget->variant_op_data) {
+    if (op == nullptr && widget->variant_op_data) {
+      for (const wmGizmoOpElem &gzop : *widget->variant_op_data) {
+        if (gzop.type == nullptr) {
+          continue;
+        }
         op = WM_operator_find_modal_by_type(win, gzop.type);
         if (op != nullptr) {
           break;
@@ -1861,8 +1864,17 @@ static void gizmo_operator_set_properties(PointerRNA *ptr, const bool constraint
     if (RNA_property_type(prop) != PROP_POINTER) {
       continue;
     }
+    StructRNA *ptype = RNA_property_pointer_type(ptr, prop);
+    if (!RNA_struct_is_a(ptype, RNA_OperatorProperties)) {
+      continue;
+    }
+    if (RNA_struct_type_find_property(ptype, "constraint_axis") == nullptr &&
+        RNA_struct_type_find_property(ptype, "release_confirm") == nullptr)
+    {
+      continue;
+    }
     PointerRNA propptr = RNA_property_pointer_get(ptr, prop);
-    if (!propptr.data || !RNA_struct_is_a(propptr.type, RNA_OperatorProperties)) {
+    if (!propptr.data) {
       continue;
     }
     gizmo_transform_operator_set_properties(&propptr, constraint_axis);
@@ -2092,7 +2104,7 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
          * no explicit key-map binding of its own. */
         const wmGizmoOpElem *gzop_dup = WM_gizmo_variant_operator_get(
             axis, WM_GIZMO_OP_VARIANT_DUPLICATE);
-        if (gzop_dup && gzop_dup->type == nullptr) {
+        if (gzop_dup == nullptr || gzop_dup->type == nullptr) {
           WM_gizmo_variant_operator_set_fallback(
               axis, WM_GIZMO_OP_VARIANT_DUPLICATE, WM_GIZMO_OP_VARIANT_CONSTRAIN_PLANE);
         }
@@ -2102,13 +2114,16 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
     if (ptr) {
       gizmo_operator_set_properties(ptr, constraint_axis);
 
-      /* The handle's own transform, started in precision mode. Once running, the transform's
-       * modal key-map takes over, so releasing its precision key returns to normal speed. */
+      /* The handle's own transform, started in precision mode. */
+      IDProperty *precision_props = ptr->data ?
+                                        IDP_CopyProperty(static_cast<const IDProperty *>(
+                                            ptr->data)) :
+                                        nullptr;
       PointerRNA *ptr_precision = WM_gizmo_variant_operator_set(
           axis,
           WM_GIZMO_OP_VARIANT_PRECISION,
           WM_gizmo_operator_get(axis, 0)->type,
-          IDP_CopyProperty(static_cast<const IDProperty *>(ptr->data)));
+          precision_props);
       if (ptr_precision) {
         RNA_boolean_set(ptr_precision, "use_accurate", true);
 
@@ -2450,8 +2465,16 @@ static void gizmo_operator_orient_type_set(PointerRNA *ptr,
     if (RNA_property_type(prop) != PROP_POINTER) {
       continue;
     }
-    PointerRNA propptr = RNA_property_pointer_get(ptr, prop);
-    if (!propptr.data || !RNA_struct_is_a(propptr.type, RNA_OperatorProperties)) {
+    StructRNA *ptype = RNA_property_pointer_type(ptr, prop);
+    if (!RNA_struct_is_a(ptype, RNA_OperatorProperties)) {
+      continue;
+    }
+    if (RNA_struct_type_find_property(ptype, "orient_type") == nullptr) {
+      continue;
+    }
+    PointerRNA propptr = use_default ? RNA_property_pointer_get_never_create(ptr, prop) :
+                                       RNA_property_pointer_get(ptr, prop);
+    if (!propptr.data) {
       continue;
     }
     gizmo_operator_orient_type_set(&propptr, orient_index, use_default);
@@ -2481,14 +2504,11 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
     /* TODO: API function. */
     const int orient_index = BKE_scene_orientation_slot_get_index(orient_slot);
 
-    wmGizmoOpElem *gzop_all[] = {
-        WM_gizmo_operator_get(gz, 0),
-        WM_gizmo_variant_operator_get(gz, WM_GIZMO_OP_VARIANT_DUPLICATE),
-        WM_gizmo_variant_operator_get(gz, WM_GIZMO_OP_VARIANT_DUPLICATE_LINKED),
-        WM_gizmo_variant_operator_get(gz, WM_GIZMO_OP_VARIANT_CONSTRAIN_PLANE),
-        WM_gizmo_variant_operator_get(gz, WM_GIZMO_OP_VARIANT_PRECISION),
-    };
-    for (wmGizmoOpElem *gzop : gzop_all) {
+    if (wmGizmoOpElem *gzop = WM_gizmo_operator_get(gz, 0); gzop && gzop->type) {
+      gizmo_operator_orient_type_set(&gzop->ptr, orient_index, use_default);
+    }
+    for (const int variant : IndexRange(WM_GIZMO_OP_VARIANT_LEN)) {
+      wmGizmoOpElem *gzop = WM_gizmo_variant_operator_get(gz, variant);
       if (gzop == nullptr || gzop->type == nullptr) {
         continue;
       }

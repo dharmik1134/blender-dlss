@@ -871,9 +871,11 @@ static bool gizmo_uses_operator_type(wmGizmo *gz, const wmOperatorType *ot)
   if (gzop && (gzop->type != nullptr) && (gzop->type == ot)) {
     return true;
   }
-  for (const wmGizmoOpElem &gzop_variant : gz->variant_op_data) {
-    if ((gzop_variant.type != nullptr) && (gzop_variant.type == ot)) {
-      return true;
+  if (gz->variant_op_data) {
+    for (const wmGizmoOpElem &gzop_variant : *gz->variant_op_data) {
+      if ((gzop_variant.type != nullptr) && (gzop_variant.type == ot)) {
+        return true;
+      }
     }
   }
   return false;

@@ -13,6 +13,10 @@
 
 #pragma once
 
+#include <array>
+#include <cstdint>
+#include <memory>
+
 #include "BLI_enum_flags.hh"
 #include "BLI_vector.hh"
 
@@ -338,8 +342,11 @@ struct wmGizmo {
    */
   Vector<wmGizmoOpElem, 4> op_data;
 
-  /** Operator variants indexed by #eWM_GizmoOpVariant, see #WM_gizmo_variant_operator_set. */
-  wmGizmoOpElem variant_op_data[WM_GIZMO_OP_VARIANT_LEN];
+  /**
+   * Operator variants indexed by #eWM_GizmoOpVariant, allocated lazily by
+   * #WM_gizmo_variant_operator_set so gizmos without variants pay only a pointer.
+   */
+  std::unique_ptr<std::array<wmGizmoOpElem, WM_GIZMO_OP_VARIANT_LEN>> variant_op_data;
 
   IDProperty *properties;
 

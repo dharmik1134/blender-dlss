@@ -144,8 +144,10 @@ void WM_gizmo_free(wmGizmo *gz)
   for (wmGizmoOpElem &gzop : gz->op_data) {
     WM_operator_properties_free(&gzop.ptr);
   }
-  for (wmGizmoOpElem &gzop : gz->variant_op_data) {
-    WM_operator_properties_free(&gzop.ptr);
+  if (gz->variant_op_data) {
+    for (wmGizmoOpElem &gzop : *gz->variant_op_data) {
+      WM_operator_properties_free(&gzop.ptr);
+    }
   }
 
   if (gz->ptr != nullptr) {
@@ -202,8 +204,8 @@ wmGizmoOpElem *WM_gizmo_operator_get(wmGizmo *gz, int part_index)
 
 wmGizmoOpElem *WM_gizmo_variant_operator_get(wmGizmo *gz, const int variant)
 {
-  if ((variant >= 0) && (variant < WM_GIZMO_OP_VARIANT_LEN)) {
-    return &gz->variant_op_data[variant];
+  if (gz->variant_op_data && (variant >= 0) && (variant < WM_GIZMO_OP_VARIANT_LEN)) {
+    return &(*gz->variant_op_data)[variant];
   }
   return nullptr;
 }
@@ -213,6 +215,8 @@ static PointerRNA *gizmo_operator_elem_set(wmGizmoOpElem &gzop,
                                            IDProperty *properties)
 {
   gzop.type = ot;
+  gzop.fallback_variant = -1;
+  gzop.ui_description = nullptr;
 
   if (gzop.ptr) {
     WM_operator_properties_free(&gzop.ptr);
@@ -245,9 +249,15 @@ PointerRNA *WM_gizmo_variant_operator_set(wmGizmo *gz,
 {
   BLI_assert(uint(variant) < uint(WM_GIZMO_OP_VARIANT_LEN));
   if (uint(variant) >= uint(WM_GIZMO_OP_VARIANT_LEN)) {
+    if (properties) {
+      IDP_FreeProperty(properties);
+    }
     return nullptr;
   }
-  return gizmo_operator_elem_set(gz->variant_op_data[variant], ot, properties);
+  if (!gz->variant_op_data) {
+    gz->variant_op_data = std::make_unique<std::array<wmGizmoOpElem, WM_GIZMO_OP_VARIANT_LEN>>();
+  }
+  return gizmo_operator_elem_set((*gz->variant_op_data)[variant], ot, properties);
 }
 
 void WM_gizmo_variant_operator_set_fallback(wmGizmo *gz,
@@ -261,15 +271,21 @@ void WM_gizmo_variant_operator_set_fallback(wmGizmo *gz,
   {
     return;
   }
-  gz->variant_op_data[variant].fallback_variant = int8_t(fallback_variant);
+  if (!gz->variant_op_data) {
+    gz->variant_op_data = std::make_unique<std::array<wmGizmoOpElem, WM_GIZMO_OP_VARIANT_LEN>>();
+  }
+  (*gz->variant_op_data)[variant].fallback_variant = int8_t(fallback_variant);
 }
 
 void WM_gizmo_variant_operators_clear(wmGizmo *gz)
 {
-  for (wmGizmoOpElem &gzop : gz->variant_op_data) {
-    WM_operator_properties_free(&gzop.ptr);
-    gzop = {};
+  if (!gz->variant_op_data) {
+    return;
   }
+  for (wmGizmoOpElem &gzop : *gz->variant_op_data) {
+    WM_operator_properties_free(&gzop.ptr);
+  }
+  gz->variant_op_data.reset();
 }
 
 wmGizmoOpElem *wm_gizmo_tweak_operator_get(const wmWindowManager *wm,

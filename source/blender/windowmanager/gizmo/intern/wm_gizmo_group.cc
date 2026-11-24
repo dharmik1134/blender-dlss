@@ -726,12 +726,12 @@ void GIZMOGROUP_OT_gizmo_tweak(wmOperatorType *ot)
        "DUPLICATE",
        0,
        "Duplicate / Extrude",
-       "Duplicate the selection (object mode) or extrude it (edit mesh) before transforming"},
+       "Duplicate the selection (object mode) or extrude it (edit modes) before transforming"},
       {WM_GIZMO_OP_VARIANT_DUPLICATE_LINKED,
        "DUPLICATE_LINKED",
        0,
-       "Duplicate Linked",
-       "Make a linked duplicate (object mode) or a plain duplicate (edit mesh) before "
+       "Duplicate Linked / Duplicate",
+       "Make a linked duplicate (object mode) or a plain duplicate (edit modes) before "
        "transforming"},
       {WM_GIZMO_OP_VARIANT_CONSTRAIN_PLANE,
        "CONSTRAIN_PLANE",
