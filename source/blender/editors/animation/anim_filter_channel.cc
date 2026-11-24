@@ -1272,8 +1272,16 @@ DataChannel::DataChannel(const StringRef label,
 
 void DataChannel::datachannel_hash(UniqueHashBytes &hash) const
 {
+  /* Note: this intentionally does not include label_. Although it would be nice to have an
+   * automatic rebuild of the ChannelArena when things get renamed, so that the labels are always
+   * correct, doing that via the hash function would also reset the channel's UI state whenever it
+   * is renamed. It would also make it lose its 'active channel' status. */
+
+  hash.add(this->type_);
+  hash.add(this->data_type_);
+  hash.add(this->flags_);
+
   const PointerRNA &source = this->source();
-  hash.add(type_);
   hash.add(source.type);
   hash.add(source.owner_id);
   /* Also include the ID type, as pointers can be reused. But if the pointer is reused by an ID of
@@ -1281,8 +1289,6 @@ void DataChannel::datachannel_hash(UniqueHashBytes &hash) const
    * same type, then this data channel should be safe to use. */
   hash.add(source.owner_id ? source.owner_id->id_type() : ID_Type(0));
   hash.add(source.data);
-  hash.add(this->data_type_);
-  hash.add(this->flags_);
 }
 
 template<> FCurve *DataChannel::get_source<FCurve>() const
