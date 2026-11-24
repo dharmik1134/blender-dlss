@@ -850,9 +850,8 @@ struct EraseOperationExecutor {
                     const ARegion &region,
                     const bke::greasepencil::Drawing &drawing,
                     const bke::CurvesGeometry &src,
-                    bke::CurvesGeometry &cut_curve,
+                    const bke::CurvesGeometry &cut_curve,
                     const ed::greasepencil::DrawingPlacement &placement,
-                    const Span<float2> /*screen_space_positions*/,
                     const float4x4 &projection,
                     const float4x4 &layer_to_world,
                     const int layer_index,
@@ -860,17 +859,6 @@ struct EraseOperationExecutor {
                     const bool keep_caps) const
   {
     using namespace ed::greasepencil;
-
-    if (cut_curve.points_num() == 0 ||
-        !math::almost_equal_relative(
-            float2(cut_curve.positions().last()), float2(this->mouse_position_pixels), 1e-4f))
-    {
-      cut_curve.resize(cut_curve.points_num() + 1, 1);
-      cut_curve.offsets_for_write().last() = cut_curve.points_num();
-
-      cut_curve.positions_for_write().last() = float3(this->mouse_position_pixels, 0);
-      cut_curve.radius_for_write().last() = this->eraser_radius;
-    }
 
     auto project_fn = [&](const float3 &position) {
       return ED_view3d_project_float_v2_m4(&region, position, projection);
@@ -985,8 +973,6 @@ struct EraseOperationExecutor {
     Scene *scene = CTX_data_scene(&C);
     Depsgraph *depsgraph = CTX_data_depsgraph_pointer(&C);
     ARegion *region = CTX_wm_region(&C);
-    View3D *view3d = CTX_wm_view3d(&C);
-    RegionView3D *rv3d = CTX_wm_region_view3d(&C);
     Object *obact = CTX_data_active_object(&C);
     Object *ob_eval = DEG_get_evaluated(depsgraph, obact);
 
@@ -1051,27 +1037,7 @@ struct EraseOperationExecutor {
               erased = stroke_eraser(*obact, src, screen_space_positions, dst);
               break;
             case GP_BRUSH_ERASER_HARD: {
-              const float4x4 layer_to_world = layer.to_world_space(*ob_eval);
-              const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(rv3d,
-                                                                                  layer_to_world);
-
-              /* Initialize helper class for projecting screen space coordinates. */
-              ed::greasepencil::DrawingPlacement placement = ed::greasepencil::DrawingPlacement(
-                  *scene, *region, *view3d, *ob_eval, &layer);
-
-              erased = carve_eraser(*ob_eval,
-                                    *obact,
-                                    *region,
-                                    src_drawing,
-                                    src,
-                                    self.cut_curve,
-                                    placement,
-                                    screen_space_positions,
-                                    projection,
-                                    layer_to_world,
-                                    layer_index,
-                                    dst,
-                                    self.keep_caps_);
+              /* The carving only happens at the end of the operation. */
               break;
             }
             case GP_BRUSH_ERASER_SOFT:
@@ -1087,6 +1053,19 @@ struct EraseOperationExecutor {
             self.affected_drawings_.add(&dst_drawing);
           }
         };
+
+    /* Extend the path. */
+    if (self.eraser_mode_ == GP_BRUSH_ERASER_HARD) {
+      if (math::distance(float2(self.cut_curve.positions().last()),
+                         float2(this->mouse_position_pixels)) > 5.0f)
+      {
+        self.cut_curve.resize(self.cut_curve.points_num() + 1, 1);
+        self.cut_curve.offsets_for_write().last() = self.cut_curve.points_num();
+
+        self.cut_curve.positions_for_write().last() = float3(this->mouse_position_pixels, 0);
+        self.cut_curve.radius_for_write().last() = this->eraser_radius;
+      }
+    }
 
     if (self.active_layer_only_) {
       /* Erase only on the drawing at the current frame of the active layer. */
@@ -1133,9 +1112,98 @@ struct EraseOperationExecutor {
       WM_event_add_notifier(&C, NC_GEOM | ND_DATA, &grease_pencil);
     }
   }
+
+  void execute_final(EraseOperation &self, const bContext &C)
+  {
+    if (self.eraser_mode_ != GP_BRUSH_ERASER_HARD) {
+      return;
+    }
+
+    using namespace blender::bke::greasepencil;
+    Scene *scene = CTX_data_scene(&C);
+    Depsgraph *depsgraph = CTX_data_depsgraph_pointer(&C);
+    ARegion *region = CTX_wm_region(&C);
+    View3D *view3d = CTX_wm_view3d(&C);
+    RegionView3D *rv3d = CTX_wm_region_view3d(&C);
+    Object *obact = CTX_data_active_object(&C);
+    Object *ob_eval = DEG_get_evaluated(depsgraph, obact);
+
+    /* Get the grease pencil drawing. */
+    GreasePencil &grease_pencil = *id_cast<GreasePencil *>(obact->data);
+
+    bool changed = false;
+    const auto execute_eraser_on_drawing = [&](const int layer_index,
+                                               Drawing &dst_drawing,
+                                               const Drawing &src_drawing) {
+      const Layer &layer = grease_pencil.layer(layer_index);
+      const bke::CurvesGeometry &src = src_drawing.strokes();
+
+      const float4x4 layer_to_world = layer.to_world_space(*ob_eval);
+      const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(rv3d, layer_to_world);
+
+      /* Initialize helper class for projecting screen space coordinates. */
+      ed::greasepencil::DrawingPlacement placement = ed::greasepencil::DrawingPlacement(
+          *scene, *region, *view3d, *ob_eval, &layer);
+
+      /* Erasing operator. */
+      bke::CurvesGeometry dst;
+      const bool erased = carve_eraser(*ob_eval,
+                                       *obact,
+                                       *region,
+                                       src_drawing,
+                                       src,
+                                       self.cut_curve,
+                                       placement,
+                                       projection,
+                                       layer_to_world,
+                                       layer_index,
+                                       dst,
+                                       self.keep_caps_);
+
+      if (erased) {
+        /* Set the new geometry. */
+        dst_drawing.strokes_for_write() = std::move(dst);
+        dst_drawing.tag_topology_changed();
+        changed = true;
+        self.affected_drawings_.add(&dst_drawing);
+      }
+    };
+
+    if (self.active_layer_only_) {
+      /* Erase only on the drawing at the current frame of the active layer. */
+      if (!grease_pencil.has_active_layer()) {
+        return;
+      }
+      const Layer &active_layer = *grease_pencil.get_active_layer();
+      Drawing *drawing = grease_pencil.get_editable_drawing_at(active_layer, scene->r.cfra);
+
+      if (drawing == nullptr) {
+        return;
+      }
+
+      execute_eraser_on_drawing(
+          *grease_pencil.get_layer_index(active_layer), *drawing, self.all_src_drawings.first());
+    }
+    else {
+      /* Erase on all editable drawings. */
+      const Vector<ed::greasepencil::MutableDrawingInfo> drawings =
+          ed::greasepencil::retrieve_editable_drawings(*scene, grease_pencil);
+      int curves_index = 0;
+      for (const ed::greasepencil::MutableDrawingInfo &info : drawings) {
+        execute_eraser_on_drawing(
+            info.layer_index, info.drawing, self.all_src_drawings[curves_index]);
+        curves_index++;
+      }
+    }
+
+    if (changed) {
+      DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
+      WM_event_add_notifier(&C, NC_GEOM | ND_DATA, &grease_pencil);
+    }
+  }
 };
 
-void EraseOperation::on_stroke_begin(const bContext &C, const InputSample & /*start_sample*/)
+void EraseOperation::on_stroke_begin(const bContext &C, const InputSample &start_sample)
 {
   Paint *paint = BKE_paint_get_active_from_context(&C);
   Brush *brush = BKE_paint_brush(paint);
@@ -1189,7 +1257,20 @@ void EraseOperation::on_stroke_begin(const bContext &C, const InputSample & /*st
   Object *object = CTX_data_active_object(&C);
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(object->data);
 
-  cut_curve = bke::CurvesGeometry(0, 1);
+  cut_curve = bke::CurvesGeometry(1, 1);
+  cut_curve.fill_curve_types(CURVE_TYPE_POLY);
+
+  /* Create the first point. */
+  cut_curve.offsets_for_write().last() = cut_curve.points_num();
+  cut_curve.positions_for_write().last() = float3(start_sample.mouse_position, 0);
+
+  float eraser_radius = radius_;
+  if (BKE_brush_use_size_pressure(eraser_brush_)) {
+    eraser_radius *= BKE_curvemapping_evaluateF(
+        eraser_brush_->gpencil_settings->curve_strength, 0, start_sample.pressure);
+  }
+
+  cut_curve.radius_for_write().last() = eraser_radius;
 
   if (active_layer_only_) {
     /* Erase only on the drawing at the current frame of the active layer. */
@@ -1282,6 +1363,9 @@ static void remove_points_with_low_opacity(bke::CurvesGeometry &curves,
 
 void EraseOperation::on_stroke_done(const bContext &C)
 {
+  EraseOperationExecutor executor{C};
+  executor.execute_final(*this, C);
+
   Object *object = CTX_data_active_object(&C);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   if (temp_eraser_) {
