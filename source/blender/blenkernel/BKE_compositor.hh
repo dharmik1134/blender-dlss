@@ -196,6 +196,9 @@ bool is_viewport_compositor_enabled(const View3D &view_3d, const RegionView3D &r
 /* Checks if the viewport compositor is currently being used in any 3D viewport. */
 bool is_viewport_compositor_used(const bContext &context);
 
+/* Checks if the given area has the compositor render result visible. */
+bool is_compositor_render_result_visible(const ScrArea &area, const Scene &scene);
+
 /* --------------------------------------------------------------------
  * Depsgraph.
  */
