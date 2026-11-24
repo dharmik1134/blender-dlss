@@ -71,7 +71,6 @@ static int icon_from_rna_pointer(const PointerRNA &ptr)
   return ICON_NONE;
 }
 
-
 /* Returns the correct color given the FCurve::color_mode. */
 static uchar4 get_fcurve_color(FCurve &fcurve)
 {
@@ -468,7 +467,6 @@ std::optional<bool> ChannelItem::should_be_active() const
    * channel" is reduced to "the first channel that matches the active channel identifier". */
   return &this->channel_ == tree_view.active_channel();
 }
-
 
 std::optional<const uchar4> ChannelItem::get_row_channel_color()
 {
