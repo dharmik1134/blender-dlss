@@ -429,6 +429,8 @@ struct HandleButtonData {
   /* Button is being applied through an extra icon. */
   bool apply_through_extra_icon = false;
   bool changed_cursor = false;
+  /** The handle to tear off a menu was dragged, keep dragging the torn off menu. */
+  bool tearoff_is_drag = false;
   bool changed_wokspace_status = false;
   wmTimer *flashtimer = nullptr;
 
@@ -1303,9 +1305,10 @@ static void apply_but_TEAROFF(bContext *C, Button *but, HandleButtonData *data)
     if (but->context) {
       context = *but->context;
     }
+    const bool is_drag = data->tearoff_is_drag;
     but->apply_func =
-        [source = *source, xy, opcontext, context = std::move(context)](bContext &C) {
-          popup_menu_tearoff(&C, source, xy, opcontext, context ? &*context : nullptr);
+        [source = *source, xy, opcontext, context = std::move(context), is_drag](bContext &C) {
+          popup_menu_tearoff(&C, source, xy, opcontext, context ? &*context : nullptr, is_drag);
         };
   }
 
@@ -5235,6 +5238,28 @@ static int do_but_BUT(bContext *C, Button *but, HandleButtonData *data, const wm
   }
 
   return WM_UI_HANDLER_CONTINUE;
+}
+
+static int do_but_TEAROFF(bContext *C, Button *but, HandleButtonData *data, const wmEvent *event)
+{
+  const PopupBlockHandle *menu = but->block->handle;
+  const bool is_close_button = menu && menu->is_tearoff;
+
+  if (!is_close_button && (data->state == BUTTON_STATE_WAIT_RELEASE) &&
+      (event->type == MOUSEMOVE))
+  {
+    /* The handle was pressed and is now dragged: tear off the menu right away and keep dragging
+     * the torn off menu until the mouse button is released (see #PopupBlockHandle::is_grab).
+     * Without dragging, releasing over the handle tears off the menu in place. */
+    const int movement = len_manhattan_v2v2_int(event->xy, event->prev_press_xy);
+    if (movement > WM_event_drag_threshold(event)) {
+      data->tearoff_is_drag = true;
+      button_activate_state(C, but, BUTTON_STATE_EXIT);
+      return WM_UI_HANDLER_BREAK;
+    }
+  }
+
+  return do_but_BUT(C, but, data, event);
 }
 
 static int do_but_HOTKEYEVT(bContext *C, Button *but, HandleButtonData *data, const wmEvent *event)
@@ -9237,8 +9262,10 @@ static int do_button(bContext *C, Block *block, Button *but, const wmEvent *even
   switch (but->type) {
     case ButtonType::But:
     case ButtonType::Decorator:
-    case ButtonType::TearOff:
       retval = do_but_BUT(C, but, data, event);
+      break;
+    case ButtonType::TearOff:
+      retval = do_but_TEAROFF(C, but, data, event);
       break;
     case ButtonType::KeyEvent:
       retval = do_but_KEYEVT(C, but, data, event);
@@ -11719,6 +11746,17 @@ static int handle_menu_event(bContext *C,
   /* if there's an active modal button, don't check events or outside, except for search menu */
   but = region_find_active_but(region);
 
+  if (menu->is_tearoff && inside_title && but && (event->type == MOUSEMOVE) &&
+      (but->active->state == BUTTON_STATE_HIGHLIGHT) && (but->active->menu == nullptr) &&
+      !button_contains_point_px(but, region, event->xy))
+  {
+    /* Menu items stay highlighted until the cursor is over another item. Remove the highlight
+     * when moving over the title of a torn off menu, which is used to drag it. */
+    but->active->cancel = true;
+    button_activate_exit(C, but, but->active, false, false);
+    but = nullptr;
+  }
+
 #ifdef USE_DRAG_POPUP
 
 #  if defined(__APPLE__)
@@ -13218,6 +13256,83 @@ static int handler_region_menu(bContext *C, const wmEvent *event, void * /*userd
 }
 
 /**
+ * \return the torn off menu of \a handler_base, null for any other handler.
+ */
+static PopupBlockHandle *popup_tearoff_from_handler(wmEventHandler *handler_base)
+{
+  if (handler_base->type != WM_HANDLER_TYPE_UI || (handler_base->flag & WM_HANDLER_DO_FREE)) {
+    return nullptr;
+  }
+  wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(handler_base);
+  if (handler->handle_fn != popup_handler || handler->remove_fn != popup_handler_remove) {
+    return nullptr;
+  }
+  PopupBlockHandle *menu = static_cast<PopupBlockHandle *>(handler->user_data);
+  return menu->is_tearoff ? menu : nullptr;
+}
+
+/**
+ * The cursor entered \a menu. When torn off menus overlap, the menu the cursor was over before
+ * doesn't get to handle the event that moved the cursor out of it, so remove its highlight here.
+ */
+static void popup_tearoff_others_clear_hover(bContext *C, wmWindow *win, PopupBlockHandle *menu)
+{
+  for (wmEventHandler &handler_base : win->runtime->modalhandlers) {
+    PopupBlockHandle *menu_other = popup_tearoff_from_handler(&handler_base);
+    if (ELEM(menu_other, nullptr, menu) || !menu_other->tearoff_is_inside) {
+      continue;
+    }
+    menu_other->tearoff_is_inside = false;
+    Button *but = region_find_active_but(menu_other->region);
+    if (but && (but->active->state == BUTTON_STATE_HIGHLIGHT) && (but->active->menu == nullptr)) {
+      but->active->cancel = true;
+      button_activate_exit(C, but, but->active, false, false);
+    }
+  }
+}
+
+/**
+ * Show \a menu in front of the other torn off menus and let it handle events before them.
+ */
+static void popup_tearoff_raise(bContext *C, wmWindow *win, PopupBlockHandle *menu)
+{
+  bScreen *screen = CTX_wm_screen(C);
+  if (screen == nullptr) {
+    return;
+  }
+
+  /* Move before the first torn off menu, keeping the order relative to other handlers. */
+  ListBaseT<wmEventHandler> *handlers = &win->runtime->modalhandlers;
+  wmEventHandler *handler_first = nullptr;
+  wmEventHandler *handler_menu = nullptr;
+  for (wmEventHandler &handler_base : *handlers) {
+    PopupBlockHandle *menu_iter = popup_tearoff_from_handler(&handler_base);
+    if (menu_iter == nullptr) {
+      continue;
+    }
+    if (handler_first == nullptr) {
+      handler_first = &handler_base;
+    }
+    if (menu_iter == menu) {
+      handler_menu = &handler_base;
+      break;
+    }
+  }
+  if (handler_menu && (handler_menu != handler_first)) {
+    BLI_remlink(handlers, handler_menu);
+    BLI_insertlinkbefore(handlers, handler_first, handler_menu);
+  }
+
+  /* Regions are drawn in order. */
+  ARegion *region = menu->region;
+  if (screen->regionbase.last() != region) {
+    BLI_remlink(&screen->regionbase, region);
+    BLI_addtail(&screen->regionbase, region);
+    ED_region_tag_redraw(region);
+  }
+}
+
+/**
  * Torn off menus stay open while the rest of the interface is used, so unlike other popups they
  * must only handle events meant for them: when the cursor is over the menu, or while the menu
  * is being interacted with (dragging the menu, an open sub-menu, a pressed button).
@@ -13254,6 +13369,7 @@ static bool popup_tearoff_handle_event_poll(bContext *C,
       if (!win->modalcursor) {
         WM_cursor_set(win, WM_CURSOR_DEFAULT);
       }
+      popup_tearoff_others_clear_hover(C, win, menu);
     }
     else if (!is_interacting) {
       /* Restore the cursor of the region under the menu. */
@@ -13266,9 +13382,19 @@ static bool popup_tearoff_handle_event_poll(bContext *C,
   }
 
   if (inside) {
+    if ((event->type == LEFTMOUSE) && (event->val == KM_PRESS)) {
+      /* Not while interacting: an open sub-menu must stay in front of this menu. */
+      popup_tearoff_raise(C, win, menu);
+    }
+
     /* Keep shortcuts that are not used for navigating menus working,
      * so it's possible to undo for example without moving the cursor away from the menu. */
     if (ISKEYBOARD(event->type) && (event->modifier & (KM_CTRL | KM_SHIFT | KM_OSKEY))) {
+      return false;
+    }
+    /* Space searches menus, which closes them. Torn off menus don't support this,
+     * pass it on instead of ignoring the key (it may start animation playback). */
+    if (event->type == EVT_SPACEKEY) {
       return false;
     }
     return true;
@@ -13298,8 +13424,17 @@ static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
   bool reset_pie = false;
 
   const bool is_tearoff = menu->is_tearoff;
-  if (is_tearoff && !popup_tearoff_handle_event_poll(C, event, menu)) {
-    return WM_UI_HANDLER_CONTINUE;
+  if (is_tearoff) {
+    if (menu->tearoff_poll_failed) {
+      /* The menu can't be shown in this context any more, see #PopupMenuTearoffSource::poll_fn. */
+      wmWindow *win = CTX_wm_window(C);
+      popup_block_free(C, menu);
+      popup_handlers_remove(&win->runtime->modalhandlers, menu);
+      return WM_UI_HANDLER_CONTINUE;
+    }
+    if (!popup_tearoff_handle_event_poll(C, event, menu)) {
+      return WM_UI_HANDLER_CONTINUE;
+    }
   }
 
   ARegion *region_popup = CTX_wm_region_popup(C);
@@ -13321,7 +13456,8 @@ static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
   handle_menus_recursive(C, event, menu, 0, false, false, true);
 
   /* free if done, does not free handle itself */
-  if (menu->menuretval) {
+  const bool is_freed = (menu->menuretval != 0);
+  if (is_freed) {
     wmWindow *win = CTX_wm_window(C);
     /* copy values, we have to free first (closes region) */
     const PopupBlockHandle temp = *menu;
@@ -13367,6 +13503,11 @@ static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
   }
 
   if (is_tearoff) {
+    if (!is_freed && UIAfterFuncs.first()) {
+      /* A button of the menu was used, this may change what the menu should show
+       * without the listener of its region noticing. */
+      ED_region_tag_refresh_ui(menu->region);
+    }
     /* Run operators as if the menu was closed, as it is when using regular menus.
      * NOTE: `menu` may be freed by these callbacks (changing editor type for example). */
     CTX_wm_region_popup_set(C, nullptr);
@@ -13502,7 +13643,13 @@ void popup_menu_tearoff_close_by_context(bContext *C, const ScrArea *area, const
         CTX_wm_window_set(C, &win);
       }
       popup_block_free(C, menu);
-      popup_handlers_remove(handlers, menu);
+      /* This can run while the handlers are being iterated over (#wm_handlers_do_intern),
+       * where freeing a handler other than the one being handled isn't supported.
+       * So tag the handler to be freed there. The menu is freed already,
+       * clear the references to it so the handler isn't recognized as a popup any more. */
+      handler->head.flag |= WM_HANDLER_DO_FREE;
+      handler->remove_fn = nullptr;
+      handler->user_data = nullptr;
       if (win_prev != &win) {
         CTX_wm_window_set(C, win_prev);
         CTX_wm_area_set(C, area_prev);

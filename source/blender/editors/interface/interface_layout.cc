@@ -6371,14 +6371,32 @@ std::optional<PopupMenuTearoffSource> menutype_tearoff_source_get(MenuType *mt)
   const char *label = CTX_IFACE_(mt->translation_context, mt->label);
   source.title = label[0] ? label : IFACE_("Menu");
   source.draw_fn = [mt](bContext *C, Layout *layout) { item_menutype_func(C, layout, mt); };
+  source.poll_fn = [mt](bContext *C) { return WM_menutype_poll(C, mt); };
   source.srna_owner = mt->rna_ext.srna;
   return source;
 }
 
 std::optional<PopupMenuTearoffSource> button_menu_tearoff_source_get(const Button *but)
 {
+  /* The name of the button without the shortcut. */
+  const auto button_name_get = [&]() -> StringRef {
+    const StringRef name = but->str;
+    const int64_t sep_index = (but->flag & BUT_HAS_SEP_CHAR) ? name.rfind(UI_SEP_CHAR) :
+                                                               StringRef::not_found;
+    return (sep_index != StringRef::not_found) ? name.substr(0, sep_index) : name;
+  };
+
   if (MenuType *mt = button_menutype_get(but)) {
-    return menutype_tearoff_source_get(mt);
+    std::optional<PopupMenuTearoffSource> source = menutype_tearoff_source_get(mt);
+    if (source && !mt->label[0]) {
+      /* Menu types without a label are named by the button that opens them,
+       * a sub-menu for each asset catalog for example. */
+      const StringRef name = button_name_get();
+      if (!name.is_empty()) {
+        source->title = name;
+      }
+    }
+    return source;
   }
 
   if (but->menu_create_func == menu_item_enum_opname_menu) {
@@ -6390,15 +6408,19 @@ std::optional<PopupMenuTearoffSource> button_menu_tearoff_source_get(const Butto
     }
 
     PopupMenuTearoffSource source;
-    /* The name without the shortcut. */
-    const StringRef name = but->str;
-    const int64_t sep_index = (but->flag & BUT_HAS_SEP_CHAR) ? name.rfind(UI_SEP_CHAR) :
-                                                               StringRef::not_found;
-    source.title = (sep_index != StringRef::not_found) ? name.substr(0, sep_index) : name;
+    source.title = button_name_get();
 
     /* The operator properties are owned by the button that opens the menu, keep a copy. */
     std::shared_ptr<IDProperty> properties;
     if (but->opptr && but->opptr->data) {
+      /* Data-block pointers in the copy could be freed while the menu is open. */
+      bool has_id_pointer = false;
+      IDP_foreach_property(but->opptr->data_as<IDProperty>(),
+                           IDP_TYPE_FILTER_ID,
+                           [&](IDProperty * /*id_property*/) { has_id_pointer = true; });
+      if (has_id_pointer) {
+        return std::nullopt;
+      }
       properties = std::shared_ptr<IDProperty>(
           IDP_CopyProperty(but->opptr->data_as<IDProperty>()),
           [](IDProperty *idprop) { IDP_FreeProperty(idprop); });

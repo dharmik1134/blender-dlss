@@ -5830,6 +5830,9 @@ static wmWindow *wm_event_cursor_other_windows(wmWindowManager *wm, wmWindow *wi
     /* Potential XXX ugly... I wouldn't have added a `modalhandlers` list
      * (introduced in rev 23331, ton). */
     for (wmEventHandler &handler : win->runtime->modalhandlers) {
+      if (handler.flag & (WM_HANDLER_NON_MODAL | WM_HANDLER_DO_FREE)) {
+        continue;
+      }
       if (ELEM(handler.type, WM_HANDLER_TYPE_UI, WM_HANDLER_TYPE_OP)) {
         return nullptr;
       }

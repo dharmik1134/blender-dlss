@@ -491,6 +491,15 @@ static void block_region_popup_refresh_listener(const wmRegionListenerParams *pa
     case NC_WORKSPACE:
     case NC_SPACE:
     case NC_ID:
+    case NC_ANIMATION:
+    case NC_NODE:
+    case NC_IMAGE:
+    case NC_BRUSH:
+    case NC_MATERIAL:
+    case NC_GPENCIL:
+    case NC_TEXT:
+    case NC_MASK:
+    case NC_MOVIECLIP:
       refresh = true;
       break;
     case NC_WM:
@@ -503,10 +512,19 @@ static void block_region_popup_refresh_listener(const wmRegionListenerParams *pa
                      ND_OB_SELECT,
                      ND_LAYER,
                      ND_LAYER_CONTENT,
-                     ND_TOOLSETTINGS);
+                     ND_TOOLSETTINGS,
+                     ND_SEQUENCER);
       break;
     case NC_OBJECT:
-      refresh = ELEM(wmn->data, ND_MODIFIER, ND_CONSTRAINT, ND_PARENT);
+      /* Not the notifiers sent continuously while transforming (#ND_TRANSFORM, #ND_POSE,
+       * #ND_DRAW), the menu is refreshed when the cursor enters it too. */
+      refresh = ELEM(wmn->data,
+                     ND_MODIFIER,
+                     ND_CONSTRAINT,
+                     ND_PARENT,
+                     ND_BONE_ACTIVE,
+                     ND_BONE_SELECT,
+                     ND_BONE_COLLECTION);
       break;
     case NC_GEOM:
       refresh = (wmn->data == ND_SELECT);

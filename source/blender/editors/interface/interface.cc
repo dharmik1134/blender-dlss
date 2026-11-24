@@ -669,6 +669,7 @@ static void block_bounds_calc_tearoff_buttons(Block *block)
   if (!has_tearoff) {
     return;
   }
+  const Button *but_close = nullptr;
   for (Button &but : block->buttons()) {
     if (but.type != ButtonType::TearOff) {
       continue;
@@ -679,11 +680,28 @@ static void block_bounds_calc_tearoff_buttons(Block *block)
        * (see #UI_MENU_ITEM_PADDING_X). */
       const float size = BLI_rctf_size_y(&but.rect) + UI_MENU_ITEM_PADDING_X;
       but.rect.xmin = std::max(xmin, xmax - size);
+      but_close = &but;
     }
     else {
       but.rect.xmin = xmin;
     }
     button_update(&but);
+  }
+
+  if (but_close) {
+    /* The title ends where the close button starts, so a long title is clipped instead of
+     * being drawn under the button. */
+    for (Button &but : block->buttons()) {
+      if (but.type != ButtonType::Label) {
+        continue;
+      }
+      if ((but.rect.ymin < but_close->rect.ymax) && (but.rect.ymax > but_close->rect.ymin) &&
+          (but.rect.xmax > but_close->rect.xmin) && (but.rect.xmin < but_close->rect.xmin))
+      {
+        but.rect.xmax = but_close->rect.xmin;
+        button_update(&but);
+      }
+    }
   }
 }
 

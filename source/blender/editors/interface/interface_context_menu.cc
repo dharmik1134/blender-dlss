@@ -604,7 +604,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
 {
   /* but_is_interactive() may let some buttons through that should not get a context menu - it
    * doesn't make sense for them. */
-  if (ELEM(but->type, ButtonType::Label, ButtonType::Image)) {
+  if (ELEM(but->type, ButtonType::Label, ButtonType::Image, ButtonType::TearOff)) {
     return false;
   }
 

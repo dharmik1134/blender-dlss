@@ -4222,15 +4222,21 @@ static void draw_separator(const uiWidgetColors *wcol, Button *but, const rcti *
  */
 static void draw_menu_tearoff_handle(const uiWidgetColors *wcol, const Button *but, const rcti *rect)
 {
+  const float zoom = 1.0f / but->block->aspect;
   const bool is_hover = (but->flag & UI_HOVER) != 0;
 
   if (is_hover) {
+    /* Inset from the sides of the menu like the highlight of menu items. */
     rctf rectf;
     BLI_rctf_rcti_copy(&rectf, rect);
+    BLI_rctf_pad(&rectf, -roundf(zoom * UI_MENU_ITEM_PADDING_X), 0.0f);
     float color[4];
     rgba_uchar_to_float(color, wcol->inner_sel);
     draw_roundbox_corner_set(CNR_ALL);
-    draw_roundbox_4fv(&rectf, true, 0.25f * BLI_rctf_size_y(&rectf), color);
+    /* The handle is thin, limit the radius so it doesn't become a capsule. */
+    const float radius = std::min(widget_radius_from_zoom(zoom, wcol),
+                                  0.25f * BLI_rctf_size_y(&rectf));
+    draw_roundbox_4fv(&rectf, true, radius, color);
   }
 
   const uchar *text = is_hover ? wcol->text_sel : wcol->text;
@@ -4239,8 +4245,8 @@ static void draw_menu_tearoff_handle(const uiWidgetColors *wcol, const Button *b
   /* Two rows of dots like the grip to drag panels (#ICON_GRIP: 1 pixel dots, 3 pixels apart),
    * drawn here instead of repeating the icon so the spacing stays even over any width.
    * Sizes are whole pixels to keep the dots crisp. */
-  const int dot = std::max(1, int(roundf(UI_SCALE_FAC)));
-  const int pitch = std::max(dot + 1, int(roundf(3.0f * UI_SCALE_FAC)));
+  const int dot = std::max(1, int(roundf(zoom * UI_SCALE_FAC)));
+  const int pitch = std::max(dot + 1, int(roundf(3.0f * zoom * UI_SCALE_FAC)));
   const int rows = 2;
 
   /* The dots span this much of the width, centered. */

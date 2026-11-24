@@ -1091,6 +1091,8 @@ struct PopupBlockHandle {
   bool is_tearoff = false;
   /** The cursor was over the torn off menu when the last event was handled. */
   bool tearoff_is_inside = false;
+  /** The torn off menu can't be shown in the current context, close it on the next event. */
+  bool tearoff_poll_failed = false;
 
   wmTimer *scrolltimer = nullptr;
   float scrolloffset = 0.0f;
@@ -1250,6 +1252,11 @@ struct PopupMenuTearoffSource {
   std::string title;
   /** Adds the contents of the menu, without depending on the button that opened the menu. */
   std::function<void(bContext *C, Layout *layout)> draw_fn;
+  /**
+   * Optional, checked every time the torn off menu is refreshed.
+   * The menu is closed when this fails, since #draw_fn may rely on it.
+   */
+  std::function<bool(bContext *C)> poll_fn;
   /** Optional type that owns the menu, the torn off menu is closed when it's unregistered. */
   StructRNA *srna_owner = nullptr;
 };
@@ -1261,12 +1268,15 @@ struct PopupMenuTearoffSource {
  * \param xy: The top-left corner of the menu in window space.
  * \param opcontext: The operator context of the menu that is torn off.
  * \param context: Optional context of the menu that is torn off (copied).
+ * \param is_drag: The menu is being dragged, it follows the cursor until the mouse button is
+ * released.
  */
 void popup_menu_tearoff(bContext *C,
                         const PopupMenuTearoffSource &source,
                         const int xy[2],
                         wm::OpCallContext opcontext,
-                        const bContextStore *context);
+                        const bContextStore *context,
+                        bool is_drag);
 
 /* `interface_layout.cc` */
 

@@ -189,6 +189,24 @@ struct PopupMenu {
 #define UI_MENU_TEAROFF_HEIGHT int(0.4f * UI_UNIT_Y)
 
 /**
+ * A torn off menu keeps a copy of the context of the menu it was torn off from and uses it every
+ * time it's refreshed. Pointers in the context may be freed by then (undo, deleting data),
+ * so only menus without them can be torn off. Strings & integers are safe to keep.
+ */
+static bool popup_menu_tearoff_context_is_supported(const bContextStore *context)
+{
+  if (context == nullptr) {
+    return true;
+  }
+  for (const bContextStoreEntry &entry : context->entries) {
+    if (std::holds_alternative<PointerRNA>(entry.value)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Add the handle at the top of a menu which tears it off, see #popup_menu_tearoff.
  */
 static void popup_menu_tearoff_handle_add(Layout &layout, PopupMenuTearoffSource source)
@@ -312,7 +330,7 @@ static Block *block_func_POPUP(bContext *C, PopupBlockHandle *handle, void *arg_
 
     if (pup->menu_func) {
       pup->block->handle = handle;
-      if (pup->but) {
+      if (pup->but && popup_menu_tearoff_context_is_supported(pup->but->context)) {
         /* Pull-down menus and sub-menus, other menus add this with their title. */
         if (std::optional<PopupMenuTearoffSource> source = button_menu_tearoff_source_get(
                 pup->but))
@@ -752,7 +770,8 @@ void popup_menu_tearoff(bContext *C,
                         const PopupMenuTearoffSource &source,
                         const int xy[2],
                         const wm::OpCallContext opcontext,
-                        const bContextStore *context)
+                        const bContextStore *context,
+                        const bool is_drag)
 {
   wmWindow *window = CTX_wm_window(C);
   if (window == nullptr || CTX_wm_screen(C) == nullptr) {
@@ -771,6 +790,14 @@ void popup_menu_tearoff(bContext *C,
 
   pup->menu_func = [source](bContext *C, Layout *layout) -> void {
     popup_menu_tearoff_header_add(*layout, source.title);
+    if (source.poll_fn && !source.poll_fn(C)) {
+      /* The menu isn't available in this context any more (the mode changed for example),
+       * a regular menu could not be opened now. Drawing it may fail, close it instead. */
+      if (PopupBlockHandle *handle = layout->block()->handle) {
+        handle->tearoff_poll_failed = true;
+      }
+      return;
+    }
     source.draw_fn(C, layout);
   };
 
@@ -785,10 +812,15 @@ void popup_menu_tearoff(bContext *C,
   /* Close when the type that owns the menu is unregistered. */
   handle->srna_owner = source.srna_owner;
   popup_block_region_listen_for_refresh(handle->region);
+  if (is_drag) {
+    /* The handle to tear off the menu is being dragged, continue by dragging this menu. */
+    handle->is_grab = true;
+    copy_v2_v2_int(handle->grab_xy_prev, window->runtime->eventstate->xy);
+  }
 
   CTX_wm_region_popup_set(C, region_popup_prev);
 
-  popup_handlers_add(C, &window->runtime->modalhandlers, handle, 0);
+  popup_handlers_add(C, &window->runtime->modalhandlers, handle, WM_HANDLER_NON_MODAL);
   WM_event_add_mousemove(window);
 }
 
