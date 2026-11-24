@@ -118,6 +118,7 @@ void GLVertBuf::bind_as_texture(uint binding)
 bool GLVertBuf::read(void *data) const
 {
   BLI_assert(is_active());
+  BLI_assert(data != nullptr);
   if (data == nullptr || !is_active()) {
     return false;
   }
@@ -151,11 +152,14 @@ bool GLVertBuf::is_active() const
 
 bool GLVertBuf::update_sub(uint start, uint len, const void *data)
 {
+  BLI_assert(data != nullptr || len == 0);
   if (vbo_id_ == 0 || (data == nullptr && len != 0)) {
     return false;
   }
   /* This is called in loops, so check against the size of the last upload and bind the buffer
    * instead of querying the driver. The size of wrapped buffers is unknown. */
+  BLI_assert_msg(is_wrapper_ || (start <= vbo_size_ && len <= vbo_size_ - start),
+                 "Out of bound write to vertex buffer");
   if (!is_wrapper_ && (start > vbo_size_ || len > vbo_size_ - start)) {
     return false;
   }

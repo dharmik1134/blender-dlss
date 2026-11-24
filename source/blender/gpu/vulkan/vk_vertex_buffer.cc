@@ -79,8 +79,13 @@ void VKVertexBuffer::wrap_handle(uint64_t /*handle*/)
 bool VKVertexBuffer::update_sub(uint start_offset, uint data_size_in_bytes, const void *data)
 {
   /* A device buffer of a different size is replaced by the next upload. */
-  if (!buffer_.is_allocated() || buffer_.size_in_bytes() != this->size_alloc_get() ||
-      start_offset > buffer_.size_in_bytes() ||
+  if (!buffer_.is_allocated() || buffer_.size_in_bytes() != this->size_alloc_get()) {
+    return false;
+  }
+  BLI_assert_msg(start_offset <= buffer_.size_in_bytes() &&
+                     data_size_in_bytes <= buffer_.size_in_bytes() - start_offset,
+                 "Out of bound write to vertex buffer");
+  if (start_offset > buffer_.size_in_bytes() ||
       data_size_in_bytes > buffer_.size_in_bytes() - start_offset)
   {
     return false;
@@ -88,6 +93,7 @@ bool VKVertexBuffer::update_sub(uint start_offset, uint data_size_in_bytes, cons
   if (data_size_in_bytes == 0) {
     return true;
   }
+  BLI_assert(data != nullptr);
   if (data == nullptr) {
     return false;
   }
@@ -146,6 +152,7 @@ void VKVertexBuffer::copy_sub(VertBuf &source_buf,
 
 bool VKVertexBuffer::read(void *data) const
 {
+  BLI_assert(data != nullptr);
   if (data == nullptr || !buffer_.is_allocated() ||
       buffer_.size_in_bytes() != this->size_alloc_get())
   {
@@ -244,6 +251,7 @@ bool VKVertexBuffer::upload_data()
   }
 
   if (flag & GPU_VERTBUF_DATA_DIRTY) {
+    BLI_assert(data_ != nullptr || this->size_used_get() == 0);
     if (data_ == nullptr && this->size_used_get() != 0) {
       return false;
     }

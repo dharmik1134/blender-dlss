@@ -214,6 +214,7 @@ bool MTLVertBuf::update_sub(uint start, uint len, const void *data)
 {
   /* Fetch and verify active context. */
   MTLContext *ctx = MTLContext::get();
+  BLI_assert(ctx != nullptr);
   if (ctx == nullptr) {
     return false;
   }
@@ -221,6 +222,8 @@ bool MTLVertBuf::update_sub(uint start, uint len, const void *data)
 
   /* Check against the vertex data, not the allocation, which has a minimum size. */
   const size_t size = this->size_used_get();
+  BLI_assert_msg(start <= size && len <= size - start, "Out of bound write to vertex buffer");
+  BLI_assert(data != nullptr || len == 0);
   if (start > size || len > size - start || (data == nullptr && len != 0)) {
     return false;
   }
@@ -381,6 +384,8 @@ bool MTLVertBuf::read(void *data) const
 {
   /* Fetch active context. */
   MTLContext *ctx = MTLContext::get();
+  BLI_assert(ctx != nullptr);
+  BLI_assert(data != nullptr);
   if (ctx == nullptr || data == nullptr || vbo_ == nullptr || vbo_->get_metal_buffer() == nil ||
       vbo_->get_size() < this->size_used_get())
   {
