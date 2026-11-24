@@ -1,3 +1,4 @@
 Referenced by commit 96d1187f580, Fix: GPU: Invalid unpackSnorm3x10_1x2
 Referenced by issue #165734, Fix: Build failure in lite build
 Referenced by issue #162691, GPU subdivision: corner normals overlay in edit mode with "On Cage" option is corrupted
+Referenced by commit 659e29d5dff854f60c6016722c757d8261e15925, Fix: DRW: Vertex normal overlay shows face normals with GPU subdivision
