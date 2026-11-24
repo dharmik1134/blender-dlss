@@ -6645,6 +6645,19 @@ static void sync_system_properties(
           idprop->type = IDP_INT;
           idprop->data.val = RNA_property_enum_get_default(&ptr, &rna_prop);
         }
+        else if (!(RNA_property_flag(&rna_prop) & PROP_ENUM_FLAG)) {
+          /* The enum items can change (e.g. when the type of a node group input changes), so
+           * reset values that aren't valid anymore. */
+          const EnumPropertyItem *items;
+          bool free;
+          RNA_property_enum_items(nullptr, &ptr, &rna_prop, &items, nullptr, &free);
+          if (items && RNA_enum_from_value(items, IDP_int_get(idprop)) == -1) {
+            IDP_int_set(idprop, RNA_property_enum_get_default(&ptr, &rna_prop));
+          }
+          if (free) {
+            MEM_delete(items);
+          }
+        }
         break;
       }
       case PROP_POINTER: {
