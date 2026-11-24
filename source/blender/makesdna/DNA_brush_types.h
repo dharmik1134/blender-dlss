@@ -334,7 +334,6 @@ struct Brush {
   float normal_radius_factor = 0.5f;
   float area_radius_factor = 0.5f;
   float wet_paint_radius_factor = 0.5f;
-  float blur_radius_factor = 0.5f;
 
   float plane_trim = 0.5f;
   /** Affectable height of brush (layer height for layer tool, i.e.). */
@@ -444,8 +443,6 @@ struct Brush {
 
   float mask_stencil_pos[2] = {256, 256};
   float mask_stencil_dimension[2] = {256, 256};
-
-  char _pad4[4] = {};
 
   struct BrushGpencilSettings *gpencil_settings = nullptr;
   struct BrushCurvesSculptSettings *curves_sculpt_settings = nullptr;

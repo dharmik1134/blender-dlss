@@ -1423,7 +1423,6 @@ static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image
                             });
     }
   });
-
   return std::make_unique<SearchData>(std::move(positions), std::move(sources));
 }
 
@@ -1532,7 +1531,7 @@ static void find_nearest_colors(ImageData &image_data,
 
               /* Search the closest nodes first so the others are more likely to be skipped. */
               Vector<std::pair<float, const SearchData *>, 16> candidates;
-              for (const SearchData *search_data: nearby_data) {
+              for (const SearchData *search_data : nearby_data) {
                 const float distance_sq = distance_sq_to_bounds(sample_position,
                                                                 search_data->bounds);
                 if (distance_sq < delta_sq) {
@@ -1778,12 +1777,14 @@ static void calc_average_color(ImageData &image_data,
           return;
         }
 
-        pixels_to_fill.foreach_index([&](const int tile_pixel_i) {
-          scratch_tile_colors[tile_pixel_i] = calc_2d_average(
-              image_buffer,
-              tile_pixel_to_image_pixel(img_width, scratch_tile_i, tile_pixel_i),
-              side);
-        }, exec_mode::grain_size(256));
+        pixels_to_fill.foreach_index(
+            [&](const int tile_pixel_i) {
+              scratch_tile_colors[tile_pixel_i] = calc_2d_average(
+                  image_buffer,
+                  tile_pixel_to_image_pixel(img_width, scratch_tile_i, tile_pixel_i),
+                  side);
+            },
+            exec_mode::grain_size(256));
       },
       exec_mode::grain_size(1));
 }

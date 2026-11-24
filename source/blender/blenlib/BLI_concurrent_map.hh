@@ -109,6 +109,7 @@ class ConcurrentMap {
   {
     return map_.erase(key);
   }
+
 #else
  private:
   /**
@@ -190,6 +191,7 @@ class ConcurrentMap {
     std::unique_lock lock(mutex_);
     return set_.remove_as(key);
   }
+
 #endif
 };
 
