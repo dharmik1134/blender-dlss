@@ -14,4 +14,4 @@ Referenced by issue #166053, Fix: Memory corruption interpolating curves with at
 Referenced by issue #166055, Fix: Dynamic Paint vertex colors not written with one output layer
 Referenced by issue #166057, Fix: Assert in XPBD solver with lambda attribute named like builtin
 Referenced by pull request #166557, Fix: Remove unnecessary conversion to the point domain
-Referenced by pull request #166869, WIP: Fix: Normal conversion from float3 to short2
+Referenced by pull request #166869, Fix: Normal conversion from float3 to short2
