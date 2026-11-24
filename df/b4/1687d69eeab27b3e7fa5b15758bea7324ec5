@@ -2,3 +2,4 @@ Referenced by pull request #167054, Fix: RNA property type lookup with unknown s
 Referenced by issue #167077, Crash opening specific files
 Referenced by issue #167093, Compositor OpenGL: Matrix SVD node produces incorrect results on RTX Spark
 Referenced by issue #167096, VSE: Copy/Pasting multiple strips to other Scenes is bugged
+Referenced by issue #167098, Pasting strips in the sequencer does not update the video sequencer cache
