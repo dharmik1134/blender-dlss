@@ -735,8 +735,6 @@ static void do_brush_action(const Depsgraph &depsgraph,
                              ob,
                              *mode_data->image_data,
                              mask_data,
-                             *mode_data->color_grid,
-                             mode_data->nodes_in_grid,
                              node_mask);
       break;
     default:

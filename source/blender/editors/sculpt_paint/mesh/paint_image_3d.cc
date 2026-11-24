@@ -1747,10 +1747,79 @@ static void build_grid_nodes(const ImageData &image_data,
       exec_mode::grain_size(1));
 }
 
-static void calc_average_color(ImageData &image_data,
-                               PaintHashGrid &color_grid,
-                               const image::TileNumber tile_number)
+static int tile_pixel_to_image_pixel(const int img_width, const int tile_i, const int tile_pixel_i)
 {
+  const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(tile_i, img_width);
+  const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
+
+  const int scratch_tile_x = tile_pixel_i % SCRATCH_TILE_SIZE;
+  const int scratch_tile_y = tile_pixel_i / SCRATCH_TILE_SIZE;
+
+  return (img_start.y + scratch_tile_y) * img_width + img_start.x + scratch_tile_x;
+}
+
+static IndexMask get_surrounding_colors(const ImBuf *imbuf,
+                                        const int pixel_i,
+                                        const int side,
+                                        IndexMaskMemory &memory,
+                                        Array<float4, 64> &r_colors)
+{
+  BLI_assert(side % 2 == 1);
+  Array<float4, 64> img_colors(side * side);
+  Span<float4> buffer(reinterpret_cast<const float4 *>(imbuf->float_buffer.data),
+                      IMB_get_pixel_count(imbuf));
+  BitVector<> valid_colors(side * side);
+
+  const int img_width = imbuf->x;
+  const int img_height = imbuf->y;
+  const int pixel_x = pixel_i % img_width;
+  const int pixel_y = pixel_i / img_width;
+
+  const int radius = side / 2;
+
+  for (const int y : IndexRange(side)) {
+    for (const int x : IndexRange(side)) {
+      const int neighbor_x = pixel_x + x - radius;
+      const int neighbor_y = pixel_y + y - radius;
+
+      if (neighbor_x < 0 || neighbor_y < 0 || neighbor_x >= img_width || neighbor_y >= img_height)
+      {
+        valid_colors[y * side + x].set(false);
+        img_colors[y * side + x] = float4(0.0f);
+      }
+      else {
+        valid_colors[y * side + x].set(true);
+        img_colors[y * side + x] = buffer[neighbor_y * img_width + neighbor_x];
+      }
+    }
+  }
+
+  /* TODO: convert */
+  r_colors = img_colors;
+
+  return IndexMask::from_bits(valid_colors, memory);
+}
+
+static float4 calc_2d_average(const ImBuf *imbuf, const int pixel_i, const int side)
+{
+  IndexMaskMemory memory;
+  Array<float4, 64> scene_linear_colors(side * side);
+  const IndexMask valid_colors = get_surrounding_colors(
+      imbuf, pixel_i, side, memory, scene_linear_colors);
+
+  BLI_assert(valid_colors.size() > 0);
+
+  float4 accum(0.0);
+  valid_colors.foreach_index([&](const int i) { accum += scene_linear_colors[i]; });
+
+  return math::safe_divide(accum, float(valid_colors.size()));
+}
+
+static void calc_average_color(ImageData &image_data,
+                               const image::TileNumber tile_number,
+                               const int radius)
+{
+  const int side = radius * 2 + 1;
   PRF_scope(ProfileCategory::Editor);
 
   ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_number, nullptr);
@@ -1772,12 +1841,12 @@ static void calc_average_color(ImageData &image_data,
         return scratch.modified[scratch_tile_i];
       });
 
+  const int img_width = image_buffer->x;
   modified_tiles.foreach_index(
       [&](const int scratch_tile_i) {
         PRF_scope_with_name("calc_average_color_tile", ProfileCategory::Editor);
         MutableSpan<float4> scratch_tile_colors = scratch.colors[scratch_tile_i];
         Span<float> scratch_tile_factors = scratch.factors[scratch_tile_i];
-        Span<float3> scratch_tile_positions = scratch.positions[scratch_tile_i];
 
         IndexMaskMemory tile_memory;
         const IndexMask pixels_to_fill = IndexMask::from_predicate(
@@ -1789,46 +1858,12 @@ static void calc_average_color(ImageData &image_data,
           return;
         }
 
-        /* It is likely that many of the pixels within a tile share the same 8 nearest neighbor
-         * hash grid cells. To avoid continually requesting the same hash-grid data, first group
-         * the pixels by the neighbors they share before calculating the average color. */
-        Array<int> reverse_map(pixels_to_fill.min_array_size());
-        index_mask::build_reverse_map(pixels_to_fill, reverse_map.as_mutable_span());
-
-        VectorSet<int3> cell_0s;
-        Array<int> pixel_groups(pixels_to_fill.size());
-        pixels_to_fill.foreach_index([&](const int tile_pixel_i, const int pos) {
-          const int3 cell_min_max = color_grid.get_cell_0(scratch_tile_positions[tile_pixel_i]);
-          pixel_groups[pos] = cell_0s.index_of_or_add(cell_min_max);
-        });
-
-        Vector<IndexMask> groups(cell_0s.size());
-        /* TODO: `from_groups` could use a different api to avoid the reverse_map building in this
-         * method. */
-        IndexMask::from_groups<int>(
-            pixels_to_fill,
-            tile_memory,
-            [&](const int tile_pixel_i) { return pixel_groups[reverse_map[tile_pixel_i]]; },
-            groups);
-
-        threading::parallel_for(groups.index_range(), 64, [&](const IndexRange range) {
-          for (const int group_i : range) {
-            const int3 cell_0 = cell_0s[group_i];
-            const Array<float4, 64> neighbor_colors = color_grid.get_tricubic_neighbor_colors(
-                cell_0);
-            groups[group_i].foreach_index(
-                [&](const int tile_pixel_i) {
-                  const float3 sample_position = scratch_tile_positions[tile_pixel_i];
-                  const std::pair<int3, int3> cell_0_and_1 =
-                      color_grid.get_tricubic_neighbor_cell_0_and_1(sample_position);
-
-                  scratch_tile_colors[tile_pixel_i] = color_grid.tricubic_interpolate_color_at(
-                      sample_position, cell_0_and_1, neighbor_colors);
-                  color_grid.tag(sample_position);
-                },
-                exec_mode::grain_size(256));
-          }
-        });
+        pixels_to_fill.foreach_index([&](const int tile_pixel_i) {
+          scratch_tile_colors[tile_pixel_i] = calc_2d_average(
+              image_buffer,
+              tile_pixel_to_image_pixel(img_width, scratch_tile_i, tile_pixel_i),
+              side);
+        }, exec_mode::grain_size(256));
       },
       exec_mode::grain_size(1));
 }
@@ -2111,8 +2146,6 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
                             Object &ob,
                             ImageData &image_data,
                             ImageData *mask_data,
-                            PaintHashGrid &color_grid,
-                            MutableSpan<bool> nodes_in_grid,
                             const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -2135,13 +2168,6 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
     modified.as_mutable_span().fill(0);
   }
 
-  const float3 location = ss.cache->location_symm;
-  const float radius = ss.cache->radius + color_grid.cell_size();
-  const Bounds<float3> search_bounds(location - radius, location + radius);
-
-  build_grid_nodes(image_data, pbvh, color_grid, nodes_in_grid, pixel_nodes, search_bounds);
-  update_color_grid(color_grid, image_data.processors, image_data.data_buffers);
-
   const PaintStepContext ctx(depsgraph, paint_settings, brush, ob, mask_data);
 
   node_mask.foreach_index(
@@ -2152,7 +2178,7 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
 
   threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
     for (const int udim_tile_i : range) {
-      calc_average_color(image_data, color_grid, dirty_tiles[udim_tile_i]);
+      calc_average_color(image_data, dirty_tiles[udim_tile_i], brush.blur_kernel_radius);
     }
   });
 

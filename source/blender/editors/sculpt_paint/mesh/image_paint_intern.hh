@@ -134,8 +134,6 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
                             Object &ob,
                             ImageData &image_data,
                             ImageData *mask_data,
-                            bke::pbvh::pixels::PaintHashGrid &color_grid,
-                            MutableSpan<bool> nodes_in_grid,
                             const IndexMask &node_mask);
 /** \} */
 }  // namespace blender::ed::sculpt_paint::image
