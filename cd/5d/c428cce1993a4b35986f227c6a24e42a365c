@@ -8,3 +8,4 @@ Referenced by issue #166387, A New Collection is No Longer added within the Sele
 Referenced by issue #166369, Crash as 5.2 trying to read the New Asset Listing Information
 Referenced by issue #166948, Crash purging unused data after deleting a World with an animated node tree
 Referenced by issue #166980, OpenGL crashing when Z+8
+Referenced by issue #167086, Vertices become disorganized when using a shape key
