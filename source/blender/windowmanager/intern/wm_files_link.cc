@@ -59,6 +59,8 @@
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 
+#include "UI_interface_c.hh"
+
 #include "WM_api.hh"
 #include "WM_types.hh"
 
@@ -89,10 +91,25 @@ static bool wm_link_append_poll(bContext *C)
   return false;
 }
 
+static void wm_link_append_cancel(bContext * /*C*/, wmOperator *op)
+{
+  MEM_delete(static_cast<PropertyPointerRNA *>(op->customdata));
+  op->customdata = nullptr;
+}
+
+static void wm_link_append_init(bContext *C, wmOperator *op)
+{
+  PropertyPointerRNA *pprop = MEM_new<PropertyPointerRNA>(__func__);
+  op->customdata = pprop;
+  ui::context_active_but_prop_get_templateID(C, &pprop->ptr, &pprop->prop);
+}
+
 static wmOperatorStatus wm_link_append_invoke(bContext *C,
                                               wmOperator *op,
                                               const wmEvent * /*event*/)
 {
+  wm_link_append_init(C, op);
+
   if (!RNA_struct_property_is_set(op->ptr, "filepath")) {
     const char *blendfile_path = BKE_main_blendfile_path_from_global();
     if (G.filepath_last_library[0] != '\0') {
@@ -211,6 +228,13 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   char filepath[FILE_MAX_LIBEXTRA], root[FILE_MAX], libname[FILE_MAX_LIBEXTRA], relname[FILE_MAX];
   char *group, *name;
   int totfiles = 0;
+
+  if (!op->customdata) {
+    wm_link_append_init(C, op);
+  }
+
+  PropertyPointerRNA *pprop = static_cast<PropertyPointerRNA *>(op->customdata);
+  BLI_SCOPED_DEFER([&]() { MEM_delete(pprop); })
 
   RNA_string_get(op->ptr, "filename", relname);
   RNA_string_get(op->ptr, "directory", root);
@@ -380,6 +404,21 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 
   BKE_blendfile_link_append_context_finalize(lapp_context);
 
+  if (pprop->ptr.has_data() && pprop->prop) {
+    StructRNA *type = RNA_property_pointer_type(&pprop->ptr, pprop->prop);
+    if (RNA_struct_is_ID(type)) {
+      ID_Type id_type = ID_Type(RNA_type_to_ID_code(type));
+      for (BlendfileLinkAppendContextItem &item : lapp_context->items) {
+        if (item.idcode == id_type) {
+          PointerRNA idptr = RNA_id_pointer_create(item.new_id);
+          RNA_property_pointer_set(&pprop->ptr, pprop->prop, idptr, nullptr);
+          RNA_property_update(C, &pprop->ptr, pprop->prop);
+          break;
+        }
+      }
+    }
+  }
+
   BKE_blendfile_link_append_context_free(lapp_context);
 
   /* Important we unset, otherwise these object won't
@@ -479,6 +518,7 @@ void WM_OT_link(wmOperatorType *ot)
   ot->invoke = wm_link_append_invoke;
   ot->exec = wm_link_append_exec;
   ot->poll = wm_link_append_poll;
+  ot->cancel = wm_link_append_cancel;
 
   ot->flag = OPTYPE_UNDO;
 

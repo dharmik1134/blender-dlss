@@ -1162,6 +1162,12 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
       button_disable(but, N_("This ID can't be unlinked"));
     }
   }
+  else {
+    Layout *sub = &layout.column(true);
+    sub->enabled_set(editable_prop);
+    sub->op("wm.link", IFACE_("Link..."), ICON_LINKED);
+    sub->op("wm.append", IFACE_("Append..."), ICON_NONE);
+  }
 }
 
 void template_id_menu()
@@ -1562,7 +1568,7 @@ static void template_ID(const bContext *C,
   if (template_ui.idcode == ID_TE) {
     uiTemplateTextureShow(&layout, C, &template_ui.ptr, template_ui.prop);
   }
-  if (!hide_buttons && id && use_new_datablock_id_selector) {
+  if (!hide_buttons && use_new_datablock_id_selector) {
     layout.menu("UI_MT_template_id", "", ICON_DOWNARROW_HLT);
     Button *button = block->buttons_ptrs.last().get();
     if (button->type == ButtonType::Pulldown) {
