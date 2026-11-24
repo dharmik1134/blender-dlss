@@ -14,8 +14,8 @@
 
 #include "DNA_ID.h"
 #include "DNA_action_types.h"
-#include "DNA_key_types.h"
 #include "DNA_anim_types.h"
+#include "DNA_key_types.h"
 #include "DNA_listBase.h"
 #include "DNA_screen_types.h"
 #include "DNA_userdef_types.h"
