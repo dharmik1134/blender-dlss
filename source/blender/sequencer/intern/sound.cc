@@ -354,7 +354,7 @@ AUD_Sound sound_equalizermodifier_recreator(Strip *strip,
   return sound_out;
 #else
   UNUSED_VARS(strip, smd, sound_in, needs_update);
-  return nullptr;
+  return sound_in;
 #endif
 }
 
@@ -483,7 +483,7 @@ AUD_Sound echomodifier_recreator(Strip * /*strip*/,
   return sound_out;
 #else
   UNUSED_VARS(smd, sound_in, needs_update);
-  return nullptr;
+  return sound_in;
 #endif
 }
 
@@ -543,7 +543,7 @@ AUD_Sound compressormodifier_recreator(Strip * /*strip*/,
   return sound_out;
 #else
   UNUSED_VARS(smd, sound_in, needs_update);
-  return nullptr;
+  return sound_in;
 #endif
 }
 
