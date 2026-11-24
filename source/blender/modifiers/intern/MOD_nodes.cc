@@ -215,6 +215,10 @@ static void update_depsgraph(ModifierData *md, const ModifierUpdateDepsgraphCont
         DEG_add_vfont_relation(ctx->node, reinterpret_cast<VFont *>(id), "Nodes Modifier");
         break;
       }
+      case ID_SO: {
+        DEG_add_sound_relation(ctx->node, reinterpret_cast<bSound *>(id), "Nodes Modifier");
+        break;
+      }
       case ID_MA: {
         /* Purposefully don't add relations for materials. While there are material sockets,
          * the pointers are only passed around as handles rather than dereferenced. */
@@ -1881,8 +1885,8 @@ void NodesModifierUsageInferenceCache::ensure(const Object &object, const NodesM
   PointerRNA properties_ptr = RNA_pointer_get(&nmd_ptr, "properties");
 
   ResourceScope scope;
-  const Vector<nodes::InferenceValue> group_input_values =
-      nodes::get_geometry_nodes_input_inference_values(tree, properties_ptr, scope);
+  const Vector<nodes::InferenceValue> group_input_values = nodes::get_input_inference_values(
+      nodes::ValueInferenceContext::GeometryNodesModifier, tree, properties_ptr, scope);
 
   /* Compute the hash of the input values. This has to be done every time currently, because there
    * is no reliable callback yet that is called any of the modifier properties changes. */

@@ -19,7 +19,7 @@
 /* Disable for small single threaded programs
  * to avoid having to link with pthreads. */
 #ifdef WITH_CLOG_PTHREADS
-#  include "atomic_ops.h"
+#  include <atomic>
 #  include <pthread.h>
 #endif
 
@@ -219,7 +219,7 @@ static void clg_str_vappendf(CLogStringBuf *cstr, const char *format, va_list ar
       break;
     }
 
-    if ((uint)retval <= len_avail) {
+    if ((uint)retval < len_avail) {
       /* Copy was successful. */
       cstr->len += (uint)retval;
       break;
@@ -227,7 +227,8 @@ static void clg_str_vappendf(CLogStringBuf *cstr, const char *format, va_list ar
 
     /* `vsnprintf` was not successful, due to lack of allocated space, `retval` contains expected
      * length of the formatted string, use it to allocate required amount of memory. */
-    uint len_alloc = cstr->len + (uint)retval;
+    /* +1 for the null terminator. */
+    uint len_alloc = cstr->len + (uint)retval + 1;
     if (len_alloc >= len_max) {
       /* Safe upper-limit, just in case... */
       break;
@@ -995,7 +996,7 @@ void CLG_logref_init(CLG_LogRef *clg_ref)
       clg_ty = clg_ctx_type_register(g_ctx, clg_ref->identifier);
     }
 #ifdef WITH_CLOG_PTHREADS
-    atomic_cas_ptr((void **)&clg_ref->type, clg_ref->type, clg_ty);
+    std::atomic_ref<CLG_LogType *>(clg_ref->type).store(clg_ty);
 #else
     clg_ref->type = clg_ty;
 #endif

@@ -530,9 +530,8 @@ ccl_device void osl_closure_thin_glass_setup(KernelGlobals kg,
   const bool has_reflection = !is_zero(closure->reflection_tint);
   const bool has_transmission = !is_zero(closure->transmission_tint);
 
-  int label = roughness_is_almost_specular(closure->roughness, closure->roughness) ?
-                  LABEL_SINGULAR :
-                  LABEL_GLOSSY;
+  int label = alpha_is_almost_specular(closure->alpha, closure->alpha) ? LABEL_SINGULAR :
+                                                                         LABEL_GLOSSY;
   if (has_transmission) {
     label |= LABEL_TRANSMIT;
   }
@@ -561,7 +560,7 @@ ccl_device void osl_closure_thin_glass_setup(KernelGlobals kg,
                                                      tint,
                                                      rgb_to_spectrum(weight),
                                                      valid_reflection_N,
-                                                     closure->roughness,
+                                                     closure->alpha,
                                                      closure->ior,
                                                      thinfilm,
                                                      path_visibility,
@@ -836,7 +835,7 @@ ccl_device void osl_closure_sheen_bsdf_setup(KernelGlobals kg,
   const float3 N = safe_normalize_fallback(closure->N, sd->N);
   const Spectrum color = rgb_to_spectrum(closure->albedo);
   const Spectrum albedo = bsdf_sheen_setup(
-      kg, sd, rgb_to_spectrum(weight) * color, N, closure->roughness);
+      kg, sd, rgb_to_spectrum(weight), color, N, closure->roughness);
 
   if (layer_albedo) {
     *layer_albedo = spectrum_to_rgb(albedo);
