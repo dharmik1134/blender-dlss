@@ -21,14 +21,18 @@
 #include "BKE_grease_pencil_fills.hh"
 #include "BKE_material.hh"
 #include "BKE_paint.hh"
+#include "BKE_screen.hh"
 
 #include "DEG_depsgraph_query.hh"
 
 #include "DNA_brush_enums.h"
 #include "DNA_brush_types.h"
 #include "DNA_material_types.h"
+#include "DNA_scene_types.h"
+#include "DNA_view3d_types.h"
 
 #include "ED_grease_pencil.hh"
+#include "ED_space_api.hh"
 #include "ED_view3d.hh"
 
 #include "GEO_curves_remove_and_split.hh"
@@ -61,6 +65,9 @@ class EraseOperation : public GreasePencilStrokeOperation {
 
   Set<GreasePencilDrawing *> affected_drawings_;
 
+  /* Overlay draw callback. */
+  void *overlay_cb_handle;
+
  public:
   EraseOperation(bool temp_use_eraser = false) : temp_eraser_(temp_use_eraser) {}
   ~EraseOperation() override = default;
@@ -68,7 +75,17 @@ class EraseOperation : public GreasePencilStrokeOperation {
   void on_stroke_begin(const bContext &C, const InputSample &start_sample) override;
   void on_stroke_extended(const bContext &C, const InputSample &extension_sample) override;
   void on_stroke_done(const bContext &C) override;
+
+  void overlay_cb(const bContext &C);
 };
+
+/* Draw callback for fill tool overlay. */
+static void grease_pencil_eraser_overlay_cb(const bContext *C, ARegion * /*region*/, void *arg)
+{
+  auto &op_data = *static_cast<EraseOperation *>(arg);
+
+  op_data.overlay_cb(*C);
+}
 
 struct SegmentCircleIntersection {
   /* Position of the intersection in the segment.
@@ -1252,9 +1269,13 @@ void EraseOperation::on_stroke_begin(const bContext &C, const InputSample &start
     return;
   }
 
+  const ARegion &region = *CTX_wm_region(&C);
   Scene *scene = CTX_data_scene(&C);
   Object *object = CTX_data_active_object(&C);
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(object->data);
+
+  this->overlay_cb_handle = ED_region_draw_cb_activate(
+      region.runtime->type, grease_pencil_eraser_overlay_cb, this, REGION_DRAW_POST_VIEW);
 
   cut_curve = bke::CurvesGeometry(1, 1);
   cut_curve.fill_curve_types(CURVE_TYPE_POLY);
@@ -1360,11 +1381,49 @@ static void remove_points_with_low_opacity(bke::CurvesGeometry &curves,
   curves = geometry::grease_pencil_remove_points_and_split(curves, points_to_remove_and_split);
 }
 
+void EraseOperation::overlay_cb(const bContext &C)
+{
+  const ARegion &region = *CTX_wm_region(&C);
+  const RegionView3D &rv3d = *CTX_wm_region_view3d(&C);
+  const View3D &view3d = *CTX_wm_view3d(&C);
+  Main &bmain = *CTX_data_main(&C);
+  Object &object = *CTX_data_active_object(&C);
+
+  const float4x4 world_to_view = float4x4(rv3d.viewmat);
+  /* Note: The initial view matrix is already set, clear to draw in view space. */
+  ed::greasepencil::image_render::clear_view_matrix();
+
+  float4 color = float4(1.0f, 0.0f, 0.0f, 0.5f);
+  const float line_width = 6.0f;
+
+  const Span<float3> mouse_positions = this->cut_curve.positions();
+  Array<float3> line_positions(mouse_positions.size());
+
+  threading::parallel_for(mouse_positions.index_range(), 8192, [&](const IndexRange range) {
+    for (const int64_t point_i : range) {
+      const float2 co = float2(mouse_positions[point_i]);
+
+      ED_view3d_win_to_3d(&view3d, &region, float3(0.0f), co, line_positions[point_i]);
+    }
+  });
+
+  if (line_positions.size() < 2) {
+    return;
+  }
+
+  const VArray<ColorGeometry4f> line_colors = VArray<ColorGeometry4f>::from_single(
+      ColorGeometry4f(color), line_positions.size());
+
+  ed::greasepencil::image_render::draw_polyline(
+      world_to_view, line_positions.index_range(), line_positions, line_colors, false, line_width);
+}
+
 void EraseOperation::on_stroke_done(const bContext &C)
 {
   EraseOperationExecutor executor{C};
   executor.execute_final(*this, C);
 
+  const ARegion &region = *CTX_wm_region(&C);
   Object *object = CTX_data_active_object(&C);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   if (temp_eraser_) {
@@ -1372,6 +1431,11 @@ void EraseOperation::on_stroke_done(const bContext &C)
      * `temp_use_eraser` flag here. */
     grease_pencil.runtime->temp_use_eraser = false;
     grease_pencil.runtime->temp_eraser_radius = 0.0f;
+  }
+
+  if (this->overlay_cb_handle) {
+    ED_region_draw_cb_exit(region.runtime->type, this->overlay_cb_handle);
+    this->overlay_cb_handle = nullptr;
   }
 
   for (GreasePencilDrawing *drawing_ : affected_drawings_) {
