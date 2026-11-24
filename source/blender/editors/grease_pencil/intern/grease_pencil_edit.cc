@@ -70,6 +70,7 @@
 #include "GEO_curves_remove_and_split.hh"
 #include "GEO_fit_curves.hh"
 #include "GEO_join_geometries.hh"
+#include "GEO_outline_curves.hh"
 #include "GEO_realize_instances.hh"
 #include "GEO_reorder.hh"
 #include "GEO_resample_curves.hh"
@@ -4655,13 +4656,13 @@ static wmOperatorStatus grease_pencil_outline_exec(bContext *C, wmOperator *op)
     const Layer &layer = grease_pencil.layer(info.layer_index);
     const float4x4 viewmat = viewinv * layer.to_world_space(*object);
 
-    const bke::CurvesGeometry outline = create_curves_outline(info.drawing,
-                                                              editable_strokes,
-                                                              viewmat,
-                                                              corner_subdivisions,
-                                                              radius,
-                                                              outline_offset,
-                                                              mat_nr);
+    const bke::CurvesGeometry outline = geometry::outline_curves(info.drawing.strokes(),
+                                                                 editable_strokes,
+                                                                 viewmat,
+                                                                 corner_subdivisions,
+                                                                 radius,
+                                                                 outline_offset,
+                                                                 mat_nr);
 
     info.drawing.strokes_for_write().remove_curves(editable_strokes, {});
 

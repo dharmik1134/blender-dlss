@@ -27,6 +27,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
+#include "GEO_outline_curves.hh"
 #include "GEO_resample_curves.hh"
 
 #include "ED_grease_pencil.hh"
@@ -551,13 +552,13 @@ void GreasePencilExporter::foreach_shape_in_layer(const Object &object,
         constexpr int corner_subdivisions = 3;
         constexpr float outline_radius = 0.0f;
         constexpr float outline_offset = 0.0f;
-        bke::CurvesGeometry outline = ed::greasepencil::create_curves_outline(drawing,
-                                                                              single_curve_mask,
-                                                                              layer_to_view,
-                                                                              corner_subdivisions,
-                                                                              outline_radius,
-                                                                              outline_offset,
-                                                                              material_index);
+        bke::CurvesGeometry outline = geometry::outline_curves(drawing.strokes(),
+                                                               single_curve_mask,
+                                                               layer_to_view,
+                                                               corner_subdivisions,
+                                                               outline_radius,
+                                                               outline_offset,
+                                                               material_index);
 
         /* Sample the outline stroke. */
         if (params_.outline_resample_length > 0.0f) {

@@ -31,8 +31,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
-#include "ED_grease_pencil.hh"
-
+#include "GEO_outline_curves.hh"
 #include "GEO_resample_curves.hh"
 
 #include "UI_interface_layout.hh"
@@ -199,8 +198,8 @@ static void modify_drawing(const GreasePencilOutlineModifierData &omd,
                           BKE_object_material_index_get(ctx.object, omd.outline_material) :
                           -1);
 
-  bke::CurvesGeometry curves = ed::greasepencil::create_curves_outline(
-      drawing, curves_mask, viewmat, omd.subdiv, radius, outline_offset, mat_nr);
+  bke::CurvesGeometry curves = geometry::outline_curves(
+      drawing.strokes(), curves_mask, viewmat, omd.subdiv, radius, outline_offset, mat_nr);
 
   /* Cyclic curve reordering feature. */
   if (omd.object) {

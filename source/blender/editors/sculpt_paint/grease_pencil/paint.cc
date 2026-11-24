@@ -43,6 +43,7 @@
 
 #include "GEO_fit_curves.hh"
 #include "GEO_join_geometries.hh"
+#include "GEO_outline_curves.hh"
 #include "GEO_set_curve_type.hh"
 #include "GEO_simplify_curves.hh"
 #include "GEO_smooth_curves.hh"
@@ -1436,14 +1437,13 @@ static void outline_stroke(bke::greasepencil::Drawing &drawing,
                            const bool on_back)
 {
   /* Get the outline stroke (single curve). */
-  bke::CurvesGeometry outline = ed::greasepencil::create_curves_outline(
-      drawing,
-      IndexRange::from_single(active_curve),
-      viewmat,
-      3,
-      outline_radius,
-      0.0f,
-      material_index);
+  bke::CurvesGeometry outline = geometry::outline_curves(drawing.strokes(),
+                                                         IndexRange::from_single(active_curve),
+                                                         viewmat,
+                                                         3,
+                                                         outline_radius,
+                                                         0.0f,
+                                                         material_index);
 
   /* Reproject the outline onto the drawing placement. */
   placement.reproject(outline.positions(), outline.positions_for_write());

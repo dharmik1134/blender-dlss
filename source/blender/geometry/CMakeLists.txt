@@ -43,6 +43,7 @@ set(SRC
   intern/mesh_to_volume.cc
   intern/mesh_triangulate.cc
   intern/mix_geometries.cc
+  intern/outline_curves.cc
   intern/point_merge.cc
   intern/points_to_volume.cc
   intern/randomize.cc
@@ -91,6 +92,7 @@ set(SRC
   GEO_mesh_to_volume.hh
   GEO_mesh_triangulate.hh
   GEO_mix_geometries.hh
+  GEO_outline_curves.hh
   GEO_point_merge.hh
   GEO_points_to_volume.hh
   GEO_randomize.hh
