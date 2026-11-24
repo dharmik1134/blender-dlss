@@ -261,7 +261,7 @@ struct SpaceGraph {
   char _pad1[2] = {};
   /* Store visible region size before entering the local view. */
   rctf local_view_visible_region_before = {};
-  struct SpaceGraph_Runtime *runtime;
+  struct SpaceGraph_Runtime *runtime = nullptr;
 };
 
 /** \} */
