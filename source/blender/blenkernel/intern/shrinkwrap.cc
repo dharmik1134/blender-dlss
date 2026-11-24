@@ -1141,18 +1141,7 @@ static void mesh_corner_tris_target_project(void *userdata,
 
   /* Solve the equations for the triangle */
   if (target_project_solve_point_tri(vtri_co, vtri_no, co, raw_hit_co, dist_sq, hit_co, hit_no)) {
-    float3 refined_hit_co, refined_hit_no;
-    refine_smooth_hitpoint(co,
-                           hit_co,
-                           vtri_co[0],
-                           vtri_co[1],
-                           vtri_co[2],
-                           vtri_no[0],
-                           vtri_no[1],
-                           vtri_no[2],
-                           refined_hit_co,
-                           refined_hit_no);
-    update_hit(nearest, index, co, refined_hit_co, hit_no);
+    update_hit(nearest, index, co, hit_co, hit_no);
   }
   /* Boundary edges */
   else if (tree->boundary && tree->boundary->has_boundary() &&

@@ -99,6 +99,8 @@ struct ShrinkwrapTreeData {
   Span<float3> corner_normals;
   VArraySpan<bool> sharp_faces;
   const ShrinkwrapBoundaryData *boundary;
+
+  bool refine_points;
 };
 
 /**
