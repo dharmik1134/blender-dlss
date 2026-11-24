@@ -4509,7 +4509,7 @@ void group_channels(ChannelArena &arena)
 
 static int foreach_expanded_recursive(AnimationChannel &channel,
                                       int row_index,
-                                      ForEachChannelCallback callback)
+                                      ForEachChannelIndexCallback callback)
 {
   callback(channel, row_index);
   row_index++;
@@ -4529,7 +4529,7 @@ static int foreach_expanded_recursive(AnimationChannel &channel,
 
 int foreach_expanded(AnimationChannel &root,
                      const bool visit_root,
-                     const ForEachChannelCallback callback)
+                     const ForEachChannelIndexCallback callback)
 {
   if (visit_root) {
     return foreach_expanded_recursive(root, 0, callback);
@@ -4548,26 +4548,72 @@ int foreach_expanded(AnimationChannel &root,
   return row_index;
 }
 
-static int foreach_channel_recursive(AnimationChannel &channel,
-                                     int row_index,
-                                     const ForEachChannelCallback callback)
+static void foreach_channel_recursive(AnimationChannel &channel,
+                                      const ForEachChannelCallback callback)
 {
-  callback(channel, row_index);
-  row_index++;
+  callback(channel);
   if (channel.type() != AnimationChannelType::SUMMARY) {
-    return row_index;
+    return;
   }
 
   SummaryChannel &summary = static_cast<SummaryChannel &>(channel);
   for (AnimationChannel *child : summary.children()) {
-    row_index = foreach_channel_recursive(*child, row_index, callback);
+    foreach_channel_recursive(*child, callback);
   }
-  return row_index;
 }
 
 void foreach_channel(SummaryChannel &root, const ForEachChannelCallback callback)
 {
-  foreach_channel_recursive(root, 0, callback);
+  foreach_channel_recursive(root, callback);
+}
+
+static AnimationChannel *get_channel_by_index_recursive(AnimationChannel &channel,
+                                                        int &current_index,
+                                                        const int search_index)
+{
+  if (current_index == search_index) {
+    return &channel;
+  }
+  current_index++;
+  if (channel.type() != AnimationChannelType::SUMMARY) {
+    return nullptr;
+  }
+
+  SummaryChannel &summary = static_cast<SummaryChannel &>(channel);
+  if (summary.is_collapsed()) {
+    return nullptr;
+  }
+  AnimationChannel *result = nullptr;
+  for (AnimationChannel *child : summary.children()) {
+    result = get_channel_by_index_recursive(*child, current_index, search_index);
+    if (result) {
+      break;
+    }
+  }
+  return result;
+}
+
+AnimationChannel *get_channel_by_index(ChannelArena &arena,
+                                       const bool visit_root,
+                                       const int search_index)
+{
+  if (search_index < 0 || !arena.root()) {
+    return nullptr;
+  }
+  int current_index = 0;
+  AnimationChannel *channel;
+  if (visit_root) {
+    channel = get_channel_by_index_recursive(*arena.root(), current_index, search_index);
+  }
+  else {
+    for (AnimationChannel *child : arena.root()->children()) {
+      channel = get_channel_by_index_recursive(*child, current_index, search_index);
+      if (channel) {
+        break;
+      }
+    }
+  }
+  return channel;
 }
 
 void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to)
@@ -4580,7 +4626,6 @@ void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to)
   to.flag = from.flag;
   to.filter_grp = from.filter_grp;
   STRNCPY(to.searchstr, from.searchstr);
-  /* TODO copy pins. */
 }
 
 void sync_runtime(const AnimfilterSpaceRuntime &from, AnimfilterSpaceRuntime &to)
@@ -4624,16 +4669,8 @@ void sync_region_sizes(const ListBaseT<ARegion> &from, ListBaseT<ARegion> &to)
     to_channel_region->sizey = from_channel_region->sizey;
   }
 
-  /* TODO this doesn't work for setting the N-panel size, would be great though to make switching
-   * between Graph Editor and Dope Sheet less flickery. */
-  /* const ARegion *from_n_panel = find_region_type(from, RGN_TYPE_UI);
-  ARegion *to_n_panel = find_region_type(from, RGN_TYPE_UI);
-  if (from_n_panel && to_n_panel) {
-    to_n_panel->winx = from_n_panel->winx;
-    to_n_panel->winy = from_n_panel->winy;
-    to_n_panel->sizex = from_n_panel->sizex;
-    to_n_panel->sizey = from_n_panel->sizey;
-  } */
+  /* The same logic as above doesn't work for copying the N-panel size, would be great though to
+   * make switching between Graph Editor and Dope Sheet less flickery. */
 }
 
 }  // namespace ed::animfilter

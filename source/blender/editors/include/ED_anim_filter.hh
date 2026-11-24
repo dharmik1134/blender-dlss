@@ -342,19 +342,30 @@ class ChannelTagSet {
   Span<ChannelTag> by_type(ChannelTagType tag_type);
 
   /**
-   * Convenience function for first_by_type(tag_type)->source_data().data_as<T>().
+   * Convenience function for first_by_type(tag_type)->source_data().
    *
    * \returns nullptr if the tag does not exist or doesn't have data (although the latter is a
    * bug, because the caller expected this tag to have data).
    */
-  template<typename T> T *data_of_first_tag(ChannelTagType tag_type) const
+  PointerRNA source_of_first_tag(const ChannelTagType tag_type) const
   {
     const ChannelTag *tag = this->first_by_type(tag_type);
     if (!tag) {
-      return nullptr;
+      return {};
     }
     BLI_assert(tag->source_data().has_data());
-    return tag->source_data().data_as<T>();
+    return tag->source_data();
+  }
+
+  /**
+   * Convenience function for source_of_first_tag(tag_type).data_as<T>().
+   *
+   * \returns nullptr if the tag does not exist or doesn't have data (although the latter is a
+   * bug, because the caller expected this tag to have data).
+   */
+  template<typename T> T *data_of_first_tag(const ChannelTagType tag_type) const
+  {
+    return this->source_of_first_tag(tag_type).data_as<T>();
   }
 
   /**
@@ -591,6 +602,7 @@ class AnimationChannel {
   bool source_is_id() const;
   ID_Type source_id_type() const;
   bool source_is_type(const StructRNA *rna_type) const;
+  bool is_source_editable() const;
 
   /**
    * Return the icon for the channel's animated property.
@@ -631,6 +643,7 @@ class AnimationChannel {
   {
     return this->source_rna_path_;
   }
+
   /**
    * Returns the RNA path used to sort this channel
    *
@@ -820,14 +833,12 @@ class DataChannel : public AnimationChannel {
  protected:
   /* While this could read the AnimationChannel::source_ for its type, the RNA types can't be put
    * into a switch statement which is why I (christoph) ended up keeping this. */
-  DataChannelType source_type_;
+  DataChannelType data_type_;
   Set<ChannelTag> tags_;
   DataChannelFlags datachannel_flags_ = DataChannelFlags(0);
 
  public:
-  DataChannel(StringRef label,
-              DataChannelType source_type,
-              const ParsedSourcePath &source_rna_path);
+  DataChannel(StringRef label, DataChannelType data_type, const ParsedSourcePath &source_rna_path);
   ~DataChannel() override = default;
 
   bool operator==(const DataChannel &other) const
@@ -838,7 +849,7 @@ class DataChannel : public AnimationChannel {
 
   uint64_t hash() const override
   {
-    return get_default_hash(AnimationChannel::hash(), this->source_type_, this->flags_);
+    return get_default_hash(AnimationChannel::hash(), this->data_type_, this->flags_);
   }
 
   /**
@@ -848,9 +859,9 @@ class DataChannel : public AnimationChannel {
    */
   void datachannel_hash(UniqueHashBytes &hash) const;
 
-  DataChannelType source_type() const
+  DataChannelType data_type() const
   {
-    return this->source_type_;
+    return this->data_type_;
   }
 
   template<typename T> T *get_source() const;
@@ -1266,7 +1277,8 @@ void draw_dopesheet_key_area(SummaryChannel &root,
                              const KeyDrawSettings &key_draw_settings);
 
 /* The row_index is the depth first number of the row accounting for child channels. */
-using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel, int row_index)>;
+using ForEachChannelIndexCallback = FunctionRef<void(AnimationChannel &channel, int row_index)>;
+using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel)>;
 
 /**
  * Iterate all expanded channels and their children.
@@ -1276,7 +1288,16 @@ using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel, int r
  *
  * \returns the amount of rows visited
  */
-int foreach_expanded(AnimationChannel &root, bool visit_root, ForEachChannelCallback callback);
+int foreach_expanded(AnimationChannel &root,
+                     bool visit_root,
+                     ForEachChannelIndexCallback callback);
+/**
+ * Does a linear depth first search through the tree starting at either the root or its children
+ * depending on `visit_root`. Only counts visible channels, i.e. under expanded parents.
+ *
+ * \returns the channel with the given `search_index` or nullptr if that index does not exist.
+ */
+AnimationChannel *get_channel_by_index(ChannelArena &arena, bool visit_root, int search_index);
 
 struct AnimfilterSpaceRuntime {
   /* Store the UI states of channels so it is remembered across recreations of
@@ -1287,6 +1308,9 @@ struct AnimfilterSpaceRuntime {
   /* Runtime cache for channels in the channel box. */
   std::optional<ChannelArena> channel_arena;
   std::optional<ChannelIdentifier> active_channel_ident = {};
+
+  void copy_ui_state_from(const AnimfilterSpaceRuntime &other);
+
   /**
    * Ensures there is an entry for this channel in the UI state map, returning that entry so it can
    * be updated. This also sets the entry's `last_used` field to #last_used.

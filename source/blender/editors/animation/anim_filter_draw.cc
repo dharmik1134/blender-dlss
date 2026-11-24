@@ -15,11 +15,13 @@
 #include "DNA_ID.h"
 #include "DNA_action_types.h"
 #include "DNA_key_types.h"
+#include "DNA_anim_types.h"
 #include "DNA_listBase.h"
 #include "DNA_screen_types.h"
 #include "DNA_userdef_types.h"
 
 #include "RNA_access.hh"
+#include "RNA_path.hh"
 #include "RNA_prototypes.hh"
 
 #include "GPU_immediate.hh"
@@ -100,6 +102,33 @@ static int icon_from_rna_pointer(const PointerRNA &ptr)
   return ICON_NONE;
 }
 
+/**
+ * Returns the AnimfilterSpaceRuntime of the ScrArea in this bContext or a nullptr if the area
+ * doesn't have it.
+ */
+static AnimfilterSpaceRuntime *get_animfilter_runtime_from_context(bContext &C)
+{
+  ScrArea *area = CTX_wm_area(&C);
+  if (!area) {
+    return nullptr;
+  }
+  switch (area->spacetype) {
+    case SPACE_ACTION: {
+      SpaceAction *space_action = area->spacedata.first_as<SpaceAction>();
+      return &space_action->runtime->animfilter_runtime;
+    }
+    case SPACE_GRAPH: {
+      SpaceGraph *space_graph = area->spacedata.first_as<SpaceGraph>();
+      return &space_graph->runtime->animfilter_runtime;
+    }
+    default:
+      break;
+  }
+  BLI_assert_unreachable();
+  return nullptr;
+}
+
+class ChannelTreeView;
 class ChannelItem : public ui::AbstractTreeViewItem {
   /* Keeping a reference to the short-lived AnimationChannel is fine, because the ChannelItem is
    * short-lived as well. Only specific properties are carried over between draw calls (see
@@ -125,25 +154,15 @@ class ChannelItem : public ui::AbstractTreeViewItem {
 
   void on_collapse_change(bContext &C, const bool is_collapsed) override
   {
-    SpaceAction *saction = CTX_wm_space_action(&C);
-    SpaceGraph *space_graph = CTX_wm_space_graph(&C);
-    if (saction) {
-      AnimationChannelUIState &channel_state =
-          saction->runtime->animfilter_runtime.channel_state_for_update(channel_.identifier());
-      /* Store the expanded/collapsed state. */
-      channel_state.is_collapsed = is_collapsed;
-    }
-    else if (space_graph) {
-      AnimationChannelUIState &channel_state =
-          space_graph->runtime->animfilter_runtime.channel_state_for_update(channel_.identifier());
-      /* Store the expanded/collapsed state. */
-      channel_state.is_collapsed = is_collapsed;
-    }
-    else {
-      /* TODO find a better way to support different editors. */
-      BLI_assert_unreachable();
+    AnimfilterSpaceRuntime *animfilter_runtime = get_animfilter_runtime_from_context(C);
+    if (!animfilter_runtime) {
+      /* The getter already asserts but we shouldn't crash in a release build. */
       return;
     }
+    AnimationChannelUIState &channel_state = animfilter_runtime->channel_state_for_update(
+        channel_.identifier());
+    /* Store the expanded/collapsed state. */
+    channel_state.is_collapsed = is_collapsed;
 
     /* Store the UI change on the channel itself, as it can be long-lived and will only read the
      * space-data once. */
@@ -187,7 +206,8 @@ class ChannelItem : public ui::AbstractTreeViewItem {
     if (!prop) {
       return false;
     }
-    /* TODO: call RNA_property_editable_info() and show the 'disabled' message somewhere. */
+    /* The UX on this could be improved by calling RNA_property_editable_info() and showing the
+     * 'disabled' message somewhere. */
     return RNA_property_editable(&this->source_, prop);
   }
 
@@ -207,6 +227,18 @@ class ChannelItem : public ui::AbstractTreeViewItem {
     label_ = new_name;
     return true;
   }
+
+  /* The channel row consists of a few different parts, from left to right. Not every channel type
+   * supports all of these. */
+  std::optional<const uchar4> get_row_channel_color();
+  struct SliderProperty {
+    PointerRNA ptr;
+    PropertyRNA *prop;
+    int array_index;
+  };
+  std::optional<SliderProperty> get_row_slider_property();
+  void build_row_settings(const ChannelTreeView &tree_view, ui::Layout &layout);
+  std::optional<const uchar4> get_row_parent_color();
 };
 
 class ChannelTreeView : public ui::AbstractTreeView {
@@ -472,109 +504,51 @@ static BIFIconID icon_for_channel_setting(const ChannelSettingKey key,
   return ICON_NONE;
 }
 
-void ChannelItem::build_row(ui::Layout &layout)
+std::optional<const uchar4> ChannelItem::get_row_channel_color()
 {
-  const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
-
-  /* TODO the layout creation code could move into the channel API. */
-  if (channel_.type() == AnimationChannelType::DATA) {
-    DataChannel &data_channel = static_cast<DataChannel &>(channel_);
-
-    // /* We handle the shape key editor specially. A bit hacky, but the shape key editor is weird.
-    // */ if (tree_view.is_shape_key_editor()) {
-    //   PointerRNA key_block_ptr;
-
-    //   switch (data_channel.source_type()) {
-    //     case DataChannelType::FCURVE: {
-    //       FCurve *fcurve = data_channel.get_source<FCurve>();
-    //       const ChannelTag *id_tag = channel_.tags().first_by_type(ChannelTagType::ANIMATED_ID);
-    //       BLI_assert(id_tag != nullptr);
-
-    //       PointerRNA id_ptr = id_tag->source_data();
-    //       if (!RNA_path_resolve(&id_ptr, fcurve->rna_path_parsed(), &key_block_ptr, nullptr)) {
-    //         /* Didn't resolve. This shouldn't happen, because the shape key mode
-    //          * of the dopesheet always creates fcurve channels with Key IDs
-    //          * to resolve with. */
-    //         BLI_assert_unreachable();
-    //         return;
-    //       }
-
-    //       break;
-    //     }
-
-    //     case DataChannelType::SHAPE_KEY: {
-    //       key_block_ptr = data_channel.source();
-    //       break;
-    //     }
-
-    //     default:
-    //       /* Only fcurve and shape key data channels are in the shape key editor. */
-    //       BLI_assert_unreachable();
-    //       return;
-    //   }
-
-    //   layout.prop(&key_block_ptr, "name", UI_ITEM_NONE, "", ICON_NONE);
-    //   layout.prop(&key_block_ptr, "value", UI_ITEM_NONE, "", ICON_NONE);
-    //   layout.prop(&key_block_ptr, "mute", UI_ITEM_NONE, "", ICON_NONE);
-
-    //   return;
-    // }
-
-    switch (data_channel.source_type()) {
-      case DataChannelType::FCURVE: {
-        if (tree_view.show_channel_color_rect()) {
-          FCurve *fcurve = data_channel.get_source<FCurve>();
-          /* Drawing the FCurve color. Since we use a layout we cannot just use immediate mode to
-           * draw a simple rect. */
-          ui::Block *block = layout.block();
-          block_emboss_set(block, ui::EmbossType::Emboss);
-          ui::Button *but = uiDefBut(block,
-                                     ui::ButtonType::Roundbox,
-                                     "",
-                                     0,
-                                     0,
-                                     UI_UNIT_X / 3.0,
-                                     UI_UNIT_Y,
-                                     nullptr,
-                                     0.0,
-                                     0.0,
-                                     "");
-          const uchar4 color = get_fcurve_color(*fcurve);
-          ui::button_color_set(but, color);
-          block_emboss_set(block, ui::EmbossType::None);
-        }
-        break;
-      }
-      case DataChannelType::DRIVER:
-      case DataChannelType::GREASE_PENCIL:
-        break;
-      case DataChannelType::SENTINEL:
-        /* Sentinel channels are (or should be) already scrubbed from the
-         * channel list, so we should never get here. */
-        BLI_assert_unreachable();
-        break;
-    }
+  if (channel_.type() != AnimationChannelType::DATA) {
+    return {};
   }
 
-  layout.label(channel_.label(), icon_from_rna_pointer(channel_.source()));
-  if (tree_view.show_property_sliders() && channel_.type() == AnimationChannelType::DATA) {
-    /* TODO: there's a lot of code duplication here with the code section
-     * immediately above (fetching channel data, etc.). */
-    DataChannel &data_channel = static_cast<DataChannel &>(channel_);
-    const ID *animated_id = data_channel.tags().data_of_first_tag<ID>(ChannelTagType::ANIMATED_ID);
-    if (data_channel.source_type() == DataChannelType::FCURVE && animated_id != nullptr) {
-      FCurve *fcurve = data_channel.get_source<FCurve>();
-      PointerRNA id_ptr = RNA_id_pointer_create(const_cast<ID *>(animated_id));
-      PointerRNA ptr;
-      PropertyRNA *prop;
-      if (RNA_path_resolve_property(&id_ptr, fcurve->rna_path_parsed(), &ptr, &prop)) {
-        ui::Block *block = layout.block();
-        block_emboss_set(block, ui::EmbossType::Emboss);
-        layout.prop(&ptr, prop, fcurve->array_index, 0, UI_ITEM_NONE, "", ICON_NONE, std::nullopt);
-        block_emboss_set(block, ui::EmbossType::None);
-      }
-    }
+  DataChannel &data_channel = static_cast<DataChannel &>(channel_);
+  if (data_channel.data_type() != DataChannelType::FCURVE) {
+    /* For now, only F-Curves have a channel color. */
+    return {};
   }
+
+  FCurve *fcurve = data_channel.get_source<FCurve>();
+  return get_fcurve_color(*fcurve);
+}
+
+std::optional<ChannelItem::SliderProperty> ChannelItem::get_row_slider_property()
+{
+  if (channel_.type() != AnimationChannelType::DATA) {
+    return {};
+  }
+  const DataChannel &data_channel = static_cast<DataChannel &>(channel_);
+  if (data_channel.data_type() != DataChannelType::FCURVE) {
+    /* For now, only F-Curves have sliders. */
+    return {};
+  }
+
+  const PointerRNA animated_id_ptr = data_channel.tags().source_of_first_tag(
+      ChannelTagType::ANIMATED_ID);
+  if (!animated_id_ptr.has_data()) {
+    return {};
+  }
+
+  FCurve *fcurve = data_channel.get_source<FCurve>();
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  if (!RNA_path_resolve_property(&animated_id_ptr, fcurve->rna_path_parsed(), &ptr, &prop)) {
+    return {};
+  }
+
+  return SliderProperty{ptr, prop, fcurve->array_index};
+}
+
+void ChannelItem::build_row_settings(const ChannelTreeView &tree_view, ui::Layout &layout)
+{
   const ChannelSettings &settings = channel_.channel_settings();
   for (const int setting_int : IndexRange(int(ChannelSettingKey::_MAX))) {
     const ChannelSettingKey key = ChannelSettingKey(setting_int);
@@ -605,43 +579,100 @@ void ChannelItem::build_row(ui::Layout &layout)
     button_func_pushed_state_set(
         but, [state](const ui::Button &) { return state.value == ChannelSettingValue::ON; });
   }
+}
 
-  if (channel_.type() == AnimationChannelType::DATA) {
-    DataChannel &data_channel = static_cast<DataChannel &>(channel_);
-    switch (data_channel.source_type()) {
-      case DataChannelType::FCURVE: {
-        if (tree_view.show_channel_group_color_rect()) {
-          FCurve *fcurve = data_channel.get_source<FCurve>();
-          uchar4 color(255);
-          if (get_actiongroup_color(fcurve->grp, color)) {
-            ui::Block *block = layout.block();
-            block_emboss_set(block, ui::EmbossType::Emboss);
-            ui::Button *but = uiDefBut(block,
-                                       ui::ButtonType::Roundbox,
-                                       "",
-                                       0,
-                                       0,
-                                       UI_UNIT_X / 3.0,
-                                       UI_UNIT_Y,
-                                       nullptr,
-                                       0.0,
-                                       0.0,
-                                       "");
-            ui::button_color_set(but, color);
-            block_emboss_set(block, ui::EmbossType::None);
-          }
-        }
-        break;
-      }
-      case DataChannelType::DRIVER:
-      case DataChannelType::GREASE_PENCIL:
-        break;
+std::optional<const uchar4> ChannelItem::get_row_parent_color()
+{
+  /* For now, this is only implemented for F-Curves and F-Curve Groups. */
+  const bActionGroup *group = nullptr;
 
-      case DataChannelType::SENTINEL:
-        /* Sentinel channels are (or should be) already scrubbed from the
-         * channel list, so we should never get here. */
-        BLI_assert_unreachable();
-        break;
+  if (channel_.source_is_type(RNA_ActionGroup)) {
+    group = channel_.source().data_as<bActionGroup>();
+  }
+  else if (channel_.source_is_type(RNA_FCurve)) {
+    const FCurve *fcurve = channel_.source().data_as<FCurve>();
+    group = fcurve->grp;
+  }
+  if (!group) {
+    return {};
+  }
+
+  uchar4 color(255);
+  if (!get_actiongroup_color(group, color)) {
+    return {};
+  }
+  return color;
+}
+
+void ChannelItem::build_row(ui::Layout &layout)
+{
+  const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
+
+  /* Draw the channel color. */
+  if (tree_view.show_channel_color_rect()) {
+    const std::optional<const uchar4> color = this->get_row_channel_color();
+    if (color) {
+      ui::Block *block = layout.block();
+      block_emboss_set(block, ui::EmbossType::Emboss);
+      ui::Button *but = uiDefBut(block,
+                                 ui::ButtonType::Roundbox,
+                                 "",
+                                 0,
+                                 0,
+                                 UI_UNIT_X / 3.0,
+                                 UI_UNIT_Y,
+                                 nullptr,
+                                 0.0,
+                                 0.0,
+                                 "");
+      ui::button_color_set(but, *color);
+      block_emboss_set(block, ui::EmbossType::None);
+    }
+  }
+
+  /* Draw the label. */
+  layout.label(channel_.label(), icon_from_rna_pointer(channel_.source()));
+
+  /* Draw the property sliders. */
+  if (tree_view.show_property_sliders()) {
+    std::optional<SliderProperty> slider_prop = get_row_slider_property();
+    if (slider_prop) {
+      ui::Block *block = layout.block();
+      block_emboss_set(block, ui::EmbossType::Emboss);
+      layout.prop(&slider_prop->ptr,
+                  slider_prop->prop,
+                  slider_prop->array_index,
+                  0,
+                  UI_ITEM_NONE,
+                  "",
+                  ICON_NONE,
+                  std::nullopt);
+      block_emboss_set(block, ui::EmbossType::None);
+    }
+  }
+
+  /* Draw the channel settings. */
+  this->build_row_settings(tree_view, layout);
+
+  /* Draw the parent color. */
+  if (tree_view.show_channel_group_color_rect()) {
+    const std::optional<const uchar4> color = this->get_row_parent_color();
+    if (color) {
+      ui::Block *block = layout.block();
+      block_emboss_set(block, ui::EmbossType::Emboss);
+      ui::Button *but = uiDefBut(block,
+                                 ui::ButtonType::Roundbox,
+                                 "",
+                                 0,
+                                 0,
+                                 UI_UNIT_X / 3.0,
+                                 UI_UNIT_Y,
+                                 nullptr,
+                                 0.0,
+                                 0.0,
+                                 "");
+      ui::button_color_set(but, *color);
+      block_emboss_set(block, ui::EmbossType::None);
     }
   }
 }

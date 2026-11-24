@@ -269,7 +269,7 @@ static std::optional<rctf> get_channel_bounds(ed::animfilter::AnimationChannel &
 
   if (channel.type() == AnimationChannelType::DATA) {
     DataChannel &data_channel = static_cast<DataChannel &>(channel);
-    if (data_channel.source_type() == DataChannelType::FCURVE) {
+    if (data_channel.data_type() == DataChannelType::FCURVE) {
       return get_fcurve_channel_bounds(
           static_cast<FCurveChannel &>(data_channel), space_link, scene, id, range);
     }
@@ -299,10 +299,10 @@ static std::optional<rctf> get_channel_bounds(ed::animfilter::AnimationChannel &
 
   if (channel.type() == AnimationChannelType::SUMMARY) {
     SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
-    foreach_channel(summary_channel, [&](AnimationChannel &child, const int /* row_index */) {
+    foreach_channel(summary_channel, [&](AnimationChannel &child) {
       if (child.type() == AnimationChannelType::DATA) {
         DataChannel &data_channel = static_cast<DataChannel &>(child);
-        if (data_channel.source_type() == DataChannelType::FCURVE) {
+        if (data_channel.data_type() == DataChannelType::FCURVE) {
           std::optional<rctf> fcurve_bounds = get_fcurve_channel_bounds(
               static_cast<FCurveChannel &>(data_channel), space_link, scene, id, range);
           if (fcurve_bounds.has_value()) {
@@ -2537,19 +2537,55 @@ static wmOperatorStatus animchannels_group_exec(bContext *C, wmOperator *op)
 {
   bAnimContext ac;
   char name[MAX_NAME];
+  /* get name for new group */
+  RNA_string_get(op->ptr, "name", name);
+
+  if (!name[0]) {
+    return OPERATOR_CANCELLED;
+  }
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
-    /* TODO */
-    return OPERATOR_CANCELLED;
+    using namespace ed::animfilter;
+    ChannelArenaHandle arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
+      return OPERATOR_CANCELLED;
+    }
+    animrig::Channelbag *last_channelbag = nullptr;
+    bActionGroup *group = nullptr;
+    for (DataChannel *data_channel : arena->data_channels) {
+      if (data_channel->data_type() != DataChannelType::FCURVE) {
+        continue;
+      }
+      if (!data_channel->is_selected()) {
+        continue;
+      }
+      FCurve *fcu = data_channel->get_source<FCurve>();
+      ChannelTag *action_tag = data_channel->tags().first_by_type(ChannelTagType::ACTION);
+      ChannelTag *slot_tag = data_channel->tags().first_by_type(ChannelTagType::ACTION_SLOT);
+      if (!action_tag || !slot_tag) {
+        /* Could be an FCurve of the NLA. */
+        continue;
+      }
+      bAction *act = action_tag->source_data().data_as<bAction>();
+      ActionSlot *slot = slot_tag->source_data().data_as<ActionSlot>();
+      animrig::Channelbag *channelbag = channelbag_for_action_slot(act->wrap(), slot->handle);
+
+      if (channelbag != last_channelbag) {
+        last_channelbag = channelbag;
+        group = &channelbag->channel_group_create(name);
+      }
+
+      channelbag->fcurve_assign_to_channel_group(*fcu, *group);
+    }
+    WM_event_add_notifier(C, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
+
+    return OPERATOR_FINISHED;
   }
 
   /* get editor data */
   if (ANIM_animdata_get_context(C, &ac) == 0) {
     return OPERATOR_CANCELLED;
   }
-
-  /* get name for new group */
-  RNA_string_get(op->ptr, "name", name);
 
   /* XXX: name for group should never be empty... */
   if (name[0]) {
@@ -3647,30 +3683,6 @@ static void ANIM_OT_channels_select_filter(wmOperatorType *ot)
 /** \name Select All Operator
  * \{ */
 
-/**
- * \returns all currently visible channels for the space of the given context or a std::nullopt if
- * the space does not support animation channels.
- */
-static std::optional<std::reference_wrapper<ed::animfilter::ChannelArena>> get_channels_from_space(
-    bContext &C)
-{
-  /* TODO this may not really be what we want, because we need the result after all filtering has
-   * been applied. The filtering by name may be applied by the tree view itself? */
-  ScrArea *area = CTX_wm_area(&C);
-  if (!area) {
-    return std::nullopt;
-  }
-  switch (area->spacetype) {
-    case SPACE_ACTION:
-      return ed::action::get_summary_tree(C);
-    case SPACE_GRAPH:
-      return ed::graph::get_summary_tree(C);
-  }
-  /* Space type not implemented for animation channels. */
-  BLI_assert_unreachable();
-  return std::nullopt;
-}
-
 static bDopeSheet *get_dopesheet_from_space(bContext &C)
 {
   ScrArea *area = CTX_wm_area(&C);
@@ -3716,46 +3728,45 @@ static wmOperatorStatus animchannels_selectall_exec(bContext *C, wmOperator *op)
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
-    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
-    if (!opt_arena) {
+    ChannelArenaHandle arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
       return OPERATOR_CANCELLED;
     }
-    ChannelArena &arena = opt_arena->get();
     const int action = RNA_enum_get(op->ptr, "action");
     switch (action) {
       case SEL_TOGGLE: {
         bool select = true;
-        for (DataChannel *data_channel : arena.data_channels) {
+        for (DataChannel *data_channel : arena->data_channels) {
           if (data_channel->is_selected()) {
             select = false;
             break;
           }
         }
         if (select) {
-          for (SummaryChannel *summary_channel : arena.summary_channels) {
+          for (SummaryChannel *summary_channel : arena->summary_channels) {
             if (summary_channel->is_selected()) {
               select = false;
               break;
             }
           }
         }
-        select_all_channels(*C, arena, select);
+        select_all_channels(*C, *arena, select);
         break;
       }
       case SEL_SELECT: {
-        select_all_channels(*C, arena, true);
+        select_all_channels(*C, *arena, true);
         break;
       }
       case SEL_DESELECT: {
-        select_all_channels(*C, arena, false);
+        select_all_channels(*C, *arena, false);
         break;
       }
       case SEL_INVERT: {
-        const bool do_selection_syncing = do_sync_channel_selection_to_secondary(arena.filters);
-        for (DataChannel *data_channel : arena.data_channels) {
+        const bool do_selection_syncing = do_sync_channel_selection_to_secondary(arena->filters);
+        for (DataChannel *data_channel : arena->data_channels) {
           data_channel->set_selected(*C, !data_channel->is_selected(), do_selection_syncing);
         }
-        for (SummaryChannel *summary_channel : arena.summary_channels) {
+        for (SummaryChannel *summary_channel : arena->summary_channels) {
           summary_channel->set_selected(*C, !summary_channel->is_selected(), do_selection_syncing);
         }
         break;
@@ -3959,16 +3970,15 @@ static wmOperatorStatus animchannels_box_select_exec(bContext *C, wmOperator *op
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
-    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
-    if (!opt_arena) {
+    ChannelArenaHandle arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
       return OPERATOR_CANCELLED;
     }
-    ChannelArena &arena = opt_arena->get();
-    if (!arena.root()) {
+    if (!arena->root()) {
       return OPERATOR_CANCELLED;
     }
     if (!extend) {
-      select_all_channels(*C, arena, false);
+      select_all_channels(*C, *arena, false);
     }
     ARegion *region = CTX_wm_region(C);
     const float channel_step = ANIM_UI_get_channel_step();
@@ -3977,7 +3987,7 @@ static wmOperatorStatus animchannels_box_select_exec(bContext *C, wmOperator *op
     const float v2d_y_start = ui::view2d_region_to_view_y(&region->v2d, rect.ymin);
     const float v2d_y_end = ui::view2d_region_to_view_y(&region->v2d, rect.ymax);
 
-    const bool do_selection_syncing = do_sync_channel_selection_to_secondary(arena.filters);
+    const bool do_selection_syncing = do_sync_channel_selection_to_secondary(arena->filters);
     bDopeSheet *dope_sheet = get_dopesheet_from_space(*C);
     if (!dope_sheet) {
       BLI_assert_unreachable();
@@ -3987,7 +3997,7 @@ static wmOperatorStatus animchannels_box_select_exec(bContext *C, wmOperator *op
     if (CTX_wm_area(C)->spacetype == SPACE_ACTION) {
       show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
     }
-    foreach_expanded(*arena.root(), show_summary, [&](AnimationChannel &channel, int row_index) {
+    foreach_expanded(*arena->root(), show_summary, [&](AnimationChannel &channel, int row_index) {
       const float row_top = first_channel - row_index * channel_step;
       if (v2d_y_start < row_top && v2d_y_end > row_top - channel_step) {
         channel.set_selected(*C, true, do_selection_syncing);
@@ -4988,33 +4998,6 @@ static void ANIM_OT_channels_click(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
-static wmOperatorStatus channel_pin_exec(bContext * /*C*/, wmOperator * /*op*/)
-{
-  if (!USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
-    return OPERATOR_CANCELLED;
-  }
-  /* Find channel under cursor. */
-  /* Call Pin channel function. This needs the current editor (or just the dope sheet from it) */
-  return OPERATOR_FINISHED;
-}
-
-static bool channel_pin_poll(bContext * /*C*/)
-{
-  return USER_EXPERIMENTAL_TEST(&U, use_new_animfilter);
-}
-
-static void ANIM_OT_channel_pin(wmOperatorType *ot)
-{
-  ot->name = "anim.channel_pin";
-  ot->idname = "ANIM_OT_channel_pin";
-  ot->description = "todo";
-
-  ot->exec = channel_pin_exec;
-  ot->poll = channel_pin_poll;
-
-  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-}
-
 static bool select_anim_channel_keys(bAnimContext *ac, int channel_index, bool extend)
 {
   ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
@@ -5101,8 +5084,9 @@ static wmOperatorStatus animchannels_channel_select_keys_invoke(bContext *C,
 
   channel_index = animchannels_channel_get(&ac, event->mval);
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
-    /* TODO This is never reached because the tree view eats the double click event even for
-     * channels that cannot be renamed. */
+    /* TODO: This is never reached because the tree view eats the double click event even for
+     * channels that cannot be renamed. This will be tackled after the main animfilter replacemend
+     * PR lands. */
   }
   else {
     /* handle click */
@@ -5182,12 +5166,11 @@ static wmOperatorStatus graphkeys_view_selected_channels_exec(bContext *C, wmOpe
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
-    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
-    if (!opt_arena) {
+    ChannelArenaHandle arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
       return OPERATOR_CANCELLED;
     }
-    ChannelArena &arena = opt_arena->get();
-    if (!arena.root()) {
+    if (!arena->root()) {
       return OPERATOR_CANCELLED;
     }
     bDopeSheet *dope_sheet = get_dopesheet_from_space(*C);
@@ -5201,7 +5184,7 @@ static wmOperatorStatus graphkeys_view_selected_channels_exec(bContext *C, wmOpe
     }
     Set<AnimationChannel *> visited_channels;
     foreach_expanded(
-        *arena.root(), show_summary, [&](AnimationChannel &channel, int /* row_index */) {
+        *arena->root(), show_summary, [&](AnimationChannel &channel, int /* row_index */) {
           if (!channel.is_selected()) {
             return;
           }
@@ -5223,9 +5206,7 @@ static wmOperatorStatus graphkeys_view_selected_channels_exec(bContext *C, wmOpe
              * combined bounds. No need to visit them again. */
             SummaryChannel &summary_channel = static_cast<SummaryChannel &>(channel);
             foreach_channel(summary_channel,
-                            [&](AnimationChannel &child, const int /* row_index */) {
-                              visited_channels.add(&child);
-                            });
+                            [&](AnimationChannel &child) { visited_channels.add(&child); });
           }
         });
   }
@@ -5353,12 +5334,11 @@ static wmOperatorStatus graphkeys_channel_view_pick_invoke(bContext *C,
 
   if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
     using namespace ed::animfilter;
-    std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
-    if (!opt_arena) {
+    ChannelArenaHandle arena = get_summary_tree_for_context(*C);
+    if (!arena.has_value()) {
       return OPERATOR_CANCELLED;
     }
-    ChannelArena &arena = opt_arena->get();
-    if (!arena.root()) {
+    if (!arena->root()) {
       return OPERATOR_CANCELLED;
     }
     ARegion *region = CTX_wm_region(C);
@@ -5372,7 +5352,7 @@ static wmOperatorStatus graphkeys_channel_view_pick_invoke(bContext *C,
       show_summary = dope_sheet->filterflag & ADS_FILTER_SUMMARY;
     }
     AnimationChannel *channel_under_cursor = find_channel_at_y(
-        arena, *region, event->mval[1], show_summary);
+        *arena, *region, event->mval[1], show_summary);
     if (!channel_under_cursor) {
       return OPERATOR_CANCELLED;
     }
@@ -5561,10 +5541,7 @@ static wmOperatorStatus channels_bake_exec(bContext *C, wmOperator *op)
   const bool bake_modifiers = RNA_boolean_get(op->ptr, "bake_modifiers");
   const float step = RNA_float_get(op->ptr, "step");
 
-  if (USER_EXPERIMENTAL_TEST(&U, use_new_animfilter)) {
-    /* TODO */
-  }
-  else {
+  {
     ListBaseT<bAnimListElem> anim_data = {nullptr, nullptr};
     const int filter = (ANIMFILTER_SEL | ANIMFILTER_NODUPLIS | ANIMFILTER_DATA_VISIBLE |
                         ANIMFILTER_LIST_VISIBLE | ANIMFILTER_FCURVESONLY);
@@ -5584,7 +5561,6 @@ static wmOperatorStatus channels_bake_exec(bContext *C, wmOperator *op)
       bake_fcurve(
           fcu, nla_mapped_range, step, bake_modifiers, remove_existing, interpolation_type);
     }
-
     ANIM_animdata_freelist(&anim_data);
   }
 
@@ -6187,12 +6163,11 @@ namespace ed::animfilter {
 void setting_button_pushed(bContext *C, void *setting_key, void * /*arg2*/)
 {
   using namespace ed::animfilter;
-  std::optional<std::reference_wrapper<ChannelArena>> opt_arena = get_channels_from_space(*C);
-  if (!opt_arena) {
+  ChannelArenaHandle arena = get_summary_tree_for_context(*C);
+  if (!arena.has_value()) {
     return;
   }
-  ChannelArena &arena = opt_arena->get();
-  if (!arena.root()) {
+  if (!arena->root()) {
     return;
   }
   ScrArea *area = CTX_wm_area(C);
@@ -6212,7 +6187,7 @@ void setting_button_pushed(bContext *C, void *setting_key, void * /*arg2*/)
   float2 cursor(win->runtime->eventstate->xy);
   cursor -= float2(channels_region->winrct.xmin, channels_region->winrct.ymin);
   AnimationChannel *channel_under_cursor = find_channel_at_y(
-      arena, *channels_region, cursor.y, show_summary);
+      *arena, *channels_region, cursor.y, show_summary);
   if (!channel_under_cursor) {
     return;
   }
@@ -6239,7 +6214,6 @@ void ED_operatortypes_animchannels()
   WM_operatortype_append(ANIM_OT_channels_select_all);
   WM_operatortype_append(ANIM_OT_channels_select_box);
 
-  WM_operatortype_append(ANIM_OT_channel_pin);
   WM_operatortype_append(ANIM_OT_channels_click);
   WM_operatortype_append(ANIM_OT_channel_select_keys);
   WM_operatortype_append(ANIM_OT_channels_rename);

@@ -632,7 +632,7 @@ void debug_stream_hierarchy(std::ostream &stream,
          << "\033[97m" << channel.label() << "\033[0m";
   if (channel.type() == AnimationChannelType::DATA) {
     const DataChannel &data = dynamic_cast<const DataChannel &>(channel);
-    stream << " (\033[95m" << data.source_type() << "\033[0m)";
+    stream << " (\033[95m" << data.data_type() << "\033[0m)";
   }
   stream << std::endl;
 
@@ -919,6 +919,14 @@ ID_Type AnimationChannel::source_id_type() const
 bool AnimationChannel::source_is_type(const StructRNA *rna_type) const
 {
   return this->source_.has_data() && this->source_.type == rna_type;
+}
+
+bool AnimationChannel::is_source_editable() const
+{
+  if (!this->source_) {
+    return false;
+  }
+  return ID_IS_EDITABLE(this->source_.owner_id);
 }
 
 void AnimationChannel::source_set(PointerRNA &&source_ptr)
@@ -1309,7 +1317,7 @@ void SummaryChannel::scrub_sentinel_children()
   for (int64_t i = 0; i < this->children_.size();) {
     AnimationChannel *child = this->children_[i];
     if (child->type() == AnimationChannelType::DATA &&
-        static_cast<DataChannel *>(child)->source_type() == DataChannelType::SENTINEL)
+        static_cast<DataChannel *>(child)->data_type() == DataChannelType::SENTINEL)
     {
       this->children_.remove_and_reorder(i);
       continue;
@@ -1327,9 +1335,9 @@ void SummaryChannel::sort_children()
 /* ===== DataChannel ===== */
 
 DataChannel::DataChannel(const StringRef label,
-                         const DataChannelType source_type,
+                         const DataChannelType data_type,
                          const ParsedSourcePath &source_rna_path)
-    : AnimationChannel(AnimationChannelType::DATA, label), source_type_(source_type)
+    : AnimationChannel(AnimationChannelType::DATA, label), data_type_(data_type)
 {
   source_rna_path_ = source_rna_path;
 }
@@ -1345,19 +1353,19 @@ void DataChannel::datachannel_hash(UniqueHashBytes &hash) const
    * same type, then this data channel should be safe to use. */
   hash.add(source.owner_id ? source.owner_id->id_type() : ID_Type(0));
   hash.add(source.data);
-  hash.add(this->source_type_);
+  hash.add(this->data_type_);
   hash.add(this->flags_);
 }
 
 template<> FCurve *DataChannel::get_source<FCurve>() const
 {
-  BLI_assert(ELEM(this->source_type_, DataChannelType::FCURVE, DataChannelType::DRIVER));
+  BLI_assert(ELEM(this->data_type_, DataChannelType::FCURVE, DataChannelType::DRIVER));
   return static_cast<FCurve *>(this->source().data);
 }
 
 template<> GreasePencilLayer *DataChannel::get_source<GreasePencilLayer>() const
 {
-  BLI_assert(this->source_type_ == DataChannelType::GREASE_PENCIL);
+  BLI_assert(this->data_type_ == DataChannelType::GREASE_PENCIL);
   return static_cast<GreasePencilLayer *>(this->source().data);
 }
 
@@ -1525,7 +1533,7 @@ void FCurveChannel::gather_channel_data()
   PRF_scope_with_name("ed::animfilter::FCurveChannel::gather_channel_data",
                       ProfileCategory::Editor);
 
-  BLI_assert(this->source_type_ == DataChannelType::FCURVE);
+  BLI_assert(this->data_type_ == DataChannelType::FCURVE);
   const FCurve *fcurve = this->get_source<FCurve>();
   if (!fcurve || !fcurve->bezt) {
     /* Sampled FCurves cannot be edited and don't show up in the dopesheet. */
@@ -1585,6 +1593,7 @@ void FCurveChannel::set_setting(const ChannelSettingKey setting, const bool valu
 {
   this->flags_ |= ANIM_CHANNEL_DIRTY_SETTINGS;
   FCurve *fcurve = this->get_source<FCurve>();
+
   switch (setting) {
     case ChannelSettingKey::VISIBLE_ANIM_EDITOR: {
       flag_update(fcurve->flag, FCURVE_VISIBLE, value);
@@ -1604,6 +1613,13 @@ void FCurveChannel::set_setting(const ChannelSettingKey setting, const bool valu
     }
     default:
       break;
+  }
+
+  ChannelTag *action_tag = this->tags().first_by_type(ChannelTagType::ACTION);
+  if (action_tag) {
+    ID *action_id = action_tag->source_data().owner_id;
+    /* Action has to be updated for the EVALUATE flag to take effect. */
+    DEG_id_tag_update(action_id, ID_RECALC_ANIMATION);
   }
 }
 
@@ -1751,7 +1767,7 @@ void GreasePencilChannel::gather_channel_data()
   PRF_scope_with_name("ed::animfilter::GreasePencilChannel::gather_channel_data",
                       ProfileCategory::Editor);
 
-  BLI_assert(this->source_type_ == DataChannelType::GREASE_PENCIL);
+  BLI_assert(this->data_type_ == DataChannelType::GREASE_PENCIL);
 
   GreasePencilLayer *gp_layer = this->get_source<GreasePencilLayer>();
 

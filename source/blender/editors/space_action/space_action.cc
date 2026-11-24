@@ -196,18 +196,18 @@ static void action_free(SpaceLink *sl)
 static void action_init(wmWindowManager * /*wm*/, ScrArea *area)
 {
   SpaceAction *saction = area->spacedata.first_as<SpaceAction>();
-  /* TODO this should maybe be moved to `on_show` because `init` is also called when scaling
-   * regions. */
   saction->runtime->flag |= SACTION_RUNTIME_FLAG_NEED_CHAN_SYNC;
 }
 
 static SpaceLink *action_duplicate(SpaceLink *sl)
 {
-  SpaceAction *saction = MEM_dupalloc(reinterpret_cast<SpaceAction *>(sl));
+  const SpaceAction *other_saction = reinterpret_cast<SpaceAction *>(sl);
+  SpaceAction *saction = MEM_dupalloc(other_saction);
 
   saction->runtime = MEM_new<SpaceAction_Runtime>(__func__);
 
-  /* TODO: copy the UI state. */
+  saction->runtime->animfilter_runtime.copy_ui_state_from(
+      other_saction->runtime->animfilter_runtime);
 
   return reinterpret_cast<SpaceLink *>(saction);
 }
