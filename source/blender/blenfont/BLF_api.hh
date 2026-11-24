@@ -113,6 +113,9 @@ void BLF_addref_id(int fontid);
  */
 bool BLF_get_vfont_metrics(int fontid, float *ascend_ratio, float *em_ratio, float *scale);
 
+/** Maximum variation axes per font. */
+#define BLF_VARIATIONS_MAX 16
+
 /**
  * The variation axes (tags & design coordinates) #BLF_character_to_curves &
  * #BLF_glyph_to_curves load outlines with at the font's current size & style,

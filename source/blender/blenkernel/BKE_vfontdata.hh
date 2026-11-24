@@ -12,7 +12,7 @@
 
 #include "DNA_listBase.h"
 
-#include "BLF_enums.hh"
+#include "BLF_api.hh"
 
 #include "BLI_map.hh"
 
