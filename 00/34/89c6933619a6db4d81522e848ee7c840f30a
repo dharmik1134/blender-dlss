@@ -1,3 +1,4 @@
 Referenced by commit 2154cf6dcb8, Fix: Menu search crash when no active base is present
 Referenced by issue #166818, Fix: incorrect polls for Library Override > Reset/Clear
 Referenced by issue #120730, Fix: Menu search crash when no active base is present
+Referenced by pull request #166818, Fix: incorrect polls for Library Override > Reset/Clear
