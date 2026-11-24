@@ -465,6 +465,11 @@ bool TexturePaintStroke::test_start(wmOperator *op, const float2 mouse)
 struct TexturePaintData : public PaintModeData {
   std::unique_ptr<ImageData> image_data;
   std::unique_ptr<ImageData> mask_data;
+  /**
+   * Limit the opacity painted over the whole stroke, for brushes that don't accumulate. Set once
+   * at the start of the stroke, see #brush_use_accumulate.
+   */
+  bool use_stroke_masks = false;
 };
 
 struct ExperimentalTexturePaintStroke final : public PaintStroke {
@@ -527,6 +532,23 @@ std::optional<float3> ExperimentalTexturePaintStroke::get_location(float2 mouse,
   return stroke_get_location_bvh(
       *this->depsgraph, this->vc, *this->paint, this->brush, mouse, force_original);
 }
+
+/**
+ * Whether brush dabs accumulate on top of each other. Otherwise the contribution of the brush to
+ * a pixel over the whole stroke is limited by the brush strength.
+ */
+static bool brush_use_accumulate(const Paint &paint, const Brush &brush)
+{
+  if (!ELEM(brush.image_brush_type, IMAGE_PAINT_BRUSH_TYPE_DRAW, IMAGE_PAINT_BRUSH_TYPE_CLONE)) {
+    return true;
+  }
+  if (brush.flag & BRUSH_ACCUMULATE) {
+    return true;
+  }
+  /* Same conditions as 2D and projection painting. */
+  return !paint_use_opacity_masking(&paint, &brush);
+}
+
 bool ExperimentalTexturePaintStroke::test_start(wmOperator *op, float2 mouse)
 {
   if (!stroke_get_location_bvh(
@@ -564,6 +586,8 @@ bool ExperimentalTexturePaintStroke::test_start(wmOperator *op, float2 mouse)
                "Canvas image has more tiles than the stencil mask image. Canvas tiles without a "
                "corresponding mask tile will ignore the stencil mask.");
   }
+
+  texture_paint_data->use_stroke_masks = !brush_use_accumulate(*this->paint, *this->brush);
 
   mode_data_ = std::move(texture_paint_data);
 
@@ -692,6 +716,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
                               ob,
                               *mode_data->image_data,
                               mask_data,
+                              mode_data->use_stroke_masks,
                               node_mask);
       break;
     case IMAGE_PAINT_BRUSH_TYPE_MASK:
@@ -733,7 +758,8 @@ void ExperimentalTexturePaintStroke::update_step(wmOperator * /*op*/, const Stro
   /* TODO: 'restore' support */
 
   const bke::PaintRuntime &paint_runtime = *this->paint->runtime;
-  const float overlap = paint_runtime.overlap_factor;
+  /* Overlapping dabs only need compensation when they accumulate. */
+  const float overlap = mode_data.use_stroke_masks ? 1.0f : paint_runtime.overlap_factor;
   const float pressure = BKE_brush_use_alpha_pressure(brush) ?
                              BKE_curvemapping_evaluateF(brush->curve_strength, 0, cache.pressure) :
                              1.0f;
