@@ -1302,6 +1302,11 @@ add_blender_test(
   --python ${CMAKE_CURRENT_LIST_DIR}/compositing_node_group.py
 )
 
+add_blender_test(
+  downsampled_gaussain_blur
+  --python ${CMAKE_CURRENT_LIST_DIR}/downsampled_gaussain_blur.py
+)
+
 # ------------------------------------------------------------------------------
 # GEOMETRY NODE TESTS
 # ------------------------------------------------------------------------------
