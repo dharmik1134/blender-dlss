@@ -2625,7 +2625,6 @@ class VIEW3D_PT_tools_grease_pencil_brush_material_fillcolor(View3DPanel, Panel)
         draw_grease_pencil_fillcolor(layout, ma)
 
 
-
 class VIEW3D_PT_tools_grease_pencil_v3_brush_gap_closure(View3DPanel, Panel):
     bl_context = ".grease_pencil_paint"
     bl_parent_id = "VIEW3D_PT_tools_grease_pencil_v3_brush_fill_advanced"
