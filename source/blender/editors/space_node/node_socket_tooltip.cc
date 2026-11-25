@@ -36,6 +36,11 @@
 
 #include "ED_node.hh"
 
+#include "RNA_access.hh"
+#include "RNA_prototypes.hh"
+
+#include "../interface/interface_intern.hh"
+
 #include "node_intern.hh"
 
 namespace blender {
@@ -251,6 +256,7 @@ class SocketTooltipBuilder {
       return;
     }
     if (socket_.typeinfo->base_cpp_type == nullptr) {
+      this->build_tooltip_value_custom_socket();
       return;
     }
     const CPPType &cpp_type = *socket_.typeinfo->base_cpp_type;
@@ -259,6 +265,49 @@ class SocketTooltipBuilder {
     BLI_SCOPED_DEFER([&]() { cpp_type.destruct(socket_value); });
     this->start_block(TooltipBlockType::Value);
     this->build_tooltip_value_generic({cpp_type, socket_value});
+  }
+
+  void build_tooltip_value_custom_socket()
+  {
+    PointerRNA socket_ptr = RNA_pointer_create_discrete(
+        const_cast<ID *>(&tree_.id), RNA_NodeSocket, const_cast<bNodeSocket *>(&socket_));
+
+    /* Hovering over a specific custom socket property widget. */
+    if (but_ && but_->rnapoin.data == &socket_ && but_->rnaprop) {
+      if (!(RNA_property_flag(but_->rnaprop) & PROP_HIDDEN)) {
+        this->start_block(TooltipBlockType::Value);
+        const std::string value_str = RNA_property_as_string(
+            &C_, &socket_ptr, but_->rnaprop, -1, INT_MAX);
+        const char *ui_name = RNA_property_ui_name(but_->rnaprop, &socket_ptr);
+        const std::string label = (ui_name && ui_name[0]) ? ui_name : TIP_("Value");
+        this->add_text_field_mono(fmt::format("{}: {}", label, value_str));
+        return;
+      }
+    }
+
+    /* Hovering over the socket connector, or when no specific property button was hovered. */
+    PointerRNA base_socket_ptr = RNA_pointer_create_discrete(nullptr, RNA_NodeSocket, nullptr);
+    bool added = false;
+    RNA_STRUCT_BEGIN (&socket_ptr, prop) {
+      if (RNA_property_flag(prop) & PROP_HIDDEN) {
+        continue;
+      }
+      if (RNA_struct_find_property(&base_socket_ptr, RNA_property_identifier(prop)) != nullptr) {
+        continue;
+      }
+      if (!added) {
+        this->start_block(TooltipBlockType::Value);
+        added = true;
+      }
+      else {
+        this->add_space();
+      }
+      const std::string value_str = RNA_property_as_string(&C_, &socket_ptr, prop, -1, INT_MAX);
+      const char *ui_name = RNA_property_ui_name(prop, &socket_ptr);
+      const std::string label = (ui_name && ui_name[0]) ? ui_name : TIP_("Value");
+      this->add_text_field_mono(fmt::format("{}: {}", label, value_str));
+    }
+    RNA_STRUCT_END;
   }
 
   [[nodiscard]] bool build_tooltip_value_from_tree_log(eval_log::NodeTreeLog &tree_log)
