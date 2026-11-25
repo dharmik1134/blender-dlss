@@ -1418,6 +1418,10 @@ void EraseOperation::overlay_cb(const bContext &C)
   const VArray<float> line_radius = cut_geometry.radius();
   Array<float3> line_positions(mouse_positions.size());
 
+  if (mouse_positions.is_empty()) {
+    return;
+  }
+
   threading::parallel_for(mouse_positions.index_range(), 8192, [&](const IndexRange range) {
     for (const int64_t point_i : range) {
       const float2 co = float2(mouse_positions[point_i]);
@@ -1425,10 +1429,6 @@ void EraseOperation::overlay_cb(const bContext &C)
       ED_view3d_win_to_3d(&view3d, &region, float3(0.0f), co, line_positions[point_i]);
     }
   });
-
-  if (line_positions.size() < 2) {
-    return;
-  }
 
   GPUVertFormat *format = immVertexFormat();
   uint attr_pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
