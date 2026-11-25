@@ -1921,10 +1921,10 @@ static wmOperatorStatus outliner_liboverride_operation_exec(bContext *C, wmOpera
     return OPERATOR_CANCELLED;
   }
 
-  const eOutlinerLibOpSelectionSet selection_set = static_cast<eOutlinerLibOpSelectionSet>(
-      RNA_enum_get(op->ptr, "selection_set"));
-  const eOutlinerLibOverrideOpTypes event = static_cast<eOutlinerLibOverrideOpTypes>(
-      RNA_enum_get(op->ptr, "type"));
+  const eOutlinerLibOpSelectionSet selection_set = RNA_enum_get<eOutlinerLibOpSelectionSet>(
+      op->ptr, "selection_set");
+  const eOutlinerLibOverrideOpTypes event = RNA_enum_get<eOutlinerLibOverrideOpTypes>(op->ptr,
+                                                                                      "type");
   switch (event) {
     case OUTLINER_LIBOVERRIDE_OP_CREATE_HIERARCHY: {
       OutlinerLibOverrideData override_data{};

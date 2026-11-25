@@ -2996,7 +2996,7 @@ static wmOperatorStatus area_split_invoke(bContext *C, wmOperator *op, const wmE
     if (area == nullptr) {
       return OPERATOR_CANCELLED;
     }
-    dir_axis = eScreenAxis(RNA_property_enum_get(op->ptr, prop_dir));
+    dir_axis = RNA_property_enum_get<eScreenAxis>(op->ptr, prop_dir);
     if (dir_axis == SCREEN_AXIS_H) {
       RNA_property_float_set(
           op->ptr, prop_factor, float(event->xy[0] - area->v1->vec.x) / float(area->winx));
@@ -3167,7 +3167,7 @@ static wmOperatorStatus area_split_modal(bContext *C, wmOperator *op, const wmEv
     case EVT_TABKEY:
       if (event->val == KM_PRESS) {
         if (sd->sarea) {
-          const eScreenAxis dir_axis = eScreenAxis(RNA_property_enum_get(op->ptr, prop_dir));
+          const eScreenAxis dir_axis = RNA_property_enum_get<eScreenAxis>(op->ptr, prop_dir);
           RNA_property_enum_set(
               op->ptr, prop_dir, (dir_axis == SCREEN_AXIS_V) ? SCREEN_AXIS_H : SCREEN_AXIS_V);
           area_split_preview_update_cursor(C, op);
@@ -3192,7 +3192,7 @@ static wmOperatorStatus area_split_modal(bContext *C, wmOperator *op, const wmEv
   }
 
   if (update_factor) {
-    const eScreenAxis dir_axis = eScreenAxis(RNA_property_enum_get(op->ptr, prop_dir));
+    const eScreenAxis dir_axis = RNA_property_enum_get<eScreenAxis>(op->ptr, prop_dir);
 
     sd->delta = (dir_axis == SCREEN_AXIS_V) ? event->xy[0] - sd->origval :
                                               event->xy[1] - sd->origval;

@@ -633,6 +633,21 @@ int RNA_property_string_default_length(PointerRNA *ptr, PropertyRNA *prop);
 int RNA_property_enum_get(PointerRNA *ptr, PropertyRNA *prop);
 void RNA_property_enum_set(PointerRNA *ptr, PropertyRNA *prop, int value);
 int RNA_property_enum_get_default(PointerRNA *ptr, PropertyRNA *prop);
+
+template<typename T>
+  requires std::is_enum_v<T>
+T RNA_property_enum_get(PointerRNA *ptr, PropertyRNA *prop)
+{
+  return static_cast<T>(RNA_property_enum_get(ptr, prop));
+}
+
+template<typename T>
+  requires std::is_enum_v<T>
+void RNA_property_enum_set(PointerRNA *ptr, PropertyRNA *prop, const T value)
+{
+  RNA_property_enum_set(ptr, prop, int(value));
+}
+
 /**
  * Get the value of the item that is \a step items away from \a from_value.
  *

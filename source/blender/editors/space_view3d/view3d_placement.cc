@@ -855,7 +855,7 @@ static void view3d_interactive_add_begin(bContext *C, wmOperator *op, const wmEv
   {
     PropertyRNA *prop = RNA_struct_find_property(op->ptr, "primitive_type");
     if (RNA_property_is_set(op->ptr, prop)) {
-      ipd->primitive_type = ePlace_PrimType(RNA_property_enum_get(op->ptr, prop));
+      ipd->primitive_type = RNA_property_enum_get<ePlace_PrimType>(op->ptr, prop);
       ipd->use_tool = false;
     }
     else {

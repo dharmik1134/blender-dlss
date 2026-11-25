@@ -3793,8 +3793,8 @@ static wmOperatorStatus dash_modifier_segment_move_exec(bContext *C, wmOperator 
     return OPERATOR_CANCELLED;
   }
 
-  const DashSegmentMoveDirection direction = DashSegmentMoveDirection(
-      RNA_enum_get(op->ptr, "type"));
+  const DashSegmentMoveDirection direction = RNA_enum_get<DashSegmentMoveDirection>(op->ptr,
+                                                                                    "type");
   switch (direction) {
     case DashSegmentMoveDirection::Up:
       if (dmd->segment_active_index == 0) {
@@ -4027,8 +4027,8 @@ static wmOperatorStatus time_modifier_segment_move_exec(bContext *C, wmOperator 
     return OPERATOR_CANCELLED;
   }
 
-  const TimeSegmentMoveDirection direction = TimeSegmentMoveDirection(
-      RNA_enum_get(op->ptr, "type"));
+  const TimeSegmentMoveDirection direction = RNA_enum_get<TimeSegmentMoveDirection>(op->ptr,
+                                                                                    "type");
   switch (direction) {
     case TimeSegmentMoveDirection::Up:
       if (tmd->segment_active_index == 0) {
