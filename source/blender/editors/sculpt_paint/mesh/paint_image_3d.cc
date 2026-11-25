@@ -1276,6 +1276,20 @@ static void prepare_scratch_tiles(ImageData &image_data)
         scratch.modified[i] = false;
       }
     }
+
+    BlurScratchTiles &blur_scratch = image_data.blur_scratch_tiles.lookup_or_add_cb(
+        item.key, [&]() {
+          const int64_t tiles_x = (image_buffer->x + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
+          const int64_t tiles_y = (image_buffer->y + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
+          return BlurScratchTiles(tiles_x * tiles_y);
+        });
+
+    for (const int i : blur_scratch.modified.index_range()) {
+      if (blur_scratch.modified[i]) {
+        blur_scratch.dilated_pixels[i].fill(false);
+        blur_scratch.modified[i] = false;
+      }
+    }
   }
 }
 
@@ -1669,47 +1683,63 @@ static void do_apply_tile(const PaintBlendSettings &blend_settings,
 static int tile_pixel_to_image_pixel(const int img_width, const int tile_i, const int tile_pixel_i)
 {
   const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(tile_i, img_width);
-  const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
+  const int2 tile_img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
 
   const int scratch_tile_x = tile_pixel_i % SCRATCH_TILE_SIZE;
   const int scratch_tile_y = tile_pixel_i / SCRATCH_TILE_SIZE;
 
-  return (img_start.y + scratch_tile_y) * img_width + img_start.x + scratch_tile_x;
+  return (tile_img_start.y + scratch_tile_y) * img_width + tile_img_start.x + scratch_tile_x;
 }
 
-static IndexMask get_surrounding_colors(const ImBuf *imbuf,
-                                        const int pixel_i,
-                                        const int side,
-                                        IndexMaskMemory &memory,
-                                        Array<float4, 64> &r_colors)
+struct ScratchTileSource {
+  int scratch_tile_i = 0;
+  int tile_pixel_i = 0;
+};
+
+static ScratchTileSource image_xy_to_tile_index_and_pixel(const int2 pixel_xy, const int img_width)
+{
+  const int tile_x = pixel_xy.x / SCRATCH_TILE_SIZE;
+  const int tile_y = pixel_xy.y / SCRATCH_TILE_SIZE;
+
+  const int scratch_tiles_width = img_width / SCRATCH_TILE_SIZE;
+  const int tile_index = tile_y * scratch_tiles_width + tile_x;
+
+  const int tile_pixel_x = pixel_xy.x % SCRATCH_TILE_SIZE;
+  const int tile_pixel_y = pixel_xy.y % SCRATCH_TILE_SIZE;
+
+  const int tile_pixel_index = tile_pixel_y * SCRATCH_TILE_SIZE + tile_pixel_x;
+  return {tile_index, tile_pixel_index};
+}
+
+static IndexMask get_surrounding_colors_x_axis(const ImBuf *imbuf,
+                                               const int pixel_i,
+                                               const int side,
+                                               IndexMaskMemory &memory,
+                                               Array<float4, 64> &r_colors)
 {
   BLI_assert(side % 2 == 1);
-  Array<float4, 64> img_colors(side * side);
+  Array<float4, 64> img_colors(side);
   Span<float4> buffer(reinterpret_cast<const float4 *>(imbuf->float_buffer.data),
                       IMB_get_pixel_count(imbuf));
-  BitVector<> valid_colors(side * side);
+  BitVector<> valid_colors(side);
 
   const int img_width = imbuf->x;
-  const int img_height = imbuf->y;
   const int pixel_x = pixel_i % img_width;
   const int pixel_y = pixel_i / img_width;
 
   const int radius = side / 2;
 
-  for (const int y : IndexRange(side)) {
-    for (const int x : IndexRange(side)) {
-      const int neighbor_x = pixel_x + x - radius;
-      const int neighbor_y = pixel_y + y - radius;
+  for (const int x : IndexRange(side)) {
+    const int neighbor_x = pixel_x + x - radius;
 
-      if (neighbor_x < 0 || neighbor_y < 0 || neighbor_x >= img_width || neighbor_y >= img_height)
-      {
-        valid_colors[y * side + x].set(false);
-        img_colors[y * side + x] = float4(0.0f);
-      }
-      else {
-        valid_colors[y * side + x].set(true);
-        img_colors[y * side + x] = buffer[neighbor_y * img_width + neighbor_x];
-      }
+    /* TODO: This should be replaced with border extension, not clamping */
+    if (neighbor_x < 0 || neighbor_x >= img_width) {
+      valid_colors[x].set(false);
+      img_colors[x] = float4(0.0f);
+    }
+    else {
+      valid_colors[x].set(true);
+      img_colors[x] = buffer[pixel_y * img_width + neighbor_x];
     }
   }
 
@@ -1719,11 +1749,11 @@ static IndexMask get_surrounding_colors(const ImBuf *imbuf,
   return IndexMask::from_bits(valid_colors, memory);
 }
 
-static float4 calc_2d_average(const ImBuf *imbuf, const int pixel_i, const int side)
+static float4 calc_1d_average_x_axis(const ImBuf *imbuf, const int pixel_i, const int side)
 {
   IndexMaskMemory memory;
-  Array<float4, 64> scene_linear_colors(side * side);
-  const IndexMask valid_colors = get_surrounding_colors(
+  Array<float4, 64> scene_linear_colors(side);
+  const IndexMask valid_colors = get_surrounding_colors_x_axis(
       imbuf, pixel_i, side, memory, scene_linear_colors);
 
   BLI_assert(valid_colors.size() > 0);
@@ -1733,10 +1763,90 @@ static float4 calc_2d_average(const ImBuf *imbuf, const int pixel_i, const int s
 
   return math::safe_divide(accum, float(valid_colors.size()));
 }
+static IndexMask get_surrounding_colors_y_axis(const ImBuf *imbuf,
+                                               const Vector<Vector<float4>, 0> &color_tiles,
+                                               const int pixel_i,
+                                               const int side,
+                                               IndexMaskMemory &memory,
+                                               Array<float4, 64> &r_colors)
+{
+  BLI_assert(side % 2 == 1);
+  Array<float4, 64> img_colors(side);
+  BitVector<> valid_colors(side);
 
-static void calc_average_color(ImageData &image_data,
-                               const image::TileNumber tile_number,
-                               const int radius)
+  const int img_width = imbuf->x;
+  const int pixel_x = pixel_i % img_width;
+  const int pixel_y = pixel_i / img_width;
+
+  const int radius = side / 2;
+
+  for (const int y : IndexRange(side)) {
+    const int neighbor_y = pixel_y + y - radius;
+
+    auto [scratch_tile_i,
+          tile_pixel_i] = image_xy_to_tile_index_and_pixel(int2(pixel_x, neighbor_y), img_width);
+
+    /* TODO: This should be replaced with border extension, not clamping */
+    if (neighbor_y < 0 || neighbor_y >= img_width) {
+      valid_colors[y].set(false);
+      img_colors[y] = float4(0.0f);
+    }
+    else {
+      valid_colors[y].set(true);
+      img_colors[y] = color_tiles[scratch_tile_i][tile_pixel_i];
+    }
+  }
+
+  r_colors = img_colors;
+
+  return IndexMask::from_bits(valid_colors, memory);
+}
+
+static float4 calc_1d_average_y_axis(const ImBuf *imbuf,
+                                     const Vector<Vector<float4>, 0> &color_tiles,
+                                     const int pixel_i,
+                                     const int side)
+{
+  IndexMaskMemory memory;
+  Array<float4, 64> scene_linear_colors(side);
+  const IndexMask valid_colors = get_surrounding_colors_y_axis(
+      imbuf, color_tiles, pixel_i, side, memory, scene_linear_colors);
+
+  BLI_assert(valid_colors.size() > 0);
+
+  float4 accum(0.0);
+  valid_colors.foreach_index([&](const int i) { accum += scene_linear_colors[i]; });
+
+  return math::safe_divide(accum, float(valid_colors.size()));
+}
+
+static void activate_single_blur_scratch_tile(ImageData &image_data,
+                                              BlurScratchTiles &scratch,
+                                              const int tile_index)
+{
+  std::atomic_ref<bool>(scratch.modified[tile_index]).store(true, std::memory_order_relaxed);
+
+  std::atomic_ref<uint32_t> allocated(scratch.allocated[tile_index]);
+  if (allocated.load(std::memory_order_acquire)) {
+    return;
+  }
+
+  {
+    std::scoped_lock allocate_lock(image_data.blur_scratch_mutex);
+
+    if (allocated.load(std::memory_order_relaxed)) {
+      return;
+    }
+
+    scratch.colors_secondary[tile_index].reinitialize(SCRATCH_TILE_AREA);
+    scratch.dilated_pixels[tile_index].resize(SCRATCH_TILE_AREA, false);
+    allocated.store(1, std::memory_order_release);
+  }
+}
+
+static void calc_blurred_pixels(ImageData &image_data,
+                                const image::TileNumber tile_number,
+                                const int radius)
 {
   const int side = radius * 2 + 1;
   PRF_scope(ProfileCategory::Editor);
@@ -1753,6 +1863,7 @@ static void calc_average_color(ImageData &image_data,
   }
 
   ScratchTiles &scratch = image_data.scratch_tiles.lookup(tile_number);
+  BlurScratchTiles &blur_scratch = image_data.blur_scratch_tiles.lookup(tile_number);
 
   IndexMaskMemory memory;
   const IndexMask modified_tiles = IndexMask::from_predicate(
@@ -1761,10 +1872,10 @@ static void calc_average_color(ImageData &image_data,
       });
 
   const int img_width = image_buffer->x;
+  const int img_height = image_buffer->y;
   modified_tiles.foreach_index(
       [&](const int scratch_tile_i) {
-        PRF_scope_with_name("calc_average_color_tile", ProfileCategory::Editor);
-        MutableSpan<float4> scratch_tile_colors = scratch.colors[scratch_tile_i];
+        PRF_scope_with_name("dilate_tile_for_blur", ProfileCategory::Editor);
         Span<float> scratch_tile_factors = scratch.factors[scratch_tile_i];
 
         IndexMaskMemory tile_memory;
@@ -1777,16 +1888,89 @@ static void calc_average_color(ImageData &image_data,
           return;
         }
 
-        pixels_to_fill.foreach_index(
-            [&](const int tile_pixel_i) {
-              scratch_tile_colors[tile_pixel_i] = calc_2d_average(
-                  image_buffer,
-                  tile_pixel_to_image_pixel(img_width, scratch_tile_i, tile_pixel_i),
-                  side);
-            },
-            exec_mode::grain_size(256));
+        /* Dilate in the "y" direction for the first pass. */
+        pixels_to_fill.foreach_index([&](const int tile_pixel_i) {
+          const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, img_width);
+          const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
+
+          const int scratch_tile_x = tile_pixel_i % SCRATCH_TILE_SIZE;
+          const int scratch_tile_y = tile_pixel_i / SCRATCH_TILE_SIZE;
+
+          int img_x = img_start.x + scratch_tile_x;
+          int img_y = img_start.y + scratch_tile_y;
+          for (const int y : IndexRange(side)) {
+            const int dilated_y = img_y + y - radius;
+            if (dilated_y >= 0 || dilated_y < img_height) {
+              auto [scratch_tile_i, tile_pixel_i] = image_xy_to_tile_index_and_pixel(
+                  int2(img_x, dilated_y), img_width);
+
+              /* TODO: Maybe the majority of these should be done alongside the original data,
+               * rather than in this loop to avoid contention? */
+              activate_single_blur_scratch_tile(image_data, blur_scratch, scratch_tile_i);
+              blur_scratch.dilated_pixels[scratch_tile_i][tile_pixel_i] = true;
+            }
+          }
+        });
       },
       exec_mode::grain_size(1));
+
+  /* Do the first pass in the "x-axis", on the dilated pixels. This reads the color-managed image
+   * colors but writes into scene-linear float. */
+  const IndexMask first_blur_pass_tiles = IndexMask::from_predicate(
+      blur_scratch.modified.index_range(), memory, [&](const int scratch_tile_i) {
+        return blur_scratch.modified[scratch_tile_i];
+      });
+  first_blur_pass_tiles.foreach_index([&](const int scratch_tile_i) {
+    PRF_scope_with_name("first_blur_pass_tile", ProfileCategory::Editor);
+    Span<bool> dilated_pixels = blur_scratch.dilated_pixels[scratch_tile_i];
+    MutableSpan<float4> colors = blur_scratch.colors_secondary[scratch_tile_i];
+
+    IndexMaskMemory tile_memory;
+    const IndexMask pixels_to_fill = IndexMask::from_bools(
+        dilated_pixels.index_range(), dilated_pixels, tile_memory);
+
+    if (pixels_to_fill.is_empty()) {
+      return;
+    }
+
+    /* TODO: Group this into known horizontal spans so we can do a sliding average rather than
+     * continually requesting texture data. */
+    /* Average the vertically dilated pixels in the X-axis */
+    pixels_to_fill.foreach_index([&](const int tile_pixel_i) {
+      colors[tile_pixel_i] = calc_1d_average_x_axis(
+          image_buffer, tile_pixel_to_image_pixel(img_width, scratch_tile_i, tile_pixel_i), side);
+    });
+  });
+
+  /* Do the second pass in the "y-axis", on the intermediate values. This reads and writes
+   * scene-linear color. */
+  modified_tiles.foreach_index([&](const int scratch_tile_i) {
+    PRF_scope_with_name("second_blur_pass_tile", ProfileCategory::Editor);
+    Span<float> scratch_tile_factors = scratch.factors[scratch_tile_i];
+    MutableSpan<float4> colors = scratch.colors[scratch_tile_i];
+
+    IndexMaskMemory tile_memory;
+    const IndexMask pixels_to_fill = IndexMask::from_predicate(
+        scratch_tile_factors.index_range(), tile_memory, [&](const int tile_pixel_i) {
+          return scratch_tile_factors[tile_pixel_i] != 0.0f;
+        });
+
+    if (pixels_to_fill.is_empty()) {
+      return;
+    }
+
+    /* TODO: Group this into known vertical spans so we can do a sliding average rather than
+     * continually requesting texture data. This may be less important with both the tile structure
+     * and the lack of color-space management compared to the x-axis pass */
+    /* Average the previously averaged pixels in the y-axis. */
+    pixels_to_fill.foreach_index([&](const int tile_pixel_i) {
+      colors[tile_pixel_i] = calc_1d_average_y_axis(
+          image_buffer,
+          blur_scratch.colors_secondary,
+          tile_pixel_to_image_pixel(img_width, scratch_tile_i, tile_pixel_i),
+          side);
+    });
+  });
 }
 
 /** \} */
@@ -2087,7 +2271,7 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
 
   threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
     for (const int udim_tile_i : range) {
-      calc_average_color(image_data, dirty_tiles[udim_tile_i], brush.blur_kernel_radius);
+      calc_blurred_pixels(image_data, dirty_tiles[udim_tile_i], brush.blur_kernel_radius);
     }
   });
 
