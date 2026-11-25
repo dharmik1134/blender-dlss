@@ -1,0 +1,1 @@
+Referenced by commit 2ab5fed95fa93f3b4f15a9b61661c1e9c1e49563, Fix: Metal frame capture error may read an uninitialized pointer
