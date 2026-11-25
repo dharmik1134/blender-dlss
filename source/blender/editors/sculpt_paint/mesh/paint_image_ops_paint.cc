@@ -567,8 +567,7 @@ bool ExperimentalTexturePaintStroke::test_start(wmOperator *op, float2 mouse)
 
   mode_data_ = std::move(texture_paint_data);
 
-  if (this->brush->image_brush_type == IMAGE_PAINT_BRUSH_TYPE_DRAW)
-  {
+  if (this->brush->image_brush_type == IMAGE_PAINT_BRUSH_TYPE_DRAW) {
     BKE_curvemapping_init(this->brush->curve_rand_hue);
     BKE_curvemapping_init(this->brush->curve_rand_saturation);
     BKE_curvemapping_init(this->brush->curve_rand_value);
@@ -672,15 +671,13 @@ static void do_brush_action(const Depsgraph &depsgraph,
     return;
   }
 
-/* TODO: Automasking support */
-#if 0
   if (auto_mask::is_enabled(image_paint_settings.paint, ob, &brush)) {
-    auto_mask::Cache &cache = auto_mask::stroke_cache_ensure(depsgraph, image_paint_settings.paint,
-  &brush, ob); if (cache.settings.flags & BRUSH_AUTOMASKING_CAVITY_ALL) {
-      cache.calc_cavity_factor(depsgraph, ob, node_mask);
+    auto_mask::Cache &automasking = auto_mask::stroke_cache_ensure(
+        depsgraph, image_paint_settings.paint, &brush, ob);
+    if (automasking.settings.flags & BRUSH_AUTOMASKING_CAVITY_ALL) {
+      automasking.calc_cavity_factor(depsgraph, ob, node_mask);
     }
   }
-#endif
 
   /* TODO: Sculpt normal */
   /* TODO: Brush local mat */

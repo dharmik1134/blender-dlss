@@ -37,7 +37,7 @@ Block *block_func_CURVE_MAPPING(bContext *C, PopupBlockHandle *handle, void *arg
   template_curve_mapping(&layout,
                          &but->rnapoin,
                          RNA_property_identifier(but->rnaprop),
-                         but->type,
+                         but->labels,
                          but->levels,
                          but->brush,
                          but->neg_slope,

@@ -112,7 +112,8 @@ static void node_buts_mix_rgb(ui::Layout &layout, bContext * /*C*/, PointerRNA *
 
 static void node_buts_time(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
-  template_curve_mapping(&layout, ptr, "curve", 's', false, false, false, false, false);
+  template_curve_mapping(
+      &layout, ptr, "curve", ui::CurveMappingLabels::None, false, false, false, false, false);
 }
 
 static void node_buts_colorramp(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -122,12 +123,14 @@ static void node_buts_colorramp(ui::Layout &layout, bContext * /*C*/, PointerRNA
 
 static void node_buts_curvevec(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
-  template_curve_mapping(&layout, ptr, "mapping", 'v', false, false, false, false, false);
+  template_curve_mapping(
+      &layout, ptr, "mapping", ui::CurveMappingLabels::XYZ, false, false, false, false, false);
 }
 
 static void node_buts_curvefloat(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
-  template_curve_mapping(&layout, ptr, "mapping", 0, false, false, false, false, false);
+  template_curve_mapping(
+      &layout, ptr, "mapping", ui::CurveMappingLabels::None, false, false, false, false, false);
 }
 
 }  // namespace ed::space_node
@@ -162,8 +165,15 @@ static void node_buts_curvecol(ui::Layout &layout, bContext * /*C*/, PointerRNA 
 
   /* "Tone" (Standard/Film-like) only used in the Compositor. */
   bNodeTree *ntree = id_cast<bNodeTree *>(ptr->owner_id);
-  template_curve_mapping(
-      &layout, ptr, "mapping", 'c', false, false, false, (ntree->type == NTREE_COMPOSIT), false);
+  template_curve_mapping(&layout,
+                         ptr,
+                         "mapping",
+                         ui::CurveMappingLabels::CRGB,
+                         false,
+                         false,
+                         false,
+                         (ntree->type == NTREE_COMPOSIT),
+                         false);
 }
 
 static void node_buts_normal(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -569,7 +579,8 @@ static void node_composit_buts_huecorrect(ui::Layout &layout, bContext * /*C*/, 
     cumap->flag &= ~CUMA_DRAW_SAMPLE;
   }
 
-  template_curve_mapping(&layout, ptr, "mapping", 'h', false, false, false, false, false);
+  template_curve_mapping(
+      &layout, ptr, "mapping", ui::CurveMappingLabels::HSV, false, false, false, false, false);
 }
 
 static void node_composit_buts_combsep_color(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -1528,8 +1539,14 @@ static void std_node_socket_draw(
           if (default_value->curve_mapping) {
             ui::Layout &row = layout->split(0.4f, false);
             row.label(label, ICON_NONE);
-            ui::template_curve_mapping_preview(
-                &row, ptr, "curve_mapping", 0, false, false, false, false);
+            ui::template_curve_mapping_preview(&row,
+                                               ptr,
+                                               "curve_mapping",
+                                               ui::CurveMappingLabels::None,
+                                               false,
+                                               false,
+                                               false,
+                                               false);
           }
           else {
             draw_node_socket_without_value(layout, sock, label_or_empty);
@@ -1540,8 +1557,14 @@ static void std_node_socket_draw(
           if (default_value->curve_mapping) {
             ui::Layout &row = layout->split(0.4f, false);
             row.label(label, ICON_NONE);
-            ui::template_curve_mapping_preview(
-                &row, ptr, "curve_mapping", 'v', false, false, false, false);
+            ui::template_curve_mapping_preview(&row,
+                                               ptr,
+                                               "curve_mapping",
+                                               ui::CurveMappingLabels::XYZ,
+                                               false,
+                                               false,
+                                               false,
+                                               false);
           }
           else {
             draw_node_socket_without_value(layout, sock, label_or_empty);
@@ -1552,8 +1575,14 @@ static void std_node_socket_draw(
           if (default_value->curve_mapping) {
             ui::Layout &row = layout->split(0.4f, false);
             row.label(label, ICON_NONE);
-            ui::template_curve_mapping_preview(
-                &row, ptr, "curve_mapping", 'c', false, false, false, false);
+            ui::template_curve_mapping_preview(&row,
+                                               ptr,
+                                               "curve_mapping",
+                                               ui::CurveMappingLabels::CRGB,
+                                               false,
+                                               false,
+                                               false,
+                                               false);
           }
           else {
             draw_node_socket_without_value(layout, sock, label_or_empty);
@@ -1680,23 +1709,44 @@ static void std_node_socket_interface_draw(ID *id,
         case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
           if (socket_data.curve_mapping) {
             ui::Layout &col = layout->column(false);
-            ui::template_curve_mapping(
-                &col, &ptr, "curve_mapping", 0, false, false, false, false, false);
+            ui::template_curve_mapping(&col,
+                                       &ptr,
+                                       "curve_mapping",
+                                       ui::CurveMappingLabels::None,
+                                       false,
+                                       false,
+                                       false,
+                                       false,
+                                       false);
           }
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
           if (socket_data.curve_mapping) {
             ui::Layout &col = layout->column(false);
-            ui::template_curve_mapping(
-                &col, &ptr, "curve_mapping", 'v', false, false, false, false, false);
+            ui::template_curve_mapping(&col,
+                                       &ptr,
+                                       "curve_mapping",
+                                       ui::CurveMappingLabels::XYZ,
+                                       false,
+                                       false,
+                                       false,
+                                       false,
+                                       false);
           }
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
           ui::Layout &col = layout->column(false);
-          ui::template_curve_mapping(
-              &col, &ptr, "curve_mapping", 'c', false, false, false, false, false);
+          ui::template_curve_mapping(&col,
+                                     &ptr,
+                                     "curve_mapping",
+                                     ui::CurveMappingLabels::CRGB,
+                                     false,
+                                     false,
+                                     false,
+                                     false,
+                                     false);
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {

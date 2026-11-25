@@ -495,10 +495,6 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       row.prop_search(socket_props_ptr, "value", ctx.bmain_ptr, "materials", name, ICON_MATERIAL);
       break;
     }
-    case SOCK_TEXTURE: {
-      row.prop_search(socket_props_ptr, "value", ctx.bmain_ptr, "textures", name, ICON_TEXTURE);
-      break;
-    }
     case SOCK_FONT: {
       PropertyRNA *prop = RNA_struct_find_property(socket_props_ptr, "value");
       if (prop && RNA_property_type(prop) == PROP_POINTER) {
@@ -593,18 +589,36 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
           return;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
-          ui::template_curve_mapping_preview(
-              &row, socket_props_ptr, "curve_mapping", 0, false, false, false, false);
+          ui::template_curve_mapping_preview(&row,
+                                             socket_props_ptr,
+                                             "curve_mapping",
+                                             ui::CurveMappingLabels::None,
+                                             false,
+                                             false,
+                                             false,
+                                             false);
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
-          ui::template_curve_mapping_preview(
-              &row, socket_props_ptr, "curve_mapping", 'v', false, false, false, false);
+          ui::template_curve_mapping_preview(&row,
+                                             socket_props_ptr,
+                                             "curve_mapping",
+                                             ui::CurveMappingLabels::XYZ,
+                                             false,
+                                             false,
+                                             false,
+                                             false);
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
-          ui::template_curve_mapping_preview(
-              &row, socket_props_ptr, "curve_mapping", 'c', false, false, false, false);
+          ui::template_curve_mapping_preview(&row,
+                                             socket_props_ptr,
+                                             "curve_mapping",
+                                             ui::CurveMappingLabels::CRGB,
+                                             false,
+                                             false,
+                                             false,
+                                             false);
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP:
@@ -999,7 +1013,11 @@ void draw_geometry_nodes_operator_redo_ui(const bContext &C,
   ctx.input_usages.reinitialize(tree.interface_inputs().size());
   ctx.output_usages.reinitialize(tree.interface_outputs().size());
   nodes::socket_usage_inference::infer_group_interface_inputs_usage(
-      tree, *ctx.properties_ptr, ctx.input_usages, ctx.output_usages);
+      ValueInferenceContext::GeometryNodesOperator,
+      tree,
+      *ctx.properties_ptr,
+      ctx.input_usages,
+      ctx.output_usages);
   draw_interface_panel_content(
       C,
       layout,

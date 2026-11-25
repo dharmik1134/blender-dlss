@@ -235,18 +235,36 @@ static void draw_property_for_socket(
           return;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
-          template_curve_mapping_preview(
-              &row, &input_ptr, "curve_mapping", 0, false, false, false, false);
+          template_curve_mapping_preview(&row,
+                                         &input_ptr,
+                                         "curve_mapping",
+                                         CurveMappingLabels::None,
+                                         false,
+                                         false,
+                                         false,
+                                         false);
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
-          template_curve_mapping_preview(
-              &row, &input_ptr, "curve_mapping", 'v', false, false, false, false);
+          template_curve_mapping_preview(&row,
+                                         &input_ptr,
+                                         "curve_mapping",
+                                         CurveMappingLabels::XYZ,
+                                         false,
+                                         false,
+                                         false,
+                                         false);
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
-          template_curve_mapping_preview(
-              &row, &input_ptr, "curve_mapping", 'c', false, false, false, false);
+          template_curve_mapping_preview(&row,
+                                         &input_ptr,
+                                         "curve_mapping",
+                                         CurveMappingLabels::CRGB,
+                                         false,
+                                         false,
+                                         false,
+                                         false);
           break;
         }
         case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
@@ -272,7 +290,10 @@ static void draw_effect_inputs(const bContext &C, PointerRNA &effect_ptr, ui::La
   Array<nodes::socket_usage_inference::SocketUsage> input_usages;
   input_usages.reinitialize(effect.node_group->interface_inputs().size());
   nodes::socket_usage_inference::infer_group_interface_inputs_usage(
-      *effect.node_group, properties_ptr, input_usages);
+      nodes::ValueInferenceContext::CompositorSceneEffect,
+      *effect.node_group,
+      properties_ptr,
+      input_usages);
 
   for (const bNodeTreeInterfaceItem *item : effect.node_group->tree_interface.root_panel.items()) {
     switch (item->item_type) {

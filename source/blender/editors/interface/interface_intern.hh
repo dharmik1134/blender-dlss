@@ -574,7 +574,7 @@ struct ButtonCurveMapping : public Button {
 
   /* These properties are forwarded to #template_curve_mapping in the popup when this button is
    * only a preview. */
-  char type;
+  CurveMappingLabels labels;
   bool levels;
   bool brush;
   bool neg_slope;
@@ -1952,6 +1952,8 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
 }  // namespace internal
 void panel_region_width_set(ARegion *region, const float aspect, int unscaled_size);
 void region_panels_sort_for_search_filter_visibility_change(bContext *C, const ARegion *region);
+
+void template_id_menu();
 
 }  // namespace ui
 }  // namespace blender
