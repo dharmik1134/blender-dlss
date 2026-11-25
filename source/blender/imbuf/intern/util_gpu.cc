@@ -23,6 +23,7 @@
 #include "CLG_log.h"
 
 #include "GPU_capabilities.hh"
+#include "GPU_state.hh"
 #include "GPU_texture.hh"
 
 #include "IMB_colormanagement.hh"
@@ -683,6 +684,26 @@ static void imb_gpu_texture_update_region(gpu::Texture *tex,
   }
 }
 
+/* Wait until updates to the GPU texture of the image buffer are done. This is a GPU-side wait and
+ * does not block CPU. Assumes the image GPU mutex is held. */
+static void imb_gpu_texture_wait_update(const ImBuf *image_buffer)
+{
+  if (image_buffer->gpu.update_fence) {
+    GPU_fence_wait(image_buffer->gpu.update_fence);
+  }
+}
+
+/* Signals that updates to the GPU texture of the image buffer are done. Assumes the image GPU
+ * mutex is held. */
+static void imb_gpu_texture_signal_update(ImBuf *image_buffer)
+{
+  if (!image_buffer->gpu.update_fence) {
+    image_buffer->gpu.update_fence = GPU_fence_create();
+  }
+  GPU_fence_signal(image_buffer->gpu.update_fence);
+  GPU_flush();
+}
+
 void IMB_gpu_texture_apply_partial_update(gpu::Texture *tex,
                                           ImBuf *ibuf,
                                           const bool store_premultiplied,
@@ -738,6 +759,7 @@ void IMB_gpu_texture_apply_partial_update(gpu::Texture *tex,
                                           compute_chunks ? BitSpan(modified_chunks) :
                                                            BitSpan(changes.modified_chunks));
   GPU_texture_unbind(tex);
+  imb_gpu_texture_signal_update(ibuf);
 }
 
 static void imb_gpu_texture_apply_partial_updates(ImBuf *ibuf, const bool use_premult)
@@ -793,6 +815,7 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
     if (ibuf->gpu.texture != nullptr) {
       ibuf->gpu.lastused = BLI_time_now_seconds_i();
       GPU_texture_ref(ibuf->gpu.texture);
+      imb_gpu_texture_wait_update(ibuf);
       return ibuf->gpu.texture;
     }
   }
@@ -820,6 +843,8 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
   ibuf->gpu.texture = tex;
   ibuf->gpu.lastused = BLI_time_now_seconds_i();
   GPU_texture_ref(tex);
+  imb_gpu_texture_signal_update(ibuf);
+
   return tex;
 }
 
@@ -842,6 +867,10 @@ void IMB_free_gpu_textures(ImBuf *ibuf)
   if (ibuf->gpu.texture) {
     GPU_texture_free(ibuf->gpu.texture);
     ibuf->gpu.texture = nullptr;
+  }
+  if (ibuf->gpu.update_fence) {
+    GPU_fence_free(ibuf->gpu.update_fence);
+    ibuf->gpu.update_fence = nullptr;
   }
   ibuf->gpu.flag &= ~IMB_GPU_LOAD_FAILED;
   ibuf->gpu.partial_update_changeset_id = -1;

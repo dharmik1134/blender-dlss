@@ -25,6 +25,8 @@
 
 namespace blender {
 
+struct GPUFence;
+
 namespace gpu {
 class Texture;
 }
@@ -160,6 +162,9 @@ struct ImBufGPU {
 
   /** Mutex guarding access to #texture, #lastused, and #flag. */
   blender::Mutex mutex;
+
+  /** A GPU fence to synchronize changes to textures across threads. */
+  GPUFence *update_fence = nullptr;
 };
 
 /** \} */
