@@ -1,2 +1,3 @@
 Referenced by commit 8670d139c74, Fix: Metal framebuffer completeness errors silent in release builds
 Referenced by issue #165742, Fix: Metal framebuffer completeness errors silent in release builds
+Referenced by commit 4f4e0eb2fa954397a5a5a6339ac03014a125afe0, Fix: Metal passes a null string to the log when a PSO fails to compile
