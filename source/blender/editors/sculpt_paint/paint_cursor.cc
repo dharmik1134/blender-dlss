@@ -554,7 +554,7 @@ static bool paint_draw_tex_overlay(Paint *paint,
       else {
         GPU_matrix_translate_2fv(brush->mask_stencil_pos);
       }
-      GPU_matrix_rotate_2d(RAD2DEGF(brush->tip_settings.angle));
+      GPU_matrix_rotate_2d(RAD2DEGF(mtex->stencil_angle));
     }
 
     /* Set quad color. Colored overlay does not get blending. */

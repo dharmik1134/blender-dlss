@@ -152,14 +152,13 @@ static void stencil_set_target(StencilControlData *scd)
   Brush *br = scd->br;
   float mdiff[2];
 
-  scd->init_rot = br->tip_settings.angle;
-  scd->rot_target = &br->tip_settings.angle;
-
   if (scd->mask) {
     copy_v2_v2(scd->init_sdim, br->mask_stencil_dimension);
     copy_v2_v2(scd->init_spos, br->mask_stencil_pos);
 
+    scd->init_rot = br->mask_mtex.stencil_angle;
     scd->dim_target = br->mask_stencil_dimension;
+    scd->rot_target = &br->mask_mtex.stencil_angle;
     scd->pos_target = br->mask_stencil_pos;
 
     sub_v2_v2v2(mdiff, scd->init_mouse, br->mask_stencil_pos);
@@ -168,7 +167,9 @@ static void stencil_set_target(StencilControlData *scd)
     copy_v2_v2(scd->init_sdim, br->stencil_dimension);
     copy_v2_v2(scd->init_spos, br->stencil_pos);
 
+    scd->init_rot = br->mtex.stencil_angle;
     scd->dim_target = br->stencil_dimension;
+    scd->rot_target = &br->mtex.stencil_angle;
     scd->pos_target = br->stencil_pos;
 
     sub_v2_v2v2(mdiff, scd->init_mouse, br->stencil_pos);
@@ -483,9 +484,8 @@ static wmOperatorStatus stencil_reset_transform_exec(bContext *C, wmOperator *op
     return OPERATOR_CANCELLED;
   }
 
-  br->tip_settings.angle = 0;
-
   if (do_mask) {
+    br->mask_mtex.stencil_angle = 0;
     br->mask_stencil_pos[0] = 256;
     br->mask_stencil_pos[1] = 256;
 
@@ -493,6 +493,7 @@ static wmOperatorStatus stencil_reset_transform_exec(bContext *C, wmOperator *op
     br->mask_stencil_dimension[1] = 256;
   }
   else {
+    br->mtex.stencil_angle = 0;
     br->stencil_pos[0] = 256;
     br->stencil_pos[1] = 256;
 

@@ -1010,7 +1010,7 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     hasrgb = RE_texture_evaluate(mtex, point, thread, pool, false, false, &intensity, rgba);
   }
   else if (mtex->brush_map_mode == MTEX_MAP_MODE_STENCIL) {
-    float rotation = -br->tip_settings.angle;
+    float rotation = -mtex->stencil_angle;
     const float2 point_2d = point.xy();
     float x, y;
 
@@ -1121,7 +1121,7 @@ float BKE_brush_sample_masktex(const Paint *paint,
     return 1.0f;
   }
   if (mtex->brush_map_mode == MTEX_MAP_MODE_STENCIL) {
-    float rotation = -br->tip_settings.angle;
+    float rotation = -mtex->stencil_angle;
     const float2 point_2d = point;
     float x, y;
     float co[3];
