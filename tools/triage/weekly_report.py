@@ -72,6 +72,8 @@ else:
         del text
 
 
+# NOTE: We can't avoid using overly generic types as the data is from a JSON object,
+# so without additional checks / validation (which aren't worth it) we have to settle for the generic types.
 def push_commits_get(
         repo: dict[str, Any],
         content_json: dict[str, Any],
