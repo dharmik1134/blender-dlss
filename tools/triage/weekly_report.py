@@ -93,10 +93,12 @@ def push_commits_get(
     if repo.get("fork"):
         return commits
     # Unlikely, the compare URL is missing (or not in the expected format).
-    if not (compare := content_json.get("CompareURL", "").partition("/compare/")[2]):
+    compare = content_json.get("CompareURL", "").partition("/compare/")[2]
+    if not compare:
         return commits
     # The compare can fail, for a new branch for example (the base is a zero SHA).
-    if not (commits_all := gitea_json_compare_commits_get(repo["full_name"], compare)):
+    commits_all = gitea_json_compare_commits_get(repo["full_name"], compare)
+    if not commits_all:
         return commits
     return [
         {
@@ -225,7 +227,10 @@ def report_personal_weekly_get(
     repositories: dict[str, Repository] = {}
     # Commits are listed once per repository, even when pushed to multiple branches
     # (merging a release branch into main).
-    commits_seen: set[tuple[str, str]] = set()
+    commits_seen: set[tuple[
+        str,  # `repo["full_name"]`.
+        str,  # `SHA1`.
+    ]] = set()
 
     user_data: dict[str, Any] = gitea_user_get(username)
 
