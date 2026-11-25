@@ -57,12 +57,6 @@ struct AccelerationStructure {
         uint data1 = normals_buffers[mesh_index][vertex_index * 2 + 1];
         return gpu_attr_decode_short4_to_float4_snorm(data0, data1).xyz;
       }
-      case NORMAL_FORMAT_SFLOAT_32_32_32: {
-        uint base = vertex_index * 3;
-        return uintBitsToFloat(uint3(normals_buffers[mesh_index][base + 0],
-                                     normals_buffers[mesh_index][base + 1],
-                                     normals_buffers[mesh_index][base + 2]));
-      }
     }
     return float3(0.0f);
   }
