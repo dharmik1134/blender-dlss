@@ -6,6 +6,9 @@
  * \ingroup fbx
  */
 
+#include <algorithm>
+#include <cmath>
+
 #include "BKE_action.hh"
 #include "BKE_armature.hh"
 #include "BKE_lib_id.hh"
@@ -13,6 +16,7 @@
 
 #include "BLI_math_vector.hh"
 #include "BLI_stack.hh"
+#include "BLI_vector.hh"
 
 #include "DNA_object_types.h"
 
@@ -34,6 +38,9 @@ struct ArmatureImportContext {
 
   /* Bone lengths calculated by automatic bone orientation. */
   Map<const ufbx_node *, float> auto_bone_length;
+  /* Typical bone length of the current armature (zero if unknown). */
+  float typical_bone_length = 0.0f;
+
   /* Animated transform properties (translation, rotation, scale) of each node, in anim layer
    * order. Used to check whether a bone has translation animation. */
   struct NodeTransformAnim {
@@ -462,8 +469,11 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
     bone_size /= child_bone_count;
   }
   else {
-    /* This is leaf bone, set length to parent bone length. */
+    /* This is leaf bone, set length to min of (parent bone length, typical bone length). */
     bone_size = parent_bone_size;
+    if (this->typical_bone_length > 0.0f) {
+      bone_size = math::min(bone_size, this->typical_bone_length);
+    }
     /* If we do not have actual pose/skin matrix for this bone, apply local transform onto parent
      * matrix. */
     if (!this->mapping.bone_to_bind_matrix.contains(node)) {
@@ -623,6 +633,47 @@ static Set<const ufbx_node *> find_all_bones(const ufbx_node *root_node)
   return bones;
 }
 
+/* "Typical" bone length: median (over parent bones) of the distance to the
+ * farthest child joint. */
+static float estimate_typical_bone_length(const ufbx_node *armature_node,
+                                          const Set<const ufbx_node *> &bone_nodes,
+                                          const FbxElementMapping &mapping,
+                                          const ufbx_matrix &world_to_arm)
+{
+  /* Use one value per parent, so that several helper bones placed at or very near
+   * a joint (e.g. twist, sockets) do not  outvote the main joint chain. */
+  Vector<float> distances;
+  for (const ufbx_node *parent : bone_nodes) {
+    if (parent == armature_node) {
+      continue;
+    }
+    const ufbx_vec3 parent_head = mapping.get_node_bind_matrix(parent).cols[3];
+    float max_distance = 0.0f;
+    for (const ufbx_node *child : parent->children) {
+      /* Geometry transform helpers are not real joints, ignore them. */
+      if (!bone_nodes.contains(child) || child->is_geometry_transform_helper) {
+        continue;
+      }
+      const ufbx_vec3 head = mapping.get_node_bind_matrix(child).cols[3];
+      const ufbx_vec3 dir = {
+          .x = head.x - parent_head.x, .y = head.y - parent_head.y, .z = head.z - parent_head.z};
+      const ufbx_vec3 offset = ufbx_transform_direction(&world_to_arm, dir);
+      const float distance = math::length(float3(offset.x, offset.y, offset.z));
+      if (distance > auto_orient_min_length && std::isfinite(distance)) {
+        max_distance = math::max(max_distance, distance);
+      }
+    }
+    if (max_distance > 0.0f) {
+      distances.append(max_distance);
+    }
+  }
+  if (distances.is_empty()) {
+    return 0.0f;
+  }
+  std::ranges::sort(distances);
+  return (distances[(distances.size() - 1) / 2] + distances[distances.size() / 2]) * 0.5f;
+}
+
 void ArmatureImportContext::find_armatures(const ufbx_node *node)
 {
   const bool needs_arm = need_create_armature_for_node(node);
@@ -633,6 +684,11 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
         arm_obj, ufbx_identity_matrix);
 
     Set<const ufbx_node *> bone_nodes = find_all_bones(node);
+    this->typical_bone_length = estimate_typical_bone_length(
+        node, bone_nodes, this->mapping, world_to_arm);
+    const float standalone_bone_length = this->typical_bone_length > 0.0f ?
+                                             this->typical_bone_length :
+                                             1.0f;
 
     if (this->params.auto_bone_orientation) {
       this->calc_bone_orientations(node, bone_nodes, world_to_arm);
@@ -644,8 +700,13 @@ void ArmatureImportContext::find_armatures(const ufbx_node *node)
     this->mapping.node_to_name.add(node, BKE_id_name(arm_obj->id));
     for (const ufbx_node *fchild : node->children) {
       if (bone_nodes.contains(fchild)) {
-        create_armature_bones(
-            fchild, arm_obj, bone_nodes, nullptr, ufbx_identity_matrix, world_to_arm, 1.0f);
+        create_armature_bones(fchild,
+                              arm_obj,
+                              bone_nodes,
+                              nullptr,
+                              ufbx_identity_matrix,
+                              world_to_arm,
+                              standalone_bone_length);
       }
     }
 
