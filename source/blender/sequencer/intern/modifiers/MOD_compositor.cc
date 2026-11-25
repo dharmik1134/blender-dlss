@@ -70,8 +70,6 @@ void compositor_modifier_nodes_update_interface(Main &bmain,
   PointerRNA properties_ptr = RNA_pointer_create_discrete(
       &sequencer_scene.id, RNA_SequencerCompositorModifierProperties, &cmd);
   RNA_ensure_and_sync_system_properties(bmain, properties_ptr, *cmd.modifier.system_properties);
-  PointerRNA inputs_ptr = RNA_pointer_get(&properties_ptr, "inputs");
-  bke::compositor::validate_closure_input_properties(inputs_ptr, *cmd.node_group);
 
   DEG_id_tag_update(&sequencer_scene.id, ID_RECALC_SEQUENCER_STRIPS);
 }

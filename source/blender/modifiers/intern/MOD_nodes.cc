@@ -422,17 +422,6 @@ static void validate_property_values(Object &object, NodesModifierData &nmd)
         RNA_enum_set(&input_ptr, "type", int(nodes::GeometryNodesInputType::Fallback));
         RNA_enum_set(&input_ptr, "closure_type", int(CLOSURE_SOCKET_VALUE_TYPE_NONE));
       }
-
-      if (CurveMapping *curve_mapping =
-              RNA_pointer_get(&input_ptr, "curve_mapping").data_as<CurveMapping>())
-      {
-        if (socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE) {
-          curve_mapping->cur = 0;
-        }
-        else if (socket_value.type == CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE) {
-          curve_mapping->cur = std::clamp(curve_mapping->cur, 0, 2);
-        }
-      }
     }
   }
 }

@@ -180,8 +180,6 @@ const SceneCompositorEffect *get_effect_from_property(const PointerRNA &property
  * effect changes or the interface of the assigned node group changes. */
 void update_effect_node_group_interface(Main &main, Scene &scene, SceneCompositorEffect &effect);
 
-void validate_closure_input_properties(PointerRNA &inputs_ptr, const bNodeTree &node_group);
-
 /* --------------------------------------------------------------------
  * Query.
  */

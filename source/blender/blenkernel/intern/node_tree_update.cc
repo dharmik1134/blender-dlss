@@ -1004,12 +1004,6 @@ class NodeTreeMainUpdater {
         if (!socket_data.curve_mapping) {
           socket_data.curve_mapping = BKE_curvemapping_add(4, 0.0f, 0.0f, 1.0f, 1.0f);
         }
-        if (socket_data.type == CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE) {
-          socket_data.curve_mapping->cur = 0;
-        }
-        else if (socket_data.type == CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE) {
-          socket_data.curve_mapping->cur = std::min(socket_data.curve_mapping->cur, 2);
-        }
         break;
       }
       case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
