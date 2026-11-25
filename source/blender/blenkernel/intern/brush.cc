@@ -1534,6 +1534,13 @@ static void pressure_curve_ensure(CurveMapping *&curve,
 
 void pressure_curves_ensure(Brush &brush)
 {
+  /* The distance falloff curve is always enabled. */
+  if (brush.curve_distance_falloff == nullptr) {
+    const bool has_unsaved_changes = brush.has_unsaved_changes;
+    BKE_brush_curve_preset(&brush, CURVE_PRESET_SMOOTH);
+    brush.has_unsaved_changes = has_unsaved_changes;
+  }
+
   /* Curves are only allocated when they are needed, make sure that they exist when the
    * corresponding pressure option is enabled. */
   pressure_curve_ensure(brush.curve_size, brush.flag & BRUSH_SIZE_PRESSURE);
