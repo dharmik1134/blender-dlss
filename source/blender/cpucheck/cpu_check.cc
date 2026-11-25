@@ -10,6 +10,9 @@
 #if defined(WIN32)
 #  include <Windows.h>
 #  include <intrin.h>
+#else
+#  include <cstdio>
+#  include <cstdlib>
 #endif
 
 namespace blender {
@@ -90,9 +93,6 @@ BOOL WINAPI DllMain(HINSTANCE /*hinstDLL*/, DWORD fdwReason, LPVOID /*lpvReserve
   return TRUE;
 }
 #else
-#  include <cstdio>
-#  include <cstdlib>
-
 static __attribute__((constructor)) void cpu_check()
 {
 #  ifdef __x86_64
