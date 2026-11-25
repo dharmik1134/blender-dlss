@@ -594,7 +594,7 @@ static rcti blf_font_strikethrough_rect(FontBLF *font, const ft_pix pen_x_end, c
   ft_pix position;
   ft_pix thickness;
   {
-    std::lock_guard lock(ft_cache_size_mutex);
+    std::scoped_lock lock(ft_lib_mutex);
     blf_ensure_size(font);
     const FT_Fixed y_scale = font->ft_size->metrics.y_scale;
 
