@@ -311,11 +311,13 @@
 #define SHADOW_RENDER_MAP_BUF_SLOT 3
 #define SHADOW_PAGE_INFO_SLOT 4
 #define SHADOW_RENDER_VIEW_BUF_SLOT 5
-/* We don't have more engine slots (0-7) and the Draw module uses (8-11).
- * Slot limits only affects OpenGL, where ray queries are not available, so we should be fine. */
+/* We don't have more engine slots (0-7) and the Draw module uses (8-11) and (14-15) for debug.
+ * Slot limits don't apply to Vulkan, and this is only used for ray queries, so we should be fine
+ * for now. Metal is still limited to 16 slots, but the bounds buffer shouldn't be needed, since
+ * Metal supports tracing against BLAS directly. */
 #define AS_MESH_INFO_BUF_SLOT 12
 #define AS_INSTANCE_ID_MAP_BUF_SLOT 13
-// TODO: Should this be reserved along the other Draw Manager slots?
+/* 14 and 15 are reserved by DRW_DEBUG_DRAW_SLOT and DRW_DEBUG_DRAW_FEEDBACK_SLOT*/
 #define AS_OBJECT_BOUNDS_BUF_SLOT 16
 
 /* Only during pre-pass. */
