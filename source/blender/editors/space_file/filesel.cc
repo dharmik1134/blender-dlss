@@ -143,7 +143,7 @@ static void fileselect_ensure_updated_asset_params(SpaceFile *sfile)
   fileselect_initialize_params_common(sfile, base_params);
 }
 
-/** Returns the ID type filter for a given `filter_id_code` operator string property. */
+/** Returns the ID type filter for a given `filter_id_type` operator string property. */
 static std::optional<int> file_select_params_operator_id_type_filter(wmOperator *op)
 {
   PropertyRNA *filter_id_code_prop = RNA_struct_find_property(op->ptr, "filter_id_type");
