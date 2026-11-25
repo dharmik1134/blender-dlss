@@ -154,11 +154,13 @@ void BKE_libblock_runtime_ensure(ID &id);
 
 /**
  * Clear all data of the given ID that is not needed by a linked ID placeholder (the reference to
- * a linked ID stored in a blend-file), i.e. currently all of its pointers.
+ * a linked ID stored in a blend-file).
  *
- * Only clears the pointers, does not free anything.
+ * Only resets/clears fields in-place, does not free anything.
+ *
+ * \param is_undo: When true, preserve additional fields needed for memfile undo.
  */
-void BKE_libblock_link_placeholder_clear_data(ID &id);
+void BKE_libblock_link_placeholder_clear_data(ID &id, bool is_undo);
 
 /**
  * Set the #Main currently containing this ID, or null if it is not in any Main. Must be called

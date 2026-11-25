@@ -3618,16 +3618,6 @@ static bool read_libblock_undo_restore(
   return false;
 }
 
-#ifndef NDEBUG
-static bool link_placeholder_data_is_cleared(const ID &id)
-{
-  ID id_cleared;
-  memcpy(&id_cleared, &id, sizeof(ID));
-  BKE_libblock_link_placeholder_clear_data(id_cleared);
-  return memcmp(&id_cleared, &id, sizeof(ID)) == 0;
-}
-#endif
-
 /* This routine reads a datablock and its direct data, and advances bhead to
  * the next datablock. For library linked datablocks, only a placeholder will
  * be generated, to be replaced in read_library_linked_ids.
@@ -3698,14 +3688,14 @@ static BHead *read_libblock(FileData *fd,
     return blo_bhead_next(fd, bhead);
   }
 
-  if (bhead->code == ID_LINK_PLACEHOLDER) {
-    if (fd->fileversion > 504 || (fd->fileversion == 504 && fd->filesubversion >= 12)) {
-      BLI_assert(link_placeholder_data_is_cleared(*id));
+  if ((bhead->code == ID_LINK_PLACEHOLDER) && !(fd->flags & FD_FLAGS_IS_MEMFILE)) {
+    if (MAIN_VERSION_FILE_ATLEAST(fd->fd_bmain, 500, 51)) {
+      BLI_assert(id->next == nullptr && id->prev == nullptr);
     }
     else {
       /* Older versions could write placeholders with invalid pointers from the session that wrote
        * the file. */
-      BKE_libblock_link_placeholder_clear_data(*id);
+      BKE_libblock_link_placeholder_clear_data(*id, false);
     }
   }
 
@@ -6068,9 +6058,12 @@ static void read_library_linked_id(
   id->flag &= ~ID_FLAG_INDIRECT_WEAK_LINK;
 
   if (bhead) {
-    BLO_readfile_id_runtime_tags_for_write(*id).needs_expanding = true;
+    /* It is important to forward the placeholder ID read tags to the real read ID, but the
+     * placeholder ID itself should not be marked as 'not a placeholder anymore', so a local copy
+     * of its read tags needs to be made here. */
     ID_Readfile_Data::Tags id_read_tags = BLO_readfile_id_runtime_tags(*id);
     id_read_tags.is_link_placeholder = false;
+    id_read_tags.needs_expanding = true;
     // printf("read lib block %s\n", id->name);
     read_libblock(fd, mainvar, bhead, eID_Tag(id->tag), id_read_tags, false, r_id);
   }
@@ -6134,20 +6127,11 @@ static void read_library_linked_ids(FileData *basefd, FileData *fd, Main *mainva
          * libraries since multiple might be referencing this ID. */
         change_link_placeholder_to_real_ID_pointer(basefd, id, realid);
 
-        /* Transfer the readfile data from the placeholder to the real ID, but
-         * only if the real ID has no readfile data yet. The same realid may be
-         * referred to by multiple placeholders. */
-        if (realid && !realid->runtime->readfile_data) {
-          ID_Readfile_Data::Tags &realid_read_tags = BLO_readfile_id_runtime_tags_for_write(
-              *realid);
-          realid_read_tags = BLO_readfile_id_runtime_tags(*id);
-          realid_read_tags.is_link_placeholder = false;
-        }
-
         /* Ensure that the runtime pointer, and its 'readfile' sub-data, are properly freed, as
          * this ID placeholder does not go through versioning (the usual place where this data is
          * freed). The placeholder must still be tagged as such here, since it is only an ID
          * struct (see e.g. #id_can_have_animdata). */
+        BLI_assert(BLO_readfile_id_runtime_tags(*id).is_link_placeholder);
         BKE_libblock_free_data(id, false);
         MEM_delete(id);
 
