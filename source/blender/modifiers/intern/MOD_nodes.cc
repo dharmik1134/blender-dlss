@@ -6,6 +6,7 @@
  * \ingroup modifiers
  */
 
+#include <algorithm>
 #include <cstring>
 #include <fmt/format.h>
 #include <sstream>
@@ -213,6 +214,10 @@ static void update_depsgraph(ModifierData *md, const ModifierUpdateDepsgraphCont
       }
       case ID_VF: {
         DEG_add_vfont_relation(ctx->node, reinterpret_cast<VFont *>(id), "Nodes Modifier");
+        break;
+      }
+      case ID_SO: {
+        DEG_add_sound_relation(ctx->node, reinterpret_cast<bSound *>(id), "Nodes Modifier");
         break;
       }
       case ID_MA: {
@@ -1567,8 +1572,10 @@ static void add_missing_data_block_mappings(
 {
   const int old_num = bake.data_blocks_num;
   const int new_num = old_num + missing.size();
-  bake.data_blocks = reinterpret_cast<NodesModifierDataBlock *>(
-      MEM_realloc_zeroed(bake.data_blocks, sizeof(NodesModifierDataBlock) * new_num));
+  NodesModifierDataBlock *data_blocks = MEM_new_array<NodesModifierDataBlock>(new_num, __func__);
+  std::copy_n(bake.data_blocks, old_num, data_blocks);
+  MEM_delete(bake.data_blocks);
+  bake.data_blocks = data_blocks;
   for (const int i : missing.index_range()) {
     NodesModifierDataBlock &data_block = bake.data_blocks[old_num + i];
     const bke::bake::BakeDataBlockID &key = missing[i];
@@ -1881,8 +1888,8 @@ void NodesModifierUsageInferenceCache::ensure(const Object &object, const NodesM
   PointerRNA properties_ptr = RNA_pointer_get(&nmd_ptr, "properties");
 
   ResourceScope scope;
-  const Vector<nodes::InferenceValue> group_input_values =
-      nodes::get_geometry_nodes_input_inference_values(tree, properties_ptr, scope);
+  const Vector<nodes::InferenceValue> group_input_values = nodes::get_input_inference_values(
+      nodes::ValueInferenceContext::GeometryNodesModifier, tree, properties_ptr, scope);
 
   /* Compute the hash of the input values. This has to be done every time currently, because there
    * is no reliable callback yet that is called any of the modifier properties changes. */
