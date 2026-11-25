@@ -917,8 +917,20 @@ struct EraseOperationExecutor {
     });
 
     bke::CurvesGeometry input_curves = bke::CurvesGeometry(src);
-    input_curves.resize(src.points_num() + cut_pos2d.size(), src.curves_num() + 1);
-    input_curves.offsets_for_write().last() = src.points_num() + cut_pos2d.size();
+    input_curves.resize(src.points_num() + outline.points_num(),
+                        src.curves_num() + outline.curves_num());
+
+    const Span<int> outline_offsets = outline.offsets();
+    MutableSpan<int> input_offsets = input_curves.offsets_for_write().take_back(
+        outline.curves_num());
+    for (const int curve_i : outline.curves_range()) {
+      input_offsets[curve_i] = outline_offsets[curve_i + 1] + src.points_num();
+    }
+
+    const IndexRange clipping_points = IndexRange::from_begin_size(src.points_num(),
+                                                                   outline.points_num());
+    const IndexRange clipping_curves = IndexRange::from_begin_size(src.curves_num(),
+                                                                   outline.curves_num());
 
     bke::MutableAttributeAccessor attributes = input_curves.attributes_for_write();
 
@@ -926,18 +938,16 @@ struct EraseOperationExecutor {
 
     bke::SpanAttributeWriter<int> fill_ids = attributes.lookup_or_add_for_write_span<int>(
         "fill_id", bke::AttrDomain::Curve);
-    fill_ids.span.last() = bke::greasepencil::get_next_available_fill_id(fill_ids.span.varray());
+    fill_ids.span.slice(clipping_curves)
+        .fill(bke::greasepencil::get_next_available_fill_id(fill_ids.span.varray()));
 
     const bke::greasepencil::ShapeData shapes_data = bke::greasepencil::shapes_from_fill_ids(
         fill_ids.span.varray(), input_curves.curves_num());
 
     fill_ids.finish();
 
-    const IndexRange clipping_points = IndexRange::from_begin_size(src.points_num(),
-                                                                   cut_pos2d.size());
-    const IndexRange clipping_curves = IndexRange::from_single(src.curves_num());
-
     input_curves.fill_curve_types(clipping_curves, CURVE_TYPE_POLY);
+    input_curves.cyclic_for_write().slice(clipping_curves).fill(true);
 
     /* Initialize the rest of the attributes with default values. */
     bke::fill_attribute_range_default(attributes,
