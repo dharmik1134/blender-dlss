@@ -87,6 +87,7 @@
 
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
+#include "GPU_init_exit.hh"
 #include "WM_api.hh"
 
 #ifdef WITH_FREESTYLE
@@ -1968,6 +1969,16 @@ static void render_update_depsgraph(Render *re)
 
 static void render_init_depsgraph(Render *re)
 {
+  /* EEVEE/Workbench needs the subdivision decision (and other draw-cache state) into the evaluated
+   * meshes at depsgraph evaluation time, so the GPU backend must exist before the first evaluation
+   * or the first rendered scene silently falls back to CPU subdivision. */
+  if (G.background && !GPU_is_init()) {
+    RenderEngineType *engine_type = RE_engines_find(re->r.engine);
+    if (engine_type->flag & RE_USE_GPU_CONTEXT) {
+      WM_init_gpu_offscreen();
+    }
+  }
+
   Scene *scene = re->scene;
   ViewLayer *view_layer = BKE_view_layer_default_render(re->scene);
 

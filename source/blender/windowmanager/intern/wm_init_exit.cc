@@ -158,15 +158,21 @@ void WM_init_gpu_backend()
 
 void WM_init_gpu_offscreen()
 {
-  /* Must be called only once. */
-  BLI_assert(gpu_is_init == false);
-
   if (G.background) {
+    if (gpu_is_init) {
+      /* May be called several times (lazy draw-context paths and render pipeline init);
+       * only the first call does the work. */
+      return;
+    }
+
     /* Init on demand for background mode, already done for foreground mode. */
     WM_init_gpu_backend();
 
     /* Ghost is still not initialized elsewhere in background mode. */
     wm_ghost_init_background();
+  }
+  else {
+    BLI_assert(gpu_is_init == false); /* Must be called only once. */
   }
 
   if (!GPU_backend_supported()) {
