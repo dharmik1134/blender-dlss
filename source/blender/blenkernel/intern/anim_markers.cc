@@ -18,7 +18,7 @@ namespace blender {
 void TimeMarkers::shallow_copy_from(const TimeMarkers &src)
 {
   BLI_duplicatelist(&list, &src.list);
-  flags |= TIME_MARKERS_SHALLOW_COPY;
+  flag |= TIME_MARKERS_SHALLOW_COPY;
 }
 
 /** Used as a sorting function for markers. Sorts by frame number (ascending). */
@@ -51,7 +51,7 @@ static bool remove_without_free(TimeMarkers *markers, TimeMarker *marker)
 bool TimeMarkers::remove(TimeMarker *marker)
 {
   bool success = remove_without_free(this, marker);
-  if (flags & TIME_MARKERS_SHALLOW_COPY) {
+  if (flag & TIME_MARKERS_SHALLOW_COPY) {
     MEM_delete(marker);
   }
   else {
@@ -62,7 +62,7 @@ bool TimeMarkers::remove(TimeMarker *marker)
 
 void TimeMarkers::clear(const bool do_id_user)
 {
-  if (flags & TIME_MARKERS_SHALLOW_COPY) {
+  if (flag & TIME_MARKERS_SHALLOW_COPY) {
     list.free_no_destruct();
   }
   else {
@@ -146,8 +146,8 @@ TimeMarker *TimeMarkers::find_nearest(const float frame)
 
 void TimeMarkers::move_to(TimeMarker *marker, TimeMarkers &destination)
 {
-  BLI_assert_msg((flags & TIME_MARKERS_SHALLOW_COPY) ==
-                     (destination.flags & TIME_MARKERS_SHALLOW_COPY),
+  BLI_assert_msg((flag & TIME_MARKERS_SHALLOW_COPY) ==
+                     (destination.flag & TIME_MARKERS_SHALLOW_COPY),
                  "TimeMarkers ownership must be equal between source and destination");
   remove_without_free(this, marker);
   destination.add(marker);

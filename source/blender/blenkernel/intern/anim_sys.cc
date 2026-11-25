@@ -4003,7 +4003,7 @@ void BKE_time_markers_copy(TimeMarkers &markers_dst,
                            const int flag)
 {
   markers_dst.shallow_copy_from(markers_src);
-  markers_dst.flags &= ~TIME_MARKERS_SHALLOW_COPY;
+  markers_dst.flag &= ~TIME_MARKERS_SHALLOW_COPY;
 
   for (TimeMarker &marker : markers_dst) {
     if (marker.prop != nullptr) {

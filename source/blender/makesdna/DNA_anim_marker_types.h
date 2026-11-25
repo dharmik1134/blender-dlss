@@ -18,7 +18,7 @@ struct TimeMarker {
   struct TimeMarker *next = nullptr, *prev = nullptr;
   int frame = 0;
   char name[64] = "";
-  /* TimeMarkerFlag */
+  /** #TimeMarkerFlag */
   unsigned int flag = 0;
   struct Object *camera = nullptr;
   struct IDProperty *prop = nullptr;
@@ -56,7 +56,8 @@ struct TimeMarkers {
   /** List of markers. */
   ListBaseT<struct TimeMarker> list = {nullptr, nullptr};
 
-  int flags = 0;
+  /** #TimeMarkersFlag */
+  unsigned int flag = 0;
 
   char _pad[4] = {};
 
