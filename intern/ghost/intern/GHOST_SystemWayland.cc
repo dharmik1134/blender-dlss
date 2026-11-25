@@ -1747,6 +1747,7 @@ struct GWL_Display {
 
   bool supports_color_manager_feature_windows_scrgb = false;
   bool supports_color_manager_extended_srgb_linear = false;
+  bool supports_color_manager_intent_relative = false;
 };
 
 /**
@@ -7987,6 +7988,10 @@ static void color_manager_v1_done(void *data, wp_color_manager_v1 * /*wp_color_m
     cm_data->display->supports_color_manager_feature_windows_scrgb = true;
   }
 
+  if (cm_data->supported_intents.contains(WP_COLOR_MANAGER_V1_RENDER_INTENT_RELATIVE)) {
+    cm_data->display->supports_color_manager_intent_relative = true;
+  }
+
   delete cm_data;
 }
 
@@ -10845,6 +10850,10 @@ bool GHOST_SystemWayland::supports_color_manager_feature_windows_scrgb() const
 bool GHOST_SystemWayland::supports_color_manager_extended_srgb_linear() const
 {
   return display_->supports_color_manager_extended_srgb_linear;
+}
+bool GHOST_SystemWayland::supports_color_manager_intent_relative() const
+{
+  return display_->supports_color_manager_intent_relative;
 }
 
 zwp_pointer_gestures_v1 *GHOST_SystemWayland::wp_pointer_gestures_get()
