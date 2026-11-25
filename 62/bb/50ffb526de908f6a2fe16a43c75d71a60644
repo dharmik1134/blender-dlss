@@ -7,3 +7,4 @@ Referenced by issue #166679, Fix #166544: Cycles: Metal crash when volume stack 
 Referenced by issue #166666, Cycles stops working when toggling off a volume cube while the viewport is inside
 Referenced by issue #166544, macOS: Crash when deleting a Volume shader in Cycles GPU rendered view
 Referenced by pull request #166776, Fix #166666: Cycles: GPU crash hiding volume with camera inside it
+Referenced by commit 7eac5d92fa3a38f284ad1dac829d1a5e381e0662, Fix #166666: Cycles: GPU crash hiding volume with camera inside it
