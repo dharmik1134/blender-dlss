@@ -49,7 +49,6 @@ struct Batch {
   Span<DrawMeshlet> meshlets_;
   /**
    * The manager #sync_counter_ of the sync in which #meshlets() was last registered.
-   * 0 means never registered.
    */
   uint meshlet_registered_sync_ = 0;
   /**

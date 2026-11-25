@@ -58,9 +58,8 @@ void Batch::meshlet_resync()
     whole_mesh_ = DrawMeshlet();
     return;
   }
-  /* A batch in the #DRW_batch_request state has neither vertex nor index buffer, and reading
-   * its draw parameters would dereference null. Leave the meshlet empty; the manager refills
-   * it at registration (see #Manager::meshlet_register). */
+  /* A batch in the #DRW_batch_request state has neither vertex nor index buffer. Leave the meshlet
+   * empty as the manager refills it during registration (see #Manager::meshlet_register). */
   if (batch->procedural_vertices < 0 && batch->elem == nullptr && batch->verts[0] == nullptr) {
     whole_mesh_ = DrawMeshlet();
     return;

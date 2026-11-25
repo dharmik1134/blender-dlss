@@ -513,8 +513,7 @@ Manager::DataDebugOutput Manager::data_debug()
 
 MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
 {
-  /* Procedural draw-meshes are whole-batch instanced draws whose batch is a per-context dummy;
-   * they have no extracted meshlets and are culled at object level, so they register nothing. */
+  /* Procedural draw-meshes are whole-batch instanced draws and are culled at object level. */
   if (batch->batch_prim_ != GPU_PRIM_NONE) {
     return 0;
   }
@@ -524,11 +523,7 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
     return 0;
   }
   if (batch->meshlet_registered_sync_ != sync_counter_) {
-    /* Registration runs after all caches are created, so the batch geometry is complete:
-     * (re)fill the whole-mesh meshlet here instead of asking every cache owner to do it. */
     batch->meshlet_resync();
-    /* Not registered in the current sync yet: copy the meshlets into the dense array once; the
-     * instance map was cleared in #begin_sync, so the next sync re-appends. */
     batch->meshlet_registered_sync_ = sync_counter_;
     batch->meshlet_id_ = meshlet_len_;
     for (const DrawMeshlet &draw_meshlet : meshlets) {
@@ -536,16 +531,10 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
       meshlet_len_++;
     }
   }
-  /* One #MeshletInstance per meshlet of this batch under this resource. The range is distinct
-   * per (batch, resource), so a multi-material object (one resource, several batches) gets a
-   * non-overlapping range per batch instead of colliding in a per-resource slot. Re-registering
-   * the same pair (e.g. the same mesh drawn by several passes) returns the cached range without
-   * re-appending, so the instance list holds each pair once per sync. */
+  /* One #MeshletInstance per meshlet of this batch under this resource. */
   MeshletID &first = meshlet_instance_map_.lookup_or_add(
       std::pair<const Batch *, uint>(batch, resource_id.index()), meshlet_instance_len_);
   if (first == meshlet_instance_len_) {
-    /* New pair: append. The stored value (the length before appending) is exactly the first
-     * index, so it needs no update. */
     for (uint j = 0; j < meshlet_count; j++) {
       meshlet_instance_buf.current().get_or_resize(meshlet_instance_len_) = MeshletInstance{
           batch->meshlet_id_ + j, resource_id.index()};
