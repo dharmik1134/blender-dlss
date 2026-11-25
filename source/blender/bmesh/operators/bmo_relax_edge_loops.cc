@@ -379,7 +379,7 @@ void bmo_relax_edge_loops_exec(BMesh *bm, BMOperator *op)
     build_relax_phases(chain.verts.size(), chain.is_closed, chain.phases);
   }
 
-  for (RelaxChainData &chain : chains) {
+  for (const RelaxChainData &chain : chains) {
     Array<float3> new_positions(chain.verts.size());
 
     for (const int it : IndexRange(iterations)) {
