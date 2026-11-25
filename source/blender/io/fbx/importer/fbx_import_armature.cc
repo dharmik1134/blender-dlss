@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
 #include "BKE_action.hh"
 #include "BKE_armature.hh"
@@ -167,32 +168,81 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
   /* Bone lengths to use, if any correction ends up being done. */
   Map<const ufbx_node *, float> bone_lengths;
 
+  /* Children closer than this fraction of the farthest child distance are treated as at the head
+   * (often various twist bones). The farthest child distance is limited by typical bone length,
+   * so a single faraway helper does not make real joints be treated as coincident. */
+  constexpr float coincident_rel_length = 1.0e-3f;
+  /* Children with directions within ~5 degrees of the best aligned child are considered to be
+   * along the same direction (e.g. twist bone halfway to the next joint). */
+  constexpr float same_dir_cos = 0.996f;
+  /* Scores within this tolerance of the best score are considered equal. */
+  constexpr float score_tolerance = 1.0e-3f;
+
+  struct ChildCandidate {
+    float3 pos;
+    float len;
+    float score;
+  };
+
   for (const ufbx_node *node : bone_nodes) {
     BoneDir info;
     const float3 incoming = this->calc_bone_incoming_dir(node, world_to_arm);
-    float best_score = 0.0f;
-    float3 best_pos(0.0f);
-    bool has_coincident_children = false;
-    for (const ufbx_node *fchild : node->children) {
-      if (!bone_nodes.contains(fchild)) {
-        continue;
-      }
-      const float3 pos = this->calc_child_bone_local_pos(fchild, world_to_arm);
-      const float len = math::length(pos);
-      if (len < auto_orient_min_length) {
-        has_coincident_children = true;
-        continue;
-      }
-      info.child_count++;
 
-      /* Prefer the child that best continues the parent->bone direction. If that is not known,
-       * then use the farthest child. */
-      const float score = math::is_zero(incoming) ? len : math::dot(pos / len, incoming);
-      if (info.child_count == 1 || score > best_score) {
-        best_score = score;
-        best_pos = pos;
+    /* Gather child bones, and drop the ones that are at bone head. */
+    Vector<ChildCandidate> candidates;
+    float max_child_len = 0.0f;
+    for (const ufbx_node *fchild : node->children) {
+      if (bone_nodes.contains(fchild)) {
+        const float3 pos = this->calc_child_bone_local_pos(fchild, world_to_arm);
+        candidates.append({pos, math::length(pos), 0.0f});
+        max_child_len = math::max(max_child_len, candidates.last().len);
       }
     }
+    const float ref_len = this->typical_bone_length > 0.0f ?
+                              math::min(max_child_len, this->typical_bone_length) :
+                              max_child_len;
+    const float coincident_len = math::max(auto_orient_min_length,
+                                           ref_len * coincident_rel_length);
+    const bool has_coincident_children = candidates.remove_if([&](const ChildCandidate &cand) {
+      return cand.len < coincident_len;
+    }) > 0;
+    info.child_count = int(candidates.size());
+
+    /* Score reflects how well the child continues parent->bone direction (or child distance
+     * if direction is not known). */
+    for (ChildCandidate &cand : candidates) {
+      cand.score = math::is_zero(incoming) ? cand.len : math::dot(cand.pos / cand.len, incoming);
+    }
+
+    float3 best_pos(0.0f);
+    if (!candidates.is_empty()) {
+      /* Find the child that best continues the parent->bone direction. Exact ties are resolved
+       * by length and then position. */
+      const ChildCandidate *aligned = &candidates[0];
+      for (const ChildCandidate &cand : candidates) {
+        if (std::tie(cand.score, cand.len, cand.pos.x, cand.pos.y, cand.pos.z) >
+            std::tie(aligned->score, aligned->len, aligned->pos.x, aligned->pos.y, aligned->pos.z))
+        {
+          aligned = &cand;
+        }
+      }
+
+      /* Pick the farthest one out of equally good children (to avoid picking e.g. a twist bone).
+       * Resolve exact ties by alignment and then position. */
+      const float3 aligned_dir = aligned->pos / aligned->len;
+      const ChildCandidate *best = aligned;
+      for (const ChildCandidate &cand : candidates) {
+        const bool same_dir = math::dot(cand.pos / cand.len, aligned_dir) > same_dir_cos;
+        const bool tie = same_dir || aligned->score - cand.score < score_tolerance;
+        if (tie && std::tie(cand.len, cand.score, cand.pos.x, cand.pos.y, cand.pos.z) >
+                       std::tie(best->len, best->score, best->pos.x, best->pos.y, best->pos.z))
+        {
+          best = &cand;
+        }
+      }
+      best_pos = best->pos;
+    }
+
     if (info.child_count > 0) {
       info.dir = math::normalize(best_pos);
       bone_lengths.add(node, math::length(best_pos));
