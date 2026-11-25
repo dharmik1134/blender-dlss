@@ -1336,9 +1336,6 @@ void BKE_mesh_legacy_face_set_to_generic(Mesh *mesh)
 
 static void move_face_map_data_to_attributes(Mesh *mesh)
 {
-  if (mesh->attributes().contains("face_maps")) {
-    return;
-  }
   int *data = nullptr;
   const ImplicitSharingInfo *sharing_info = nullptr;
   for (const int i : IndexRange(mesh->face_data.totlayer)) {
