@@ -1,1 +1,2 @@
 Referenced by issue #167155, Edit Mode redo (Adjust Last Operation) is slow right after opening a file and scales with file size, until an Undo is done in Object Mode
+Referenced by issue #167168, Crash in undo redo (camera_foreach_id) after camera background images were removed through Python
