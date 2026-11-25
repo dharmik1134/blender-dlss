@@ -1,1 +1,2 @@
 Referenced by issue #167094, EEVEE Vulkan: Noise test renders differently on RTX Spark
+Referenced by commit 44e87e6b544f9c7f7f974b34911c607a9ea05330, Fix: GPU: Shader Tool: Default member values ignored in nested structs
