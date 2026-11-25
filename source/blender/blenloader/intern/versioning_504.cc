@@ -210,10 +210,17 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+  /* Enable scene strip range for playback by default. */
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 11)) {
+    for (WorkSpace &workspace : bmain->workspaces) {
+      workspace.flags |= WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK;
+    }
+  }
+
   /* Brush-level rake is enabled by default, and the random angle defaults to a full turn. The
    * brush tip angle is now stored on the brush instead of the texture slots. Stencil mapping keeps
    * using the rotation stored on the texture slot. */
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 11)) {
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 12)) {
     for (Brush &brush : bmain->brushes) {
       brush.tip_settings.flags |= BRUSH_TIP_RAKE;
       brush.tip_settings.random_angle = 2.0f * float(M_PI);
@@ -226,13 +233,6 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
         tip_angle = brush.mask_mtex.stencil_angle;
       }
       brush.tip_settings.angle = tip_angle;
-    }
-  }
-
-  /* Enable scene strip range for playback by default. */
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 11)) {
-    for (WorkSpace &workspace : bmain->workspaces) {
-      workspace.flags |= WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK;
     }
   }
 
