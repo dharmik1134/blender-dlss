@@ -351,6 +351,7 @@ struct CodegenContext : NodeErrorHandler {
           return rhs;
         }
         /* Convert to `._ptr[0]` syntax for BDA. */
+        /* NOTE: May need to use a macro instead, for Metal support (e.g. `#define _PTR ._ptr`). */
         rhs.str += "._ptr[0]";
         rhs.is_ptr = false;
         return rhs;

@@ -31,6 +31,7 @@
 #include "eevee_utility_tx.bsl.hh"
 #include "gpu_shader_codegen_lib.glsl"
 #include "gpu_shader_math_base.bsl.hh"
+#include "gpu_shader_ray_utils.bsl.hh"
 #include "gpu_shader_utildefines.bsl.hh"
 
 namespace eevee {
@@ -683,8 +684,7 @@ void raycast_eval(KernelGlobals &kg,
       /* Offset the ray origin to avoid self-intersections.
        * We could discard by triangle primitive ID like Cycles does instead,
        * but forcing gpu_RayFlagsNoOpaque is expensive. */
-      position = eevee::offset_ray_origin(position,
-                                          dot(direction, sd.Ng) > 0.0f ? float3(sd.Ng) : -sd.Ng);
+      position = offset_ray(position, dot(direction, sd.Ng) > 0.0f ? float3(sd.Ng) : -sd.Ng);
     }
 
     float t_min = 0.0f;

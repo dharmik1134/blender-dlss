@@ -41,6 +41,10 @@ class AccelerationStructureModule {
   draw::StorageArrayBuffer<RayQueryMeshInfo> mesh_infos_ = {"EEVEE.ASMeshInfos"};
   draw::StorageArrayBuffer<uint> instance_id_to_resource_id_ = {"EEVEE.ASInstanceResourceIDs"};
 
+  /* Helper function for bind_Resources, since we can't use the Instance reference from the
+   * header.*/
+  draw::ObjectBoundsBuf &bounds_get();
+
  public:
   AccelerationStructureModule(Instance &inst) : inst_(inst) {};
 
@@ -68,8 +72,7 @@ class AccelerationStructureModule {
       pass.bind_descriptor_array(INDEX_BUFFERS_SLOT, indices_.get());
       pass.bind_ssbo(AS_MESH_INFO_BUF_SLOT, &mesh_infos_);
       pass.bind_ssbo(AS_INSTANCE_ID_MAP_BUF_SLOT, &instance_id_to_resource_id_);
-      /** WORKAROUND: Use DRW_manager_get, since we can't use the Instance reference from here. */
-      pass.bind_ssbo(AS_OBJECT_BOUNDS_BUF_SLOT, &DRW_manager_get()->bounds_buf.current());
+      pass.bind_ssbo(AS_OBJECT_BOUNDS_BUF_SLOT, bounds_get());
     }
   }
 };

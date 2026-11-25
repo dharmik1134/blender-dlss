@@ -73,6 +73,7 @@ void AccelerationStructureModule::sync_object(const ObjectHandle &ob_handle)
   }
 
   if (gpu::BottomLevelAS *blas = DRW_cache_object_surface_blas_get(ob)) {
+    /** TODO: This doesn't handle implicit sharing. */
     /* Using per-mesh custom index for now. */
     const uint32_t custom_index = mesh_to_custom_index_.lookup_or_add(
         &DRW_object_get_data_for_drawing<Mesh>(*ob), mesh_to_custom_index_.size());
@@ -124,6 +125,11 @@ void AccelerationStructureModule::end_sync()
 
   tlas_->build();
   needs_update_ = false;
+}
+
+draw::ObjectBoundsBuf &AccelerationStructureModule::bounds_get()
+{
+  return inst_.manager->bounds_buf.current();
 }
 
 /** \} */
