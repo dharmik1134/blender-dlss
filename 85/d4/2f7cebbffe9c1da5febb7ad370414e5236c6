@@ -1,0 +1,1 @@
+Referenced by issue #167151, Crash opening older .blend in 5.3.0: null write in blo_do_versions_503
