@@ -50,6 +50,7 @@ IS_ATTY = sys.stdout.isatty()
 
 # The feed lists at most `FEED_MAX_COMMIT_NUM` commits of a push (5 by default),
 # when enabled, fetch the rest (an extra request for each push with more commits).
+# If the maximum limit is significantly increased or removed, this hack can be avoided.
 USE_FEED_MAX_COMMIT_NUM_HACK = True
 
 # List each commit once, even when it was pushed to multiple branches (merging a release branch into main).
