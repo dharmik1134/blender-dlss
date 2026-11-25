@@ -2736,9 +2736,9 @@ void template_vectorscope(Layout *layout, PointerRNA *ptr, StringRefNull propnam
  */
 enum class CurveMappingLabels : int8_t {
   None,
-  Vector,
-  Color,
-  Hue,
+  XYZ,
+  CRGB,
+  HSV,
 };
 void template_curve_mapping(Layout *layout,
                             PointerRNA *ptr,

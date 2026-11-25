@@ -370,7 +370,7 @@ static void curvemap_buttons_layout(Layout *layout,
   /* curve chooser */
   Layout *row = &layout->row(false);
 
-  if (labels == CurveMappingLabels::Vector) {
+  if (labels == CurveMappingLabels::XYZ) {
     /* vector */
     Layout &sub = row->row(true);
     sub.alignment_set(LayoutAlign::Left);
@@ -388,7 +388,7 @@ static void curvemap_buttons_layout(Layout *layout,
       button_func_set(bt, curvemap_buttons_redraw);
     }
   }
-  else if (labels == CurveMappingLabels::Color && cumap->tone != CURVE_TONE_FILMLIKE) {
+  else if (labels == CurveMappingLabels::CRGB && cumap->tone != CURVE_TONE_FILMLIKE) {
     /* color */
     Layout &sub = row->row(true);
     sub.alignment_set(LayoutAlign::Left);
@@ -450,7 +450,7 @@ static void curvemap_buttons_layout(Layout *layout,
       button_func_set(bt, curvemap_buttons_redraw);
     }
   }
-  else if (labels == CurveMappingLabels::Hue) {
+  else if (labels == CurveMappingLabels::HSV) {
     /* HSV */
     Layout &sub = row->row(true);
     sub.alignment_set(LayoutAlign::Left);
@@ -502,7 +502,7 @@ static void curvemap_buttons_layout(Layout *layout,
     row->alignment_set(LayoutAlign::Right);
   }
 
-  if (labels == CurveMappingLabels::Hue) {
+  if (labels == CurveMappingLabels::HSV) {
     bg = GRAD_H;
   }
 

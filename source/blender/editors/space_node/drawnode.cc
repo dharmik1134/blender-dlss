@@ -124,7 +124,7 @@ static void node_buts_colorramp(ui::Layout &layout, bContext * /*C*/, PointerRNA
 static void node_buts_curvevec(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
   template_curve_mapping(
-      &layout, ptr, "mapping", ui::CurveMappingLabels::Vector, false, false, false, false, false);
+      &layout, ptr, "mapping", ui::CurveMappingLabels::XYZ, false, false, false, false, false);
 }
 
 static void node_buts_curvefloat(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -168,7 +168,7 @@ static void node_buts_curvecol(ui::Layout &layout, bContext * /*C*/, PointerRNA 
   template_curve_mapping(&layout,
                          ptr,
                          "mapping",
-                         ui::CurveMappingLabels::Color,
+                         ui::CurveMappingLabels::CRGB,
                          false,
                          false,
                          false,
@@ -580,7 +580,7 @@ static void node_composit_buts_huecorrect(ui::Layout &layout, bContext * /*C*/, 
   }
 
   template_curve_mapping(
-      &layout, ptr, "mapping", ui::CurveMappingLabels::Hue, false, false, false, false, false);
+      &layout, ptr, "mapping", ui::CurveMappingLabels::HSV, false, false, false, false, false);
 }
 
 static void node_composit_buts_combsep_color(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)

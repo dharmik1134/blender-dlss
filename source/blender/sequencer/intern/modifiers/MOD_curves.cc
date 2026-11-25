@@ -107,7 +107,7 @@ static void curves_panel_draw(const bContext *C, Panel *panel)
   template_curve_mapping(&layout,
                          ptr,
                          "curve_mapping",
-                         ui::CurveMappingLabels::Color,
+                         ui::CurveMappingLabels::CRGB,
                          false,
                          false,
                          false,

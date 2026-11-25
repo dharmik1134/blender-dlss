@@ -1459,9 +1459,9 @@ void RNA_api_ui_layout(StructRNA *srna)
 
   static const EnumPropertyItem curve_type_items[] = {
       {int(ui::CurveMappingLabels::None), "NONE", 0, "None", ""},
-      {int(ui::CurveMappingLabels::Vector), "VECTOR", 0, "Vector", ""},
-      {int(ui::CurveMappingLabels::Color), "COLOR", 0, "Color", ""},
-      {int(ui::CurveMappingLabels::Hue), "HUE", 0, "Hue", ""},
+      {int(ui::CurveMappingLabels::XYZ), "VECTOR", 0, "Vector", ""},
+      {int(ui::CurveMappingLabels::CRGB), "COLOR", 0, "Color", ""},
+      {int(ui::CurveMappingLabels::HSV), "HUE", 0, "Hue", ""},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
