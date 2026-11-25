@@ -1047,12 +1047,12 @@ struct EchoModifierData {
 
 struct CompressorModifierData {
   StripModifierData modifier;
-  float threshold = 0;
-  float ratio = 0;
-  float knee = 0;
-  float attack = 0;
-  float release = 0;
-  float makeup_gain = 0;
+  float threshold = -16.0f;
+  float ratio = 3.0f;
+  float knee = 15.0f;
+  float attack = 0.006f;
+  float release = 0.44f;
+  float makeup_gain = 0.0f;
 };
 
 /** \} */

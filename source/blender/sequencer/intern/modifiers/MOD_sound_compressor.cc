@@ -24,13 +24,7 @@ namespace blender::seq {
 static void compressormodifier_init_data(StripModifierData *smd)
 {
   CompressorModifierData *cmd = reinterpret_cast<CompressorModifierData *>(smd);
-
-  cmd->threshold = -16.0f;
-  cmd->ratio = 3.0f;
-  cmd->knee = 15.0f;
-  cmd->attack = 0.006f;
-  cmd->release = 0.44f;
-  cmd->makeup_gain = 0.0f;
+  INIT_DEFAULT_STRUCT_AFTER(cmd, modifier);
 }
 
 static void compressormodifier_draw(const bContext * /*C*/, Panel *panel)
