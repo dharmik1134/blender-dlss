@@ -241,6 +241,16 @@ static wmOperatorStatus view_pan_invoke(bContext *C, wmOperator *op, const wmEve
   v2dViewPanData *vpd = static_cast<v2dViewPanData *>(op->customdata);
   View2D *v2d = vpd->v2d;
 
+  int cursor_grab = OPTYPE_GRAB_CURSOR_XY;
+  if (v2d->keepofs & V2D_LOCKOFS_X) {
+    cursor_grab = OPTYPE_GRAB_CURSOR_Y;
+  }
+  if (v2d->keepofs & V2D_LOCKOFS_Y) {
+    cursor_grab = OPTYPE_GRAB_CURSOR_X;
+  }
+  op->type->flag &= ~(OPTYPE_GRAB_CURSOR_XY | OPTYPE_GRAB_CURSOR_X | OPTYPE_GRAB_CURSOR_Y);
+  op->type->flag |= cursor_grab;
+
   /* set initial settings */
   vpd->startx = vpd->lastx = event->xy[0];
   vpd->starty = vpd->lasty = event->xy[1];
