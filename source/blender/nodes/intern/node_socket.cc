@@ -1109,12 +1109,6 @@ static void ensure_geometry_nodes_input_type(PointerRNA &props,
   }
 }
 
-static void ensure_geometry_nodes_input_type(PointerRNA &props,
-                                             const nodes::GeometryNodesInputType type)
-{
-  ensure_geometry_nodes_input_type(props, {type}, type);
-}
-
 static nodes::GeometryNodesInputType get_default_geometry_nodes_input_type__bool(
     const bNodeTreeInterfaceSocket &socket)
 {
@@ -1169,9 +1163,18 @@ static bke::bNodeSocketType *make_socket_type_bool()
     RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   };
   socktype->update_props_on_interface_change__geometry_nodes =
-      [](bke::UpdatePropsOnInterfaceChangeParams &p) {
+      [](const bke::UpdatePropsOnInterfaceChangeParams &p) {
         if (is_layer_selection_field(p.io_socket)) {
-          ensure_geometry_nodes_input_type(p.props, nodes::GeometryNodesInputType::Layer);
+          ensure_geometry_nodes_input_type(p.props,
+                                           {nodes::GeometryNodesInputType::Layer},
+                                           nodes::GeometryNodesInputType::Layer);
+        }
+        else if (!nodes::input_has_attribute_toggle(p.tree,
+                                                    p.tree.interface_input_index(p.io_socket)))
+        {
+          ensure_geometry_nodes_input_type(p.props,
+                                           {nodes::GeometryNodesInputType::Value},
+                                           nodes::GeometryNodesInputType::Value);
         }
         else {
           ensure_geometry_nodes_input_type(

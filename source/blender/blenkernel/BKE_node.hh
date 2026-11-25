@@ -163,7 +163,7 @@ struct UpdatePropsOnInterfaceChangeParams {
   const bNodeTreeInterfaceSocket &io_socket;
   PointerRNA &props;
 };
-using UpdatePropsOnInterfaceChangeFunction = void (*)(UpdatePropsOnInterfaceChangeParams &p);
+using UpdatePropsOnInterfaceChangeFunction = void (*)(const UpdatePropsOnInterfaceChangeParams &p);
 struct GetSocketInferenceValueParams {
   const bNodeTree &tree;
   const bNodeTreeInterfaceSocket &io_socket;
