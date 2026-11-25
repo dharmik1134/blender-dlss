@@ -2014,7 +2014,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   RNA_def_property_boolean_default(prop, false);
   RNA_def_property_ui_text(
       prop,
-      "Autounion",
+      "Auto-Union",
       "Union the stroke with any other that share the same material or vertex color");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
