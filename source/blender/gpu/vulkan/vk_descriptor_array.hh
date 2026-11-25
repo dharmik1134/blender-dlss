@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "gpu_descriptor_array_private.hh"
+#include "GPU_descriptor_array.hh"
 
 #include "vk_common.hh"
 

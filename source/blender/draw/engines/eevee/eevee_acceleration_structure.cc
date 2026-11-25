@@ -24,12 +24,6 @@ namespace blender::eevee {
 /** \name AccelerationStructureModule
  * \{ */
 
-AccelerationStructureModule::~AccelerationStructureModule()
-{
-  GPU_buffer_descriptor_array_free(normals_);
-  GPU_buffer_descriptor_array_free(indices_);
-}
-
 void AccelerationStructureModule::init()
 {
   enabled_ = (inst_.scene->eevee.flag & SCE_EEVEE_HARDWARE_RAYTRACING) &&
@@ -37,8 +31,8 @@ void AccelerationStructureModule::init()
 
   if (!enabled_) {
     tlas_ = nullptr;
-    GPU_buffer_descriptor_array_free(normals_);
-    GPU_buffer_descriptor_array_free(indices_);
+    normals_ = nullptr;
+    indices_ = nullptr;
   }
 }
 
@@ -50,14 +44,14 @@ void AccelerationStructureModule::begin_sync()
 
   if (inst_.is_depsgraph_updated() || inst_.is_image_render) {
     needs_update_ = true;
-    tlas_ = gpu::TopLevelASPtr(GPU_ray_tracing_tlas_alloc("EEVEE.SceneTLAS"));
+    tlas_.reset(GPU_ray_tracing_tlas_alloc("EEVEE.SceneTLAS"));
     if (!normals_) {
-      normals_ = GPU_buffer_descriptor_array_create("EEVEE.NormalsDescriptorArray", 1024);
-      indices_ = GPU_buffer_descriptor_array_create("EEVEE.IndicesDescriptorArray", 1024);
+      normals_.reset(GPU_buffer_descriptor_array_create("EEVEE.NormalsDescriptorArray", 1024));
+      indices_.reset(GPU_buffer_descriptor_array_create("EEVEE.IndicesDescriptorArray", 1024));
     }
     else {
-      GPU_buffer_descriptor_array_clear(normals_);
-      GPU_buffer_descriptor_array_clear(indices_);
+      normals_->clear();
+      indices_->clear();
     }
     mesh_to_custom_index_.clear();
   }
@@ -105,8 +99,8 @@ void AccelerationStructureModule::end_sync()
 
     gpu::VertBuf *normals = cache.final.buff.vbos.lookup(VBOType::CornerNormal).get();
     gpu::IndexBuf *indices = cache.final.buff.ibos.lookup(IBOType::Tris).get();
-    GPU_buffer_descriptor_array_set(normals_, custom_index, normals);
-    GPU_buffer_descriptor_array_set(indices_, custom_index, indices);
+    normals_->set(custom_index, normals);
+    indices_->set(custom_index, indices);
 
     RayQueryMeshInfo &info = mesh_infos_.get_or_resize(custom_index);
     info.index_is_32bit = indices->is_32bit();

@@ -120,7 +120,7 @@ void ResourceBind::execute() const
       tlas->bind(slot);
       break;
     case ResourceBind::Type::BufferDescriptorArray:
-      GPU_buffer_descriptor_array_bind(buffer_descriptor_array, slot);
+      buffer_descriptor_array->bind(slot);
       break;
   }
 }

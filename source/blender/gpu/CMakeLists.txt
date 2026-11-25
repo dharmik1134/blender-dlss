@@ -189,7 +189,6 @@ set(SRC
   intern/gpu_codegen.hh
   intern/gpu_context_private.hh
   intern/gpu_debug_private.hh
-  intern/gpu_descriptor_array_private.hh
   intern/gpu_framebuffer_private.hh
   intern/gpu_immediate_private.hh
   intern/gpu_material_library.hh
