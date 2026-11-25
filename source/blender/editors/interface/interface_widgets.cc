@@ -2851,32 +2851,19 @@ static void widget_draw_text(const uiFontStyle *fstyle,
           const int64_t delete_end = std::clamp<int64_t>(
               edit_hint->delete_range.one_after_last() - but->ofs, delete_start, drawlen);
           if (delete_end > delete_start) {
-            const char *delete_str = drawstr + but->ofs + delete_start;
-            const int delete_len = int(delete_end - delete_start);
-            /* Without the text shadow, which the line doesn't have. */
-            int delete_y_offset = 0;
+            FontStyleDrawParams delete_params = params;
+            delete_params.use_strikethrough = true;
+            ResultBLF info = {};
             fontstyle_draw_ex(fstyle,
                               &after_rect,
-                              delete_str,
-                              delete_len,
+                              drawstr + but->ofs + delete_start,
+                              int(delete_end - delete_start),
                               wcol->text,
-                              &hint_params,
+                              &delete_params,
                               nullptr,
-                              &delete_y_offset,
-                              nullptr);
-
-            const int delete_width = int(BLF_width(fstyle->uifont_id, delete_str, delete_len));
-            const int strike_xmax = std::min(after_rect.xmin + delete_width, rect->xmax);
-            if (strike_xmax > after_rect.xmin) {
-              const int strike_y = after_rect.ymin + delete_y_offset +
-                                   int(BLF_height(fstyle->uifont_id, "x", 1) / 2.0f);
-              float strike_color[4];
-              rgba_uchar_to_float(strike_color, wcol->text);
-              draw_text_line(
-                  after_rect.xmin, strike_y, strike_xmax - after_rect.xmin, 1, strike_color);
-            }
-
-            after_rect.xmin += delete_width;
+                              nullptr,
+                              &info);
+            after_rect.xmin += info.width;
           }
 
           if (delete_end < drawlen) {

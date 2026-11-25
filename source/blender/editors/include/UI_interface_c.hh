@@ -704,7 +704,6 @@ int draw_roundbox_corner_get();
 
 void draw_dropshadow(const rctf *rct, float radius, float width, float aspect, float alpha);
 
-void draw_text_line(int pos_x, int pos_y, int len, int height, const float color[4]);
 void draw_text_underline(int pos_x, int pos_y, int len, int height, const float color[4]);
 
 /**
@@ -3076,6 +3075,8 @@ struct FontStyleDrawParams {
    * Used to override outlines for example on text drawn over icons.
    */
   bool use_outline = false;
+  /** Draw a line through the text. */
+  bool use_strikethrough = false;
 };
 
 /* Styled text draw */

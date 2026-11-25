@@ -587,6 +587,31 @@ BLI_INLINE void blf_glyph_step_reset_for_newline(GlyphStepData &step)
 /** \name Text Drawing: GPU
  * \{ */
 
+/**
+ * The strike-through line for a single line of text from the pen start to `pen_x_end`, with its
+ * baseline at `pen_y`, in glyph space (relative to the font position).
+ */
+static rcti blf_font_strikethrough_rect(FontBLF *font, const ft_pix pen_x_end, const ft_pix pen_y)
+{
+  ft_pix position;
+  ft_pix thickness;
+  {
+    std::lock_guard lock(ft_cache_size_mutex);
+    blf_ensure_size(font);
+    const FT_Fixed y_scale = font->ft_size->metrics.y_scale;
+
+    position = ft_pix(FT_MulFix(font->metrics.strikeout_position, y_scale));
+    thickness = ft_pix(FT_MulFix(font->metrics.strikeout_thickness, y_scale));
+  }
+
+  rcti rect;
+  rect.xmin = 0;
+  rect.xmax = ft_pix_to_int(pen_x_end);
+  rect.ymax = ft_pix_to_int_floor(pen_y) + ft_pix_to_int(FT_PIX_ROUND(position));
+  rect.ymin = rect.ymax - std::max(ft_pix_to_int(FT_PIX_ROUND(thickness)), 1);
+  return rect;
+}
+
 static void blf_font_draw_ex(FontBLF *font,
                              GlyphCacheBLF *gc,
                              const char *str,
@@ -601,7 +626,20 @@ static void blf_font_draw_ex(FontBLF *font,
 
   GlyphStepData step = {};
 
+  rcti strikethrough_rect;
+  if (font->flags & BLF_STRIKETHROUGH) {
+    GlyphStepData measure_step = {};
+    while ((measure_step.i < str_len) && str[measure_step.i]) {
+      blf_glyph_step(font, gc, measure_step, str, str_len);
+    }
+    strikethrough_rect = blf_font_strikethrough_rect(font, measure_step.pen_x_right, pen_y);
+  }
+
   blf_batch_draw_begin(font);
+
+  if (font->flags & BLF_STRIKETHROUGH) {
+    blf_glyph_draw_solid_rect(font, gc, strikethrough_rect, true);
+  }
 
   while ((step.i < str_len) && str[step.i]) {
     if (!blf_glyph_step(font, gc, step, str, str_len)) {
@@ -613,6 +651,10 @@ static void blf_font_draw_ex(FontBLF *font,
                    step.g,
                    ft_pix_to_int_floor(step.pen_x),
                    ft_pix_to_int_floor(pen_y + step.offset_y));
+  }
+
+  if (font->flags & BLF_STRIKETHROUGH) {
+    blf_glyph_draw_solid_rect(font, gc, strikethrough_rect, false);
   }
 
   blf_batch_draw_end();

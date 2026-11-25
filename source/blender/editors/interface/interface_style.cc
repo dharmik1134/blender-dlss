@@ -168,6 +168,9 @@ void fontstyle_draw_ex(const uiFontStyle *fs,
   if (fs->italic) {
     font_flag |= BLF_ITALIC;
   }
+  if (fs_params->use_strikethrough) {
+    font_flag |= BLF_STRIKETHROUGH;
+  }
 
   BLF_enable(fs->uifont_id, font_flag);
 

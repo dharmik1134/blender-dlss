@@ -38,7 +38,13 @@ struct Resources {
     return texelFetch(glyph, texel, 0).r;
   }
 
-  float sample_glyph_bilinear(int2 glyph_size, int glyph_ofs, float2 bilin_f, float2 uv) const
+  float glyph_fetch(bool solid, int index) const
+  {
+    return solid ? 1.0f : texel_fetch(index);
+  }
+
+  float sample_glyph_bilinear(
+      int2 glyph_size, int glyph_ofs, bool solid, float2 bilin_f, float2 uv) const
   {
     int2 texel = int2(floor(uv)) - 1;
     int index = glyph_ofs + texel.y * glyph_size.x + texel.x;
@@ -46,10 +52,10 @@ struct Resources {
     /* Fetch 2x2 texels for filtering. */
     int offset_x = 1;
     int offset_y = glyph_size.x;
-    float tl = texel_fetch(index);
-    float tr = texel_fetch(index + offset_x);
-    float bl = texel_fetch(index + offset_y);
-    float br = texel_fetch(index + offset_x + offset_y);
+    float tl = glyph_fetch(solid, index);
+    float tr = glyph_fetch(solid, index + offset_x);
+    float bl = glyph_fetch(solid, index + offset_y);
+    float br = glyph_fetch(solid, index + offset_x + offset_y);
 
     /* Texels outside of glyph box: zero. */
     if (!is_inside_box(glyph_size, texel)) {
@@ -141,6 +147,7 @@ struct FragOut {
   float2 uv_base = v_out.uv_interp;
   uint num_channels = (v_out.glyph_flags >> 4) & 0xFu;
   uint shadow_type = v_out.glyph_flags & 0xFu;
+  const bool solid = (v_out.glyph_flags & 0x100u) != 0u;
 
   /* Colored glyphs: do not do filtering or blurring. */
   if (num_channels == 4) {
@@ -156,7 +163,7 @@ struct FragOut {
   if (shadow_type == 0) {
     /* No blurring: just a bilinear sample. */
     frag_out.color.a = srt.sample_glyph_bilinear(
-        v_out.glyph_dim, v_out.glyph_offset, bilin_f, uv_base);
+        v_out.glyph_dim, v_out.glyph_offset, solid, bilin_f, uv_base);
   }
   else {
 
@@ -175,7 +182,7 @@ struct FragOut {
         int ofsy = iy - 1;
         for (int ix = 0; ix < 4; ++ix) {
           int ofsx = ix - 1;
-          float v = srt.texel_fetch(frag_offset + ofsy * v_out.glyph_dim.x + ofsx);
+          float v = srt.glyph_fetch(solid, frag_offset + ofsy * v_out.glyph_dim.x + ofsx);
           if (!is_inside_box(v_out.glyph_dim, texel + int2(ofsx, ofsy))) {
             v = 0.0f;
           }
@@ -210,7 +217,7 @@ struct FragOut {
         int ofsy = iy - 1;
         for (int ix = 0; ix < 4; ++ix) {
           int ofsx = ix - 1;
-          float v = srt.texel_fetch(frag_offset + ofsy * v_out.glyph_dim.x + ofsx);
+          float v = srt.glyph_fetch(solid, frag_offset + ofsy * v_out.glyph_dim.x + ofsx);
           if (!is_inside_box(v_out.glyph_dim, texel + int2(ofsx, ofsy))) {
             v = 0.0f;
           }
@@ -248,7 +255,7 @@ struct FragOut {
         int ofsy = iy - 2;
         for (int ix = 0; ix < 6; ++ix) {
           int ofsx = ix - 2;
-          float v = srt.texel_fetch(frag_offset + ofsy * v_out.glyph_dim.x + ofsx);
+          float v = srt.glyph_fetch(solid, frag_offset + ofsy * v_out.glyph_dim.x + ofsx);
           if (!is_inside_box(v_out.glyph_dim, texel + int2(ofsx, ofsy))) {
             v = 0.0f;
           }

@@ -220,22 +220,18 @@ void draw_rounded_corners_inverted(const rcti &rect, const float rad, const floa
   immUnbindProgram();
 }
 
-void draw_text_line(int pos_x, int pos_y, int len, int height, const float color[4])
+void draw_text_underline(int pos_x, int pos_y, int len, int height, const float color[4])
 {
+  const int ofs_y = 4 * U.pixelsize;
+
   GPUVertFormat *format = immVertexFormat();
   const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   immUniformColor4fv(color);
 
-  immRectf(pos, pos_x, pos_y, pos_x + len, pos_y + (height * U.pixelsize));
+  immRectf(pos, pos_x, pos_y - ofs_y, pos_x + len, pos_y - ofs_y + (height * U.pixelsize));
   immUnbindProgram();
-}
-
-void draw_text_underline(int pos_x, int pos_y, int len, int height, const float color[4])
-{
-  const int ofs_y = 4 * U.pixelsize;
-  draw_text_line(pos_x, pos_y - ofs_y, len, height, color);
 }
 
 /* ************** SPECIAL BUTTON DRAWING FUNCTIONS ************* */

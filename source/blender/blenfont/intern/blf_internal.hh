@@ -213,6 +213,11 @@ GlyphBLF *blf_glyph_ensure_icon(GlyphCacheBLF *gc,
 
 /* blf_glyph.cc */
 void blf_glyph_draw(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, int x, int y);
+/**
+ * Add a rectangle to the glyph batch, drawn the same way as glyphs (sharing their
+ * position, transform, clipping and draw order), for text decorations such as strike-through.
+ */
+void blf_glyph_draw_solid_rect(FontBLF *font, GlyphCacheBLF *gc, const rcti &rect, bool shadow);
 
 #ifdef FT_FREETYPE_H
 FT_UInt blf_glyph_index_from_charcode(FontBLF **font, const uint charcode);

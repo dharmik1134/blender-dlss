@@ -1601,6 +1601,62 @@ void blf_glyph_draw(FontBLF *font, GlyphCacheBLF *gc, GlyphBLF *g, const int x, 
       g, font->color, FontShadowType::None, rect.xmin, rect.ymin, rect.xmax, rect.ymax);
 }
 
+void blf_glyph_draw_solid_rect(FontBLF *font,
+                               GlyphCacheBLF *gc,
+                               const rcti &rect,
+                               const bool shadow)
+{
+  if (shadow && !(font->flags & BLF_SHADOW)) {
+    return;
+  }
+
+  rcti draw_rect = rect;
+  if (font->flags & BLF_CLIPPING) {
+    const float xa = (font->flags & BLF_ASPECT) ? font->aspect[0] : 1.0f;
+    const float ya = (font->flags & BLF_ASPECT) ? font->aspect[1] : 1.0f;
+    const float ymin = float(rect.ymin) * ya + float(font->pos[1]);
+    const float ymax = float(rect.ymax) * ya + float(font->pos[1]);
+    if (ymin < float(font->clip_rec.ymin) || ymax > float(font->clip_rec.ymax)) {
+      return;
+    }
+    const float clip_xmin = float(font->clip_rec.xmin - font->pos[0]) / xa;
+    const float clip_xmax = float(font->clip_rec.xmax - font->pos[0]) / xa;
+    draw_rect.xmin = std::max(draw_rect.xmin, int(ceilf(clip_xmin)));
+    draw_rect.xmax = std::min(draw_rect.xmax, int(floorf(clip_xmax)));
+  }
+  if (BLI_rcti_is_empty(&draw_rect)) {
+    return;
+  }
+
+  if (g_batch.glyph_len == 0 || g_batch.glyph_cache == nullptr) {
+    g_batch.glyph_cache = gc;
+  }
+
+  const uchar *color = font->color;
+  FontShadowType shadow_type = FontShadowType::None;
+  if (shadow) {
+    BLI_rcti_translate(&draw_rect, font->shadow_x, font->shadow_y);
+    color = font->shadow_color;
+    shadow_type = font->shadow;
+  }
+
+  BLI_assert(size_t(g_batch.glyph_len) < ARRAY_SIZE(g_batch.glyph_data));
+  GlyphQuad &glyph_data = g_batch.glyph_data[g_batch.glyph_len++];
+  glyph_data.position = int4(draw_rect.xmin + g_batch.ofs[0],
+                             draw_rect.ymax + g_batch.ofs[1],
+                             draw_rect.xmax + g_batch.ofs[0],
+                             draw_rect.ymin + g_batch.ofs[1]);
+  glyph_data.glyph_color = float4(UNPACK4(color)) / 255.0f;
+
+  glyph_data.glyph_size = int2(BLI_rcti_size_x(&draw_rect), BLI_rcti_size_y(&draw_rect));
+  glyph_data.offset = 0;
+  glyph_data.flags = uint32_t(shadow_type) | (1u << 4) | (1u << 8);
+
+  if (g_batch.glyph_len == BLF_BATCH_DRAW_LEN_MAX) {
+    blf_batch_draw();
+  }
+}
+
 /** \} */
 
 }  // namespace blender

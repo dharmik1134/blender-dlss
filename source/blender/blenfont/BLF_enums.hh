@@ -64,6 +64,11 @@ enum FontFlags {
 
   /** Do not look in other fonts when a glyph is not found in this font. */
   BLF_NO_FALLBACK = 1 << 19,
+
+  /**
+   * Draw a line through the text, at the font's strikeout position and thickness.
+   */
+  BLF_STRIKETHROUGH = 1 << 20,
 };
 ENUM_OPERATORS(FontFlags);
 
