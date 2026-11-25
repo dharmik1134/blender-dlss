@@ -2592,14 +2592,16 @@ void ED_region_visibility_change_update(bContext *C, ScrArea *area, ARegion *reg
   ED_region_visibility_change_update_ex(C, area, region, is_hidden, do_init);
 }
 
-void region_toggle_hidden(bContext *C, ARegion *region, const bool do_fade)
+void region_toggle_hidden(bContext *C, ScrArea *area, ARegion *region, const bool do_fade)
 {
-  ScrArea *area = CTX_wm_area(C);
+  if (area == nullptr) {
+    area = CTX_wm_area(C);
+  }
 
   region->flag ^= RGN_FLAG_HIDDEN;
 
   if (do_fade && region->overlap && !(U.uiflag & USER_REDUCE_MOTION) &&
-      !region->runtime->regiontimer)
+      !region->runtime->regiontimer && (area == CTX_wm_area(C)))
   {
     /* starts a timer, and in end calls the stuff below itself (region_sblend_invoke()) */
     ED_region_visibility_change_update_animated(C, area, region);
@@ -2609,9 +2611,19 @@ void region_toggle_hidden(bContext *C, ARegion *region, const bool do_fade)
   }
 }
 
+void region_toggle_hidden(bContext *C, ARegion *region, const bool do_fade)
+{
+  region_toggle_hidden(C, CTX_wm_area(C), region, do_fade);
+}
+
+void ED_region_toggle_hidden(bContext *C, ScrArea *area, ARegion *region)
+{
+  region_toggle_hidden(C, area, region, true);
+}
+
 void ED_region_toggle_hidden(bContext *C, ARegion *region)
 {
-  region_toggle_hidden(C, region, true);
+  ED_region_toggle_hidden(C, CTX_wm_area(C), region);
 }
 
 void ED_area_data_copy(ScrArea *area_dst, ScrArea *area_src, const bool do_free)
