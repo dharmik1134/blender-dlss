@@ -987,6 +987,7 @@ const MTex *BKE_brush_color_texture_get(const Brush *brush, const PaintMode /*pa
 static float brush_sample_tex(const Paint *paint,
                               const Brush *br,
                               const MTex &mtex,
+                              const BrushTextureSlot slot,
                               const float3 &point,
                               const int thread,
                               ImagePool *pool,
@@ -996,10 +997,7 @@ static float brush_sample_tex(const Paint *paint,
   float intensity = 1.0f;
   const bke::PaintRuntime &paint_runtime = *paint->runtime;
 
-  /* Force sampler to use correct states. */
-  /* TODO: Find a better way to check if texture is mask. */
-  BLI_assert(&mtex == &br->mtex || &mtex == &br->mask_mtex);
-  const bool is_mask = &mtex == &br->mask_mtex;
+  const bool is_mask = slot == BrushTextureSlot::Mask;
   const float2 &tex_mouse = is_mask ? paint_runtime.mask_tex_mouse : paint_runtime.tex_mouse;
   const float rotation_offset = is_mask ? paint_runtime.brush_rotation_sec :
                                           paint_runtime.brush_rotation;
@@ -1097,6 +1095,7 @@ static float brush_sample_tex(const Paint *paint,
 float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
                               const MTex *mtex,
+                              const BrushTextureSlot slot,
                               const float3 &point,
                               const int thread,
                               ImagePool *pool,
@@ -1110,7 +1109,7 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
     intensity = 1.0f;
   }
   else {
-    intensity = brush_sample_tex(paint, br, *mtex, point, thread, pool, hasrgb, r_rgba);
+    intensity = brush_sample_tex(paint, br, *mtex, slot, point, thread, pool, hasrgb, r_rgba);
   }
 
   intensity += br->texture_sample_bias;
@@ -1145,8 +1144,15 @@ float BKE_brush_sample_masktex(const Paint *paint,
   BLI_assert(mtex->brush_map_mode != MTEX_MAP_MODE_3D);
   bool dummy_hasrgb;
   float4 dummy_rgba;
-  float intensity = brush_sample_tex(
-      paint, br, *mtex, float3(point.x, point.y, 0.0f), thread, pool, dummy_hasrgb, dummy_rgba);
+  float intensity = brush_sample_tex(paint,
+                                     br,
+                                     *mtex,
+                                     BrushTextureSlot::Mask,
+                                     float3(point.x, point.y, 0.0f),
+                                     thread,
+                                     pool,
+                                     dummy_hasrgb,
+                                     dummy_rgba);
 
   CLAMP(intensity, 0.0f, 1.0f);
 

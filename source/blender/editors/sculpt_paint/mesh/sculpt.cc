@@ -2253,6 +2253,7 @@ static float brush_strength(const Sculpt &sd, const StrokeCache &cache)
 void apply_brush_texture(const SculptSession &ss,
                          const Brush &brush,
                          const MTex &mtex,
+                         const BrushTextureSlot slot,
                          const float brush_point[3],
                          const int thread_id,
                          float *r_value,
@@ -2272,7 +2273,7 @@ void apply_brush_texture(const SculptSession &ss,
   if (mtex.brush_map_mode == MTEX_MAP_MODE_3D) {
     /* Get strength by feeding the vertex location directly into a texture. */
     *r_value = BKE_brush_sample_tex_3d(
-        cache.paint, &brush, &mtex, point, thread_id, ss.tex_pool, r_rgba);
+        cache.paint, &brush, &mtex, slot, point, thread_id, ss.tex_pool, r_rgba);
   }
   else {
     /* If the active area is being applied for symmetry, flip it
@@ -2311,7 +2312,7 @@ void apply_brush_texture(const SculptSession &ss,
           cache.vc->region, symm_point, cache.projection_mat);
       const float point_3d[3] = {point_2d[0], point_2d[1], 0.0f};
       *r_value = BKE_brush_sample_tex_3d(
-          cache.paint, &brush, &mtex, point_3d, thread_id, ss.tex_pool, r_rgba);
+          cache.paint, &brush, &mtex, slot, point_3d, thread_id, ss.tex_pool, r_rgba);
     }
   }
 }
@@ -7529,8 +7530,14 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     float texture_value;
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(
-        ss, brush, *mask_tex, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
+    apply_brush_texture(ss,
+                        brush,
+                        *mask_tex,
+                        BrushTextureSlot::Mask,
+                        vert_positions[verts[i]],
+                        thread_id,
+                        &texture_value,
+                        texture_rgba);
 
     factors[i] *= texture_value;
   }
@@ -7558,8 +7565,14 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     float texture_value;
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(
-        ss, brush, *mask_tex, positions[i], thread_id, &texture_value, texture_rgba);
+    apply_brush_texture(ss,
+                        brush,
+                        *mask_tex,
+                        BrushTextureSlot::Mask,
+                        positions[i],
+                        thread_id,
+                        &texture_value,
+                        texture_rgba);
 
     factors[i] *= texture_value;
   }
@@ -7591,7 +7604,14 @@ void calc_brush_texture_factors(const PaintMode paint_mode,
     float texture_value;
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(ss, brush, *mtex, positions[i], thread_id, &texture_value, texture_rgba);
+    apply_brush_texture(ss,
+                        brush,
+                        *mtex,
+                        BrushTextureSlot::Mask,
+                        positions[i],
+                        thread_id,
+                        &texture_value,
+                        texture_rgba);
 
     texture_alpha_values[i] = std::clamp(texture_value, 0.0f, 1.0f);
   }

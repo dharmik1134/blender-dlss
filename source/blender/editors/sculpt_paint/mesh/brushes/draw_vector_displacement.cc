@@ -88,8 +88,14 @@ static void calc_brush_texture_colors(const PaintMode paint_mode,
     float texture_value;
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(
-        ss, brush, *mtex, vert_positions[verts[i]], thread_id, &texture_value, texture_rgba);
+    apply_brush_texture(ss,
+                        brush,
+                        *mtex,
+                        BrushTextureSlot::Color,
+                        vert_positions[verts[i]],
+                        thread_id,
+                        &texture_value,
+                        texture_rgba);
 
     r_colors[i] = float3(texture_rgba);
   }
@@ -111,7 +117,14 @@ static void calc_brush_texture_colors(const PaintMode paint_mode,
     float texture_value;
     float4 texture_rgba;
     /* NOTE: This is not a thread-safe call. */
-    apply_brush_texture(ss, brush, *mtex, positions[i], thread_id, &texture_value, texture_rgba);
+    apply_brush_texture(ss,
+                        brush,
+                        *mtex,
+                        BrushTextureSlot::Color,
+                        positions[i],
+                        thread_id,
+                        &texture_value,
+                        texture_rgba);
     r_colors[i] = float3(texture_rgba);
   }
 }

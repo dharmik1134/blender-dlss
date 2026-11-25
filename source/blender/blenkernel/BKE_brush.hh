@@ -129,6 +129,10 @@ float BKE_brush_curve_strength(eBrushCurvePreset preset,
 float BKE_brush_curve_strength(const Brush *br, float p, float len);
 
 /* Sampling. */
+enum class BrushTextureSlot {
+  Color,
+  Mask,
+};
 
 /**
  * Generic texture sampler for 3D painting systems.
@@ -140,6 +144,7 @@ float BKE_brush_curve_strength(const Brush *br, float p, float len);
 float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
                               const MTex *mtex,
+                              BrushTextureSlot slot,
                               const float3 &point,
                               int thread,
                               ImagePool *pool,
