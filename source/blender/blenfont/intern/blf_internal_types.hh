@@ -26,6 +26,8 @@
 
 #include <ft2build.h>
 
+#include FT_MULTIPLE_MASTERS_H /* Variable font support. */
+
 namespace blender {
 
 struct FontBLF;
@@ -42,8 +44,6 @@ namespace ocio {
 class ColorSpace;
 }  // namespace ocio
 using ColorSpace = ocio::ColorSpace;
-
-#include FT_MULTIPLE_MASTERS_H /* Variable font support. */
 
 /** Maximum variation axes per font. */
 #define BLF_VARIATIONS_MAX 16

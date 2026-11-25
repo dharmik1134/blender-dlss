@@ -23,6 +23,7 @@
 
 #include "BLI_map.hh"
 #include "BLI_path_utils.hh"
+#include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
 #include "DNA_userdef_types.h"
