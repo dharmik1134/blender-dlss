@@ -439,7 +439,7 @@ static wmOperatorStatus material_slot_de_select(bContext *C, bool select)
       EditMesh *em = BKE_editmesh_from_object(ob);
 
       if (em) {
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
+        BMesh *bm = BKE_editmesh_bmesh_ensure(ob);
         changed = EDBM_deselect_by_material(bm, mat_nr_active, select);
       }
     }
@@ -2848,6 +2848,13 @@ static wmOperatorStatus paste_material_exec(bContext *C, wmOperator *op)
 
   if (ma == nullptr) {
     BKE_report(op->reports, RPT_WARNING, "Cannot paste without a material");
+    return OPERATOR_CANCELLED;
+  }
+
+  if (!BKE_id_is_editable(bmain, &ma->id)) {
+    BKE_report(op->reports,
+               RPT_ERROR,
+               "Cannot paste into a library linked or non-editable override material");
     return OPERATOR_CANCELLED;
   }
 

@@ -94,13 +94,15 @@ void TreeViewItemContainer::foreach_parent(ItemIterFn iter_fn) const
 
 void TreeViewItemContainer::sort_alpha()
 {
-  std::ranges::sort(children_,
-                    [](const std::unique_ptr<AbstractTreeViewItem> &a,
-                       const std::unique_ptr<AbstractTreeViewItem> &b) {
-                      StringRefNull a_name = a->label();
-                      StringRefNull b_name = b->label();
-                      return BLI_strcasecmp_natural(a_name.c_str(), b_name.c_str()) < 0;
-                    });
+  if (this->is_content_sortable()) {
+    std::ranges::sort(children_,
+                      [](const std::unique_ptr<AbstractTreeViewItem> &a,
+                         const std::unique_ptr<AbstractTreeViewItem> &b) {
+                        StringRefNull a_name = a->label();
+                        StringRefNull b_name = b->label();
+                        return BLI_strcasecmp_natural(a_name.c_str(), b_name.c_str()) < 0;
+                      });
+  }
 
   for (std::unique_ptr<AbstractTreeViewItem> &item : children_) {
     item->sort_alpha();
@@ -109,7 +111,9 @@ void TreeViewItemContainer::sort_alpha()
 
 void TreeViewItemContainer::foreach_sort_invert(TreeViewSortOrder order)
 {
-  std::ranges::reverse(children_);
+  if (this->is_content_sortable()) {
+    std::ranges::reverse(children_);
+  }
   if (order == TreeViewSortOrder::InvertNested) {
     for (auto &child : children_) {
       child->foreach_sort_invert(order);
@@ -668,9 +672,11 @@ void AbstractTreeViewItem::collapse_chevron_click_fn(bContext *C,
   AbstractViewItem *hovered_abstract_item = region_views_find_item_at(
       *region, win->runtime->eventstate->xy);
 
-  auto *hovered_item = reinterpret_cast<AbstractTreeViewItem *>(hovered_abstract_item);
-  BLI_assert(hovered_item != nullptr);
+  if (!hovered_abstract_item) {
+    return;
+  }
 
+  auto *hovered_item = reinterpret_cast<AbstractTreeViewItem *>(hovered_abstract_item);
   hovered_item->toggle_collapsed_from_view(*C);
   /* When collapsing an item with an active child, make this collapsed item active instead so the
    * active item stays visible. */
