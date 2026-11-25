@@ -3618,6 +3618,16 @@ static bool read_libblock_undo_restore(
   return false;
 }
 
+#ifndef NDEBUG
+static bool link_placeholder_data_is_cleared(const ID &id)
+{
+  ID id_cleared;
+  memcpy(&id_cleared, &id, sizeof(ID));
+  BKE_libblock_link_placeholder_clear_data(id_cleared);
+  return memcmp(&id_cleared, &id, sizeof(ID)) == 0;
+}
+#endif
+
 /* This routine reads a datablock and its direct data, and advances bhead to
  * the next datablock. For library linked datablocks, only a placeholder will
  * be generated, to be replaced in read_library_linked_ids.
@@ -3686,6 +3696,17 @@ static BHead *read_libblock(FileData *fd,
       *r_id = nullptr;
     }
     return blo_bhead_next(fd, bhead);
+  }
+
+  if (bhead->code == ID_LINK_PLACEHOLDER) {
+    if (fd->fileversion > 504 || (fd->fileversion == 504 && fd->filesubversion >= 12)) {
+      BLI_assert(link_placeholder_data_is_cleared(*id));
+    }
+    else {
+      /* Older versions could write placeholders with invalid pointers from the session that wrote
+       * the file. */
+      BKE_libblock_link_placeholder_clear_data(*id);
+    }
   }
 
   /* Determine ID type and add to main database list. */
@@ -6044,14 +6065,14 @@ static void read_library_linked_id(
                      library_parent_filepath(mainvar->curlib));
   }
 
-  BLO_readfile_id_runtime_tags_for_write(*id).is_link_placeholder = false;
   id->flag &= ~ID_FLAG_INDIRECT_WEAK_LINK;
 
   if (bhead) {
     BLO_readfile_id_runtime_tags_for_write(*id).needs_expanding = true;
+    ID_Readfile_Data::Tags id_read_tags = BLO_readfile_id_runtime_tags(*id);
+    id_read_tags.is_link_placeholder = false;
     // printf("read lib block %s\n", id->name);
-    read_libblock(
-        fd, mainvar, bhead, eID_Tag(id->tag), BLO_readfile_id_runtime_tags(*id), false, r_id);
+    read_libblock(fd, mainvar, bhead, eID_Tag(id->tag), id_read_tags, false, r_id);
   }
   else {
     CLOG_DEBUG(&LOG,
@@ -6117,18 +6138,17 @@ static void read_library_linked_ids(FileData *basefd, FileData *fd, Main *mainva
          * only if the real ID has no readfile data yet. The same realid may be
          * referred to by multiple placeholders. */
         if (realid && !realid->runtime->readfile_data) {
-          realid->runtime->readfile_data = id->runtime->readfile_data;
-          id->runtime->readfile_data = nullptr;
+          ID_Readfile_Data::Tags &realid_read_tags = BLO_readfile_id_runtime_tags_for_write(
+              *realid);
+          realid_read_tags = BLO_readfile_id_runtime_tags(*id);
+          realid_read_tags.is_link_placeholder = false;
         }
 
         /* Ensure that the runtime pointer, and its 'readfile' sub-data, are properly freed, as
          * this ID placeholder does not go through versioning (the usual place where this data is
-         * freed). Since `id` is not a real ID, this shouldn't follow any pointers to embedded IDs.
-         *
-         * WARNING! This placeholder ID is only an ID struct, with a very small subset of regular
-         * ID common data actually valid and needing to be freed. Therefore, calling
-         * #BKE_libblock_free_data on it would not work. */
-        BKE_libblock_free_runtime_data(id);
+         * freed). The placeholder must still be tagged as such here, since it is only an ID
+         * struct (see e.g. #id_can_have_animdata). */
+        BKE_libblock_free_data(id, false);
         MEM_delete(id);
 
         /* A failed on-demand block read only clears `FD_FLAGS_FILE_OK` on `fd` (as for the
@@ -6175,10 +6195,9 @@ static void read_library_clear_weak_links(FileData *basefd, Main *mainvar)
       {
         CLOG_DEBUG(&LOG, "Dropping weak link to '%s'", id->name);
         change_link_placeholder_to_real_ID_pointer(basefd, id, nullptr);
-        /* Some ID-specific data may already have been allocated (e.g. the ID::runtime), and needs
-         * to be freed. But this placeholder is only an ID struct, its other pointers may still be
-         * the invalid ones read from the file, so #BKE_libblock_free_data cannot be used here. */
-        BKE_libblock_free_runtime_data(id);
+        /* Some ID-specific data may already have been allocated (e.g. the ID::runtime), so some
+         * low-level proper ID 'deletion' is needed here. */
+        BKE_libblock_free_data(id, false);
         BLI_freelinkN(lbarray[a], id);
       }
       id = id_next;
@@ -6283,7 +6302,7 @@ static void read_libraries_free_placeholders(FileData *basefd)
         if (libmain->id_map != nullptr) {
           BKE_main_idmap_remove_id(libmain->id_map, &id);
         }
-        BKE_libblock_free_runtime_data(&id);
+        BKE_libblock_free_data(&id, false);
         MEM_delete(&id);
       }
     }

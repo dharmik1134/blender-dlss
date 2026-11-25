@@ -1429,6 +1429,23 @@ void BKE_libblock_runtime_ensure(ID &id)
   }
 }
 
+void BKE_libblock_link_placeholder_clear_data(ID &id)
+{
+  id.next = nullptr;
+  id.prev = nullptr;
+  id.newid = nullptr;
+  id.lib = nullptr;
+  id.asset_data = nullptr;
+  id.properties = nullptr;
+  id.system_properties = nullptr;
+  id._pad1 = nullptr;
+  id.override_library = nullptr;
+  id.orig_id = nullptr;
+  id.py_instance = nullptr;
+  id.library_weak_reference = nullptr;
+  id.runtime = nullptr;
+}
+
 void BKE_libblock_owner_bmain_set(ID &id, Main *bmain, const bool assert_contained)
 {
   BKE_libblock_runtime_ensure(id);
