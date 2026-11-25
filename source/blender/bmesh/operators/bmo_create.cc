@@ -395,17 +395,15 @@ static bool edgenet_shell_is_planar(Span<BMFace *> shell, const float angle_limi
 static Vector<EdgeNetFaceGroup> edgenet_build_face_groups(BMesh *bm)
 {
   int *groups_array = MEM_new_array_uninitialized<int>(bm->totface, __func__);
-  int (*group_index)[2];
-
-  const int group_tot = BM_mesh_calc_face_groups(
-      bm, groups_array, &group_index, nullptr, nullptr, nullptr, 0, BM_EDGE);
+  const Vector<int2> group_index = BM_mesh_calc_face_groups(
+      bm, groups_array, nullptr, nullptr, nullptr, 0, BM_EDGE);
 
   BM_mesh_elem_table_ensure(bm, BM_FACE);
 
   Vector<EdgeNetFaceGroup> face_groups;
-  for (int group_idx = 0; group_idx < group_tot; group_idx++) {
-    const int start = group_index[group_idx][0];
-    const int length = group_index[group_idx][1];
+  for (const int2 &group : group_index) {
+    const int start = group[0];
+    const int length = group[1];
     const Span<int> face_indices(groups_array + start, length);
 
     EdgeNetFaceGroup face_group;
@@ -416,7 +414,6 @@ static Vector<EdgeNetFaceGroup> edgenet_build_face_groups(BMesh *bm)
     face_groups.append(std::move(face_group));
   }
   MEM_delete(groups_array);
-  MEM_delete(group_index);
   return face_groups;
 }
 
