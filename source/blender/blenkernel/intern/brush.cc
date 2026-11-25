@@ -1260,9 +1260,6 @@ std::optional<BrushColorJitterSettings> BKE_brush_color_jitter_get_settings(cons
     return std::nullopt;
   }
 
-  BLI_assert(brush->curve_rand_hue != nullptr);
-  BLI_assert(brush->curve_rand_saturation != nullptr);
-  BLI_assert(brush->curve_rand_value != nullptr);
   return BrushColorJitterSettings{
       brush->color_jitter_flag,
       brush->hsv_jitter[0],
@@ -1528,14 +1525,6 @@ void BKE_brush_randomize_texture_coords(Paint *paint, bool mask)
 namespace bke::brush {
 void common_pressure_curves_init(Brush &brush)
 {
-  BLI_assert(brush.curve_size != nullptr);
-  BLI_assert(brush.curve_strength != nullptr);
-  BLI_assert(brush.curve_jitter != nullptr);
-  BLI_assert(brush.curve_hardness != nullptr);
-  BLI_assert(brush.curve_auto_smooth != nullptr);
-  BLI_assert(brush.curve_distance_falloff != nullptr);
-  BLI_assert(brush.curve_spacing != nullptr);
-
   BKE_curvemapping_init(brush.curve_size);
   BKE_curvemapping_init(brush.curve_strength);
   BKE_curvemapping_init(brush.curve_jitter);
