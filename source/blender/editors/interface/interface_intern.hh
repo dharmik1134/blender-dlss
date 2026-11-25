@@ -1936,6 +1936,5 @@ void template_id_menu();
 
 void text_button_update_cursor_pos(Button *button, const rctf &rect);
 
-
 }  // namespace ui
 }  // namespace blender

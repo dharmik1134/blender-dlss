@@ -869,9 +869,12 @@ bool view3d_orbit_calc_center(bContext *C, float r_dyn_ofs[3])
     EditFont *ef = cu->editfont;
 
     ofs = float3(0);
-    for (int i = 0; i < 4; i++) {
-      add_v2_v2(ofs, ef->textcurs[i]);
-    }
+    add_v2_v2(ofs, float2{ef->textcurs.xmin, ef->textcurs.ymin});
+    add_v2_v2(ofs, float2{ef->textcurs.xmin, ef->textcurs.ymax});
+    add_v2_v2(ofs, float2{ef->textcurs.xmax, ef->textcurs.ymin});
+    add_v2_v2(ofs, float2{ef->textcurs.xmax, ef->textcurs.ymax});
+    ofs = math::transform_point(ef->textcurs_curve_transform, ofs);
+
     ofs *= 0.25f;
 
     ofs = math::transform_point(ob_act_eval->object_to_world(), ofs);

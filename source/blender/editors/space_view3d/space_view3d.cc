@@ -588,9 +588,10 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
 
   /* Use the lower-left corner of the cursor with a zero width, since the object transform may
    * rotate it, where an axis-aligned width wouldn't represent it. */
-  const float3 cursor_local = {ef->textcurs[0].x, ef->textcurs[0].y, 0.0f};
+  const float3 cursor_local = {ef->textcurs.xmin, ef->textcurs.ymin, 0.0f};
   /* Transform to world space, then project to region coordinates. */
-  const float3 cursor_world = math::transform_point(ob->object_to_world(), cursor_local);
+  const float3 cursor_world = math::transform_point(
+      ef->textcurs_curve_transform * ob->object_to_world(), cursor_local);
   float2 cursor_screen;
   if (ED_view3d_project_float_global(
           region, cursor_world, cursor_screen, V3D_PROJ_TEST_CLIP_NEAR) != V3D_PROJ_RET_OK)

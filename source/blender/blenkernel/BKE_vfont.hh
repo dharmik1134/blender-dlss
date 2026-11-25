@@ -4,6 +4,7 @@
 #pragma once
 
 #include "DNA_listBase.h"
+#include "DNA_vec_types.h"
 
 #include "BLI_math_vector_types.hh"
 #include "BLI_sys_types.hh"
@@ -50,8 +51,11 @@ struct EditFont {
   /** The font size from the last evaluated text layout. */
   float font_size_eval;
 
-  /** Array of rectangles & rotation. */
-  float2 textcurs[4];
+  /** Text cursor rectanle. */
+  rctf textcurs;
+  /** Text cursor curve transform */
+  float4x4 textcurs_curve_transform;
+
   EditFontSelBox *selboxes;
   int selboxes_len;
 

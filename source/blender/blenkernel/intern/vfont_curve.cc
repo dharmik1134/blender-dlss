@@ -19,6 +19,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_math_base_safe.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
@@ -1656,20 +1657,12 @@ static bool vfont_to_curve(Object *ob,
      * that the zero point before rotation, rotate, then apply offsets afterward. */
 
     /* Bottom left. */
-    ef->textcurs[0] = float2(cursor_left, 0.0f - font_select_y_offset);
-    /* Bottom right. */
-    ef->textcurs[1] = float2(cursor_left + cursor_width, 0.0f - font_select_y_offset);
-    /* Top left. */
-    ef->textcurs[3] = float2(cursor_left, 1.0f - font_select_y_offset);
-    /* Top right. */
-    ef->textcurs[2] = float2(cursor_left + cursor_width, 1.0f - font_select_y_offset);
-
-    for (int vert = 0; vert < 4; vert++) {
-      float2 temp_fl;
-      /* Rotate around the cursor's bottom-left corner. */
-      rotate_v2_v2fl(temp_fl, &ef->textcurs[vert][0], -cursor_rotate);
-      ef->textcurs[vert] = font_size * (ct->offset + temp_fl);
-    }
+    ef->textcurs.xmin = cursor_left;
+    ef->textcurs.xmax = cursor_left + cursor_width;
+    ef->textcurs.ymin = 0.0f - font_select_y_offset;
+    ef->textcurs.ymax = 1.0f - font_select_y_offset;
+    ef->textcurs_curve_transform = math::from_loc_rot_scale<float4x4>(
+        {UNPACK2(ct->offset), 0}, -cursor_rotate, float3{font_size, font_size, 1.0f});
   }
 
   if (mode == FO_SELCHANGE) {

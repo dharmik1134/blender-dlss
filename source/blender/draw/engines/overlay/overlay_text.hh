@@ -194,13 +194,9 @@ class Text : Overlay {
     }
     ED_region_text_cursor_overlay_ensure(state.window, state.region);
     const EditFont *ef = cu.editfont;
-    state.region->runtime->text_cursor_overlay->rect = rctf{
-        .xmin = ef->textcurs[0].x,
-        .xmax = ef->textcurs[1].x,
-        .ymin = ef->textcurs[0].y,
-        .ymax = ef->textcurs[3].y,
-    };
+    state.region->runtime->text_cursor_overlay->rect = ef->textcurs;
     state.region->runtime->text_cursor_overlay->projection_matrix = float4x4(state.rv3d->persmat) *
+                                                                    ef->textcurs_curve_transform *
                                                                     ob_to_world;
     ui::theme::get_color_4fv(TH_WIDGET_TEXT_CURSOR,
                              state.region->runtime->text_cursor_overlay->color);
