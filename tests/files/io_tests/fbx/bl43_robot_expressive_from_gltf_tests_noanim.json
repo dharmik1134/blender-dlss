@@ -1,3 +1,4 @@
 {
-  "use_anim": false
+  "use_anim": false,
+  "auto_bone_orientation": true
 }
