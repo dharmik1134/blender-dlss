@@ -64,14 +64,6 @@ float3 liquidGlassTap(const Resource &srt, float2 uv)
   return texture(srt.blur_tx, clamp(uv, srt.blur_clamp.xy, srt.blur_clamp.zw)).rgb;
 }
 
-/* 2D Rotation. */
-float2 liquidGlassRotate(float2 v, float angle) // TODO(Tri): Use common helpers
-{
-  float c = cos(angle);
-  float s = sin(angle);
-  return float2(c * v.x - s * v.y, s * v.x + c * v.y);
-}
-
 float liquidGlassLightDir(float2 outward, float2 dir, float spreadCos)
 {
   return liquidGlassSaturate((dot(outward, dir) - spreadCos) / (1.0f - spreadCos));
@@ -178,7 +170,7 @@ struct FragOut {
     float edgeWeight = depth * depth;
     /* -pi/12 ~ -0.2617993878; Positive: to follow dispersion's direction;
      * Negative: rotate outward so R (long wave) shifts toward the edge, matching dispersion. */
-    float2 aberrationDir = liquidGlassRotate(shape.inwardNormal, -0.2617994f);
+    float2 aberrationDir = backdrop::rotate2D(shape.inwardNormal, -0.2617994f);
     /* Edge-weighted. */
     float2 aberrationOffset = aberrationDir * (srt.glass_lens.z * edgeWeight);
 

@@ -6162,6 +6162,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     item.corners[1] = (roundboxalign & CNR_BOTTOM_RIGHT) ? 1.0f : 0.0f;
     item.corners[2] = (roundboxalign & CNR_TOP_RIGHT) ? 1.0f : 0.0f;
     item.corners[3] = (roundboxalign & CNR_TOP_LEFT) ? 1.0f : 0.0f;
+
     item.strength = (but->flag & (UI_SELECT | UI_HOVER)) ? BLUR_EMPHASIS : 0.0f;
     region->runtime->blur_rects.append(item);
   }
@@ -6233,11 +6234,12 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     const float short_side = std::min(sx, sy);
     const float radius = relative_corner_radius(
         tui->wcol_menu_back.roundness, short_side, menu_axis_ratio_get(sx, sy));
+
     /* Items near the top or bottom edge would poke through the rounded corners: inset them
-     * horizontally by a fraction of the radius, the closer to the edge the more. */
+     * horizontally by a 10% of the radius, the closer to the edge the more. */
     const float edge = std::min(bl->rect.ymax - but->rect.ymax, but->rect.ymin - bl->rect.ymin);
     if (edge < radius) {
-      const int inset = int(0.3f * radius * (1.0f - std::max(edge, 0.0f) / radius));
+      const int inset = int(0.1f * radius * (1.0f - std::max(edge, 0.0f) / radius));
       draw_rect.xmin += inset;
       draw_rect.xmax -= inset;
     }

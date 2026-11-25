@@ -34,6 +34,14 @@ inline void quad_corner(const float4 rect_geom, const int vertex_id, float2 &co,
   }
 }
 
+/* 2D Rotation. */
+float2 rotate2D(float2 v, float angle)
+{
+  float c = cos(angle);
+  float s = sin(angle);
+  return float2(c * v.x - s * v.y, s * v.x + c * v.y);
+}
+
 /* Saturation, contrast, brightness and bloom on a blurred backdrop sample.
  * material: x saturation, y brightness, z bloom amount, w contrast factor. */
 inline float3 grade(float3 c, const float4 material)

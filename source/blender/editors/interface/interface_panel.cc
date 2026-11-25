@@ -1342,14 +1342,6 @@ static void panel_draw_aligned_backdrop(const ARegion *region,
   const float aspect = panel->runtime->block->aspect;
   const float radius = btheme->tui.panel_roundness * U.widget_unit * 0.5f / aspect;
 
- // !!!(Tri): Invasive and changes many fields and collapsed headers...
-  // /* Panel roundness. */
-  // float radius = btheme->tui.panel_roundness * U.widget_unit * 0.5f / aspect; // TODO(Tri): relative_corner_radius()
-  // if (btheme->tui.panel_blur.enable) {
-  //   const float short_side = float(min_ii(BLI_rcti_size_x(rect), BLI_rcti_size_y(rect)));
-  //   radius = max_ff(radius, relative_corner_radius(btheme->tui.panel_roundness, short_side) / aspect);
-  // }
-
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   GPU_blend(GPU_BLEND_ALPHA);
 

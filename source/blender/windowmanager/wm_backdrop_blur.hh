@@ -98,12 +98,13 @@ BackdropBlurResult backdrop_blur_chain(BackdropBlurCache &cache,
  * such as the axes balls, or to emphasize selected and active items. */
 ThemeBlur WM_backdrop_blur_intensified(const ThemeBlur &tb, float factor);
 
-/** Copy of \a p with its effect strengthened by \a factor (0.1 = +10%): the same scaling as
+/** Copy of \a p with its effect strengthened by \a factor (+BLUR_EMPHASIS): the same scaling as
  * #WM_backdrop_blur_intensified, for emphasized items recorded in #RegionBlurRect::strength. */
 BackdropBlurParams blur_params_intensified(const BackdropBlurParams &p, const float factor);
 
 /* Small elements get a stronger lens: glass settings are relative to the element size, so tiny
- * elements would otherwise look like plain translucent panels. 1 + k at <=48px, none at >=200px. */
+ * elements would otherwise look like plain translucent panels.
+ * Boost k goes from 1 + 1.5 (tiny) to 1 (large). */
 BackdropBlurParams blur_params_size_boosted(const BackdropBlurParams &p, const float short_px);
 
 }  // namespace blender

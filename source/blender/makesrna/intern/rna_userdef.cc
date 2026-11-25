@@ -1961,7 +1961,10 @@ static const EnumPropertyItem rna_enum_theme_blur_type_items[] = {
 
 static void rna_def_theme_blur_props(StructRNA *srna, const bool is_widget)
 {
-  struct Row { const char *wid, *bid, *name, *desc; float min, max, step, def; PropertySubType sub; };
+  struct Row {
+      const char *wid, *bid, *name, *desc;
+      float min, max, step, def; PropertySubType sub;
+  };
   static const Row rows[] = {
       {"blur_radius", "radius", "Blur Radius", "Blur strength in pixels", 0.0f, 64.0f, 1.0f, 12.0f, PROP_PIXEL},
       {"blur_saturation", "saturation", "Blur Saturation", "Saturation of the blurred backdrop", 0.0f, 5.0f, 0.1f, 1.5f, PROP_FACTOR},
@@ -1983,13 +1986,17 @@ static void rna_def_theme_blur_props(StructRNA *srna, const bool is_widget)
 static void rna_def_theme_glass_props(StructRNA *srna)
 {
   PropertyRNA *prop;
-  struct Item { const char *id, *name, *desc; float min, max, def; }; // !!!(Tri): min is 0 for all props & is added for debug purposes (keep for highlight, aberration, satur, cont, bright...)
+  struct Item {
+      const char *id,
+      *name, *desc;
+      float min, max, def;
+  };
   static const Item items[] = {
       {"glass_refraction", "Lens Depth", "How deep the lens reaches in, relative to the shorter side", -0.5f, 0.5f, 0.2f},
       {"glass_curve", "Lens Strength", "How far the backdrop is pulled at the edge", -0.5f, 0.5f, 0.08f},
       {"glass_aberration", "Chromatic Aberration", "Edge color separation (directional)", -0.3f, 0.3f, 0.02f},
       {"glass_highlight", "Highlight", "Key and fill edge light amount", -1.0f, 1.0f, 0.3f}, // TODO(Tri): Rim and highlight need better desc
-      {"glass_edge", "Rim Width", "Width of the rim light band", -0.2f, 0.2f, 0.02f}, // TODO(Tri): Set almost all mins to 0
+      {"glass_edge", "Rim Width", "Width of the rim light band", -0.25f, 0.25f, 0.025f},
   };
 
   for (const Item &it : items) {

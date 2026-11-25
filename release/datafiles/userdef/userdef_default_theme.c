@@ -19,11 +19,11 @@
 // MARK: - ThemeBlur under ThemeSpace
 
 #define THEME_BLUR_GLASS_DEFAULTS \
-  .glass_refraction = 0.2f, .glass_curve = 0.15f, .glass_aberration = 0.02f, \
+  .glass_refraction = 0.2f, .glass_curve = 0.2f, .glass_aberration = 0.02f, \
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define THEME_BLUR_GLASS_CRYSTAL \
-  .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.07f, \
+  .glass_refraction = 0.3f, .glass_curve = 0.4f, .glass_aberration = 0.07f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
 #define THEME_BLUR_GLASS_DIAMOND \
@@ -48,7 +48,7 @@
 // MARK: - Fields of uiWidgetColors
 
 #define WIDGET_GLASS_DEFAULTS \
-  .glass_refraction = 0.2f, .glass_curve = 0.15f, .glass_aberration = 0.02f, \
+  .glass_refraction = 0.2f, .glass_curve = 0.2f, .glass_aberration = 0.02f, \
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define WIDGET_GLASS_CRYSTAL \
@@ -56,7 +56,7 @@
   .glass_highlight = 0.3f, .glass_edge = 0.15f
 
 #define WIDGET_GLASS_DIAMOND \
-  .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.09f, \
+  .glass_refraction = 0.35f, .glass_curve = 0.4f, .glass_aberration = 0.09f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
 #define WIDGET_BLUR_DEFAULTS \
@@ -129,7 +129,7 @@ const bTheme U_theme_default = {
       .item = RGBA(0x252525ff),
       .text = RGBA(0xe6e6e6ff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.3f,
+      .roundness = 0.35f,
     },
     .wcol_option = {
       .outline = RGBA(0x3d3d3dff),
@@ -159,7 +159,7 @@ const bTheme U_theme_default = {
       .item = RGBA(0x4772b3ff),
       .text = RGBA(0xe6e6e6ff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.3f,
+      .roundness = 0.35f,
     },
     .wcol_numslider = {
       .outline = RGBA(0x3d3d3dff),
@@ -345,7 +345,7 @@ const bTheme U_theme_default = {
     .icon_shading = RGBA(0xcc6670ff),
     .icon_folder = RGBA(0xccad63ff),
     .icon_autokey = RGBA(0xab3c48ff),
-    .panel_roundness = 0.6f, // TODO(Tri): Change number field and radio buts to 0.6?
+    .panel_roundness = 0.7f,
     .panel_header = RGBA(0x3d3d3dff),
     .panel_back = RGBA(0x3d3d3dff),
     .panel_sub_back = RGBA(0x0000001f),

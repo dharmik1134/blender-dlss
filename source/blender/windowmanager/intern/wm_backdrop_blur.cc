@@ -568,8 +568,8 @@ void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float rad
 
 BackdropBlurParams blur_params_size_boosted(const BackdropBlurParams &p, const float short_px)
 {
-  /* Small elements get a stronger lens: boost k goes from 1+1.5 (tiny) to 1 (large). The glass
-  * settings are relative to element size, so tiny shapes otherwise look like plain alpha-blended panels. */
+  /* Small elements get a stronger lens: boost k goes from 1 + 1.5 (tiny) to 1 (large). The glass
+  * settings are relative to element size, so otherwise, tiny shapes look like plain alpha-blended panels. */
   const float small = ui::size_falloff(short_px, 128.0f, 3.0f);
   const float k = 1.0f + 1.5f * small;
 
