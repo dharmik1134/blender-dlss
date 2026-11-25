@@ -48,7 +48,9 @@ struct [[host_shared]] DrawGroup {
   /** #Batch values (or a subrange of) copied to #DrawCommand after sorting. */
   int vertex_len;
   int vertex_first;
-  /* Set to -1 if not an indexed draw. */
+  /* Base index of the group's draw. A negative value is a sentinel for a non-indexed draw:
+   * -1 for a range in the original batch space (meshlet sub-ranges apply), -2 for an expanded
+   * range (whole range in the first slot only). */
   int base_index;
 
   /** Atomic counters used during command sorting. GPU only. Reset on CPU. */

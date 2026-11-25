@@ -73,8 +73,6 @@ struct GenerateCommand {
   /* This is only called by the last thread executed over the group's prototype draws. */
   void write_draw_call(DrawGroup group, uint group_id)
   {
-    /* base_index < -1 marks an expanded group: its batch is the non-indexed procedural one,
-     * so the command must use the array layout. */
     const bool indexed_draw = group.base_index >= 0;
 
     const uint back_facing_len = group_buf[group_id].back_facing_counter;

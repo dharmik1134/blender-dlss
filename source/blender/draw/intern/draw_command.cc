@@ -869,10 +869,8 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
 
       group.vertex_first = vert_range.start();
       group.vertex_len = vert_range.size();
-      /* Override base index as the generated draw-call will not use an index buffer and do the
-       * indirection manually inside the shader. -2 (not -1) marks the range as an expanded
-       * one, so the per-meshlet command path keeps the whole expanded range: meshlet ranges are
-       * in the original batch space and do not apply to the expanded buffer. */
+      /* -2 (not -1) marks the range as expanded: the original batch's meshlet sub-ranges do not
+       * apply, so the per-meshlet path draws the whole expanded range in the first slot. */
       group.base_index = -2;
     }
 
