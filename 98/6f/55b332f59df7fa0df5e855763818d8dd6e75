@@ -1,0 +1,1 @@
+Referenced by commit 668b05cf77f45b0b599d9aab730f30efd28e7705, Fix: Vulkan crash when a staging buffer allocation fails in update_sub
