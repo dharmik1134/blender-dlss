@@ -43,6 +43,7 @@
 
 #include "GEO_fit_curves.hh"
 #include "GEO_join_geometries.hh"
+#include "GEO_resample_curves.hh"
 #include "GEO_set_curve_type.hh"
 #include "GEO_simplify_curves.hh"
 #include "GEO_smooth_curves.hh"
@@ -1707,7 +1708,8 @@ static void auto_union_fill(bke::greasepencil::Drawing &drawing,
                             bke::greasepencil::Layer &active_layer,
                             const ARegion *region,
                             RegionView3D *rv3d,
-                            const int active_curve)
+                            const int active_curve,
+                            bool *r_converted)
 {
   using namespace ed::greasepencil;
 
@@ -1734,6 +1736,10 @@ static void auto_union_fill(bke::greasepencil::Drawing &drawing,
   op_params.separate_islands = false;
   op_params.self_intersect = false;
 
+  auto project_fn = [&](const float3 &position) {
+    return ED_view3d_project_float_v2_m4(region, position, projection);
+  };
+
   const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id", bke::AttrDomain::Curve);
   const VArray<int> materials = *curves.attributes().lookup<int>("material_index",
                                                                  bke::AttrDomain::Curve);
@@ -1742,38 +1748,77 @@ static void auto_union_fill(bke::greasepencil::Drawing &drawing,
   const int material_index = materials[active_curve];
   const ColorGeometry4f fill_color = fill_colors[active_curve];
 
-  const IndexMask same_color_curve = IndexMask::from_predicate(
+  const OffsetIndices<int> points_by_curve = curves.points_by_curve();
+  Array<float2> src_positions_2d(curves.points_num());
+  const Span<float3> positions = curves.positions();
+  for (const int i : curves.points_range()) {
+    src_positions_2d[i] = project_fn(positions[i]);
+  }
+
+  Array<Bounds<float2>> screen_space_bbox(curves.curves_num());
+  threading::parallel_for(points_by_curve.index_range(), 512, [&](const IndexRange curves_i) {
+    for (const int curve_i : curves_i) {
+      const IndexRange points_i = points_by_curve[curve_i];
+      screen_space_bbox[curve_i] = *bounds::min_max(src_positions_2d.as_span().slice(points_i));
+    }
+  });
+
+  const Bounds<float2> bbox_j = screen_space_bbox.last();
+
+  const IndexMask curves_to_union = IndexMask::from_predicate(
       strokes, memory, [&](const int curve_i) {
+        /* Don't union with strokes. */
         if (fill_ids[curve_i] == 0) {
           return false;
         }
 
+        /* Must be the same material. */
         if (materials[curve_i] != material_index) {
           return false;
         }
 
+        /* Fill color must be the same. */
         if (math::distance(float4(fill_color), float4(fill_colors[curve_i])) > 0.01f) {
+          return false;
+        }
+
+        const Bounds<float2> bbox_i = screen_space_bbox[curve_i];
+
+        /* Only union to curves that are close. */
+        if (!bounds::intersect(bbox_i, bbox_j).has_value()) {
           return false;
         }
 
         return true;
       });
 
-  auto project_fn = [&](const float3 &position) {
-    return ED_view3d_project_float_v2_m4(region, position, projection);
-  };
+  /* WORKAROUND. Currently only poly curves are supported. Convert any curve close to the new shape
+   * to poly. */
+  if (!curves.is_single_type(CURVE_TYPE_POLY)) {
+    const VArray<int8_t> curve_types = curves.curve_types();
+
+    IndexMask curves_to_convert = IndexMask::from_predicate(
+        curves_to_union, memory, [&](const int64_t curve_i) {
+          return curve_types[curve_i] != CURVE_TYPE_POLY;
+        });
+    curves_to_convert = bke::greasepencil::selected_mask_to_fills(
+        curves_to_convert, curves, bke::AttrDomain::Curve, memory);
+
+    if (!curves_to_convert.is_empty()) {
+      curves = geometry::resample_to_evaluated(curves, curves_to_convert);
+      *r_converted = true;
+    }
+  }
 
   const bke::greasepencil::ShapeData shapes_data = bke::greasepencil::shapes_from_fill_ids(
       fill_ids, curves.curves_num());
 
   const GroupedSpan<int> shapes = shapes_data.shapes();
-  const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
-      same_color_curve, shapes, memory);
-
-  const IndexMask clipping_shapes = IndexRange::from_single(editable_shapes.last());
+  const IndexMask shapes_to_union = bke::greasepencil::curves_mask_to_shapes(
+      curves_to_union, shapes, memory);
 
   const boolean::CurveBooleanResult result = boolean::curve_boolean(
-      op_params, curves, project_fn, shapes, editable_shapes, clipping_shapes);
+      op_params, curves, project_fn, shapes, shapes_to_union, {});
   curves = result.curves;
 }
 
@@ -1865,7 +1910,8 @@ void PaintOperation::on_stroke_done(const bContext &C)
           drawing, active_curve, settings->conversion_threshold, settings->curve_type);
     }
     if ((settings->flag & GP_BRUSH_AUTOUNION) != 0) {
-      auto_union_fill(drawing, *object_, active_layer, region, rv3d, active_curve);
+      bool converted = false;
+      auto_union_fill(drawing, *object_, active_layer, region, rv3d, active_curve, &converted);
 
       active_curves = IndexRange::from_single(drawing.strokes().curves_range().last());
     }
