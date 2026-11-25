@@ -1403,10 +1403,9 @@ void EraseOperation::overlay_cb(const bContext &C)
   const View3D &view3d = *CTX_wm_view3d(&C);
 
   const float4x4 world_to_view = float4x4(rv3d.viewmat);
-  /* Note: The initial view matrix is already set, clear to draw in view space. */
   ed::greasepencil::image_render::clear_view_matrix();
 
-  float4 color = float4(1.0f, 0.0f, 0.0f, 0.5f);
+  const float4 color = float4(1.0f, 0.0f, 0.0f, 0.5f);
 
   const bke::CurvesGeometry cut_geometry = geometry::resample_to_length(
       cut_curve,
