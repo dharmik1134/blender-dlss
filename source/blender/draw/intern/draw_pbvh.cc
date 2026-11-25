@@ -41,7 +41,6 @@
 #include "PRF_profile.hh"
 
 #include "draw_pbvh_allocator.hh"
-#include "draw_resource.hh"
 #include "draw_sculpt.hh"
 
 #include "attribute_convert.hh"
