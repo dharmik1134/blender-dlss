@@ -5,3 +5,4 @@ Referenced by issue #165097, Hitting `BLI_assert` when changing viewport samples
 Referenced by issue #162826, Mesh: remove object geometry tag when reading edit-mesh undo data
 Referenced by issue #162811, Regression: Redoing add mesh in edit mode can change it's position
 Referenced by issue #151864, WIP: Sculpt & Memfile Undo Integration
+Referenced by issue #167155, Edit Mode redo (Adjust Last Operation) is slow right after opening a file and scales with file size, until an Undo is done in Object Mode
