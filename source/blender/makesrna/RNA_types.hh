@@ -234,7 +234,7 @@ enum PropertyUnit {
   PROP_UNIT_WAVELENGTH = (13 << 16),        /* `nm` (independent of scene). */
   PROP_UNIT_COLOR_TEMPERATURE = (14 << 16), /* K */
   PROP_UNIT_FREQUENCY = (15 << 16),         /* Hz */
-  PROP_UNIT_DECIBEL = (16 << 16),           /* dB (independent of scene). */
+  PROP_UNIT_AUDIO_LEVEL = (16 << 16),       /* dB (independent of scene). */
 };
 ENUM_OPERATORS(PropertyUnit)
 

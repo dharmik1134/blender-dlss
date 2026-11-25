@@ -1534,7 +1534,7 @@ static bUnitDef buDecibelDef[] = {
     },
     NULL_UNIT,
 };
-static bUnitCollection buDecibelCollection = {
+static bUnitCollection buAudioLevelCollection = {
     /*units*/ buDecibelDef,
     /*base_unit*/ 0,
     /*flag*/ 0,
@@ -1561,7 +1561,7 @@ static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
         /*B_UNIT_WAVELENGTH*/ nullptr,
         /*B_UNIT_COLOR_TEMPERATURE*/ nullptr,
         /*B_UNIT_FREQUENCY*/ nullptr,
-        /*B_UNIT_DECIBEL*/ &buDecibelCollection,
+        /*B_UNIT_AUDIO_LEVEL*/ &buAudioLevelCollection,
     },
     /* Metric. */
     {
@@ -1581,7 +1581,7 @@ static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
         /*B_UNIT_WAVELENGTH*/ &buWavelengthLenCollection,
         /*B_UNIT_COLOR_TEMPERATURE*/ &buColorTempCollection,
         /*B_UNIT_FREQUENCY*/ &buFrequencyCollection,
-        /*B_UNIT_DECIBEL*/ &buDecibelCollection,
+        /*B_UNIT_AUDIO_LEVEL*/ &buAudioLevelCollection,
     },
     /* Imperial. */
     {
@@ -1601,7 +1601,7 @@ static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
         /*B_UNIT_WAVELENGTH*/ &buWavelengthLenCollection,
         /*B_UNIT_COLOR_TEMPERATURE*/ &buColorTempCollection,
         /*B_UNIT_FREQUENCY*/ &buFrequencyCollection,
-        /*B_UNIT_DECIBEL*/ &buDecibelCollection,
+        /*B_UNIT_AUDIO_LEVEL*/ &buAudioLevelCollection,
     },
     {nullptr},
 };
