@@ -533,7 +533,6 @@ wmOperatorStatus sequencer_clipboard_paste_exec(bContext *C, wmOperator *op)
       const float2 origin = seq::image_transform_origin_preview_offset_get(scene, &istrip);
       transform->xofs = (view_mval[0] - (strip_mean_pos[0] - origin[0])) * mirror[0];
       transform->yofs = (view_mval[1] - (strip_mean_pos[1] - origin[1])) * mirror[1];
-      seq::relations_invalidate_cache(scene, &istrip);
     }
     /* Translate after name has been changed, otherwise this will affect animdata of original
      * strip. */
@@ -551,6 +550,12 @@ wmOperatorStatus sequencer_clipboard_paste_exec(bContext *C, wmOperator *op)
   else {
     seq::transform_handle_overlap(
         scene_dst, ed_dst->current_strips(), pasted_strips, use_sync_markers);
+  }
+
+  /* Invalidate after strips are moved to their final position, so the cached frames they now
+   * cover get re-rendered. */
+  for (Strip *strip : pasted_strips) {
+    seq::relations_invalidate_cache(scene_dst, strip);
   }
 
   seq::animation_restore_original(scene_dst, &animation_backup);
