@@ -1875,6 +1875,11 @@ bool implements_3d_texture_paint(const Brush &brush)
  * \{ */
 
 namespace bke::brush {
+bool supports_mesh_automasking(const Brush &brush)
+{
+  return brush.ob_mode & OB_MODE_ALL_PAINT_MESH;
+}
+
 static bool is_paint_tool(const Brush &brush)
 {
   return ELEM(brush.sculpt_brush_type,

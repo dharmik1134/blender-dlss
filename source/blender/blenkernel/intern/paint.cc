@@ -732,6 +732,10 @@ bool BKE_paint_brush_set(Main *bmain,
     }
   }
 
+  if (bke::brush::supports_mesh_automasking(*brush)) {
+    BKE_brush_init_mesh_automasking_settings(brush);
+  }
+
   return true;
 }
 
@@ -750,6 +754,10 @@ bool BKE_paint_brush_set(Paint *paint, Brush *brush)
   }
 
   bke::paint::invalidate_overlay_all(*paint);
+
+  if (brush != nullptr && bke::brush::supports_mesh_automasking(*brush)) {
+    BKE_brush_init_mesh_automasking_settings(brush);
+  }
 
   return true;
 }

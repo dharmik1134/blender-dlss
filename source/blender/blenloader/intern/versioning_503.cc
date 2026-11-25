@@ -32,6 +32,7 @@
 
 #include "BKE_attribute.h"
 #include "BKE_attribute.hh"
+#include "BKE_brush.hh"
 #include "BKE_camera.h"
 #include "BKE_colorband.hh"
 #include "BKE_compositor.hh"
@@ -510,6 +511,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     for (Brush &brush : bmain->brushes) {
       if (brush.ob_mode & OB_MODE_WEIGHT_PAINT || brush.ob_mode & OB_MODE_VERTEX_PAINT) {
         if (brush.flag & BRUSH_UNUSED_7 && brush.falloff_angle_legacy != 0.0f) {
+          BKE_brush_init_mesh_automasking_settings(&brush);
           switch (brush.falloff_shape) {
             case PAINT_FALLOFF_SHAPE_SPHERE:
               brush.mesh_automasking_settings->flags |= BRUSH_AUTOMASKING_BRUSH_NORMAL;
