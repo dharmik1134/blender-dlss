@@ -426,10 +426,10 @@ static void wm_region_draw_overlay(bContext *C, const ScrArea *area, ARegion *re
  * \param area: The area that owns the region, nullptr for floating regions.
  * \param is_focus: The region receives key events, see #WM_window_focus_region_get.
  */
-static void wm_region_draw_cursor_overlay(const wmWindow *window,
-                                          const ScrArea *area,
-                                          const ARegion &region,
-                                          const bool is_focus)
+static void wm_region_draw_text_cursor_overlay(const wmWindow *window,
+                                               const ScrArea *area,
+                                               const ARegion &region,
+                                               const bool is_focus)
 {
   BLI_assert(region.runtime->text_cursor_overlay.has_value());
 
@@ -1265,9 +1265,9 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view, const 
 #endif
 
   const ARegion *focus_region = WM_window_focus_region_get(win);
-  const auto draw_cursor_overlay_fn = [&](ScrArea *area, ARegion &region) {
+  const auto draw_text_cursor_overlay_fn = [&](ScrArea *area, ARegion &region) {
     if (region.runtime->text_cursor_overlay.has_value()) {
-      wm_region_draw_cursor_overlay(win, area, region, focus_region == &region);
+      wm_region_draw_text_cursor_overlay(win, area, region, focus_region == &region);
     }
   };
 
@@ -1315,7 +1315,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view, const 
       }
       /* The composite replaces the cursor. */
       if (!shows_ime_preview || win->runtime->ime_owner == bke::wmIMEOwnerType::Button) {
-        draw_cursor_overlay_fn(area, region);
+        draw_text_cursor_overlay_fn(area, region);
       }
       CTX_wm_region_set(C, nullptr);
       CTX_wm_area_set(C, nullptr);
@@ -1331,7 +1331,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view, const 
       }
       if (region.overlap) {
         wm_draw_region_blend(&region, 0, true);
-        draw_cursor_overlay_fn(area, region);
+        draw_text_cursor_overlay_fn(area, region);
       }
     }
   }
@@ -1358,7 +1358,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view, const 
       continue;
     }
     wm_draw_region_blend(&region, 0, true);
-    draw_cursor_overlay_fn(nullptr, region);
+    draw_text_cursor_overlay_fn(nullptr, region);
   }
 
   /* Needs pixel coords in screen. */

@@ -51,7 +51,7 @@ struct EditFont {
   /** The font size from the last evaluated text layout. */
   float font_size_eval;
 
-  /** Text cursor rectanle. */
+  /** Text cursor rectangle. */
   rctf textcurs;
   /** Text cursor curve transform */
   float4x4 textcurs_curve_transform;
