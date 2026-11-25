@@ -2513,9 +2513,16 @@ class VIEW3D_PT_tools_grease_pencil_brush_material_surface(View3DPanel, Panel):
 
     @classmethod
     def poll(cls, context):
+        tool_settings = context.tool_settings
+        settings = tool_settings.gpencil_paint
+
+        if settings.color_mode != 'MATERIAL':
+            return False
+
         ma = get_grease_pencil_bursh_material(context)
         if ma is None:
             return False
+
         return True
 
     def draw_header_preset(self, _context):
