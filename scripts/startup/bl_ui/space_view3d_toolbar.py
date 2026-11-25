@@ -2496,7 +2496,7 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_mix_materials(View3DPanel, Panel):
         row.template_list("GPENCIL_UL_matslots", "", ob, "material_slots", ob, "active_material_index", rows=rows)
 
 
-class MATERIAL_PT_gpencil_material_presets(PresetPanel, Panel):
+class VIEW3D_PT_tools_grease_pencil_material_presets(PresetPanel, Panel):
     """Material settings"""
     bl_label = "Material Presets"
     preset_subdir = "gpencil_material"
@@ -2519,7 +2519,7 @@ class VIEW3D_PT_tools_grease_pencil_brush_material_surface(View3DPanel, Panel):
         return True
 
     def draw_header_preset(self, _context):
-        MATERIAL_PT_gpencil_material_presets.draw_panel_header(self.layout)
+        VIEW3D_PT_tools_grease_pencil_material_presets.draw_panel_header(self.layout)
 
     def draw(self, _context):
         layout = self.layout
@@ -2561,7 +2561,7 @@ class VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor(View3DPanel, Pane
         draw_grease_pencil_strokecolor(layout, ma)
 
 
-class MATERIAL_PT_gpencil_random(View3DPanel, Panel):
+class VIEW3D_PT_gpencil_random(View3DPanel, Panel):
     bl_label = "Randomize"
     bl_parent_id = "VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor"
     bl_options = {'DEFAULT_CLOSED'}
@@ -2766,6 +2766,7 @@ classes = (
     VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor,
     VIEW3D_PT_tools_grease_pencil_brush_material_fillcolor,
     VIEW3D_PT_tools_grease_pencil_paint_appearance,
+    VIEW3D_PT_tools_grease_pencil_material_presets,
 )
 
 if __name__ == "__main__":  # only for live edit.
