@@ -671,6 +671,125 @@ class GREASE_PENCIL_MT_stroke_simplify(Menu):
         layout.operator_enum("grease_pencil.stroke_simplify", "mode")
 
 
+def draw_image_settings(layout, gpcolor, image, image_name, image_user):
+    layout.template_ID(gpcolor, image_name, open="image.open")
+    layout.prop(image, "source")
+
+    if image.source in ["SEQUENCE", "MOVIE"]:
+        col = layout.column(align=True)
+        row = col.row()
+        row.prop(image_user, "frame_duration")
+        row.operator("IMAGE_OT_match_movie_length", icon='FILE_REFRESH', text="")
+        col.prop(image_user, "frame_start")
+        col.prop(image_user, "frame_offset")
+
+        col.prop(image_user, "use_cyclic")
+        col.prop(image_user, "use_auto_refresh")
+
+    layout.template_colorspace_settings(image, "colorspace_settings")
+    layout.prop(image, "alpha_mode")
+
+
+def draw_grease_pencil_strokecolor(layout, ma):
+    if ma is None:
+        return
+
+    gpcolor = ma.grease_pencil
+    if gpcolor is None:
+        return
+
+    layout.use_property_split = True
+    col = layout.column()
+
+    col.prop(gpcolor, "mode")
+
+    col.prop(gpcolor, "stroke_style", text="Style")
+
+    if gpcolor.mode in {'DOTS', 'BOX'}:
+        col.prop(gpcolor, "placement_mode")
+        if gpcolor.placement_mode == 'COUNT':
+            col.prop(gpcolor, "placement_count")
+            col.separator()
+        elif gpcolor.placement_mode == 'DENSITY':
+            col.prop(gpcolor, "placement_density")
+            col.separator()
+        elif gpcolor.placement_mode == 'RADIUS':
+            col.prop(gpcolor, "placement_radius_spacing")
+            col.separator()
+
+    col.prop(gpcolor, "color", text="Base Color")
+    col.prop(gpcolor, "use_stroke_holdout")
+
+    if gpcolor.stroke_style == 'TEXTURE':
+        row = col.row()
+        col = row.column(align=True)
+
+        draw_image_settings(col, gpcolor, gpcolor.stroke_image, "stroke_image", gpcolor.stroke_image_user)
+        col.separator()
+
+    if gpcolor.stroke_style == 'TEXTURE':
+        row = col.row()
+        row.prop(gpcolor, "mix_stroke_factor", text="Blend", slider=True)
+        if gpcolor.mode == 'LINE':
+            col.prop(gpcolor, "pixel_size", text="UV Factor")
+
+    if gpcolor.mode in {'DOTS', 'BOX'}:
+        col.prop(gpcolor, "alignment_mode")
+        col.prop(gpcolor, "alignment_rotation")
+
+    if gpcolor.mode == 'LINE':
+        col.prop(gpcolor, "use_overlap_strokes")
+
+
+def draw_grease_pencil_fillcolor(layout, ma):
+    if ma is None:
+        return
+
+    gpcolor = ma.grease_pencil
+    if gpcolor is None:
+        return
+
+    layout.use_property_split = True
+    col = layout.column()
+    col.prop(gpcolor, "fill_style", text="Style")
+
+    if gpcolor.fill_style == 'SOLID':
+        col.prop(gpcolor, "fill_color", text="Base Color")
+        col.prop(gpcolor, "use_fill_holdout")
+
+    elif gpcolor.fill_style == 'GRADIENT':
+        col.prop(gpcolor, "fill_color", text="Base Color")
+
+        col.prop(gpcolor, "gradient_type")
+        col.template_color_ramp(gpcolor, "gradient", expand=True)
+
+        col.separator()
+
+        col.prop(gpcolor, "use_fill_holdout")
+        col.prop(gpcolor, "mix_factor", text="Blend", slider=True)
+        col.prop(gpcolor, "texture_offset", text="Location")
+
+        row = col.row()
+        row.enabled = gpcolor.gradient_type == 'LINEAR'
+        row.prop(gpcolor, "texture_angle", text="Rotation")
+
+        col.prop(gpcolor, "texture_scale", text="Scale")
+
+    elif gpcolor.fill_style == 'TEXTURE':
+        col.prop(gpcolor, "fill_color", text="Base Color")
+        col.prop(gpcolor, "use_fill_holdout")
+
+        draw_image_settings(col, gpcolor, gpcolor.fill_image, "fill_image", gpcolor.fill_image_user)
+        col.separator()
+
+        col.prop(gpcolor, "mix_factor", text="Blend", slider=True)
+
+        col.prop(gpcolor, "texture_offset", text="Location")
+        col.prop(gpcolor, "texture_angle", text="Rotation")
+        col.prop(gpcolor, "texture_scale", text="Scale")
+        col.prop(gpcolor, "texture_clamp", text="Clip Image")
+
+
 classes = (
     GPENCIL_UL_annotation_layer,
 
