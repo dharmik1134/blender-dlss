@@ -188,6 +188,14 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+  /* Curves are only allocated when they are needed, make sure that they exist for brushes that
+   * have the corresponding pressure option enabled. */
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 10)) {
+    for (Brush &brush : bmain->brushes) {
+      bke::brush::pressure_curves_ensure(brush);
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
