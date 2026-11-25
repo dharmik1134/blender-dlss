@@ -141,9 +141,9 @@ float BKE_brush_sample_tex_3d(const Paint *paint,
                               const Brush *br,
                               const MTex *mtex,
                               const float3 &point,
-                              float4 &rgba,
                               int thread,
-                              ImagePool *pool);
+                              ImagePool *pool,
+                              float4 &r_rgba);
 float BKE_brush_sample_masktex(const Paint *paint,
                                const Brush *br,
                                const MTex *mtex,
