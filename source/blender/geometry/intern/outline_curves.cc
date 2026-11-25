@@ -343,11 +343,8 @@ bke::CurvesGeometry outline_curves(const bke::CurvesGeometry &src_curves,
 {
   Span<float3> src_positions = src_curves.positions();
   bke::AttributeAccessor src_attributes = src_curves.attributes();
-  /* Same default as `Drawing::radii()`. */
-  const VArray<float> src_radii = *src_attributes.lookup_or_default<float>(
-      "radius", bke::AttrDomain::Point, 0.01f);
-  const VArray<bool> src_cyclic = *src_attributes.lookup_or_default(
-      "cyclic", bke::AttrDomain::Curve, false);
+  const VArray<float> src_radii = src_curves.radius();
+  const VArray<bool> src_cyclic = src_curves.cyclic();
   const VArray<int8_t> src_start_caps = *src_attributes.lookup_or_default<int8_t>(
       "start_cap", bke::AttrDomain::Curve, GP_STROKE_CAP_ROUND);
   const VArray<int8_t> src_end_caps = *src_attributes.lookup_or_default<int8_t>(
