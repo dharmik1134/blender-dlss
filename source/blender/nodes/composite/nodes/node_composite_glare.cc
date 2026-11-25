@@ -1326,17 +1326,29 @@ class GlareOperation : public NodeOperation {
     const double A = table.get_A(fade);
 
     GPU_shader_uniform_1f(shader, "curve_extent", float(A));
+    Result input_streak_result = context().create_result(ResultType::Color);
+    input_streak_result.allocate_texture(size);
+    GPU_memory_barrier(GPU_BARRIER_TEXTURE_UPDATE);
+    GPU_texture_copy(input_streak_result, highlights);
 
     Result output_streak_result = context().create_result(ResultType::Color);
     output_streak_result.allocate_texture(size);
 
-    highlights.bind_as_texture(shader, "input_streak_tx");
+    /* For the given number of iterations, apply the streak filter in the given direction. The
+     * result of the previous iteration is used as the input of the current iteration. */
+
+    GPU_texture_filter_mode(input_streak_result, true);
+    GPU_texture_extend_mode(input_streak_result, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
+    input_streak_result.bind_as_texture(shader, "input_streak_tx");
+
     output_streak_result.bind_as_image(shader, "output_streak_img");
 
     compute_dispatch_threads_at_least(shader, int2(size.y, 1), int2(128, 1));
 
-    highlights.unbind_as_texture();
+    input_streak_result.unbind_as_texture();
     output_streak_result.unbind_as_image();
+
+    input_streak_result.release();
     GPU_shader_unbind();
 
     return output_streak_result;
