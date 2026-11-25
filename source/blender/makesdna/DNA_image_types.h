@@ -192,6 +192,11 @@ struct ImageTile {
   char label[64] = "";
 };
 
+struct ImageSequenceFile {
+  /** filename in the directory of #Image::filepath. */
+  char filename[/*FILE_MAXFILE*/ 256] = "";
+};
+
 struct Image {
 #ifdef __cplusplus
   /** See #ID_Type comment for why this is here. */
@@ -228,7 +233,12 @@ struct Image {
 
   ListBaseT<ImagePackedFile> autosave_packedfiles = {nullptr, nullptr};
 
-  char _pad3[4] = {};
+  /**
+   * frame filenames for #IMA_SRC_SEQUENCE images that don't follow a numbered pattern.
+   * when empty, the frame filenames come from the number in #filepath.
+   */
+  ImageSequenceFile *sequence_files = nullptr;
+  int sequence_files_num = 0;
 
   /* for generated images */
   DNA_DEPRECATED int gen_x = 1024;

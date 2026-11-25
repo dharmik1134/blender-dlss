@@ -176,6 +176,7 @@ static void image_copy_data(Main * /*bmain*/,
   image_dst->anims.clear_no_delete();
 
   BLI_duplicatelist(&image_dst->tiles, &image_src->tiles);
+  image_dst->sequence_files = MEM_dupalloc(image_src->sequence_files);
 
   if ((flag & LIB_ID_COPY_NO_PREVIEW) == 0) {
     BKE_previewimg_id_copy(&image_dst->id, &image_src->id);
@@ -210,6 +211,7 @@ static void image_free_data(ID *id)
   BKE_previewimg_id_free(&image->id);
 
   image->tiles.free_no_destruct();
+  MEM_SAFE_DELETE(image->sequence_files);
 
   MEM_delete(image->runtime);
 }
@@ -315,6 +317,17 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
 
   if (ima->source == IMA_SRC_SEQUENCE && (flag & BKE_BPATH_FOREACH_PATH_EXPAND_SEQUENCES)) {
     /* Expand all image sequence frames. */
+    if (ima->sequence_files_num > 0) {
+      for (const ImageSequenceFile &file : Span(ima->sequence_files, ima->sequence_files_num)) {
+        char frame_path[FILE_MAX];
+        STRNCPY(frame_path, abs_filepath);
+        BLI_path_filename_ensure(frame_path, file.filename);
+        if (BLI_is_file(frame_path)) {
+          image_foreach_expanded_path(bpath_data, frame_path, flag);
+        }
+      }
+      return;
+    }
     BKE_bpath_sequence_filepaths_foreach(abs_filepath, [&](StringRef frame_filepath) {
       char frame_path[FILE_MAX];
       frame_filepath.copy_utf8_truncated(frame_path);
@@ -422,6 +435,7 @@ static void image_blend_write(BlendWriter *writer, ID *id, const void *id_addres
       struct_writer.shallow_data.runtime = {};
     }
   });
+  writer->write_struct_array(ima->sequence_files_num, ima->sequence_files);
 
   ima->packedfile = nullptr;
 
@@ -432,6 +446,7 @@ static void image_blend_read_data(BlendDataReader *reader, ID *id)
 {
   Image *ima = id_cast<Image *>(id);
   BLO_read_struct_list(reader, ImageTile, &ima->tiles);
+  BLO_read_array_and_validate_size(reader, &ima->sequence_files, &ima->sequence_files_num);
 
   BLO_read_struct_list(reader, RenderSlot, &(ima->renderslots));
   if (!BLO_read_data_is_undo(reader)) {
@@ -5501,8 +5516,15 @@ void BKE_image_user_file_path_ex(const Main *bmain,
     int index;
     if (ima->source == IMA_SRC_SEQUENCE) {
       index = iuser ? iuser->framenr : ima->lastframe;
-      BLI_path_sequence_decode(filepath, head, tail, &numlen);
-      BLI_path_sequence_encode(MutableCStr(filepath, FILE_MAX), head, tail, numlen, index);
+      if (ima->sequence_files_num > 0) {
+        index = std::clamp(index, 1, ima->sequence_files_num);
+        BLI_path_filename_ensure(MutableCStr(filepath, FILE_MAX),
+                                 ima->sequence_files[index - 1].filename);
+      }
+      else {
+        BLI_path_sequence_decode(filepath, head, tail, &numlen);
+        BLI_path_sequence_encode(MutableCStr(filepath, FILE_MAX), head, tail, numlen, index);
+      }
     }
     else if (resolve_udim) {
       index = image_get_tile_number_from_iuser(ima, iuser);
@@ -5656,6 +5678,9 @@ float *BKE_image_get_float_pixels_for_frame(Image *image, int frame, int tile)
 
 int BKE_image_sequence_guess_offset(Image *image)
 {
+  if (image->sequence_files_num > 0) {
+    return 1;
+  }
   return BLI_path_sequence_decode(image->filepath, std::nullopt, std::nullopt, nullptr);
 }
 
