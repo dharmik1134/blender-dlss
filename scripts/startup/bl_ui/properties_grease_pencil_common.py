@@ -673,6 +673,10 @@ class GREASE_PENCIL_MT_stroke_simplify(Menu):
 
 def draw_image_settings(layout, gpcolor, image, image_name, image_user):
     layout.template_ID(gpcolor, image_name, open="image.open")
+
+    if image is None:
+        return
+
     layout.prop(image, "source")
 
     if image.source in ["SEQUENCE", "MOVIE"]:
