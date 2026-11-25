@@ -253,26 +253,17 @@ void DrawMulti::execute(RecordingState &state) const
       constexpr intptr_t stride = sizeof(DrawCommand);
       const intptr_t offset = stride * group_index * 2 * meshlet_max;
 
-      /* Draw negatively scaled geometry first. */
+      /* Draw negatively scaled geometry first. #meshlet_max is at least 1, so a count-1
+       * multi-draw is a single indirect draw. */
       if (group.len - group.front_facing_len > 0) {
         state.front_facing_set(true);
-        if (meshlet_max > 1) {
-          GPU_batch_multi_draw_indirect(batch, indirect_buf, int(meshlet_max), offset, stride);
-        }
-        else {
-          GPU_batch_draw_indirect(batch, indirect_buf, offset);
-        }
+        GPU_batch_multi_draw_indirect(batch, indirect_buf, int(meshlet_max), offset, stride);
       }
 
       if (group.front_facing_len > 0) {
         state.front_facing_set(false);
-        if (meshlet_max > 1) {
-          GPU_batch_multi_draw_indirect(
-              batch, indirect_buf, int(meshlet_max), offset + stride * meshlet_max, stride);
-        }
-        else {
-          GPU_batch_draw_indirect(batch, indirect_buf, offset + stride);
-        }
+        GPU_batch_multi_draw_indirect(
+            batch, indirect_buf, int(meshlet_max), offset + stride * meshlet_max, stride);
       }
     }
 
