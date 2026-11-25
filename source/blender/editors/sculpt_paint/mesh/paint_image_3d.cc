@@ -1708,6 +1708,7 @@ static ScratchTileSource image_xy_to_tile_index_and_pixel(const int2 pixel_xy, c
   const int tile_pixel_y = pixel_xy.y % SCRATCH_TILE_SIZE;
 
   const int tile_pixel_index = tile_pixel_y * SCRATCH_TILE_SIZE + tile_pixel_x;
+  BLI_assert(tile_index >= 0 && tile_pixel_index >= 0);
   return {tile_index, tile_pixel_index};
 }
 
@@ -1900,7 +1901,7 @@ static void calc_blurred_pixels(ImageData &image_data,
           int img_y = img_start.y + scratch_tile_y;
           for (const int y : IndexRange(side)) {
             const int dilated_y = img_y + y - radius;
-            if (dilated_y >= 0 || dilated_y < img_height) {
+            if (dilated_y >= 0 && dilated_y < img_height) {
               auto [scratch_tile_i, tile_pixel_i] = image_xy_to_tile_index_and_pixel(
                   int2(img_x, dilated_y), img_width);
 
