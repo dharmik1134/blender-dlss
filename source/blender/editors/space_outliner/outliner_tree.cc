@@ -588,6 +588,11 @@ static void outliner_sort_custom(Main *bmain,
         tp->name = te.name;
         tp->idcode = te.idcode;
         tp->id = tselem->id;
+        if (tp->idcode == ID_OB && tselem->type != TSE_SOME_ID) {
+          /* Rows that only reference an object (e.g. modifier or driver targets) are not part of
+           * the custom order. Sorting them would overwrite the referenced object's sort index. */
+          tp->idcode = 0;
+        }
 
         if (outliner_is_collection_tree_element(&te)) {
           Collection *child_col = outliner_collection_from_tree_element(&te);
