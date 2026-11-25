@@ -310,16 +310,30 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
+static std::string collection_new_get_description(bContext * /*C*/,
+                                                  wmOperatorType * /*ot */,
+                                                  PointerRNA *properties)
+{
+  const bool nested = RNA_boolean_get(properties, "nested");
+  if (!nested) {
+    return TIP_("Add a new collection as a child of the master scene collection");
+  }
+
+  /* Use default description. */
+  return "";
+}
+
 void OUTLINER_OT_collection_new(wmOperatorType *ot)
 {
   /* identifiers */
   ot->name = "New Collection";
   ot->idname = "OUTLINER_OT_collection_new";
-  ot->description = "Add a new collection inside selected collection";
+  ot->description = "Add a new collection as a child of the active collection";
 
   /* API callbacks. */
   ot->exec = collection_new_exec;
   ot->poll = collection_new_poll;
+  ot->get_description = collection_new_get_description;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -328,7 +342,7 @@ void OUTLINER_OT_collection_new(wmOperatorType *ot)
   PropertyRNA *prop;
 
   prop = RNA_def_boolean(
-      ot->srna, "nested", true, "Nested", "Add as child of selected collection");
+      ot->srna, "nested", true, "Nested", "Add as child of the active collection");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 
   prop = RNA_def_boolean(ot->srna, "rename", true, "Rename", "Rename collection on creation");
