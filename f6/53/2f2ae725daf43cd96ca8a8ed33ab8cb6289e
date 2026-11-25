@@ -2,3 +2,4 @@ Referenced by commit e1a211bba0f, Fix: MSVC compilation error
 Referenced by issue #166754, Fix: Compilation error
 Referenced by issue #105781, Python API support for creating CurveMapping, CurveProfile and ColorRamp properties.
 Referenced by pull request #167171, UI: validate active curve in CurveMapping
+Referenced by commit dac9a96493b15595f20984ffd6d1f8a9ff498341, UI: validate active curve in CurveMapping
