@@ -8,6 +8,9 @@
 
 #include <unistd.h>
 
+#define SDL_MAIN_HANDLED
+//#define SDL_USE_MAIN_CALLBACKS
+#include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
 #include "creator_intern.h"
@@ -27,6 +30,13 @@ int main(int argc, char *argv[])
   argv[0] = const_cast<char *>(argv0.c_str());
 
   printf("creator: entering Blender main().\n");
+
+  // Hacky workaround until we can use SDL_Main properly
+  SDL_SetMainReady();
+  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
+    printf("SDL_Init failed: %s\n", SDL_GetError());
+    return -1;
+  }
 
   return creator_main(argc, const_cast<const char **>(argv));
 }

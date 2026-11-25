@@ -216,6 +216,7 @@ static void vk_restrict_loader_layers()
   allowed_layers << ",VK_LAYER_INTEL_*";
   allowed_layers << ",VK_LAYER_NV_*";
   allowed_layers << ",VK_LAYER_MESA_*";
+  allowed_layers << ",VK_LAYER_OHOS_*";
   if (bool(G.debug & G_DEBUG_GPU)) {
     allowed_layers << ",VK_LAYER_LUNARG_*";
     allowed_layers << ",VK_LAYER_RENDERDOC_*";
@@ -247,12 +248,15 @@ static bool vk_instance_create_for_platform_checks(VkInstance *r_instance)
 
   const char *vk_instance_extensions[] = {
       VK_KHR_SURFACE_EXTENSION_NAME, /* Required dependency for VK_KHR_swapchain. */
+//      VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME,
+//      VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME,
   };
 
   VkInstanceCreateInfo vk_instance_info = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
   vk_instance_info.pApplicationInfo = &vk_application_info;
   vk_instance_info.ppEnabledExtensionNames = vk_instance_extensions;
   vk_instance_info.enabledExtensionCount = 1;
+//  vk_instance_info.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
 
   *r_instance = VK_NULL_HANDLE;
   vkCreateInstance(&vk_instance_info, nullptr, r_instance);
