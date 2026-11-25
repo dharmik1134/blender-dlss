@@ -106,7 +106,7 @@ bool MetalFXDenoiser::denoise_create_if_needed(DenoiseContext &context)
     desc.outputHeight = context.denoised_buffer_params.height;
 
     desc.colorTextureFormat = MTLPixelFormatRGBA16Float;
-    desc.depthTextureFormat = MTLPixelFormatR32Float;
+    desc.depthTextureFormat = MTLPixelFormatDepth32Float;
     desc.motionTextureFormat = MTLPixelFormatRG16Float;
     
     desc.normalTextureFormat = MTLPixelFormatRGBA16Snorm;
@@ -133,8 +133,11 @@ bool MetalFXDenoiser::denoise_create_if_needed(DenoiseContext &context)
     
     color_texture = [device newTextureWithDescriptor: tex_desc];
     
-    tex_desc.pixelFormat = MTLPixelFormatR32Float;
+    tex_desc.pixelFormat = MTLPixelFormatDepth32Float;
+    tex_desc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     depth_texture = [device newTextureWithDescriptor: tex_desc];
+    
+    tex_desc.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
     
     tex_desc.pixelFormat = MTLPixelFormatRG16Float;
     motion_texture = [device newTextureWithDescriptor: tex_desc];
@@ -178,6 +181,27 @@ bool MetalFXDenoiser::denoise_create_if_needed(DenoiseContext &context)
       
       color_post_fn = (id<MTLFunction>) [library newFunctionWithName: @"filter_color_postprocess"];
       color_post_pso = [device newComputePipelineStateWithFunction: (id<MTLFunction>) color_post_fn error: &error];
+      
+      depth_vs_fn = (id<MTLFunction>) [library newFunctionWithName: @"depth_vs"];
+      depth_fs_fn = (id<MTLFunction>) [library newFunctionWithName: @"depth_fs"];
+      
+      MTLRenderPipelineDescriptor *renderDescriptor = [[MTLRenderPipelineDescriptor alloc] init];
+      
+      renderDescriptor.vertexFunction = (id<MTLFunction>) depth_vs_fn;
+      renderDescriptor.fragmentFunction = (id<MTLFunction>) depth_fs_fn;
+      renderDescriptor.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
+      
+      depth_pso = [device newRenderPipelineStateWithDescriptor: renderDescriptor error: &error];
+      
+      [renderDescriptor release];
+      [(id<MTLFunction>) depth_vs_fn release];
+      [(id<MTLFunction>) depth_fs_fn release];
+      
+      MTLDepthStencilDescriptor *stencil = [[MTLDepthStencilDescriptor alloc] init];
+      stencil.depthWriteEnabled = true;
+      stencil.depthCompareFunction = MTLCompareFunctionAlways;
+      depth_state = [device newDepthStencilStateWithDescriptor: stencil];
+      [stencil release];
       
       [library release];
       
@@ -275,13 +299,12 @@ bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
   id<MTLBuffer> render_buffer = (id<MTLBuffer>) denoiser_device_->get_native_buffer(context.render_buffers->buffer.device_pointer);
   
   [encoder setBuffer: render_buffer offset: 0 atIndex: 0];
-  [encoder setTexture: (id<MTLTexture>) depth_texture atIndex: 0];
-  [encoder setTexture: (id<MTLTexture>) motion_texture atIndex: 1];
-  [encoder setTexture: (id<MTLTexture>) normal_texture atIndex: 2];
-  [encoder setTexture: (id<MTLTexture>) roughness_texture atIndex: 3];
-  [encoder setTexture: (id<MTLTexture>) diffuse_albedo_texture atIndex: 4];
-  [encoder setTexture: (id<MTLTexture>) specular_albedo_texture atIndex: 5];
-  [encoder setTexture: (id<MTLTexture>) specular_hit_distance_texture atIndex: 6];
+  [encoder setTexture: (id<MTLTexture>) motion_texture atIndex: 0];
+  [encoder setTexture: (id<MTLTexture>) normal_texture atIndex: 1];
+  [encoder setTexture: (id<MTLTexture>) roughness_texture atIndex: 2];
+  [encoder setTexture: (id<MTLTexture>) diffuse_albedo_texture atIndex: 3];
+  [encoder setTexture: (id<MTLTexture>) specular_albedo_texture atIndex: 4];
+  [encoder setTexture: (id<MTLTexture>) specular_hit_distance_texture atIndex: 5];
   [encoder setBytes: &params length: sizeof(params) atIndex: 1];
   
   MTLSize gridSize = MTLSizeMake(params.width, params.height, 1);
@@ -290,6 +313,22 @@ bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
   
   [encoder dispatchThreads: gridSize threadsPerThreadgroup: threadSize];
   queue->close_compute_encoder();
+  
+  // Run a fragment shader to render into the depth target.
+  MTLRenderPassDescriptor *desc = [MTLRenderPassDescriptor renderPassDescriptor];
+  desc.depthAttachment.texture = (id<MTLTexture>) depth_texture;
+  desc.depthAttachment.loadAction = MTLLoadActionDontCare;
+  desc.depthAttachment.storeAction = MTLStoreActionStore;
+  
+  id<MTLCommandBuffer> cmd = (id<MTLCommandBuffer>) queue->native_command_buffer();
+  id<MTLRenderCommandEncoder> render = [cmd renderCommandEncoderWithDescriptor: desc];
+  
+  [render setRenderPipelineState: (id<MTLRenderPipelineState>) depth_pso];
+  [render setDepthStencilState: (id<MTLDepthStencilState>) depth_state];
+  [render setFragmentBuffer: render_buffer offset: 0 atIndex: 0];
+  [render setFragmentBytes: &params length: sizeof(params) atIndex: 1];
+  [render drawPrimitives: MTLPrimitiveTypeTriangle vertexStart: 0 vertexCount: 3];
+  [render endEncoding];
   
   return true;
 }

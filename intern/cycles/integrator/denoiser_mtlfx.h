@@ -35,10 +35,14 @@ private:
   void *color_pre_fn = nullptr;
   void *guiding_pre_fn = nullptr;
   void *color_post_fn = nullptr;
+  void *depth_vs_fn = nullptr;
+  void *depth_fs_fn = nullptr;
   
   void *color_pre_pso = nullptr;
   void *guiding_pre_pso = nullptr;
   void *color_post_pso = nullptr;
+  void *depth_pso = nullptr;
+  void *depth_state = nullptr;
   
   int last_width = 0;
   int last_height = 0;
@@ -149,6 +153,10 @@ private:
       int num_samples;
     };
 
+    struct DepthOut {
+      float depth [[depth(any)]];
+    };
+
     struct PostProcessParams {
       int full_x;
       int full_y;
@@ -194,13 +202,12 @@ private:
     // MARK: Guiding preprocess
     kernel void filter_guiding_preprocess(
                                           device const float *render_buffer [[buffer(0)]],
-                                          texture2d<float, access::write> depth_tex [[texture(0)]],
-                                          texture2d<float, access::write> motion_tex [[texture(1)]],
-                                          texture2d<float, access::write> normal_tex [[texture(2)]],
-                                          texture2d<float, access::write> roughness_tex [[texture(3)]],
-                                          texture2d<float, access::write> diffuse_albedo_tex [[texture(4)]],
-                                          texture2d<float, access::write> specular_albedo_tex [[texture(5)]],
-                                          texture2d<float, access::write> specular_hit_distance_tex [[texture(6)]],
+                                          texture2d<float, access::write> motion_tex [[texture(0)]],
+                                          texture2d<float, access::write> normal_tex [[texture(1)]],
+                                          texture2d<float, access::write> roughness_tex [[texture(2)]],
+                                          texture2d<float, access::write> diffuse_albedo_tex [[texture(3)]],
+                                          texture2d<float, access::write> specular_albedo_tex [[texture(4)]],
+                                          texture2d<float, access::write> specular_hit_distance_tex [[texture(5)]],
                                           constant GuidingParams &params [[buffer(1)]],
                                           uint2 tid [[thread_position_in_grid]]
                                           )
@@ -222,15 +229,6 @@ private:
 
       uint2 flip_tid = uint2(tid.x, params.height - 1 - tid.y);
       
-      // MARK: Depth pass
-      
-      if (params.pass_depth != PASS_UNUSED) {
-        const device float *depth = buffer + params.pass_depth;
-        float color = depth[0] * pixelScale;
-        
-        depth_tex.write(float4(color, 0.0f, 0.0f, 1.0f), flip_tid);
-      }
-      
       // MARK: Motion pass
       
       if (params.pass_motion != PASS_UNUSED) {
@@ -239,11 +237,11 @@ private:
         
         color.x = motion[0] * pixelScale;
         color.y = -motion[1] * pixelScale;
-  
+
         // Combine reflected motion
         if (params.pass_specular_motion != PASS_UNUSED) {
           const device float *specular_motion = buffer + params.pass_specular_motion;
-  
+
           if (specular_motion[0] != 0.0f || specular_motion[1] != 0.0f) {
             color.x = specular_motion[0] * pixelScale;
             color.y = -specular_motion[1] * pixelScale;
@@ -264,7 +262,7 @@ private:
         normalColor.z = normal[2] * pixelScale;
         
         float3 normal_out = any(normalColor != 0.0f) ? normalize(normalColor) : float3(0.0f, 0.0f, 1.0f);
-  
+
         normal_tex.write(float4(normal_out.x, normal_out.y, normal_out.z, 1.0f), flip_tid);
       }
       
@@ -372,7 +370,48 @@ private:
         }
       }
     }
-  )"; 
+
+    vertex float4 depth_vs(uint vid [[vertex_id]])
+    {
+      float2 p = float2((vid << 1) & 2, vid & 2);
+      return float4(p * 2.0 - 1.0, 0.0, 1.0);
+    }
+
+    fragment DepthOut depth_fs(float4 pos [[position]],
+                               device const float *render_buffer [[buffer(0)]],
+                               constant GuidingParams &params [[buffer(1)]]
+                               )
+    {
+      const int PASS_UNUSED = -1;
+      
+      DepthOut output;
+      
+      output.depth = 1.0f;
+      
+      if (params.pass_depth == PASS_UNUSED) return output;
+      
+      uint x = uint(pos.x);
+      uint y = uint(params.height) - 1 - uint(pos.y);
+      
+      uint64_t pixel_index = params.offset + (x + params.full_x) + (y + params.full_y) * params.stride;
+      device const float *buffer = render_buffer + pixel_index * params.pass_stride;
+      
+      float pixelScale;
+      
+      if (params.pass_sample_count == PASS_UNUSED) {
+        pixelScale = 1.0f / params.num_samples;
+      } else {
+        pixelScale = 1.0f / float(as_type<uint>(buffer[params.pass_sample_count]));
+      }
+      
+      float depth = buffer[params.pass_depth] * pixelScale;
+      
+      output.depth = saturate(depth);
+      
+      return output;
+    }
+
+  )";
 };
 
 CCL_NAMESPACE_END
