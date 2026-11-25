@@ -837,7 +837,12 @@ static BooleanData execute_boolean_union(const CurveBooleanOpParameters op_param
   data_all.segment_offsets.append(0);
 
   IndexMaskMemory memory;
-  const IndexMask non_editable_shapes = editable_shapes.complement(shapes.index_range(), memory);
+
+  /* Split the shapes into the ones before the first editable and all the ones after. */
+  const int first_union_shape_i = editable_shapes.first();
+  const IndexMask non_editable_first_shapes = IndexRange(first_union_shape_i);
+  const IndexMask non_editable_last_shapes = editable_shapes.complement(
+      shapes.index_range().drop_front(first_union_shape_i), memory);
 
   if (points_by_curve.is_empty()) {
     return data_all;
@@ -847,8 +852,8 @@ static BooleanData execute_boolean_union(const CurveBooleanOpParameters op_param
   const VArray<bool> cyclic = VArray<bool>::from_func(
       points_by_curve.size(), [&](int64_t index) { return is_cyclic[index] || is_fill[index]; });
 
-  /* Copy over all the shapes that are not editable. */
-  non_editable_shapes.foreach_index([&](const int64_t shape_i) {
+  /* Copy over the first shapes that are not editable. */
+  non_editable_first_shapes.foreach_index([&](const int64_t shape_i) {
     BooleanData data;
     data.segment_offsets.append(0);
 
@@ -886,6 +891,26 @@ static BooleanData execute_boolean_union(const CurveBooleanOpParameters op_param
     const int subj_first_curve = shapes[shape_i].first();
     data_all.append_data(data, subj_first_curve);
   }
+
+  /* Copy over all the last shapes that are not editable. */
+  non_editable_last_shapes.foreach_index([&](const int64_t shape_i) {
+    BooleanData data;
+    data.segment_offsets.append(0);
+
+    const Span<int> shape = shapes[shape_i];
+    for (const int pos_j : shape.index_range()) {
+      const int curve_j = shape[pos_j];
+
+      data.segments.append(
+          Segment::from_curve(curve_j, points_by_curve[curve_j], is_cyclic[curve_j]));
+      data.cyclic.append(is_cyclic[curve_j]);
+      data.segment_offsets.append(pos_j + 1);
+      data.segment_reversed.append(false);
+    }
+
+    const int subj_first_curve = shape.first();
+    data_all.append_data(data, subj_first_curve);
+  });
 
   if (data_all.segments.is_empty()) {
     return data_all;
