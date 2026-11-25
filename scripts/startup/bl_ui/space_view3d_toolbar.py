@@ -2295,6 +2295,23 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_stabilizer(Panel, View3DPanel):
         col.prop(brush, "smooth_stroke_factor", text="Factor", slider=True)
 
 
+def get_grease_pencil_bursh_material(context):
+    ob = context.object
+    tool_settings = context.tool_settings
+    settings = tool_settings.gpencil_paint
+    brush = settings.brush
+
+    ma = None
+    gp_settings = brush.gpencil_settings
+    if gp_settings.use_material_pin is False:
+        if len(ob.material_slots) > 0 and ob.active_material_index >= 0:
+            ma = ob.material_slots[ob.active_material_index].material
+    else:
+        ma = gp_settings.material
+
+    return ma
+
+
 class VIEW3D_PT_tools_grease_pencil_v3_brush_mixcolor(View3DPanel, Panel):
     bl_context = ".grease_pencil_paint"
     bl_label = "Color"
@@ -2360,13 +2377,7 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_mixcolor(View3DPanel, Panel):
             row_sub.alignment = 'RIGHT'
             row_sub.label(text="Active Material")
 
-            ma = None
-            gp_settings = brush.gpencil_settings
-            if gp_settings.use_material_pin is False:
-                if len(ob.material_slots) > 0 and ob.active_material_index >= 0:
-                    ma = ob.material_slots[ob.active_material_index].material
-            else:
-                ma = gp_settings.material
+            ma = get_grease_pencil_bursh_material(context)
 
             if ma is None:
                 row_mat.template_ID(ob, "active_material", new="material.new", live_icon=True)
@@ -2386,18 +2397,6 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_mixcolor(View3DPanel, Panel):
             )
 
             row_2.prop(ma, "name", text="")
-
-            gpcolor = ma.grease_pencil
-            layout.prop(gpcolor, "color", text="Stroke Color")
-            if gpcolor.fill_style == 'SOLID':
-                layout.prop(gpcolor, "fill_color", text="Fill Color")
-            elif gpcolor.fill_style == 'GRADIENT':
-                layout.separator()
-                col = layout.column()
-                col.prop(gpcolor, "gradient_type", text="Fill Gradient Type")
-                col.template_color_ramp(gpcolor, "gradient")
-            elif gpcolor.fill_style == "TEXTURE":
-                layout.prop(gpcolor, "fill_color", text="Fill Color")
 
 
 class VIEW3D_PT_tools_grease_pencil_v3_brush_mix_palette(View3DPanel, Panel):
@@ -2493,6 +2492,222 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_mix_materials(View3DPanel, Panel):
 
         rows = 7
         row.template_list("GPENCIL_UL_matslots", "", ob, "material_slots", ob, "active_material_index", rows=rows)
+
+
+class MATERIAL_PT_gpencil_material_presets(PresetPanel, Panel):
+    """Material settings"""
+    bl_label = "Material Presets"
+    preset_subdir = "gpencil_material"
+    preset_operator = "script.execute_preset"
+    preset_add_operator = "scene.gpencil_material_preset_add"
+
+
+# Used as parent for "Stroke" and "Fill" panels
+class VIEW3D_PT_tools_grease_pencil_brush_material_surface(View3DPanel, Panel):
+    bl_context = ".grease_pencil_paint"
+    bl_label = "Surface"
+    bl_category = "Tool"
+    bl_parent_id = "VIEW3D_PT_tools_grease_pencil_v3_brush_mixcolor"
+
+    @classmethod
+    def poll(cls, context):
+        ma = get_grease_pencil_bursh_material(context)
+        if ma is None:
+            return False
+        return True
+
+    def draw_header_preset(self, _context):
+        MATERIAL_PT_gpencil_material_presets.draw_panel_header(self.layout)
+
+    def draw(self, _context):
+        layout = self.layout
+        layout.use_property_split = True
+
+
+def draw_image_settings(layout, gpcolor, image, image_name, image_user):
+    layout.template_ID(gpcolor, image_name, open="image.open")
+    layout.prop(image, "source")
+
+    if image.source in ["SEQUENCE", "MOVIE"]:
+        col = layout.column(align=True)
+        row = col.row()
+        row.prop(image_user, "frame_duration")
+        row.operator("IMAGE_OT_match_movie_length", icon='FILE_REFRESH', text="")
+        col.prop(image_user, "frame_start")
+        col.prop(image_user, "frame_offset")
+
+        col.prop(image_user, "use_cyclic")
+        col.prop(image_user, "use_auto_refresh")
+
+    layout.template_colorspace_settings(image, "colorspace_settings")
+    layout.prop(image, "alpha_mode")
+
+
+class VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor(View3DPanel, Panel):
+    bl_label = "Stroke"
+    bl_parent_id = "VIEW3D_PT_tools_grease_pencil_brush_material_surface"
+
+    def draw_header(self, context):
+        ma = get_grease_pencil_bursh_material(context)
+        if ma is not None and ma.grease_pencil is not None:
+            gpcolor = ma.grease_pencil
+            self.layout.enabled = not gpcolor.lock
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+
+        ma = get_grease_pencil_bursh_material(context)
+        if ma is not None and ma.grease_pencil is not None:
+            gpcolor = ma.grease_pencil
+
+            col = layout.column()
+
+            col.prop(gpcolor, "mode")
+
+            col.prop(gpcolor, "stroke_style", text="Style")
+
+            if gpcolor.mode in {'DOTS', 'BOX'}:
+                col.prop(gpcolor, "placement_mode")
+                if gpcolor.placement_mode == 'COUNT':
+                    col.prop(gpcolor, "placement_count")
+                    col.separator()
+                elif gpcolor.placement_mode == 'DENSITY':
+                    col.prop(gpcolor, "placement_density")
+                    col.separator()
+                elif gpcolor.placement_mode == 'RADIUS':
+                    col.prop(gpcolor, "placement_radius_spacing")
+                    col.separator()
+
+            col.prop(gpcolor, "color", text="Base Color")
+            col.prop(gpcolor, "use_stroke_holdout")
+
+            if gpcolor.stroke_style == 'TEXTURE':
+                row = col.row()
+                col = row.column(align=True)
+
+                draw_image_settings(col, gpcolor, gpcolor.stroke_image, "stroke_image", gpcolor.stroke_image_user)
+                col.separator()
+
+            if gpcolor.stroke_style == 'TEXTURE':
+                row = col.row()
+                row.prop(gpcolor, "mix_stroke_factor", text="Blend", slider=True)
+                if gpcolor.mode == 'LINE':
+                    col.prop(gpcolor, "pixel_size", text="UV Factor")
+
+            if gpcolor.mode in {'DOTS', 'BOX'}:
+                col.prop(gpcolor, "alignment_mode")
+                col.prop(gpcolor, "alignment_rotation")
+
+            if gpcolor.mode == 'LINE':
+                col.prop(gpcolor, "use_overlap_strokes")
+
+
+class MATERIAL_PT_gpencil_random(View3DPanel, Panel):
+    bl_label = "Randomize"
+    bl_parent_id = "VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        ma = get_grease_pencil_bursh_material(context)
+        gpcolor = ma.grease_pencil
+        if ma is not None and gpcolor is not None:
+            return gpcolor.mode in {'DOTS', 'BOX'}
+        return False
+
+    def draw_header(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+
+        ma = get_grease_pencil_bursh_material(context)
+        gpcolor = ma.grease_pencil
+        if ma is not None and gpcolor is not None:
+            layout.use_property_split = False
+            layout.prop(gpcolor, "use_randomization", text=self.bl_label if self.is_popover else "")
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+
+        ma = get_grease_pencil_bursh_material(context)
+        gpcolor = ma.grease_pencil
+        if ma is not None and gpcolor is not None:
+            col = layout.column()
+            col.enabled = gpcolor.use_randomization
+
+            col.prop(gpcolor, "random_size_factor", slider=True)
+            col.prop(gpcolor, "random_strength_factor", slider=True)
+            col.prop(gpcolor, "random_rotation_factor", slider=True)
+
+            col.separator()
+
+            col.prop(gpcolor, "random_hue_factor", slider=True)
+            col.prop(gpcolor, "random_saturation_factor", slider=True)
+            col.prop(gpcolor, "random_value_factor", slider=True)
+
+            col.separator()
+
+            col.prop(gpcolor, "random_noise_scale", slider=True)
+            col.prop(gpcolor, "random_noise_seed")
+
+
+class VIEW3D_PT_tools_grease_pencil_brush_material_fillcolor(View3DPanel, Panel):
+    bl_label = "Fill"
+    bl_parent_id = "VIEW3D_PT_tools_grease_pencil_brush_material_surface"
+
+    def draw_header(self, context):
+        ma = get_grease_pencil_bursh_material(context)
+        gpcolor = ma.grease_pencil
+        self.layout.enabled = not gpcolor.lock
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+
+        ma = get_grease_pencil_bursh_material(context)
+        gpcolor = ma.grease_pencil
+
+        # color settings
+        col = layout.column()
+        col.prop(gpcolor, "fill_style", text="Style")
+
+        if gpcolor.fill_style == 'SOLID':
+            col.prop(gpcolor, "fill_color", text="Base Color")
+            col.prop(gpcolor, "use_fill_holdout")
+
+        elif gpcolor.fill_style == 'GRADIENT':
+            col.prop(gpcolor, "fill_color", text="Base Color")
+
+            col.prop(gpcolor, "gradient_type")
+            col.template_color_ramp(gpcolor, "gradient", expand=True)
+
+            col.separator()
+
+            col.prop(gpcolor, "use_fill_holdout")
+            col.prop(gpcolor, "mix_factor", text="Blend", slider=True)
+            col.prop(gpcolor, "texture_offset", text="Location")
+
+            row = col.row()
+            row.enabled = gpcolor.gradient_type == 'LINEAR'
+            row.prop(gpcolor, "texture_angle", text="Rotation")
+
+            col.prop(gpcolor, "texture_scale", text="Scale")
+
+        elif gpcolor.fill_style == 'TEXTURE':
+            col.prop(gpcolor, "fill_color", text="Base Color")
+            col.prop(gpcolor, "use_fill_holdout")
+
+            draw_image_settings(col, gpcolor, gpcolor.fill_image, "fill_image", gpcolor.fill_image_user)
+            col.separator()
+
+            col.prop(gpcolor, "mix_factor", text="Blend", slider=True)
+
+            col.prop(gpcolor, "texture_offset", text="Location")
+            col.prop(gpcolor, "texture_angle", text="Rotation")
+            col.prop(gpcolor, "texture_scale", text="Scale")
+            col.prop(gpcolor, "texture_clamp", text="Clip Image")
+
 
 
 class VIEW3D_PT_tools_grease_pencil_v3_brush_gap_closure(View3DPanel, Panel):
@@ -2631,6 +2846,9 @@ classes = (
     VIEW3D_PT_tools_grease_pencil_v3_brush_mix_palette,
     VIEW3D_PT_tools_grease_pencil_v3_brush_mix_materials,
     VIEW3D_PT_tools_grease_pencil_v3_brush_gap_closure,
+    VIEW3D_PT_tools_grease_pencil_brush_material_surface,
+    VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor,
+    VIEW3D_PT_tools_grease_pencil_brush_material_fillcolor,
     VIEW3D_PT_tools_grease_pencil_paint_appearance,
 )
 
