@@ -240,6 +240,13 @@ constexpr float epsilon_factor = 0.05f;
  * A value of 0.5 can cause failure, so instead use a random number between 0.0 and 1.0 */
 constexpr float mid_point_factor = 0.35421f;
 
+constexpr float epsilon_point_distance = 0.001f;
+
+static bool is_points_close(const float2 &v1, const float2 &v2)
+{
+  return math::distance(v1, v2) < epsilon_point_distance;
+};
+
 /* Calculate the winding states for left and right of the segment. */
 static std::pair<WindingState, WindingState> LR_states_from_segment(
     const Segment &segment,
@@ -282,7 +289,7 @@ static std::pair<WindingState, WindingState> LR_states_from_segment(
     point2 = all_positions[end_index];
 
     /* If the points are on top of each other, go to the next point. */
-    while (math::distance(point1, point2) < 0.001f) {
+    while (is_points_close(point1, point2)) {
       end_index = segment.wrap_index(end_index + 1);
       point2 = all_positions[end_index];
 
@@ -885,6 +892,11 @@ static void create_connections_from_intersection_points(
   }
 }
 
+static Side other_side(const Side side)
+{
+  return side == Side::Start ? Side::End : Side::Start;
+}
+
 static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_params,
                                           const Span<float2> points,
                                           const GroupedSpan<int> shapes,
@@ -920,12 +932,6 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
     }
   });
 
-  Vector<MultiSegment> mut_segments;
-
-  auto is_points_close = [&](const float2 v1, const float2 v2) {
-    return math::distance(v1, v2) < 0.0001f;
-  };
-
   auto start_or_end_point = [&](const int seg_i, const Side side) {
     const Segment &seg = all_segments[seg_i];
 
@@ -940,18 +946,22 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
     return points[seg.src_points.last()];
   };
 
-  auto other_side = [](const Side side) { return side == Side::Start ? Side::End : Side::Start; };
+  Array<float2> all_start_and_end_points(all_segments.size() * 2);
+  for (const int i : all_segments.index_range()) {
+    all_start_and_end_points[2 * i + int(Side::Start)] = start_or_end_point(i, Side::Start);
+    all_start_and_end_points[2 * i + int(Side::End)] = start_or_end_point(i, Side::End);
+  }
 
   auto is_one_dir_segments_the_same =
       [&](const int seg1_i, const int seg2_i, const Side seg2_side) {
-        if (!is_points_close(start_or_end_point(seg1_i, Side::Start),
-                             start_or_end_point(seg2_i, seg2_side)))
+        if (!is_points_close(all_start_and_end_points[2 * seg1_i + int(Side::Start)],
+                             all_start_and_end_points[2 * seg2_i + int(seg2_side)]))
         {
           return false;
         }
 
-        if (!is_points_close(start_or_end_point(seg1_i, Side::End),
-                             start_or_end_point(seg2_i, other_side(seg2_side))))
+        if (!is_points_close(all_start_and_end_points[2 * seg1_i + int(Side::End)],
+                             all_start_and_end_points[2 * seg2_i + int(other_side(seg2_side))]))
         {
           return false;
         }
@@ -998,7 +1008,7 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
     return false;
   };
 
-  /* TODO. */
+  Vector<MultiSegment> mut_segments;
   auto add_seg = [&](const int i) {
     for (const int j : mut_segments.index_range()) {
       MultiSegment &mut_j = mut_segments[j];
