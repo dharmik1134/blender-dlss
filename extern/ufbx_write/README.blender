@@ -4,4 +4,4 @@ License: SPDX:MIT
 Copyright: "Copyright (c) 2025 Samuli Raivio"
 Upstream version: 0.5.0 (b03e107, 2026-11-21)
 Local modifications:
-* None
+* Fixed ufbxw_transform_to_matrix not initializing all members
