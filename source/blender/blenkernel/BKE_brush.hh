@@ -258,8 +258,6 @@ bool implements_3d_texture_paint(const Brush &brush);
  * \{ */
 
 namespace bke::brush {
-bool supports_mesh_automasking(const Brush &brush);
-
 bool supports_dyntopo(const Brush &brush);
 bool supports_accumulate(const Brush &brush);
 bool supports_topology_rake(const Brush &brush);
