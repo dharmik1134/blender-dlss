@@ -1,2 +1,3 @@
 Referenced by commit 3fdeeb8f22655423901139ca6299137b20d93988, Fix: Don't remember 'deselect' state for Grease Pencil select_linked_pick
 Referenced by pull request #167247, Fix: Don't generate warning for empty output attribute in XPBD node
+Referenced by commit 044237f9dd11cef1f1a7870ceee55cf12547ed98, Fix: Don't generate warning for empty output attribute in XPBD node
