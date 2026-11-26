@@ -1465,8 +1465,6 @@ static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClos
   return {};
 }
 
-/* TODO: Comment that this defines the `curve_mapping` or `color_ramp` property depending on the
- * closure subtype of the socket and returns it (or null if the subtype is not built-in). */
 static PropertyRNA *make_builtin_closure_value_prop(StructRNA &srna,
                                                     const bNodeTreeInterfaceSocket &socket)
 {
