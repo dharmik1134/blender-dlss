@@ -625,17 +625,16 @@ ChannelTag::ChannelTag(const ChannelTagType type,
       source_rna_path_(source_rna_path),
       priority_(sort_priority)
 {
-#ifndef NDEBUG
   /* This assert no longer works, because embedded IDs are handled by setting the
    * source_data.owner_id to the owning ID, and adding the property necessary to reach the embedded
-   * ID to source_rna_path.
+   * ID to source_rna_path:
    *
    * assert_same_rna_path(*source_rna_path_, source_data_);
    */
+
   BLI_assert_msg(!source_data.has_owner_id() ||
                      !(source_data.owner_id->flag & ID_FLAG_EMBEDDED_DATA),
                  "ed::animfilter::ChannelTag can only source from real IDs, not embedded ones");
-#endif
 }
 
 /* ===== AnimationChannel ===== */
