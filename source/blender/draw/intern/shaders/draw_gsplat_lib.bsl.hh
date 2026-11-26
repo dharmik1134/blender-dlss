@@ -306,8 +306,8 @@ float3 project_gaussian(ObjectMatrices object, ViewMatrices view, Gaussian gs)
   const float tan_fov_y = 1.0f / view.winmat[1][1];
   const float lim_x = 1.3f * tan_fov_x;
   const float lim_y = 1.3f * tan_fov_y;
-  const float focal_x = 0.5f * view.winmat[0][0];
-  const float focal_y = 0.5f * view.winmat[1][1];
+  const float focal_x = view.winmat[0][0];
+  const float focal_y = view.winmat[1][1];
   const float4x4 model_to_view = view.viewmat * object.model;
 
   /* Parameter `t` in [ewas2002], effectively projected point. */
@@ -352,8 +352,6 @@ float3 project_gaussian(ObjectMatrices object, ViewMatrices view, Gaussian gs)
  */
 AxisTuple covmat_to_axes(float3 covmat_2d_v)
 {
-  constexpr float std_dev = 3.0f;
-
   const float mid = 0.5f * (covmat_2d_v.x + covmat_2d_v.z);
   const float radius = length(float2((covmat_2d_v.x - covmat_2d_v.z) * 0.5f, covmat_2d_v.y));
 
@@ -361,8 +359,8 @@ AxisTuple covmat_to_axes(float3 covmat_2d_v)
   const float lambda_2 = max(mid - radius, 1e-8f);
 
   const float2 diag = normalize(float2(covmat_2d_v.y, lambda_1 - covmat_2d_v.x));
-  const float2 axis_0 = min(std_dev * sqrt(lambda_1), 1.0f) * diag;
-  const float2 axis_1 = min(std_dev * sqrt(lambda_2), 1.0f) * float2(diag.y, -diag.x);
+  const float2 axis_0 = min(sqrt(2.0f * lambda_1), 1.0f) * diag;
+  const float2 axis_1 = min(sqrt(2.0f * lambda_2), 1.0f) * float2(diag.y, -diag.x);
   return AxisTuple::from(axis_0, axis_1);
 }
 
