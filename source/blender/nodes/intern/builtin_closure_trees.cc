@@ -45,7 +45,7 @@ BuiltinClosureTree build_color_ramp_closure_tree(const ColorBand &color_ramp,
   bNode &output_node = *bke::node_add_node(nullptr, tree, "NodeClosureOutput"_ustr);
   static_cast<NodeClosureInput *>(input_node.storage)->output_node_id = output_node.identifier;
   const ClosureSignature &signature = *ClosureSignature::from_builtin(
-      CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP);
+      ClosureSocketValueType::ColorRamp);
   for (const ClosureSignature::Item &item : signature.inputs) {
     socket_items::add_item_with_socket_type_and_name<ClosureInputItemsAccessor>(
         tree, output_node, item.type->type, item.key.c_str());
@@ -79,15 +79,15 @@ BuiltinClosureTree build_curve_mapping_closure_tree(const CurveMapping &curve_ma
   /* TODO: Comment on the socket order of the curve nodes. */
   int value_input_index = 1;
   switch (type) {
-    case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+    case ClosureSocketValueType::FloatCurve: {
       curve_node_idname = "ShaderNodeFloatCurve"_ustr;
       break;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+    case ClosureSocketValueType::VectorCurve: {
       curve_node_idname = "ShaderNodeVectorCurve"_ustr;
       break;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+    case ClosureSocketValueType::ColorCurve: {
       if (tree_type == NTREE_COMPOSIT) {
         curve_node_idname = "CompositorNodeCurveRGB"_ustr;
         value_input_index = 0;
@@ -97,8 +97,8 @@ BuiltinClosureTree build_curve_mapping_closure_tree(const CurveMapping &curve_ma
       }
       break;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_NONE:
-    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+    case ClosureSocketValueType::None:
+    case ClosureSocketValueType::ColorRamp: {
       BLI_assert_unreachable();
       return {};
     }

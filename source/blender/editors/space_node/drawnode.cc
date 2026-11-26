@@ -1532,12 +1532,12 @@ static void std_node_socket_draw(
       const bNodeSocketValueClosure *default_value =
           sock->default_value_typed<bNodeSocketValueClosure>();
       const ClosureSocketValueType closure_type = ClosureSocketValueType(default_value->type);
-      const bool has_widget_value = (closure_type == CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP &&
+      const bool has_widget_value = (closure_type == ClosureSocketValueType::ColorRamp &&
                                      default_value->color_ramp) ||
                                     (ELEM(closure_type,
-                                          CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE,
-                                          CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE,
-                                          CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE) &&
+                                          ClosureSocketValueType::FloatCurve,
+                                          ClosureSocketValueType::VectorCurve,
+                                          ClosureSocketValueType::ColorCurve) &&
                                      default_value->curve_mapping);
       if (!has_widget_value) {
         draw_node_socket_without_value(layout, sock, label_or_empty);
@@ -1652,10 +1652,10 @@ static void std_node_socket_interface_draw(ID *id,
       const bNodeSocketValueClosure &socket_data = *static_cast<bNodeSocketValueClosure *>(
           interface_socket->socket_data);
       switch (ClosureSocketValueType(socket_data.type)) {
-        case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+        case ClosureSocketValueType::None: {
           break;
         }
-        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+        case ClosureSocketValueType::FloatCurve: {
           if (socket_data.curve_mapping) {
             ui::Layout &col = layout->column(false);
             ui::template_curve_mapping(&col,
@@ -1670,7 +1670,7 @@ static void std_node_socket_interface_draw(ID *id,
           }
           break;
         }
-        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+        case ClosureSocketValueType::VectorCurve: {
           if (socket_data.curve_mapping) {
             ui::Layout &col = layout->column(false);
             ui::template_curve_mapping(&col,
@@ -1685,7 +1685,7 @@ static void std_node_socket_interface_draw(ID *id,
           }
           break;
         }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+        case ClosureSocketValueType::ColorCurve: {
           ui::Layout &col = layout->column(false);
           ui::template_curve_mapping(&col,
                                      &ptr,
@@ -1698,7 +1698,7 @@ static void std_node_socket_interface_draw(ID *id,
                                      false);
           break;
         }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+        case ClosureSocketValueType::ColorRamp: {
           ui::Layout &col = layout->column(false);
           ui::template_color_ramp(&col, &ptr, "color_ramp", false);
           break;

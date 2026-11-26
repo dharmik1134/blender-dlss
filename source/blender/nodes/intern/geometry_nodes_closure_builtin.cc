@@ -165,7 +165,7 @@ ClosurePtr closure_from_float_curve_mapping(const CurveMapping &curve_mapping)
   auto scope = std::make_unique<ResourceScope>();
   const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
-      ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE),
+      ClosureSignature::from_builtin(ClosureSocketValueType::FloatCurve),
       std::make_shared<ClosureMultiFunctionForFloatCurve>(copied_curve_mapping),
       {SocketValueVariant(0.0f)},
       std::nullopt,
@@ -178,7 +178,7 @@ ClosurePtr closure_from_vector_curve_mapping(const CurveMapping &curve_mapping)
   auto scope = std::make_unique<ResourceScope>();
   const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
-      ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE),
+      ClosureSignature::from_builtin(ClosureSocketValueType::VectorCurve),
       std::make_shared<ClosureMultiFunctionForVectorCurve>(copied_curve_mapping),
       {SocketValueVariant(float3(0.0f))},
       std::nullopt,
@@ -191,7 +191,7 @@ ClosurePtr closure_from_color_curve_mapping(const CurveMapping &curve_mapping)
   auto scope = std::make_unique<ResourceScope>();
   const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
-      ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE),
+      ClosureSignature::from_builtin(ClosureSocketValueType::ColorCurve),
       std::make_shared<ClosureMultiFunctionForColorCurve>(copied_curve_mapping),
       {SocketValueVariant(ColorGeometry4f(0.0f, 0.0f, 0.0f, 0.0f))},
       std::nullopt,
@@ -204,7 +204,7 @@ ClosurePtr closure_from_color_ramp(const ColorBand &color_ramp)
   auto scope = std::make_unique<ResourceScope>();
   const ColorBand &copied_color_ramp = copy_color_ramp_in_scope(*scope, color_ramp);
   return Closure::from_multi_function(
-      ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP),
+      ClosureSignature::from_builtin(ClosureSocketValueType::ColorRamp),
       std::make_shared<ClosureMultiFunctionForColorRamp>(copied_color_ramp),
       {SocketValueVariant(0.0f)},
       std::nullopt,

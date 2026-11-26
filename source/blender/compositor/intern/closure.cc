@@ -34,12 +34,12 @@ ClosurePtr Closure::create_builtin(const bNodeSocketValueClosure &socket_value,
 {
   nodes::BuiltinClosureTree closure_tree;
   switch (ClosureSocketValueType(socket_value.type)) {
-    case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+    case ClosureSocketValueType::None: {
       return {};
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE:
-    case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE:
-    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+    case ClosureSocketValueType::FloatCurve:
+    case ClosureSocketValueType::VectorCurve:
+    case ClosureSocketValueType::ColorCurve: {
       if (!socket_value.curve_mapping) {
         return {};
       }
@@ -47,7 +47,7 @@ ClosurePtr Closure::create_builtin(const bNodeSocketValueClosure &socket_value,
           *socket_value.curve_mapping, ClosureSocketValueType(socket_value.type), NTREE_COMPOSIT);
       break;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+    case ClosureSocketValueType::ColorRamp: {
       if (!socket_value.color_ramp) {
         return {};
       }

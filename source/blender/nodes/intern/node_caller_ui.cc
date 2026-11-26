@@ -208,22 +208,22 @@ void draw_builtin_closure_value(ui::Layout &layout,
                                 const StringRefNull color_ramp_name)
 {
   switch (type) {
-    case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+    case ClosureSocketValueType::None: {
       break;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+    case ClosureSocketValueType::FloatCurve: {
       draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::None, preview);
       break;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+    case ClosureSocketValueType::VectorCurve: {
       draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::XYZ, preview);
       break;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+    case ClosureSocketValueType::ColorCurve: {
       draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::CRGB, preview);
       break;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+    case ClosureSocketValueType::ColorRamp: {
       if (preview) {
         ui::template_color_ramp_preview(&layout, &ptr, color_ramp_name);
       }

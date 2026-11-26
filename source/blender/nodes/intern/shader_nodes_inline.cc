@@ -110,7 +110,7 @@ struct ColorRampClosureValue {
 
 struct CurveMappingClosureValue {
   const CurveMapping *curve_mapping = nullptr;
-  ClosureSocketValueType type = CLOSURE_SOCKET_VALUE_TYPE_NONE;
+  ClosureSocketValueType type = ClosureSocketValueType::None;
 };
 
 struct ClosureValue {
@@ -206,12 +206,12 @@ struct SocketValue {
       }
       const auto &closure_socket_value = *socket.default_value_typed<bNodeSocketValueClosure>();
       switch (closure_socket_value.type) {
-        case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+        case ClosureSocketValueType::None: {
           return std::nullopt;
         }
-        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE:
-        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE:
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+        case ClosureSocketValueType::FloatCurve:
+        case ClosureSocketValueType::VectorCurve:
+        case ClosureSocketValueType::ColorCurve: {
           if (!closure_socket_value.curve_mapping) {
             return std::nullopt;
           }
@@ -219,7 +219,7 @@ struct SocketValue {
               CurveMappingClosureValue{closure_socket_value.curve_mapping,
                                        ClosureSocketValueType(closure_socket_value.type)}};
         }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+        case ClosureSocketValueType::ColorRamp: {
           if (!closure_socket_value.color_ramp) {
             return std::nullopt;
           }

@@ -995,18 +995,18 @@ class NodeTreeMainUpdater {
   void ensure_closure_socket_value(bNodeSocketValueClosure &socket_data)
   {
     switch (ClosureSocketValueType(socket_data.type)) {
-      case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+      case ClosureSocketValueType::None: {
         break;
       }
-      case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE:
-      case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE:
-      case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+      case ClosureSocketValueType::FloatCurve:
+      case ClosureSocketValueType::VectorCurve:
+      case ClosureSocketValueType::ColorCurve: {
         if (!socket_data.curve_mapping) {
           socket_data.curve_mapping = BKE_curvemapping_add(4, 0.0f, 0.0f, 1.0f, 1.0f);
         }
         break;
       }
-      case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+      case ClosureSocketValueType::ColorRamp: {
         if (!socket_data.color_ramp) {
           socket_data.color_ramp = BKE_colorband_add(true);
         }

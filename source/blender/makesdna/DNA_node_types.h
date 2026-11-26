@@ -2198,16 +2198,16 @@ struct bNodeSocketValueMenu {
 #endif
 };
 
-enum ClosureSocketValueType : uint8_t {
-  CLOSURE_SOCKET_VALUE_TYPE_NONE = 0,
-  CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE = 1,
-  CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE = 2,
-  CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE = 3,
-  CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP = 4,
+enum class ClosureSocketValueType : uint8_t {
+  None = 0,
+  FloatCurve = 1,
+  VectorCurve = 2,
+  ColorCurve = 3,
+  ColorRamp = 4,
 };
 
 struct bNodeSocketValueClosure {
-  ClosureSocketValueType type = CLOSURE_SOCKET_VALUE_TYPE_NONE;
+  ClosureSocketValueType type = ClosureSocketValueType::None;
   char _pad[7] = {};
   CurveMapping *curve_mapping = nullptr;
   ColorBand *color_ramp = nullptr;
@@ -3770,7 +3770,7 @@ struct NodeEvaluateClosure {
   NodeEvaluateClosureInputItems input_items;
   NodeEvaluateClosureOutputItems output_items;
   NodeEvaluateClosureFlag flag = {};
-  ClosureSocketValueType closure_socket_type = CLOSURE_SOCKET_VALUE_TYPE_NONE;
+  ClosureSocketValueType closure_socket_type = ClosureSocketValueType::None;
   char _pad[6] = {};
 };
 

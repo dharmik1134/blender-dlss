@@ -356,7 +356,7 @@ class Closure : public SocketDeclaration {
 
   static constexpr eNodeSocketDatatype static_socket_type = SOCK_CLOSURE;
 
-  ClosureSocketValueType closure_type = CLOSURE_SOCKET_VALUE_TYPE_NONE;
+  ClosureSocketValueType closure_type = ClosureSocketValueType::None;
 
   struct CurveMappingDeleter {
     void operator()(CurveMapping *curve_mapping) const;

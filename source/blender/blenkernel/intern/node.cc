@@ -3262,7 +3262,7 @@ template<> void socket_value_init_impl(bNodeSocketValueMenu &data, const int /*s
 }
 template<> void socket_value_init_impl(bNodeSocketValueClosure &data, const int /*subtype*/)
 {
-  data.type = CLOSURE_SOCKET_VALUE_TYPE_NONE;
+  data.type = ClosureSocketValueType::None;
   data.curve_mapping = nullptr;
   data.color_ramp = nullptr;
 }

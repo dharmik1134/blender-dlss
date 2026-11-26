@@ -55,11 +55,11 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
 };
 
 const EnumPropertyItem rna_enum_socket_closure_type_items[] = {
-    {CLOSURE_SOCKET_VALUE_TYPE_NONE, "NONE", 0, "None", ""},
-    {CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE, "FLOAT_CURVE", 0, "Float Curve", ""},
-    {CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE, "VECTOR_CURVE", 0, "Vector Curve", ""},
-    {CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE, "COLOR_CURVE", 0, "Color Curve", ""},
-    {CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP, "COLOR_RAMP", 0, "Color Ramp", ""},
+    {int(ClosureSocketValueType::None), "NONE", 0, "None", ""},
+    {int(ClosureSocketValueType::FloatCurve), "FLOAT_CURVE", 0, "Float Curve", ""},
+    {int(ClosureSocketValueType::VectorCurve), "VECTOR_CURVE", 0, "Vector Curve", ""},
+    {int(ClosureSocketValueType::ColorCurve), "COLOR_CURVE", 0, "Color Curve", ""},
+    {int(ClosureSocketValueType::ColorRamp), "COLOR_RAMP", 0, "Color Ramp", ""},
     {0, nullptr, 0, nullptr, nullptr},
 };
 }  // namespace blender

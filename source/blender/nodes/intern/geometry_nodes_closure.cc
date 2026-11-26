@@ -190,10 +190,10 @@ std::optional<ClosureSignature> LinkedClosureSignatures::get_merged_signature() 
 std::shared_ptr<ClosureSignature> ClosureSignature::from_builtin(const ClosureSocketValueType type)
 {
   switch (type) {
-    case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+    case ClosureSocketValueType::None: {
       return {};
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+    case ClosureSocketValueType::FloatCurve: {
       static std::shared_ptr<nodes::ClosureSignature> signature = []() {
         std::shared_ptr<nodes::ClosureSignature> signature =
             std::make_shared<nodes::ClosureSignature>();
@@ -205,7 +205,7 @@ std::shared_ptr<ClosureSignature> ClosureSignature::from_builtin(const ClosureSo
       }();
       return signature;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+    case ClosureSocketValueType::VectorCurve: {
       static std::shared_ptr<nodes::ClosureSignature> signature = []() {
         std::shared_ptr<nodes::ClosureSignature> signature =
             std::make_shared<nodes::ClosureSignature>();
@@ -217,7 +217,7 @@ std::shared_ptr<ClosureSignature> ClosureSignature::from_builtin(const ClosureSo
       }();
       return signature;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+    case ClosureSocketValueType::ColorCurve: {
       static std::shared_ptr<nodes::ClosureSignature> signature = []() {
         std::shared_ptr<nodes::ClosureSignature> signature =
             std::make_shared<nodes::ClosureSignature>();
@@ -229,7 +229,7 @@ std::shared_ptr<ClosureSignature> ClosureSignature::from_builtin(const ClosureSo
       }();
       return signature;
     }
-    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+    case ClosureSocketValueType::ColorRamp: {
       static std::shared_ptr<nodes::ClosureSignature> signature = []() {
         std::shared_ptr<nodes::ClosureSignature> signature =
             std::make_shared<nodes::ClosureSignature>();

@@ -66,7 +66,7 @@ static bool is_closure_input_with_signature(const nodes::SocketInContext &socket
   if (!socket_decl) {
     return false;
   }
-  if (socket_decl->closure_type == CLOSURE_SOCKET_VALUE_TYPE_NONE) {
+  if (socket_decl->closure_type == ClosureSocketValueType::None) {
     return false;
   }
   return true;
