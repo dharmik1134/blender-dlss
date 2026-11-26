@@ -132,4 +132,5 @@ if(NOT APPLE)
   endif()
 
   unset(_is_win32_arm64_target)
+  unset(_is_linux_arm64_target)
 endif()
