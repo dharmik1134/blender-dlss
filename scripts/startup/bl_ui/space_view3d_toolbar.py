@@ -2752,6 +2752,7 @@ classes = (
     VIEW3D_PT_tools_grease_pencil_brush_material_surface,
     VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor,
     VIEW3D_PT_tools_grease_pencil_brush_material_fillcolor,
+    VIEW3D_PT_tools_grease_pencil_brush_material_random,
     VIEW3D_PT_tools_grease_pencil_paint_appearance,
     VIEW3D_PT_tools_grease_pencil_material_presets,
 )
