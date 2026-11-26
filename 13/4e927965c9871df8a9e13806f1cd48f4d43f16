@@ -1,1 +1,2 @@
 Referenced by commit ce112cf0df4, Revert "Manipulator: remove unused event hack"
+Referenced by commit d51e4ac0030ef70b51a55fec967af1f4d8e19dc7, WM: remove gizmo-update event type, don't overwrite the const event
