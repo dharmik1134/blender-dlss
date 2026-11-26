@@ -843,7 +843,7 @@ class FCurveChannel : public DataChannel {
    * implications. When instancing strips, we'll need separate channels per strip even if the
    * FCurves are identical. This is further complicated when the strip references an action. With
    * the NLA this is not a problem yet because only one strip at a time can be in "edit mode". */
-  TimeMapping mapping_;
+  TimeMapping fcurve_to_scene_time_;
 
  public:
   FCurveChannel(const PointerRNA &fcurve_ptr, ParsedSourcePath source_rna_path);
@@ -864,12 +864,12 @@ class FCurveChannel : public DataChannel {
 
   void set_time_mapping(const TimeMapping &time_mapping)
   {
-    this->mapping_ = time_mapping;
+    this->fcurve_to_scene_time_ = time_mapping;
   }
 
   TimeMapping get_time_mapping() const
   {
-    return this->mapping_;
+    return this->fcurve_to_scene_time_;
   }
 
  protected:
