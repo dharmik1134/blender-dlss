@@ -225,7 +225,7 @@ void BLO_main_validate_embedded_liboverrides(Main *bmain, ReportList * /*reports
   FOREACH_MAIN_ID_BEGIN (bmain, id_iter) {
     if (!ID_IS_OVERRIDE_LIBRARY(id_iter)) {
       BKE_idtype_id_foreach_embedded_id(id_iter, [](ID &embedded_id) {
-        embedded_id.flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
+        embedded_id.flag &= ~(ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
       });
     }
   }

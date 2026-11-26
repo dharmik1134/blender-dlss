@@ -189,6 +189,7 @@ IDOverrideLibrary *BKE_lib_override_library_init(ID *local_id, ID *reference_id)
   if (reference_id) {
     id_us_plus(local_id->override_library->reference);
   }
+  local_id->flag |= ID_FLAG_LIB_OVERRIDE;
   local_id->tag &= ~ID_TAG_LIBOVERRIDE_REFOK;
   /* By default initialized liboverrides are 'system overrides', higher-level code is responsible
    * to unset this flag for specific IDs. */
@@ -201,6 +202,19 @@ void BKE_lib_override_library_copy(ID *dst_id, const ID *src_id, const bool do_f
 {
   BLI_assert(ID_IS_OVERRIDE_LIBRARY(src_id));
 
+  if (src_id->flag & ID_FLAG_LIB_OVERRIDE) {
+    dst_id->flag |= ID_FLAG_LIB_OVERRIDE;
+  }
+  else {
+    dst_id->flag &= ~ID_FLAG_LIB_OVERRIDE;
+  }
+  if (src_id->flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE) {
+    BLI_assert(src_id->flag & ID_FLAG_LIB_OVERRIDE);
+    dst_id->flag |= ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
+  }
+  else {
+    dst_id->flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
+  }
   if (dst_id->override_library != nullptr) {
     if (src_id->override_library == nullptr) {
       BKE_lib_override_library_free(&dst_id->override_library, true);
@@ -337,7 +351,7 @@ static ID *lib_override_library_create_from(Main *bmain,
   if (reference_key != nullptr) {
     Key *local_key = BKE_key_from_id(local_id);
     BLI_assert(local_key != nullptr);
-    local_key->id.flag |= ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
+    local_key->id.flag |= (ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
   }
 
   return local_id;
@@ -4236,7 +4250,7 @@ void BKE_lib_override_library_make_local(Main *bmain, ID *id)
   if (ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id)) {
     /* We should never directly 'make local' virtual overrides (aka shape keys). */
     BLI_assert_unreachable();
-    id->flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
+    id->flag &= ~(ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
     return;
   }
   /* Cannot use `ID_IS_OVERRIDE_LIBRARY` here, as we may call this function on some already
@@ -4245,14 +4259,16 @@ void BKE_lib_override_library_make_local(Main *bmain, ID *id)
   if (id->override_library) {
     BKE_lib_override_library_free(&id->override_library, true);
   }
+  id->flag &= ~ID_FLAG_LIB_OVERRIDE;
 
   Key *shape_key = BKE_key_from_id(id);
   if (shape_key != nullptr) {
-    shape_key->id.flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
+    shape_key->id.flag &= ~(ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
   }
 
-  BKE_idtype_id_foreach_embedded_id(
-      id, [](ID &embedded_id) { embedded_id.flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE; });
+  BKE_idtype_id_foreach_embedded_id(id, [](ID &embedded_id) {
+    embedded_id.flag &= ~(ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
+  });
 
   /* Need to mark all types of sub-data that can be mixed (from linked data/local to the override)
    * as local now. */
@@ -4823,7 +4839,7 @@ void BKE_lib_override_library_validate(Main *bmain,
        * NodeTree or master collection, or shape-keys), used by a totally not-liboverride owner ID.
        * Just clear the relevant ID flag.
        */
-      id->flag &= ~ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
+      id->flag &= ~(ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
       return;
     }
   }
@@ -5542,7 +5558,8 @@ void BKE_lib_override_library_update(Main *bmain, ID *local)
   Key *local_key = BKE_key_from_id(local);
   Key *tmp_key = BKE_key_from_id(tmp_id);
   if (local_key != nullptr && tmp_key != nullptr) {
-    tmp_key->id.flag |= (local_key->id.flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
+    tmp_key->id.flag |= (local_key->id.flag &
+                         (ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE));
     BKE_main_namemap_remove_id(*bmain, tmp_key->id);
     bke::id::id_lib_set(tmp_key->id, local_key->id.lib);
     STRNCPY(tmp_key->id.name, local_key->id.name);
@@ -5567,7 +5584,8 @@ void BKE_lib_override_library_update(Main *bmain, ID *local)
   if (local_key != nullptr && tmp_key != nullptr) {
     /* This is some kind of hard-coded 'always enforced override'. */
     lib_override_id_swap(bmain, &local_key->id, &tmp_key->id);
-    tmp_key->id.flag |= (local_key->id.flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
+    tmp_key->id.flag |= (local_key->id.flag &
+                         (ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE));
     /* The swap of local and tmp_id inverted those pointers, we need to redefine proper
      * relationships. */
     *BKE_key_from_id_p(local) = local_key;

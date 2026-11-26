@@ -2493,6 +2493,7 @@ static void direct_link_id_common(BlendDataReader *reader,
         direct_link_id_override_property(reader, &op);
       }
       id->override_library->runtime = nullptr;
+      id->flag |= ID_FLAG_LIB_OVERRIDE;
     }
   }
 
@@ -6106,11 +6107,17 @@ static void read_library_linked_id(
 
     /* Generate a placeholder for this ID (simplified version of read_libblock actually...). */
     if (r_id) {
+      /* Note: Here both `override_library` pointer and `ID_FLAG_LIB_OVERRIDE` flag are checked,
+       * because the latter was added much later (5.4). This leaves a version range (5.0-5.3) where
+       * handling of placeholders of linked data being liboverrides are not handled properly, as
+       * the liboverride pointer was cleared when writing the placeholder, but there was no flag
+       * set in the ID, so no way to know about it at read time. */
       *r_id = is_valid ? create_placeholder(mainvar,
                                             id->id_type(),
                                             id->name + 2,
                                             id->tag,
-                                            id->override_library != nullptr) :
+                                            ((id->flag & ID_FLAG_LIB_OVERRIDE) != 0 ||
+                                             id->override_library != nullptr)) :
                          nullptr;
     }
   }
