@@ -3,3 +3,4 @@ Referenced by issue #166257, UV editor redraws when navigating in camera view in
 Referenced by issue #166167, In Graph Editor, control points on F-Curves with Smooth, Limits or Envelope modifiers are hidden
 Referenced by issue #166121, Window Lag in extension page in preference window
 Referenced by issue #166095, Extension page not showing anything
+Referenced by issue #167230, Cycles: Artifacts when rendering with HIP-RT
