@@ -18,3 +18,4 @@ Referenced by issue #133752, Blender 4.2LTS Fbx export to Unity. Invalid normals
 Referenced by issue #133731, Significant Performance Degradation with Large Number of Actions in Blender
 Referenced by issue #133460, Bezier curve with specific modifiers enables snapping to its evaluated points
 Referenced by issue #133440, The image copied from Blender Render is enlarged when pasted into another painting software.
+Referenced by issue #167236, VSE: Meta-strip doesn't get always created "in-place" due to active strip
