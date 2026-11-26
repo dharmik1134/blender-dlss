@@ -180,12 +180,7 @@ static SpaceLink *graph_duplicate(SpaceLink *sl)
   dupli_ge->runtime = MEM_new<SpaceGraph_Runtime>(__func__);
 
   /* clear or remove stuff from old */
-  dupli_ge->runtime->ghost_curves = {};
-  for (const FCurve &fcu : source->runtime->ghost_curves) {
-    BLI_insertlinkafter(&dupli_ge->runtime->ghost_curves,
-                        dupli_ge->runtime->ghost_curves.last(),
-                        BKE_fcurve_copy(&fcu));
-  }
+  BKE_fcurves_copy(&dupli_ge->runtime->ghost_curves, &source->runtime->ghost_curves);
   dupli_ge->ads = MEM_dupalloc(dupli_ge->ads);
 
   return reinterpret_cast<SpaceLink *>(dupli_ge);
