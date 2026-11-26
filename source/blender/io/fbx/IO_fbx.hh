@@ -70,6 +70,11 @@ enum class eFBXTextureMode {
   Embed = 3,
 };
 
+enum class eFBXAnimationMode {
+  Scene = 0,
+  Actions = 1,
+};
+
 struct FBXExportParams {
   char filepath[FILE_MAX] = "";          /* Full path to the destination file. */
   char collection[MAX_ID_NAME - 2] = ""; /* Used for collection exports. */
@@ -78,6 +83,8 @@ struct FBXExportParams {
   bool visible_objects_only = true;
   bool export_custom_properties = true;
   bool export_animation = true;
+  eFBXAnimationMode animation_mode = eFBXAnimationMode::Scene;
+  bool animation_slide_to_zero = true; /* Actions mode only. */
   float animation_frame_step = 1.0f;
 
   eFBXSmoothingMode smoothing = eFBXSmoothingMode::Normals;
@@ -109,6 +116,8 @@ struct FBXExportParams {
                   Tangent Space     OFF
     Vertex Colors [None, *sRGB*, Linear]    Matches FBX, Note: effectively "Prioritize Active Color" from FBX always on
   Animation: ON, COLLAPSED
+    Mode          Scene [Actions]
+                  Start at Zero     ON      Actions mode only, matches Python exporter
     Sampling Rate 1.00
 
 

@@ -34,12 +34,8 @@
 
 namespace blender::io::fbx {
 
-static Depsgraph *create_export_depsgraph(Main *bmain,
-                                          Scene *scene,
-                                          ViewLayer *view_layer,
-                                          const FBXExportParams &params)
+bool build_export_depsgraph(Main *bmain, Depsgraph *depsgraph, const FBXExportParams &params)
 {
-  Depsgraph *deg = DEG_graph_new(bmain, scene, view_layer, params.evaluation_mode);
   if (params.collection[0]) {
     Collection *collection = reinterpret_cast<Collection *>(
         BKE_libblock_find_name(bmain, ID_GR, params.collection));
@@ -48,18 +44,17 @@ static Depsgraph *create_export_depsgraph(Main *bmain,
                   RPT_ERROR,
                   "FBX Export: Unable to find collection '%s'",
                   params.collection);
-      DEG_graph_free(deg);
-      return nullptr;
+      return false;
     }
-    DEG_graph_build_from_collection(deg, collection);
+    DEG_graph_build_from_collection(depsgraph, collection);
   }
   else if (params.visible_objects_only) {
-    DEG_graph_build_from_view_layer(deg);
+    DEG_graph_build_from_view_layer(depsgraph);
   }
   else {
-    DEG_graph_build_for_all_objects(deg);
+    DEG_graph_build_for_all_objects(depsgraph);
   }
-  return deg;
+  return true;
 }
 
 struct ObjectModeRestore {
@@ -85,9 +80,9 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   using DepsgraphPtr = std::unique_ptr<Depsgraph, decltype(&DEG_graph_free)>;
-  DepsgraphPtr depsgraph(create_export_depsgraph(bmain, scene, CTX_data_view_layer(C), params),
-                         DEG_graph_free);
-  if (!depsgraph) {
+  DepsgraphPtr depsgraph(
+      DEG_graph_new(bmain, scene, CTX_data_view_layer(C), params.evaluation_mode), DEG_graph_free);
+  if (!build_export_depsgraph(bmain, depsgraph.get(), params)) {
     return;
   }
   ObjectModeRestore restore(C);

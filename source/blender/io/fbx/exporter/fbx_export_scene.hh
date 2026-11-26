@@ -12,6 +12,8 @@
 
 namespace blender::io::fbx {
 
+bool build_export_depsgraph(Main *bmain, Depsgraph *depsgraph, const FBXExportParams &params);
+
 class FbxHierarchyIterator : public AbstractHierarchyIterator {
   FbxExportContext &ctx;
   Map<std::string, int64_t> path_to_node;

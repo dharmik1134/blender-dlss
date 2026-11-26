@@ -92,6 +92,16 @@ static const EnumPropertyItem fbx_smoothing_mode[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+static const EnumPropertyItem fbx_animation_mode[] = {
+    {int(eFBXAnimationMode::Scene), "SCENE", 0, "Scene", "Export a single take"},
+    {int(eFBXAnimationMode::Actions),
+     "ACTIONS",
+     0,
+     "Actions",
+     "Export one take per Action assigned directly or through NLA strips"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static const EnumPropertyItem fbx_evaluation_mode[] = {
     {DAG_EVAL_RENDER,
      "RENDER",
@@ -319,6 +329,8 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.visible_objects_only = RNA_boolean_get(op->ptr, "visible_objects_only");
   params.export_custom_properties = RNA_boolean_get(op->ptr, "export_custom_properties");
   params.export_animation = RNA_boolean_get(op->ptr, "export_animation");
+  params.animation_mode = eFBXAnimationMode(RNA_enum_get(op->ptr, "animation_mode"));
+  params.animation_slide_to_zero = RNA_boolean_get(op->ptr, "animation_slide_to_zero");
   params.animation_frame_step = RNA_float_get(op->ptr, "animation_frame_step");
   params.evaluation_mode = eEvaluationMode(RNA_enum_get(op->ptr, "evaluation_mode"));
   params.vertex_colors = eFBXVertexColorMode(RNA_enum_get(op->ptr, "export_colors"));
@@ -374,6 +386,10 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
   panel.header->label(IFACE_("Animation"), ICON_NONE);
   if (panel.body) {
     panel.body->enabled_set(RNA_boolean_get(ptr, "export_animation"));
+    panel.body->prop(ptr, "animation_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    ui::Layout &row = panel.body->row(false);
+    row.active_set(RNA_enum_get(ptr, "animation_mode") == int(eFBXAnimationMode::Actions));
+    row.prop(ptr, "animation_slide_to_zero", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     panel.body->prop(ptr, "animation_frame_step", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 }
@@ -480,6 +496,17 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                   "Export tangents and binormals for each UV map");
   RNA_def_boolean(
       ot->srna, "export_animation", true, "Animation", "Export baked keyframe animation");
+  RNA_def_enum(ot->srna,
+               "animation_mode",
+               fbx_animation_mode,
+               int(eFBXAnimationMode::Scene),
+               "Mode",
+               "How animation is grouped into FBX takes");
+  RNA_def_boolean(ot->srna,
+                  "animation_slide_to_zero",
+                  true,
+                  "Start at Zero",
+                  "Start each Action take at time zero instead of at the Action's first frame");
   RNA_def_float(ot->srna,
                 "animation_frame_step",
                 1.0f,

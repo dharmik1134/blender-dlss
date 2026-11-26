@@ -36,8 +36,13 @@ namespace blender::io::fbx {
 FbxExportContext::FbxExportContext(Main *bmain,
                                    Depsgraph *depsgraph,
                                    const FBXExportParams &params)
-    : bmain(bmain), depsgraph(depsgraph), params(params), fbx(ufbxw_create_scene(nullptr))
+    : bmain(bmain), depsgraph(depsgraph), params(params)
 {
+  ufbxw_scene_opts options = {};
+  options.no_default_anim_stack = !params.export_animation ||
+                                  params.animation_mode == eFBXAnimationMode::Actions;
+  options.no_default_anim_layer = options.no_default_anim_stack;
+  this->fbx = ufbxw_create_scene(&options);
 }
 
 FbxExportContext::~FbxExportContext()

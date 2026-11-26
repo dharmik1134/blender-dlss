@@ -54,9 +54,9 @@ class FBXExportTest(unittest.TestCase):
         return image
 
     def export(self, ascii=False, **kwargs):
+        kwargs.setdefault('visible_objects_only', False)
         self.assertEqual(
-            bpy.ops.wm.fbx_export(filepath=str(self.filepath), ascii_format=ascii,
-                                  visible_objects_only=False, **kwargs),
+            bpy.ops.wm.fbx_export(filepath=str(self.filepath), ascii_format=ascii, **kwargs),
             {'FINISHED'},
         )
         return self.filepath.read_text() if ascii else None
@@ -186,6 +186,226 @@ class FBXExportTest(unittest.TestCase):
             with self.subTest(frame=frame, subframe=subframe):
                 scene.frame_set(frame, subframe=subframe)
                 self.assertAlmostEqual(obj.location.x, x)
+
+    def test_baked_action_takes(self):
+        mesh = self.mesh_object('Mesh')
+        mesh.shape_key_add(name='Basis')
+        lift = mesh.shape_key_add(name='Lift')
+        lift.data[1].co.z = 2
+        keys = mesh.data.shape_keys
+        camera = bpy.data.cameras.new('Camera')
+        camera_object = bpy.data.objects.new('Camera', camera)
+        scene = bpy.context.scene
+        scene.collection.objects.link(camera_object)
+        other = self.empty('Other')
+
+        shot = bpy.data.actions.new('Shot')
+        move = bpy.data.actions.new('Move')
+        for datablock, action in ((mesh, shot), (keys, shot), (camera, shot), (other, move)):
+            slot = action.slots.new(datablock.id_type, datablock.name)
+            adt = datablock.animation_data_create()
+            adt.action = action
+            adt.action_slot = slot
+        bindings = [(datablock, datablock.animation_data.action, datablock.animation_data.action_slot)
+                    for datablock in (mesh, keys, camera, other)]
+
+        for frame, x, weight, lens in ((10, 1, 0.25, 35), (12, 5, 0.75, 70)):
+            mesh.location.x = x
+            lift.value = weight
+            camera.lens = lens
+            mesh.keyframe_insert(data_path='location', index=0, frame=frame)
+            lift.keyframe_insert(data_path='value', frame=frame)
+            camera.keyframe_insert(data_path='lens', frame=frame)
+        for frame, x in ((20, 3), (22, 7)):
+            other.location.x = x
+            other.keyframe_insert(data_path='location', index=0, frame=frame)
+
+        # The active Action should be baked without the NLA contribution.
+        track = mesh.animation_data.nla_tracks.new()
+        strip = track.strips.new('Move', 10, move)
+        strip.action_slot = other.animation_data.action_slot
+        mesh.animation_data.action_blend_type = 'ADD'
+        scene.frame_set(10)
+        self.assertAlmostEqual(mesh.location.x, 4)
+
+        scene.frame_start, scene.frame_end = 1, 5
+        scene.frame_set(2, subframe=0.25)
+        self.export(animation_mode='ACTIONS')
+        self.assertEqual(scene.frame_current, 2)
+        self.assertAlmostEqual(scene.frame_subframe, 0.25)
+        self.assertTrue(mesh.animation_data.use_nla)
+        for datablock, action, slot in bindings:
+            self.assertEqual(datablock.animation_data.action, action)
+            self.assertEqual(datablock.animation_data.action_slot, slot)
+
+        self.import_exported(anim_offset=0)
+        self.assertEqual(set(bpy.data.actions.keys()), {'Shot', 'Move'})
+        mesh = bpy.data.objects['Mesh']
+        keys = mesh.data.shape_keys
+        camera = bpy.data.objects['Camera'].data
+        other = bpy.data.objects['Other']
+        shot = bpy.data.actions['Shot']
+        self.assertEqual(len(shot.slots), 3)
+        for datablock in (keys, camera):
+            self.assertEqual(datablock.animation_data.action, shot)
+        move = bpy.data.actions['Move']
+        self.assertEqual(other.animation_data.action, move)
+        self.assertEqual(len(move.slots), 2)
+        # Takes are sorted by name and the importer assigns the first take that animates an object.
+        self.assertEqual(mesh.animation_data.action, move)
+        mesh.animation_data.action = shot
+        mesh.animation_data.action_slot = next(
+            slot for slot in shot.slots if slot.target_id_type == 'OBJECT')
+        for frame, x, weight, lens, other_x in ((0, 1, 0.25, 35, 3), (2, 5, 0.75, 70, 7)):
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assertAlmostEqual(mesh.location.x, x)
+                self.assertAlmostEqual(keys.key_blocks['Lift'].value, weight)
+                self.assertAlmostEqual(camera.lens, lens)
+                self.assertAlmostEqual(other.location.x, other_x)
+
+    def test_baked_nla_action_takes(self):
+        stashed = self.empty('Stashed')
+        stripped = self.empty('Stripped')
+        clip = bpy.data.actions.new('Clip')
+        for obj, start, end in ((stashed, 2, 6), (stripped, 3, 9)):
+            adt = obj.animation_data_create()
+            slot = clip.slots.new(obj.id_type, obj.name)
+            adt.action = clip
+            adt.action_slot = slot
+            for frame, x in ((10, start), (12, end)):
+                obj.location.x = x
+                obj.keyframe_insert(data_path='location', index=0, frame=frame)
+            track = adt.nla_tracks.new()
+            strip = track.strips.new('Clip', 30, clip)
+            strip.action_slot = slot
+            strip.scale = 2.0
+            adt.action = None
+            if obj == stashed:
+                track.name = '[Action Stash]'
+                track.mute = True
+                track.lock = True
+            else:
+                # Reusing the same binding in another strip should not create another take.
+                track.strips.new('Repeat', 50, clip).action_slot = slot
+
+        stashed.location.x = 20
+        stashed.keyframe_insert(data_path='location', index=0, frame=1)
+        active = stashed.animation_data.action
+        active.name = 'Active'
+        clip_users = clip.users
+
+        self.export(animation_mode='ACTIONS')
+        self.assertEqual(stashed.animation_data.action, active)
+        self.assertIsNone(stripped.animation_data.action)
+        self.assertTrue(stashed.animation_data.nla_tracks[0].mute)
+        self.assertEqual(clip.users, clip_users)
+
+        self.import_exported(anim_offset=0)
+        self.assertEqual(set(bpy.data.actions.keys()), {'Active', 'Clip'})
+        clip = bpy.data.actions['Clip']
+        self.assertEqual(len(clip.slots), 2)
+        stashed = bpy.data.objects['Stashed']
+        stripped = bpy.data.objects['Stripped']
+        self.assertEqual(stashed.animation_data.action, bpy.data.actions['Active'])
+        self.assertEqual(stripped.animation_data.action, clip)
+        stashed.animation_data.action = clip
+        stashed.animation_data.action_slot = clip.slots['OBStashed']
+        for frame, stashed_x, stripped_x in ((0, 2, 3), (2, 6, 9)):
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assertAlmostEqual(stashed.location.x, stashed_x)
+                self.assertAlmostEqual(stripped.location.x, stripped_x)
+
+    def test_action_takes_keep_action_time(self):
+        obj = self.empty('Animated')
+        for frame, x in ((10, 1), (12, 5)):
+            obj.location.x = x
+            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        obj.animation_data.action.name = 'Clip'
+        self.export(animation_mode='ACTIONS', animation_slide_to_zero=False)
+        self.import_exported(anim_offset=0)
+        obj = bpy.data.objects['Animated']
+        self.assertEqual(obj.animation_data.action.name, 'Clip')
+        for frame, x in ((10, 1), (12, 5)):
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assertAlmostEqual(obj.location.x, x)
+
+    def test_action_takes_isolate_other_actions(self):
+        lead = self.empty('Lead')
+        follow = self.empty('Follow')
+        constraint = follow.constraints.new('COPY_LOCATION')
+        constraint.target = lead
+        for frame, x, angle in ((1, 0, 0), (2, 3, 45), (3, 6, 90)):
+            lead.location.x = x
+            lead.keyframe_insert(data_path='location', index=0, frame=frame)
+            follow.rotation_euler.z = math.radians(angle)
+            follow.keyframe_insert(data_path='rotation_euler', index=2, frame=frame)
+        lead.animation_data.action.name = 'LeadAction'
+        follow.animation_data.action.name = 'FollowAction'
+        bpy.context.scene.frame_set(3)
+
+        text = self.export(ascii=True, animation_mode='ACTIONS')
+        self.assertEqual(lead.animation_data.action.name, 'LeadAction')
+        self.assertEqual(follow.animation_data.action.name, 'FollowAction')
+        # Constant channels are kept, but only keyed at the take start and end. Each take has
+        # one changing property (Lead translation, Follow rotation) with 3 curves.
+        key_counts = sorted(int(n) for n in re.findall(r'KeyTime: \*(\d+)', text))
+        self.assertEqual(key_counts, [2] * 12 + [3] * 6)
+
+        self.import_exported(anim_offset=0)
+        follow = bpy.data.objects['Follow']
+        action = follow.animation_data.action
+        self.assertEqual(action.name, 'FollowAction')
+        # The take of Follow sees Lead frozen at its static pose, like importers show it.
+        for frame, angle in ((0, 0), (1, 45), (2, 90)):
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assertAlmostEqual(follow.matrix_world.translation.x, 6, places=4)
+                self.assertAlmostEqual(follow.rotation_euler.z, math.radians(angle), places=4)
+
+    def test_action_takes_start_from_static_pose(self):
+        obj = self.empty('Blink')
+        for frame, x in ((1, 0), (3, 6)):
+            obj.location.x = x
+            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        first = obj.animation_data.action
+        first.name = 'First'
+        # A hidden object is not sampled, so it should keep the static pose in that take.
+        second = bpy.data.actions.new('Second')
+        obj.animation_data.action = second
+        obj.hide_viewport = True
+        obj.keyframe_insert(data_path='hide_viewport', frame=1)
+        obj.keyframe_insert(data_path='hide_viewport', frame=3)
+        track = obj.animation_data.nla_tracks.new()
+        track.strips.new('Second', 1, second).action_slot = obj.animation_data.action_slot
+        track.mute = True
+        obj.animation_data.action = first
+        obj.hide_viewport = False
+        bpy.context.scene.frame_set(2)
+        self.assertAlmostEqual(obj.location.x, 3)
+
+        text = self.export(ascii=True, animation_mode='ACTIONS', visible_objects_only=True)
+        self.assertEqual(len(re.findall(r'(?m)^\s*AnimationStack: \d+,', text)), 2)
+        self.import_exported(anim_offset=0)
+        obj = bpy.data.objects['Blink']
+        second = bpy.data.actions['Second']
+        obj.animation_data.action = second
+        obj.animation_data.action_slot = second.slots[0]
+        for frame in (0, 2):
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assertAlmostEqual(obj.location.x, 3)
+
+    def test_disabled_animation_writes_no_takes(self):
+        obj = self.empty('Animated')
+        obj.keyframe_insert(data_path='location', frame=1)
+        for mode in ('SCENE', 'ACTIONS'):
+            with self.subTest(mode=mode):
+                text = self.export(ascii=True, export_animation=False, animation_mode=mode)
+                self.assertNotIn('AnimationStack:', text)
+                self.assertNotIn('Take:', text)
 
     def test_selected_child_keeps_transform_only_parent(self):
         parent = self.mesh_object("Parent")
