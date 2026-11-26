@@ -559,7 +559,7 @@ std::string BKE_blender_project_path_resolve(const StringRef path,
 {
   /* Resolve path templates. */
   char path_expanded[FILE_MAX];
-  path.copy_utf8_truncated(path_expanded);
+  path.copy_bytes_truncated(path_expanded);
 
   bke::path_templates::VariableMap variables;
   BKE_add_template_variables_for_project(variables, project);
