@@ -755,27 +755,34 @@ void ArmatureImportContext::create_armature_bones(const ufbx_node *node,
   }
 }
 
-/* Need to create armature if we are root bone, or any child is a non-root bone. */
-static bool need_create_armature_for_node(const ufbx_node *node)
+/* Need to create armature if we are root bone, or any child is a non-root bone. Nodes that
+ * skin clusters are bound to are bones too, even when they are not skeleton nodes (e.g. Softimage
+ * files skin meshes to regular null nodes). */
+static bool need_create_armature_for_node(const ufbx_node *node,
+                                          const Set<const ufbx_node *> &skinned)
 {
   if (node->bone && node->bone->is_root) {
     return true;
   }
   for (const ufbx_node *fchild : node->children) {
-    if (fchild->bone && !fchild->bone->is_root) {
+    if ((fchild->bone && !fchild->bone->is_root) ||
+        (!fchild->bone && skinned.contains(fchild) && !skinned.contains(node)))
+    {
       return true;
     }
   }
   return false;
 }
 
-static void find_bones(const ufbx_node *node, Set<const ufbx_node *> &r_bones)
+static void find_bones(const ufbx_node *node,
+                       const Set<const ufbx_node *> &skinned,
+                       Set<const ufbx_node *> &r_bones)
 {
-  if (node->bone != nullptr) {
+  if (node->bone != nullptr || skinned.contains(node)) {
     r_bones.add(node);
   }
   for (const ufbx_node *child : node->children) {
-    find_bones(child, r_bones);
+    find_bones(child, skinned, r_bones);
   }
 }
 
@@ -786,7 +793,7 @@ static void find_fake_bones(const ufbx_node *root_node,
   for (const ufbx_node *bone_node : bones) {
     const ufbx_node *node = bone_node->parent;
     while (!ELEM(node, nullptr, root_node)) {
-      if (node->bone == nullptr) {
+      if (!bones.contains(node)) {
         r_fake_bones.add(node);
       }
       node = node->parent;
@@ -794,11 +801,12 @@ static void find_fake_bones(const ufbx_node *root_node,
   }
 }
 
-static Set<const ufbx_node *> find_all_bones(const ufbx_node *root_node)
+static Set<const ufbx_node *> find_all_bones(const ufbx_node *root_node,
+                                             const Set<const ufbx_node *> &skinned)
 {
   /* Find regular FBX bones nodes anywhere under our root armature node. */
   Set<const ufbx_node *> bones;
-  find_bones(root_node, bones);
+  find_bones(root_node, skinned, bones);
 
   /* There might be non-bone nodes in between, e.g. FBX structure being like:
    * BoneA -> MeshB -> BoneC -> MeshD. Blender Armature can only contain
@@ -856,14 +864,14 @@ static float estimate_typical_bone_length(const ufbx_node *armature_node,
 
 void ArmatureImportContext::find_armatures(const ufbx_node *node)
 {
-  const bool needs_arm = need_create_armature_for_node(node);
+  const bool needs_arm = need_create_armature_for_node(node, this->mapping.bone_is_skinned);
   if (needs_arm) {
     /* Create armature. */
     Object *arm_obj = this->create_armature_for_node(node);
     ufbx_matrix world_to_arm = this->mapping.armature_world_to_arm_pose_matrix.lookup_default(
         arm_obj, ufbx_identity_matrix);
 
-    Set<const ufbx_node *> bone_nodes = find_all_bones(node);
+    Set<const ufbx_node *> bone_nodes = find_all_bones(node, this->mapping.bone_is_skinned);
     this->typical_bone_length = estimate_typical_bone_length(
         node, bone_nodes, this->mapping, world_to_arm);
     const float standalone_bone_length = this->typical_bone_length > 0.0f ?
