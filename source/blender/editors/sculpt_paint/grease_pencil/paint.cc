@@ -1709,7 +1709,7 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
                               const ARegion *region,
                               RegionView3D *rv3d,
                               const eGP_AutoBooleanMode boolean_mode,
-                              const int active_curve,
+                              const bool on_back,
                               bool *r_converted)
 {
   using namespace ed::greasepencil;
@@ -1762,6 +1762,8 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
       return true;
     });
   };
+
+  const int active_curve = on_back ? curves.curves_range().first() : curves.curves_range().last();
 
   const IndexMask editable_and_close_curves = get_close_curves(strokes, active_curve);
 
@@ -1852,13 +1854,22 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
 
       IndexMask editable_curves = IndexMask::from_difference(
           editable_and_close_curves, curves_to_union, memory);
-      editable_curves = editable_curves.slice_content(
-          IndexRange::from_begin_end(first, curves.curves_num()));
+
+      if (on_back) {
+        editable_curves = editable_curves.slice_content(IndexRange(first));
+      }
+      else {
+        editable_curves = editable_curves.slice_content(
+            IndexRange::from_begin_end(first, curves.curves_num()));
+      }
 
       const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
           editable_curves, shapes, memory);
 
-      const IndexMask clipping_shapes = IndexRange::from_single(shapes.index_range().last());
+      const int active_shape = on_back ? shapes.index_range().first() :
+                                         shapes.index_range().last();
+
+      const IndexMask clipping_shapes = IndexRange::from_single(active_shape);
 
       /* Create a copy of the active curve. */
       const bke::CurvesGeometry arc_active_curve = bke::curves_copy_curve_selection(
@@ -1871,17 +1882,14 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
       Curves *curves_0 = bke::curves_new_nomain(std::move(curves));
       Curves *curves_1 = bke::curves_new_nomain(std::move(arc_active_curve));
       std::array<bke::GeometrySet, 2> geometry_sets;
-      // if (on_back) {
-      //   geometry_sets = {bke::GeometrySet::from_curves(strokes),
-      //                    bke::GeometrySet::from_curves(other_curves)};
-      // }
-      // else {
-      //   geometry_sets = {bke::GeometrySet::from_curves(other_curves),
-      //                    bke::GeometrySet::from_curves(strokes)};
-      // }
-
-      geometry_sets = {bke::GeometrySet::from_curves(curves_0),
-                       bke::GeometrySet::from_curves(curves_1)};
+      if (on_back) {
+        geometry_sets = {bke::GeometrySet::from_curves(curves_1),
+                         bke::GeometrySet::from_curves(curves_0)};
+      }
+      else {
+        geometry_sets = {bke::GeometrySet::from_curves(curves_0),
+                         bke::GeometrySet::from_curves(curves_1)};
+      }
 
       curves =
           geometry::join_geometries(geometry_sets, {}).get_curves_for_write()->geometry.wrap();
@@ -1905,7 +1913,8 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
       /* TODO. */
       const IndexMask editable_curves = curves.curves_range();
 
-      const int active_curve = curves.curves_range().last();
+      const int active_curve = on_back ? curves.curves_range().first() :
+                                         curves.curves_range().last();
 
       const IndexMask editable_and_close_curves = get_close_curves(editable_curves, active_curve);
       const IndexMask curves_to_union = get_same_color_curves(editable_and_close_curves,
@@ -1932,11 +1941,21 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
     const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
         editable_and_close_curves, shapes, memory);
 
-    const IndexMask clipping_shapes = IndexRange::from_single(shapes.index_range().last());
+    IndexMask clipping_curves;
+    if (on_back) {
+      clipping_curves = IndexMask::from_difference(
+          editable_and_close_curves, IndexRange::from_single(active_curve), memory);
+    }
+    else {
+      clipping_curves = IndexRange::from_single(active_curve);
+    }
 
-    /* Create a copy of the active curve. */
+    const IndexMask clipping_shapes = bke::greasepencil::curves_mask_to_shapes(
+        clipping_curves, shapes, memory);
+
+    /* Create a copy of the clipping curves. */
     const bke::CurvesGeometry arc_active_curve = bke::curves_copy_curve_selection(
-        curves, IndexRange::from_single(active_curve), {});
+        curves, clipping_curves, {});
 
     const boolean::CurveBooleanResult result = boolean::curve_boolean(
         op_params, curves, project_fn, shapes, editable_shapes, clipping_shapes);
@@ -1944,18 +1963,8 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
 
     Curves *curves_0 = bke::curves_new_nomain(std::move(curves));
     Curves *curves_1 = bke::curves_new_nomain(std::move(arc_active_curve));
-    std::array<bke::GeometrySet, 2> geometry_sets;
-    // if (on_back) {
-    //   geometry_sets = {bke::GeometrySet::from_curves(strokes),
-    //                    bke::GeometrySet::from_curves(other_curves)};
-    // }
-    // else {
-    //   geometry_sets = {bke::GeometrySet::from_curves(other_curves),
-    //                    bke::GeometrySet::from_curves(strokes)};
-    // }
-
-    geometry_sets = {bke::GeometrySet::from_curves(curves_0),
-                     bke::GeometrySet::from_curves(curves_1)};
+    std::array<bke::GeometrySet, 2> geometry_sets = {bke::GeometrySet::from_curves(curves_0),
+                                                     bke::GeometrySet::from_curves(curves_1)};
 
     curves = geometry::join_geometries(geometry_sets, {}).get_curves_for_write()->geometry.wrap();
   }
@@ -1976,7 +1985,10 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
       const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
           editable_curves, shapes, memory);
 
-      const IndexMask clipping_shapes = IndexRange::from_single(shapes.index_range().last());
+      const int active_shape = on_back ? shapes.index_range().first() :
+                                         shapes.index_range().last();
+
+      const IndexMask clipping_shapes = IndexRange::from_single(active_shape);
 
       /* Create a copy of the active curve. */
       const bke::CurvesGeometry arc_active_curve = bke::curves_copy_curve_selection(
@@ -1989,17 +2001,14 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
       Curves *curves_0 = bke::curves_new_nomain(std::move(curves));
       Curves *curves_1 = bke::curves_new_nomain(std::move(arc_active_curve));
       std::array<bke::GeometrySet, 2> geometry_sets;
-      // if (on_back) {
-      //   geometry_sets = {bke::GeometrySet::from_curves(strokes),
-      //                    bke::GeometrySet::from_curves(other_curves)};
-      // }
-      // else {
-      //   geometry_sets = {bke::GeometrySet::from_curves(other_curves),
-      //                    bke::GeometrySet::from_curves(strokes)};
-      // }
-
-      geometry_sets = {bke::GeometrySet::from_curves(curves_0),
-                       bke::GeometrySet::from_curves(curves_1)};
+      if (on_back) {
+        geometry_sets = {bke::GeometrySet::from_curves(curves_1),
+                         bke::GeometrySet::from_curves(curves_0)};
+      }
+      else {
+        geometry_sets = {bke::GeometrySet::from_curves(curves_0),
+                         bke::GeometrySet::from_curves(curves_1)};
+      }
 
       curves =
           geometry::join_geometries(geometry_sets, {}).get_curves_for_write()->geometry.wrap();
@@ -2023,9 +2032,12 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
       /* TODO. */
       const IndexMask editable_curves = curves.curves_range();
 
+      const int active_curve = on_back ? curves.curves_range().first() :
+                                         curves.curves_range().last();
+
       const IndexMask editable_and_close_curves = get_close_curves(editable_curves, active_curve);
       const IndexMask curves_to_union = get_same_color_curves(editable_and_close_curves,
-                                                              curves.curves_range().last());
+                                                              active_curve);
 
       const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
           curves_to_union, shapes, memory);
@@ -2132,7 +2144,7 @@ void PaintOperation::on_stroke_done(const bContext &C)
                         region,
                         rv3d,
                         settings->auto_boolean_mode,
-                        active_curve,
+                        on_back,
                         &converted);
 
       active_curves = IndexRange::from_single(drawing.strokes().curves_range().last());
