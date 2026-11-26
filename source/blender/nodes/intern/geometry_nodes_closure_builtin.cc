@@ -24,11 +24,12 @@ using bke::SocketValueVariant;
 
 class ClosureMultiFunctionForFloatCurve : public mf::MultiFunction {
  private:
-  const CurveMapping &curve_mapping_;
+  std::unique_ptr<CurveMapping, CurveMappingDeleter> curve_mapping_;
 
  public:
-  ClosureMultiFunctionForFloatCurve(const CurveMapping &curve_mapping)
-      : curve_mapping_(curve_mapping)
+  ClosureMultiFunctionForFloatCurve(
+      std::unique_ptr<CurveMapping, CurveMappingDeleter> curve_mapping)
+      : curve_mapping_(std::move(curve_mapping))
   {
     static const mf::Signature signature = []() {
       mf::Signature signature;
@@ -46,18 +47,19 @@ class ClosureMultiFunctionForFloatCurve : public mf::MultiFunction {
     MutableSpan<float> outputs = params.uninitialized_single_output<float>(1, "Output");
 
     mask.foreach_index([&](const int64_t i) {
-      outputs[i] = BKE_curvemapping_evaluateF(&curve_mapping_, 0, inputs[i]);
+      outputs[i] = BKE_curvemapping_evaluateF(curve_mapping_.get(), 0, inputs[i]);
     });
   }
 };
 
 class ClosureMultiFunctionForVectorCurves : public mf::MultiFunction {
  private:
-  const CurveMapping &curve_mapping_;
+  std::unique_ptr<CurveMapping, CurveMappingDeleter> curve_mapping_;
 
  public:
-  ClosureMultiFunctionForVectorCurves(const CurveMapping &curve_mapping)
-      : curve_mapping_(curve_mapping)
+  ClosureMultiFunctionForVectorCurves(
+      std::unique_ptr<CurveMapping, CurveMappingDeleter> curve_mapping)
+      : curve_mapping_(std::move(curve_mapping))
   {
     static const mf::Signature signature = []() {
       mf::Signature signature;
@@ -75,18 +77,19 @@ class ClosureMultiFunctionForVectorCurves : public mf::MultiFunction {
     MutableSpan<float3> outputs = params.uninitialized_single_output<float3>(1, "Output");
 
     mask.foreach_index([&](const int64_t i) {
-      BKE_curvemapping_evaluate3F(&curve_mapping_, outputs[i], inputs[i]);
+      BKE_curvemapping_evaluate3F(curve_mapping_.get(), outputs[i], inputs[i]);
     });
   }
 };
 
 class ClosureMultiFunctionForRGBCurves : public mf::MultiFunction {
  private:
-  const CurveMapping &curve_mapping_;
+  std::unique_ptr<CurveMapping, CurveMappingDeleter> curve_mapping_;
 
  public:
-  ClosureMultiFunctionForRGBCurves(const CurveMapping &curve_mapping)
-      : curve_mapping_(curve_mapping)
+  ClosureMultiFunctionForRGBCurves(
+      std::unique_ptr<CurveMapping, CurveMappingDeleter> curve_mapping)
+      : curve_mapping_(std::move(curve_mapping))
   {
     static const mf::Signature signature = []() {
       mf::Signature signature;
@@ -106,7 +109,7 @@ class ClosureMultiFunctionForRGBCurves : public mf::MultiFunction {
         1, "Output");
 
     mask.foreach_index([&](const int64_t i) {
-      BKE_curvemapping_evaluateRGBF(&curve_mapping_, outputs[i], inputs[i]);
+      BKE_curvemapping_evaluateRGBF(curve_mapping_.get(), outputs[i], inputs[i]);
       outputs[i].a = inputs[i].a;
     });
   }
@@ -114,10 +117,11 @@ class ClosureMultiFunctionForRGBCurves : public mf::MultiFunction {
 
 class ClosureMultiFunctionForColorRamp : public mf::MultiFunction {
  private:
-  const ColorBand &color_ramp_;
+  std::unique_ptr<ColorBand, ColorRampDeleter> color_ramp_;
 
  public:
-  ClosureMultiFunctionForColorRamp(const ColorBand &color_ramp) : color_ramp_(color_ramp)
+  ClosureMultiFunctionForColorRamp(std::unique_ptr<ColorBand, ColorRampDeleter> color_ramp)
+      : color_ramp_(std::move(color_ramp))
   {
     static const mf::Signature signature = []() {
       mf::Signature signature;
@@ -135,8 +139,9 @@ class ClosureMultiFunctionForColorRamp : public mf::MultiFunction {
     MutableSpan<ColorGeometry4f> outputs = params.uninitialized_single_output<ColorGeometry4f>(
         1, "Output");
 
-    mask.foreach_index(
-        [&](const int64_t i) { BKE_colorband_evaluate(&color_ramp_, inputs[i], outputs[i]); });
+    mask.foreach_index([&](const int64_t i) {
+      BKE_colorband_evaluate(color_ramp_.get(), inputs[i], outputs[i]);
+    });
   }
 };
 
@@ -144,72 +149,61 @@ class ClosureMultiFunctionForColorRamp : public mf::MultiFunction {
  * Makes a copy of the #CurveMapping to decouple the lifetime from the input.
  * This is important for closures that are stored for a longer period of time.
  */
-static const CurveMapping &copy_curve_mapping_in_scope(ResourceScope &scope,
-                                                       const CurveMapping &curve_mapping)
+static std::unique_ptr<CurveMapping, CurveMappingDeleter> copy_curve_mapping(
+    const CurveMapping &curve_mapping)
 {
   CurveMapping *copy = BKE_curvemapping_copy(&curve_mapping);
   BKE_curvemapping_init(copy);
-  scope.add_destruct_call([copy]() { BKE_curvemapping_free(copy); });
-  return *copy;
+  return std::unique_ptr<CurveMapping, CurveMappingDeleter>(copy);
 }
 
-static const ColorBand &copy_color_ramp_in_scope(ResourceScope &scope, const ColorBand &color_ramp)
+static std::unique_ptr<ColorBand, ColorRampDeleter> copy_color_ramp(const ColorBand &color_ramp)
 {
-  ColorBand *copy = BKE_colorband_copy_or_null(&color_ramp);
-  scope.add_destruct_call([copy]() { MEM_delete(copy); });
-  return *copy;
+  return std::unique_ptr<ColorBand, ColorRampDeleter>(BKE_colorband_copy_or_null(&color_ramp));
 }
 
 ClosurePtr closure_from_float_curve_mapping(const CurveMapping &curve_mapping)
 {
-  auto scope = std::make_unique<ResourceScope>();
-  const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
       ClosureSignature::from_builtin(ClosureSocketValueType::FloatCurve),
-      std::make_shared<ClosureMultiFunctionForFloatCurve>(copied_curve_mapping),
+      std::make_shared<ClosureMultiFunctionForFloatCurve>(copy_curve_mapping(curve_mapping)),
       {SocketValueVariant(0.0f)},
       std::nullopt,
       {},
-      std::move(scope));
+      {});
 }
 
 ClosurePtr closure_from_vector_curves_mapping(const CurveMapping &curve_mapping)
 {
-  auto scope = std::make_unique<ResourceScope>();
-  const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
       ClosureSignature::from_builtin(ClosureSocketValueType::VectorCurves),
-      std::make_shared<ClosureMultiFunctionForVectorCurves>(copied_curve_mapping),
+      std::make_shared<ClosureMultiFunctionForVectorCurves>(copy_curve_mapping(curve_mapping)),
       {SocketValueVariant(float3(0.0f))},
       std::nullopt,
       {},
-      std::move(scope));
+      {});
 }
 
 ClosurePtr closure_from_rgb_curves_mapping(const CurveMapping &curve_mapping)
 {
-  auto scope = std::make_unique<ResourceScope>();
-  const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
       ClosureSignature::from_builtin(ClosureSocketValueType::RGBCurves),
-      std::make_shared<ClosureMultiFunctionForRGBCurves>(copied_curve_mapping),
+      std::make_shared<ClosureMultiFunctionForRGBCurves>(copy_curve_mapping(curve_mapping)),
       {SocketValueVariant(ColorGeometry4f(0.0f, 0.0f, 0.0f, 0.0f))},
       std::nullopt,
       {},
-      std::move(scope));
+      {});
 }
 
 ClosurePtr closure_from_color_ramp(const ColorBand &color_ramp)
 {
-  auto scope = std::make_unique<ResourceScope>();
-  const ColorBand &copied_color_ramp = copy_color_ramp_in_scope(*scope, color_ramp);
   return Closure::from_multi_function(
       ClosureSignature::from_builtin(ClosureSocketValueType::ColorRamp),
-      std::make_shared<ClosureMultiFunctionForColorRamp>(copied_color_ramp),
+      std::make_shared<ClosureMultiFunctionForColorRamp>(copy_color_ramp(color_ramp)),
       {SocketValueVariant(0.0f)},
       std::nullopt,
       {},
-      std::move(scope));
+      {});
 }
 
 }  // namespace blender::nodes
