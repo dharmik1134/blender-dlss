@@ -609,11 +609,17 @@ class CyclesRenderSettings(bpy.types.PropertyGroup):
         name="Unbiased",
         description="Querying extra visibility rays, render is unbiased but slower",
         default=True)
+
     restir_pairwise: BoolProperty(
         name="Pairwise",
-        description="Use pairwise MIS when combining samples",
+        description="Use either the Surface pairwise-MIS, \nOr the Balance (non-pairwise) branch when combining samples.",
         default=True)
-    restir_heuristics: EnumProperty(
+    restir_volume_talbot: BoolProperty(
+        name="Talbot",
+        description="Use either the Volume Talbot-MIS (O(k²) target evaluations per pixel), \nOr the the cheaper pairwise-MIS (O(k)) when combining samples.",
+        default=False)
+
+    restir_heuristics: EnumProperty( # TODO(Tri): Add MISHeuristic enum
         name=" ",
         items=enum_restir_heuristics,
         default='POWER_HEURISTIC',

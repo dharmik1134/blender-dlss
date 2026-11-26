@@ -447,15 +447,14 @@ void BlenderSync::sync_integrator(blender::ViewLayer &b_view_layer,
   bool use_initial_resampling  = get_boolean(cscene, "use_initial_resampling");
   bool use_spatial_resampling  = get_boolean(cscene, "use_spatial_resampling");
   bool use_temporal            = get_boolean(cscene, "use_temporal");
-/* TODO(Tri): Only the pairwise-MIS spatial/temporal resampling algorithm is ported
- * (Falcor's kUsePairwiseMIS == true branch; 
- * The non-pairwise branch in those same files (kUsePairwiseMIS == false) was never ported. */
+
   const bool pairwise_mis      = get_boolean(cscene, "restir_pairwise");
   const bool restir_unbiased   = get_boolean(cscene, "restir_unbiased");
 
   const bool restir_volume_visibility = get_boolean(cscene, "restir_volume_visibility");
+  const bool restir_volume_talbot     = get_boolean(cscene, "restir_volume_talbot");
 
-  int restir_temporal_frame_count  = get_int(cscene, "restir_temporal_frame_count");
+  int restir_temporal_frame_count = get_int(cscene, "restir_temporal_frame_count");
   float restir_temporal_normal_threshold = get_float(cscene, "restir_temporal_normal_threshold");
   float restir_temporal_depth_threshold  = get_float(cscene, "restir_temporal_depth_threshold");
 
@@ -465,13 +464,12 @@ void BlenderSync::sync_integrator(blender::ViewLayer &b_view_layer,
   // TODO: Remove since we've got integrator use_initial_resampling?
   // Needed since it computes the local that feeds both set_use_restir() & set_use_initial_resampling() below.
   if (light_samples == 1 && bsdf_samples == 1 && 
-        !(use_spatial_resampling && restir_unbiased && use_temporal)) {
+        !(use_spatial_resampling && (restir_unbiased || pairwise_mis) && use_temporal)) { // !!!(Tri): Ensure Correctness
     use_initial_resampling = false;
   }
 
   if (!use_restir) {
     use_initial_resampling = use_spatial_resampling = use_temporal = false;
-    // TODO(Tri): Disable pairwise_mis as well?
   }
 
   if (!use_initial_resampling) {
@@ -493,8 +491,10 @@ void BlenderSync::sync_integrator(blender::ViewLayer &b_view_layer,
   integrator->set_use_initial_resampling(use_initial_resampling);
   integrator->set_use_temporal(use_temporal);
   integrator->set_use_spatial_resampling(use_spatial_resampling);
+  integrator->set_restir_pairwise(pairwise_mis);
   integrator->set_restir_unbiased(restir_unbiased);
   integrator->set_restir_volume_visibility(restir_volume_visibility);
+  integrator->set_restir_volume_talbot(restir_volume_talbot);
   integrator->set_restir_light_samples(light_samples);
 
   integrator->set_restir_spatial_radius(get_int(cscene, "restir_spatial_radius"));

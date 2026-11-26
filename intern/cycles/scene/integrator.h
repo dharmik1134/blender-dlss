@@ -109,8 +109,10 @@ class Integrator : public Node {
 
   /* ReSTIR. */
   NODE_SOCKET_API(bool, use_restir)
+  NODE_SOCKET_API(bool, restir_pairwise)
   NODE_SOCKET_API(bool, restir_unbiased)
   NODE_SOCKET_API(bool, restir_volume_visibility) // TODO(Tri): merely for tests
+  NODE_SOCKET_API(bool, restir_volume_talbot)
   NODE_SOCKET_API(bool, use_initial_resampling)
   NODE_SOCKET_API(bool, use_temporal)
   NODE_SOCKET_API(bool, use_spatial_resampling)

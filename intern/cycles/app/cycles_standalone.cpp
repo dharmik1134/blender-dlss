@@ -42,8 +42,10 @@ struct RestirOptions {
   int use_initial_resampling = -1;
   int use_spatial_resampling = -1;
   int use_temporal = -1;
+  int restir_pairwise = -1;
   int restir_unbiased = -1;
   int restir_volume_visibility = -1;
+  int restir_volume_talbot = -1;
 
   int restir_light_samples = -1;
   int restir_spatial_radius = -1;
@@ -163,12 +165,19 @@ static void scene_apply_options()
   if (restir.use_temporal >= 0) {
     integrator->set_use_temporal(restir.use_temporal != 0);
   }
+  if (restir.restir_pairwise >= 0) {
+    integrator->set_restir_pairwise(restir.restir_pairwise != 0);
+  }
   if (restir.restir_unbiased >= 0) {
     integrator->set_restir_unbiased(restir.restir_unbiased != 0);
   }
   
   if (restir.restir_volume_visibility >= 0) {
     integrator->set_restir_volume_visibility(restir.restir_volume_visibility != 0);
+  }
+
+  if (restir.restir_volume_talbot >= 0) {
+    integrator->set_restir_volume_talbot(restir.restir_volume_talbot != 0);
   }
 
   if (restir.restir_light_samples >= 0) {
@@ -515,12 +524,19 @@ static void options_parse(const int argc, const char **argv)
   ap.arg("--restir-temporal %d:BOOL").help("Enable temporal resampling").action([&](auto argv) {
     parse_int(argv, &options.restir.use_temporal);
   });
+  ap.arg("--restir-pairwise %d:BOOL").help("Enable pairwise ReSTIR").action([&](auto argv) {
+    parse_int(argv, &options.restir.restir_pairwise);
+  });
   ap.arg("--restir-unbiased %d:BOOL").help("Enable unbiased ReSTIR").action([&](auto argv) {
     parse_int(argv, &options.restir.restir_unbiased);
   });
 
   ap.arg("--restir-volume-visibility %d:BOOL").help("Enable volume occlusion and transmittance").action([&](auto argv) {
     parse_int(argv, &options.restir.restir_volume_visibility);
+  });
+
+  ap.arg("--restir-volume-talbot %d:BOOL").help("Use Talbot MIS for volume spatial resampling").action([&](auto argv) {
+    parse_int(argv, &options.restir.restir_volume_talbot);
   });
 
   ap.arg("--restir-light-samples %d:COUNT").help("Number of initial light candidates").action([&](auto argv) {
@@ -584,8 +600,10 @@ static void options_parse(const int argc, const char **argv)
       restir.use_initial_resampling,
       restir.use_spatial_resampling,
       restir.use_temporal,
+      restir.restir_pairwise,
       restir.restir_unbiased,
       restir.restir_volume_visibility,
+      restir.restir_volume_talbot,
   };
 
   for (const int value : boolean_options) {

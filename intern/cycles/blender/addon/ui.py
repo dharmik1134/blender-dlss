@@ -549,17 +549,20 @@ class CYCLES_RENDER_PT_sampling_lights_restir(CyclesButtonsPanel, Panel):
         scene = context.scene
         cscene = scene.cycles
 
-        col = layout.column(heading="MIS weight", align=True)
+        col = layout.column(heading="Surface MIS", align=True)
         row = col.row(align=True)
-        row.prop(cscene, "restir_unbiased", toggle=True)
-        # row.prop(cscene, "restir_pairwise", toggle=True) # TODO(Tri): Uncomment once none-pairwise branch lands
-        sub = row.row(align=True)
-        sub.enabled = False
-        sub.prop(cscene, "restir_pairwise", toggle=True)
-        # col.prop(cscene, "restir_heuristics")
 
+        row.prop(cscene, "restir_pairwise", text="Pairwise", toggle=True)
+        row.prop(cscene, "restir_pairwise", text="Balance", toggle=True, invert_checkbox=True)
+        col.prop(cscene, "restir_unbiased", toggle=True)
+
+        col = layout.column(heading="Volume MIS", align=True)
+        row = col.row(align=True)
+        row.prop(cscene, "restir_volume_talbot", text="Pairwise", toggle=True, invert_checkbox=True)
+        row.prop(cscene, "restir_volume_talbot", text="Talbot", toggle=True)
         col.prop(cscene, "restir_volume_visibility", toggle=True)
-        
+
+        col = layout.column(heading="Temporal", align=True)
         col.prop(cscene, "restir_temporal_normal_threshold", text="Normal Threshold")
         col.prop(cscene, "restir_temporal_depth_threshold", text="Depth Threshold")
 
