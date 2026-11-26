@@ -1665,7 +1665,6 @@ Span<ChannelTag> ChannelTagStack::snapshot() const
 void ChannelTagSet::set(const Span<ChannelTag> tags)
 {
   this->tags_ = tags;
-  this->reset_bookkeeping();
 }
 
 void ChannelTagSet::update_intersect(const ChannelTagSet &other)
@@ -1677,7 +1676,6 @@ void ChannelTagSet::update_intersect(const ChannelTagSet &other)
     }
     tags_.remove(i);
   }
-  this->reset_bookkeeping();
 }
 
 Span<ChannelTag> ChannelTagSet::all() const
@@ -1780,73 +1778,6 @@ Span<ChannelTag> ChannelTagSet::by_type(const ChannelTagType tag_type)
   /* Defer to the const version, then cast the constness away. */
   Span<const ChannelTag> found = const_this().by_type(tag_type);
   return Span<ChannelTag>(const_cast<ChannelTag *>(found.data()), found.size());
-}
-
-/**
- * Return the first not-yet-returned tag with the given tag type.
- * The returned boolean indicates whether there is a subsequent tag of the same type.
- *
- * So in a case of tags [A1, L1, L2, L3, G1], calling this function for tag type 'L' will first
- * return (L1, true), the subsequent call will return (L2, true), followed by (L3, false).
- *
- * \see reset_bookkeeping()
- */
-std::pair<const ChannelTag *, bool> ChannelTagSet::by_type_for_grouping(
-    const ChannelTagType tag_type)
-{
-  /* Find the first tag of the given type. */
-  int found_tag_index = -1;
-  for (const int tag_index : this->tags_.index_range()) {
-    const ChannelTag &tag = this->tags_[tag_index];
-    if (tag.tag_type() != tag_type) {
-      continue;
-    }
-    found_tag_index = tag_index;
-    break;
-  }
-
-  if (found_tag_index < 0) {
-    /* No tag of this type found. */
-    return {};
-  }
-
-  /* Found the first tag of the right type, now find the first tag (if there's any left) that
-   * hasn't been used for grouping yet. */
-  for (int tag_index = found_tag_index; tag_index < this->tags_.size(); tag_index++) {
-    const ChannelTag &tag = this->tags_[tag_index];
-    if (tag.tag_type() != tag_type) {
-      /* Found a subsequent tag of another type, we've exhausted the tags of this type. */
-      return {};
-    }
-
-    if (this->used_for_grouping_[tag_index]) {
-      /* This one has been used already, go to the next one. */
-      continue;
-    }
-    this->used_for_grouping_[tag_index] = true;
-
-    /* Found it! Now let's see if the next tag is also usable. This is basically the same check
-     * as the one above, except for the consequences of a mis-match. Here 'mismatching tag
-     * type' and 'already being used for grouping' have the same conclusion: 'not usable',
-     * whereas above these need to be handled separately. */
-    const bool has_usable_successor = tag_index + 1 < this->tags_.size() &&
-                                      !this->used_for_grouping_[tag_index + 1] &&
-                                      this->tags_[tag_index + 1].tag_type() == tag_type;
-    return {&tag, has_usable_successor};
-  }
-
-  return {};
-}
-
-/**
- * Reset the bookkeeping of which tag has been used for grouping.
- *
- * This is implicitly called by #set() and #update_intersect().
- */
-void ChannelTagSet::reset_bookkeeping()
-{
-  used_for_grouping_.resize(tags_.size());
-  used_for_grouping_.fill(false);
 }
 
 }  // namespace blender::ed::animfilter

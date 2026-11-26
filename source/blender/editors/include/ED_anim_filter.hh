@@ -314,7 +314,6 @@ class ChannelSettings {
 class ChannelTagSet {
  private:
   Vector<ChannelTag> tags_;
-  Vector<bool> used_for_grouping_;
 
  public:
   ChannelTagSet() = default;
@@ -364,24 +363,6 @@ class ChannelTagSet {
   {
     return this->source_of_first_tag(tag_type).data_as<T>();
   }
-
-  /**
-   * Return the first not-yet-returned tag with the given tag type.
-   * The returned boolean indicates whether there is a subsequent tag of the same type.
-   *
-   * So in a case of tags [A1, L1, L2, L3, G1], calling this function for tag type 'L' will first
-   * return (L1, true), the subsequent call will return (L2, true), followed by (L3, false).
-   *
-   * \see reset_bookkeeping()
-   */
-  std::pair<const ChannelTag *, bool> by_type_for_grouping(const ChannelTagType tag_type);
-
-  /**
-   * Reset the bookkeeping of which tag has been used for grouping.
-   *
-   * This is implicitly called by #set() and #update_intersect().
-   */
-  void reset_bookkeeping();
 
  private:
   const ChannelTagSet &const_this() const;
