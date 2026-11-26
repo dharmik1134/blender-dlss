@@ -907,7 +907,7 @@ struct PaintStepContext : NonCopyable, NonMovable {
   bool is_mask_inverted;
 
   /** Limit the opacity painted over the whole stroke, see #calc_stroke_masks. */
-  bool use_stroke_masks;
+  bool limit_stroke_opacity;
 
   const auto_mask::Cache *automasking;
 
@@ -916,7 +916,7 @@ struct PaintStepContext : NonCopyable, NonMovable {
                    const Brush &brush,
                    const Object &ob,
                    const ImageData *mask_data,
-                   const bool use_stroke_masks)
+                   const bool limit_stroke_opacity)
       : depsgraph(depsgraph),
         object(ob),
         brush(brush),
@@ -925,7 +925,7 @@ struct PaintStepContext : NonCopyable, NonMovable {
         positions_eval(bke::pbvh::vert_positions_eval(depsgraph, ob)),
         mask_data(mask_data),
         is_mask_inverted((paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0),
-        use_stroke_masks(use_stroke_masks),
+        limit_stroke_opacity(limit_stroke_opacity),
         automasking(cache.automasking.get())
   {
     const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
@@ -1084,7 +1084,7 @@ static void foreach_run(const PaintStepContext &ctx,
   const StrokeCache &cache = ctx.cache;
   const ImageData *mask_data = ctx.mask_data;
   const bool is_mask_inverted = ctx.is_mask_inverted;
-  const bool use_stroke_masks = ctx.use_stroke_masks;
+  const bool limit_stroke_opacity = ctx.limit_stroke_opacity;
   const MTex *mask_tex = BKE_brush_mask_texture_get(&brush, PaintMode::Texture3D);
   const bool use_mask_texture = mask_tex->tex != nullptr;
 
@@ -1171,7 +1171,7 @@ static void foreach_run(const PaintStepContext &ctx,
         tls.factors.resize(run_size);
         tls.pixel_positions.resize(run_size);
         tls.distances.resize(run_size);
-        if (use_stroke_masks) {
+        if (limit_stroke_opacity) {
           tls.falloffs.resize(run_size);
         }
         tls.texture_alpha_values.resize(run_size);
@@ -1220,7 +1220,7 @@ static void foreach_run(const PaintStepContext &ctx,
                 filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
                 apply_hardness_to_distances(cache, tri_distances);
                 calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
-                if (use_stroke_masks) {
+                if (limit_stroke_opacity) {
                   falloffs.slice(tri_row_offset, tri_row_size).copy_from(tri_factors);
                 }
                 if (use_mask_texture) {
@@ -1327,8 +1327,8 @@ static void foreach_run(const PaintStepContext &ctx,
                     run_active_size,
                     factors.slice(run_active_begin, run_active_size),
                     positions.slice(run_active_begin, run_active_size),
-                    use_stroke_masks ? falloffs.slice(run_active_begin, run_active_size) :
-                                       Span<float>()},
+                    limit_stroke_opacity ? falloffs.slice(run_active_begin, run_active_size) :
+                                           Span<float>()},
            tls);
       }
     });
@@ -1665,7 +1665,7 @@ static void do_paint_pixels_from_source_texture(const PaintStepContext &ctx,
                                           run.positions,
                                           run.factors,
                                           tls.texture_colors);
-                if (ctx.use_stroke_masks) {
+                if (ctx.limit_stroke_opacity) {
                   paint_blend_stroke_pixels(
                       blend_settings, TexturePaintColor{tls.texture_colors}, tile, run, tls);
                 }
@@ -1691,7 +1691,7 @@ static void do_paint_pixels(const PaintStepContext &ctx,
 {
   PRF_scope(ProfileCategory::Editor);
 
-  if (ctx.use_stroke_masks) {
+  if (ctx.limit_stroke_opacity) {
     foreach_run(ctx,
                 image_data,
                 node,
@@ -2182,7 +2182,7 @@ static void paint_source_texture_color(const Depsgraph &depsgraph,
                                        ImageData *mask_data,
                                        const float4 &brush_color,
                                        const MTex &color_mtex,
-                                       const bool use_stroke_masks,
+                                       const bool limit_stroke_opacity,
                                        const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -2197,7 +2197,8 @@ static void paint_source_texture_color(const Depsgraph &depsgraph,
   node_mask.foreach_index(
       [&](const int i) { fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]); });
 
-  const PaintStepContext ctx(depsgraph, paint_settings, brush, ob, mask_data, use_stroke_masks);
+  const PaintStepContext ctx(
+      depsgraph, paint_settings, brush, ob, mask_data, limit_stroke_opacity);
 
   node_mask.foreach_index(
       [&](const int i) {
@@ -2216,7 +2217,7 @@ static void paint_constant_color(const Depsgraph &depsgraph,
                                  ImageData &image_data,
                                  ImageData *mask_data,
                                  const float4 &brush_color,
-                                 const bool use_stroke_masks,
+                                 const bool limit_stroke_opacity,
                                  const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -2231,7 +2232,8 @@ static void paint_constant_color(const Depsgraph &depsgraph,
   node_mask.foreach_index(
       [&](const int i) { fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]); });
 
-  const PaintStepContext ctx(depsgraph, paint_settings, brush, ob, mask_data, use_stroke_masks);
+  const PaintStepContext ctx(
+      depsgraph, paint_settings, brush, ob, mask_data, limit_stroke_opacity);
 
   node_mask.foreach_index(
       [&](const int i) {
@@ -2268,7 +2270,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              Object &ob,
                              ImageData &image_data,
                              ImageData *mask_data,
-                             const bool use_stroke_masks,
+                             const bool limit_stroke_opacity,
                              const IndexMask &node_mask)
 {
   const float4 brush_color = brush_paint_color_get(
@@ -2283,7 +2285,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                                mask_data,
                                brush_color,
                                *color_mtex,
-                               use_stroke_masks,
+                               limit_stroke_opacity,
                                node_mask);
   }
   else {
@@ -2294,7 +2296,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                          image_data,
                          mask_data,
                          brush_color,
-                         use_stroke_masks,
+                         limit_stroke_opacity,
                          node_mask);
   }
 }

@@ -469,7 +469,7 @@ struct TexturePaintData : public PaintModeData {
    * Limit the opacity painted over the whole stroke, for brushes that don't accumulate. Set once
    * at the start of the stroke, see #brush_use_accumulate.
    */
-  bool use_stroke_masks = false;
+  bool limit_stroke_opacity = false;
 };
 
 struct ExperimentalTexturePaintStroke final : public PaintStroke {
@@ -587,7 +587,7 @@ bool ExperimentalTexturePaintStroke::test_start(wmOperator *op, float2 mouse)
                "corresponding mask tile will ignore the stencil mask.");
   }
 
-  texture_paint_data->use_stroke_masks = !brush_use_accumulate(*this->paint, *this->brush);
+  texture_paint_data->limit_stroke_opacity = !brush_use_accumulate(*this->paint, *this->brush);
 
   mode_data_ = std::move(texture_paint_data);
 
@@ -716,7 +716,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
                               ob,
                               *mode_data->image_data,
                               mask_data,
-                              mode_data->use_stroke_masks,
+                              mode_data->limit_stroke_opacity,
                               node_mask);
       break;
     case IMAGE_PAINT_BRUSH_TYPE_MASK:
@@ -759,7 +759,7 @@ void ExperimentalTexturePaintStroke::update_step(wmOperator * /*op*/, const Stro
 
   const bke::PaintRuntime &paint_runtime = *this->paint->runtime;
   /* Overlapping dabs only need compensation when they accumulate. */
-  const float overlap = mode_data.use_stroke_masks ? 1.0f : paint_runtime.overlap_factor;
+  const float overlap = mode_data.limit_stroke_opacity ? 1.0f : paint_runtime.overlap_factor;
   const float pressure = BKE_brush_use_alpha_pressure(brush) ?
                              BKE_curvemapping_evaluateF(brush->curve_strength, 0, cache.pressure) :
                              1.0f;

@@ -129,7 +129,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              Object &ob,
                              ImageData &image_data,
                              ImageData *mask_data,
-                             bool use_stroke_masks,
+                             bool limit_stroke_opacity,
                              const IndexMask &node_mask);
 
 void do_3d_image_mask_brush(const Depsgraph &depsgraph,
