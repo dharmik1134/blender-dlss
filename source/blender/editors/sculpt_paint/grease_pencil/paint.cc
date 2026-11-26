@@ -1910,13 +1910,13 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
 
       const GroupedSpan<int> shapes = shapes_data.shapes();
 
-      /* TODO. */
-      const IndexMask editable_curves = curves.curves_range();
+      const IndexMask strokes = ed::greasepencil::retrieve_editable_strokes(
+          object, drawing, layer_index, memory);
 
       const int active_curve = on_back ? curves.curves_range().first() :
                                          curves.curves_range().last();
 
-      const IndexMask editable_and_close_curves = get_close_curves(editable_curves, active_curve);
+      const IndexMask editable_and_close_curves = get_close_curves(strokes, active_curve);
       const IndexMask curves_to_union = get_same_color_curves(editable_and_close_curves,
                                                               active_curve);
 
@@ -2029,13 +2029,13 @@ static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
       op_params.separate_islands = true;
       op_params.self_intersect = false;
 
-      /* TODO. */
-      const IndexMask editable_curves = curves.curves_range();
+      const IndexMask strokes = ed::greasepencil::retrieve_editable_strokes(
+          object, drawing, layer_index, memory);
 
       const int active_curve = on_back ? curves.curves_range().first() :
                                          curves.curves_range().last();
 
-      const IndexMask editable_and_close_curves = get_close_curves(editable_curves, active_curve);
+      const IndexMask editable_and_close_curves = get_close_curves(strokes, active_curve);
       const IndexMask curves_to_union = get_same_color_curves(editable_and_close_curves,
                                                               active_curve);
 
