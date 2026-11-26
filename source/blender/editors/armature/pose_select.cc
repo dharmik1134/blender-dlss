@@ -979,10 +979,9 @@ void POSE_OT_select_constrained_by_selection(wmOperatorType *ot)
 
 /* -------------------------------------- */
 
-static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperator *op)
+static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperator * /*op*/)
 {
   bool found = false;
-  const bool extend = RNA_boolean_get(op->ptr, "extend");
 
   const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
@@ -1026,11 +1025,6 @@ static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperat
       BKE_constraint_targets_flush(&con, &targets, true);
     }
   }
-  if (!extend) {
-    for (Object *pose_object : objects) {
-      ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
-    }
-  }
 
   for (bPoseChannel *pchan : target_bones) {
     animrig::bone_select(pchan);
@@ -1061,11 +1055,6 @@ void POSE_OT_select_constraint_target(wmOperatorType *ot)
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
-  RNA_def_boolean(ot->srna,
-                  "extend",
-                  false,
-                  "Extend",
-                  "Extend selection instead of deselecting everything first");
 }
 
 /* -------------------------------------- */
@@ -1303,8 +1292,8 @@ static bool pose_select_same_color(bContext *C, const bool extend)
   bool changed_any_selection = false;
 
   /* Old approach that we may want to reinstate behind some option at some point. This will match
-   * against the colors of all selected bones, instead of just the active one. It also explains
-   * why there is a set of colors to begin with.
+   * against the colors of all selected bones, instead of just the active one. It also explains why
+   * there is a set of colors to begin with.
    *
    * CTX_DATA_BEGIN (C, bPoseChannel *, pchan, selected_pose_bones) {
    *   auto color = animrig::ANIM_bonecolor_posebone_get(pchan);
