@@ -2492,8 +2492,7 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_mix_materials(View3DPanel, Panel):
 
         row = col.row(align=True)
 
-        rows = 7
-        row.template_list("GPENCIL_UL_matslots", "", ob, "material_slots", ob, "active_material_index", rows=rows)
+        row.template_list("GPENCIL_UL_matslots", "", ob, "material_slots", ob, "active_material_index", rows=7)
 
 
 class VIEW3D_PT_tools_grease_pencil_material_presets(PresetPanel, Panel):
