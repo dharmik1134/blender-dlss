@@ -742,6 +742,8 @@ ccl_debug_printf("PRE-CLEAR canonical: W=%f L=%f M=%d ref_valid=%d\n",
   float canonical_mis_weight = 1.0f;
   int added_neighbors = 0;
 
+  const bool balance = !kernel_data.integrator.restir_pairwise;
+
 /* MARK: - Cross-frame neighbor: reprojected pixel from the previous frame */
 
   if (use_frames) {
@@ -892,6 +894,17 @@ ccl_debug_printf(
     const float rand = path_state_rng_1D(kg, rng_state, PRNG_TEMPORAL_RESAMPLING);
     spatial_reservoir_add_reservoir(current, canonical, rand);
     current->reservoir.M += canonical.M;
+  }
+
+  /* Pairwise MIS with two domains (history + canonical).
+   * The weights are m_h for the history sample and 1 + m_c for the canonical one. For
+   * identical domains that sums to 2, so the accumulated reservoir weight is divided by 2.
+   * This has to happen after BOTH samples are merged, so selection still
+   * uses the unscaled weights and only the final W is rescaled. Without history, the canonical
+   * weight is 1 on its own and no division is needed.
+   * Balance is already normalised by `p_own / sum(M_j p_j)`, so it skips this. */
+  if (!balance && added_neighbors > 0) {
+    current->reservoir.total_weight *= 0.5f;
   }
 
 ccl_debug_printf("POST-FOLD current->reservoir: W=%f L=%f M=%d\n",

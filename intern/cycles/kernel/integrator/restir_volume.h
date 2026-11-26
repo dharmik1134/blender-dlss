@@ -351,6 +351,8 @@ const bool debug = (px % 61) == 0; // DEBUG ONLY
     return;
   }
 
+  const bool talbot = kernel_data.integrator.restir_volume_talbot;
+
   /* Distances of each sample along the OTHER pixel's ray. */
   const float3 prev_wi = make_float3(pr[1], pr[2], pr[3]);
   const float3 prev_origin = make_float3(pr[5], pr[6], pr[7]) + prev_wi * pr[28];
@@ -424,6 +426,14 @@ const bool debug = (px % 61) == 0; // DEBUG ONLY
       t_sel = t_c;
     }
     out.M += canonical.M;
+  }
+
+  /* Pairwise MIS with two domains (history + canonical): the weights are m_h & 1 + m_c,
+   * which sum to 2 for identical domains, so divide the accumulated weight by 2 once both
+   * are merged and the history is always merged at this point, thus no scaling is needed.
+   * Talbot is skipped. Its weights `m_h + m_c` already sum to 1. */
+  if (!talbot) {
+    out.total_weight *= 0.5f;
   }
 
   const bool ok = reservoir_finalize(&out);
