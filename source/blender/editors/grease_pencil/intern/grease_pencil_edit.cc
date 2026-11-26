@@ -5437,6 +5437,151 @@ static void GREASE_PENCIL_OT_separate_fills(wmOperatorType *ot)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Stroke Boolean Operator
+ * \{ */
+
+static wmOperatorStatus grease_pencil_stroke_boolean_exec(bContext *C, wmOperator *op)
+{
+  const Scene *scene = CTX_data_scene(C);
+  const ARegion *region = CTX_wm_region(C);
+  const RegionView3D *rv3d = CTX_wm_region_view3d(C);
+  Object *object = CTX_data_active_object(C);
+  GreasePencil &grease_pencil = *blender::id_cast<GreasePencil *>(object->data);
+
+  const bool flip = RNA_boolean_get(op->ptr, "flip");
+
+  boolean::CurveBooleanOpParameters op_params;
+  op_params.boolean_mode = boolean::Operation(RNA_enum_get(op->ptr, "boolean_mode"));
+  op_params.fill_rule = boolean::FillRule::OddEven;
+  op_params.keep_caps = RNA_boolean_get(op->ptr, "keep_caps");
+  op_params.skip_clipping_attributes = false;
+  op_params.separate_islands = RNA_boolean_get(op->ptr, "separate_islands");
+  op_params.self_intersect = false;
+
+  const Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(*scene, grease_pencil);
+
+  std::atomic<bool> changed = false;
+  threading::parallel_for_each(drawings, [&](const MutableDrawingInfo &info) {
+    bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
+    if (curves.is_empty()) {
+      return;
+    }
+
+    const bke::greasepencil::Layer &layer = grease_pencil.layer(info.layer_index);
+    const float4x4 layer_to_world = layer.to_world_space(*object);
+    const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(rv3d, layer_to_world);
+
+    IndexMaskMemory memory;
+    const IndexMask strokes = ed::greasepencil::retrieve_editable_and_selected_strokes(
+        *object, info.drawing, info.layer_index, memory);
+    if (strokes.is_empty()) {
+      return;
+    }
+
+    auto project_fn = [&](const float3 &position) {
+      return ED_view3d_project_float_v2_m4(region, position, projection);
+    };
+
+    const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id",
+                                                                  bke::AttrDomain::Curve);
+
+    const bke::greasepencil::ShapeData shapes_data = bke::greasepencil::shapes_from_fill_ids(
+        fill_ids, curves.curves_num());
+
+    const GroupedSpan<int> shapes = shapes_data.shapes();
+    const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+        strokes, shapes, memory);
+
+    const IndexMask clipping_shapes = flip ? editable_shapes.slice(
+                                                 editable_shapes.index_range().drop_back(1)) :
+                                             IndexRange::from_single(editable_shapes.last());
+
+    const boolean::CurveBooleanResult result = boolean::curve_boolean(
+        op_params, curves, project_fn, shapes, editable_shapes, clipping_shapes);
+    curves = result.curves;
+    changed = true;
+
+    info.drawing.tag_topology_changed();
+  });
+
+  if (changed) {
+    DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
+    WM_event_add_notifier(C, NC_GEOM | ND_DATA, &grease_pencil);
+  }
+
+  return OPERATOR_FINISHED;
+}
+
+static void grease_pencil_stroke_boolean_ui(bContext *C, wmOperator *op)
+{
+  ui::Layout &layout = *op->layout;
+  wmWindowManager *wm = CTX_wm_manager(C);
+
+  PointerRNA ptr = RNA_pointer_create_discrete(&wm->id, op->type->srna, op->properties);
+
+  layout.use_property_split_set(true);
+  layout.use_property_decorate_set(false);
+
+  layout.prop(&ptr, "boolean_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+
+  const boolean::Operation boolean_mode = boolean::Operation(
+      RNA_enum_get(op->ptr, "boolean_mode"));
+
+  if (ELEM(boolean_mode, boolean::Operation::Difference, boolean::Operation::Intersect)) {
+    layout.prop(&ptr, "flip", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+
+  layout.prop(&ptr, "keep_caps", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  layout.prop(&ptr, "separate_islands", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+}
+
+static void GREASE_PENCIL_OT_stroke_boolean(wmOperatorType *ot)
+{
+  static const EnumPropertyItem prop_boolean_modes[] = {
+      {int(boolean::Operation::Intersect),
+       "INTERSECT",
+       ICON_SELECT_INTERSECT,
+       "Intersect",
+       "Create stroke were multiple overlap"},
+      {int(boolean::Operation::Union),
+       "UNION",
+       ICON_SELECT_EXTEND,
+       "Union",
+       "Combine multiple strokes into one"},
+      {int(boolean::Operation::Difference),
+       "DIFFERENCE",
+       ICON_SELECT_SUBTRACT,
+       "Difference",
+       "Remove one stroke from another"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
+  ot->name = "Stroke Boolean";
+  ot->idname = "GREASE_PENCIL_OT_stroke_boolean";
+  ot->description = "Apply Boolean operations on the selected strokes";
+
+  ot->exec = grease_pencil_stroke_boolean_exec;
+  ot->poll = editable_grease_pencil_poll;
+
+  ot->ui = grease_pencil_stroke_boolean_ui;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+
+  RNA_def_enum(ot->srna,
+               "boolean_mode",
+               prop_boolean_modes,
+               int(boolean::Operation::Union),
+               "Boolean Mode",
+               "Mode of the boolean operation");
+  RNA_def_boolean(ot->srna, "flip", false, "Flip", "Reverse which strokes are acting");
+  RNA_def_boolean(ot->srna, "keep_caps", false, "Keep Caps", "The keep same caps");
+  RNA_def_boolean(
+      ot->srna, "separate_islands", true, "Separate Islands", "Separate unconnected fills");
+}
+
+/** \} */
+
 }  // namespace ed::greasepencil
 
 void ED_operatortypes_grease_pencil_edit()
@@ -5485,6 +5630,7 @@ void ED_operatortypes_grease_pencil_edit()
   WM_operatortype_append(GREASE_PENCIL_OT_join_fills);
   WM_operatortype_append(GREASE_PENCIL_OT_separate_fills);
   WM_operatortype_append(GREASE_PENCIL_OT_stroke_carver);
+  WM_operatortype_append(GREASE_PENCIL_OT_stroke_boolean);
 }
 
 /* -------------------------------------------------------------------- */
