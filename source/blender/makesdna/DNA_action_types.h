@@ -1155,28 +1155,10 @@ enum AnimationChannelFlags : int8_t {
 };
 ENUM_OPERATORS(AnimationChannelFlags);
 
-/**
- * UI element for animation data. Only used for serializing. During runtime
- * blender::ed::animfilter::AnimationChannel should be used instead.
- */
-struct AnimationChannelPin {
-  /* We can write the actual pointer to disk because we can guarantee it won't become dangly
-   * between write and read. That assumes that it is valid at the time of writing. */
-  void *source_ = nullptr;
-  char *label_;
-  AnimationChannelType type_;
-  AnimationChannelFlags flags_ = ANIM_CHANNEL_DIRTY_DATA;
-  char _pad[6];
-};
-
 /** Storage for Dope-sheet/Grease-Pencil Editor data. */
 struct bDopeSheet {
   /** Currently ID_SCE (for Dope-sheet), and ID_SC (for Grease Pencil). */
   ID *source = nullptr;
-  /* Array of pinned channels */
-  struct AnimationChannelPin *pins = nullptr;
-  int pins_len = 0;
-  char _pad[4];
 
   /** Object group for option to only include objects that belong to this Collection. */
   struct Collection *filter_grp = nullptr;
