@@ -1020,7 +1020,7 @@ static nodes::GeometryNodesInputType get_geometry_nodes_input_type(
   if (!nodes::input_has_attribute_toggle(tree, input_index)) {
     return nodes::GeometryNodesInputType::Value;
   }
-  if (nodes::GeometryNodesInputType(RNA_property_enum_get(&props, prop)) ==
+  if (RNA_property_enum_get<nodes::GeometryNodesInputType>(&props, prop) ==
       nodes::GeometryNodesInputType::Attribute)
   {
     return nodes::GeometryNodesInputType::Attribute;
@@ -1101,6 +1101,27 @@ static void get_data_block_inference_value_from_rna_props__geometry_nodes(
   }
 }
 
+static void ensure_geometry_nodes_input_type(PointerRNA &props,
+                                             const Span<nodes::GeometryNodesInputType> valid_types,
+                                             const nodes::GeometryNodesInputType fallback_type)
+{
+  BLI_assert(valid_types.contains(fallback_type));
+  const auto old_type = nodes::GeometryNodesInputType(RNA_enum_get(&props, "type"));
+  if (!valid_types.contains(old_type)) {
+    RNA_enum_set(&props, "type", int(fallback_type));
+  }
+}
+
+static nodes::GeometryNodesInputType get_default_geometry_nodes_input_type__bool(
+    const bNodeTreeInterfaceSocket &socket)
+{
+  return is_layer_selection_field(socket) ?
+             nodes::GeometryNodesInputType::Layer :
+             (socket.default_attribute_name && socket.default_attribute_name[0] != '\0' ?
+                  nodes::GeometryNodesInputType::Attribute :
+                  nodes::GeometryNodesInputType::Value);
+}
+
 static bke::bNodeSocketType *make_socket_type_bool()
 {
   bke::bNodeSocketType *socktype = make_standard_socket_type(SOCK_BOOLEAN, PROP_NONE);
@@ -1126,16 +1147,11 @@ static bke::bNodeSocketType *make_socket_type_bool()
     RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
     RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
     RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
-    make_common_type_prop(
-        srna,
-        socket,
-        nodes::geometry_nodes_input_type_items_value_or_attribute_or_layer,
-        is_layer_selection_field(socket) ?
-            nodes::GeometryNodesInputType::Layer :
-            (socket.default_attribute_name && socket.default_attribute_name[0] != '\0' ?
-                 nodes::GeometryNodesInputType::Attribute :
-                 nodes::GeometryNodesInputType::Value),
-        r_generated);
+    make_common_type_prop(srna,
+                          socket,
+                          nodes::geometry_nodes_input_type_items_value_or_attribute_or_layer,
+                          get_default_geometry_nodes_input_type__bool(socket),
+                          r_generated);
     make_common_attribute_name_prop(srna, socket, r_generated);
     prop = RNA_def_string(
         &srna,
@@ -1149,6 +1165,27 @@ static bke::bNodeSocketType *make_socket_type_bool()
     RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
     RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   };
+  socktype->update_props_on_interface_change__geometry_nodes =
+      [](const bke::UpdatePropsOnInterfaceChangeParams &p) {
+        if (is_layer_selection_field(p.io_socket)) {
+          ensure_geometry_nodes_input_type(p.props,
+                                           {nodes::GeometryNodesInputType::Layer},
+                                           nodes::GeometryNodesInputType::Layer);
+        }
+        else if (!nodes::input_has_attribute_toggle(p.tree,
+                                                    p.tree.interface_input_index(p.io_socket)))
+        {
+          ensure_geometry_nodes_input_type(p.props,
+                                           {nodes::GeometryNodesInputType::Value},
+                                           nodes::GeometryNodesInputType::Value);
+        }
+        else {
+          ensure_geometry_nodes_input_type(
+              p.props,
+              {nodes::GeometryNodesInputType::Value, nodes::GeometryNodesInputType::Attribute},
+              get_default_geometry_nodes_input_type__bool(p.io_socket));
+        }
+      };
   socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
                                                   StructRNA &srna,
                                                   const bNodeTreeInterfaceSocket &socket,
@@ -1506,6 +1543,24 @@ static bke::bNodeSocketType *make_socket_type_closure()
     }
     make_builtin_closure_value_prop(srna, socket, r_generated);
   };
+  socktype->update_props_on_interface_change__geometry_nodes =
+      [](const bke::UpdatePropsOnInterfaceChangeParams &p) {
+        const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(
+            p.io_socket.socket_data);
+        if (ELEM(socket_value.type,
+                 CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE,
+                 CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE,
+                 CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE,
+                 CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP))
+        {
+          RNA_enum_set(&p.props, "type", int(nodes::GeometryNodesInputType::BuiltinClosure));
+          RNA_enum_set(&p.props, "closure_type", int(socket_value.type));
+        }
+        else {
+          RNA_enum_set(&p.props, "type", int(nodes::GeometryNodesInputType::Fallback));
+          RNA_enum_set(&p.props, "closure_type", int(CLOSURE_SOCKET_VALUE_TYPE_NONE));
+        }
+      };
   socktype->get_eval_value_from_rna_props__geometry_nodes =
       [](bke::GetSocketEvalValueParams &p) -> std::optional<SocketValueVariant> {
     PropertyRNA *type_prop = RNA_struct_find_property(&p.props, "type");
@@ -2773,6 +2828,7 @@ void register_standard_node_socket_types()
   bke::node_register_socket_type(*make_socket_type_float(PROP_COLOR_TEMPERATURE));
   bke::node_register_socket_type(*make_socket_type_float(PROP_FREQUENCY));
   bke::node_register_socket_type(*make_socket_type_float(PROP_PIXEL));
+  bke::node_register_socket_type(*make_socket_type_float(PROP_WAVELENGTH_UM));
 
   bke::node_register_socket_type(*make_socket_type_int(PROP_NONE));
   bke::node_register_socket_type(*make_socket_type_int(PROP_UNSIGNED));
