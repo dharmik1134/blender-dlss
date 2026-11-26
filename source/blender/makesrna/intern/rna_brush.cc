@@ -336,7 +336,7 @@ static EnumPropertyItem rna_enum_gpencil_brush_eraser_modes_items[] = {
      0,
      "Dissolve",
      "Erase strokes, fading their points strength and thickness"},
-    {GP_BRUSH_ERASER_HARD, "HARD", 0, "Point", "Erase stroke points"},
+    {GP_BRUSH_ERASER_HARD, "HARD", 0, "Point", "Erase by carving out points from fills"},
     {GP_BRUSH_ERASER_STROKE, "STROKE", 0, "Stroke", "Erase entire strokes"},
     {0, nullptr, 0, nullptr, nullptr},
 };

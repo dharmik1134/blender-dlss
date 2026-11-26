@@ -18,25 +18,35 @@
 #include "BKE_crazyspace.hh"
 #include "BKE_curves.hh"
 #include "BKE_grease_pencil.hh"
+#include "BKE_grease_pencil_fills.hh"
 #include "BKE_material.hh"
 #include "BKE_paint.hh"
+#include "BKE_screen.hh"
 
 #include "DEG_depsgraph_query.hh"
 
 #include "DNA_brush_enums.h"
 #include "DNA_brush_types.h"
 #include "DNA_material_types.h"
+#include "DNA_scene_types.h"
+#include "DNA_view3d_types.h"
 
 #include "ED_grease_pencil.hh"
+#include "ED_space_api.hh"
 #include "ED_view3d.hh"
 
 #include "GEO_curves_remove_and_split.hh"
+#include "GEO_resample_curves.hh"
 
 #include "WM_api.hh"
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
 
 #include "grease_pencil_intern.hh"
+
+#include "GPU_immediate.hh"
+#include "GPU_state.hh"
+#include "GPU_vertex_format.hh"
 
 namespace blender::ed::sculpt_paint::greasepencil {
 
@@ -54,7 +64,14 @@ class EraseOperation : public GreasePencilStrokeOperation {
   eGP_BrushEraserMode eraser_mode_ = GP_BRUSH_ERASER_HARD;
   bool active_layer_only_ = false;
 
+  /* Only used in the Hard eraser. */
+  Vector<bke::greasepencil::Drawing> all_src_drawings;
+  bke::CurvesGeometry cut_curve;
+
   Set<GreasePencilDrawing *> affected_drawings_;
+
+  /* Overlay draw callback. */
+  void *overlay_cb_handle;
 
  public:
   EraseOperation(bool temp_use_eraser = false) : temp_eraser_(temp_use_eraser) {}
@@ -63,7 +80,17 @@ class EraseOperation : public GreasePencilStrokeOperation {
   void on_stroke_begin(const bContext &C, const InputSample &start_sample) override;
   void on_stroke_extended(const bContext &C, const InputSample &extension_sample) override;
   void on_stroke_done(const bContext &C) override;
+
+  void overlay_cb(const bContext &C);
 };
+
+/* Draw callback for fill tool overlay. */
+static void grease_pencil_eraser_overlay_cb(const bContext *C, ARegion * /*region*/, void *arg)
+{
+  auto &op_data = *static_cast<EraseOperation *>(arg);
+
+  op_data.overlay_cb(*C);
+}
 
 struct SegmentCircleIntersection {
   /* Position of the intersection in the segment.
@@ -501,89 +528,6 @@ struct EraseOperationExecutor {
     return true;
   }
 
-  /* The hard eraser cuts out the curves at their intersection with the eraser, and removes
-   * everything that lies in-between two consecutive intersections. Note that intersections are
-   * computed using integers (pixel-space) to avoid floating-point approximation errors. */
-
-  bool hard_eraser(Object &ob,
-                   const bke::CurvesGeometry &src,
-                   const Span<float2> screen_space_positions,
-                   bke::CurvesGeometry &dst,
-                   const bool keep_caps) const
-  {
-    const VArray<bool> src_cyclic = src.cyclic();
-    const int src_points_num = src.points_num();
-
-    /* For the hard erase, we compute with a circle, so there can only be a maximum of two
-     * intersection per segment. */
-    const Vector<EraserRing> eraser_rings(
-        1, {this->eraser_radius, this->eraser_squared_radius_pixels, 0.0f, true});
-    const int intersections_max_per_segment = eraser_rings.size() * 2;
-
-    /* Compute intersections between the eraser and the curves in the source domain. */
-    Array<std::pair<int, PointCircleSide>> src_point_ring(src_points_num,
-                                                          {-1, PointCircleSide::Outside});
-    Array<SegmentCircleIntersection> src_intersections(src_points_num *
-                                                       intersections_max_per_segment);
-    curves_intersections_and_points_sides(
-        src, screen_space_positions, eraser_rings, src_point_ring, src_intersections);
-
-    Array<Vector<ed::greasepencil::PointTransferData>> src_to_dst_points(src_points_num);
-
-    const VArray<int> &stroke_material = *src.attributes().lookup_or_default<int>(
-        "material_index", bke::AttrDomain::Curve, 0);
-    const VArray<float> &point_opacity = *src.attributes().lookup_or_default<float>(
-        "opacity", bke::AttrDomain::Point, 1.0f);
-
-    const OffsetIndices<int> src_points_by_curve = src.points_by_curve();
-    for (const int src_curve : src.curves_range()) {
-      const IndexRange src_points = src_points_by_curve[src_curve];
-
-      if (skip_strokes_with_locked_material(
-              ob, src_curve, src_points, stroke_material, point_opacity, src_to_dst_points))
-      {
-        continue;
-      }
-
-      for (const int src_point : src_points) {
-        Vector<ed::greasepencil::PointTransferData> &dst_points = src_to_dst_points[src_point];
-        const int src_next_point = (src_point == src_points.last()) ? src_points.first() :
-                                                                      (src_point + 1);
-        const PointCircleSide point_side = src_point_ring[src_point].second;
-
-        /* Add the source point only if it does not lie inside of the eraser. */
-        if (point_side != PointCircleSide::Inside) {
-          dst_points.append({src_point,
-                             src_next_point,
-                             0.0f,
-                             true,
-                             (point_side == PointCircleSide::InsideOutsideBoundary)});
-        }
-
-        /* Add all intersections with the eraser. */
-        const IndexRange src_point_intersections(src_point * intersections_max_per_segment,
-                                                 intersections_max_per_segment);
-        for (const SegmentCircleIntersection &intersection :
-             src_intersections.as_span().slice(src_point_intersections))
-        {
-          if (!intersection.is_valid()) {
-            /* Stop at the first non valid intersection. */
-            break;
-          }
-          dst_points.append({src_point,
-                             src_next_point,
-                             intersection.factor,
-                             false,
-                             intersection.inside_outside_intersection});
-        }
-      }
-    }
-
-    ed::greasepencil::compute_topology_change(src, dst, src_to_dst_points, keep_caps);
-
-    return true;
-  }
-
   Vector<EraserRing> compute_piecewise_linear_falloff() const
   {
     /* The changes in opacity implied by the soft eraser are described by a falloff curve
@@ -923,6 +867,137 @@ struct EraseOperationExecutor {
     return true;
   }
 
+  bool carve_eraser(const Object &ob_eval,
+                    Object &obact,
+                    const ARegion &region,
+                    const bke::greasepencil::Drawing &drawing,
+                    const bke::CurvesGeometry &src,
+                    const bke::CurvesGeometry &cut_curve,
+                    const ed::greasepencil::DrawingPlacement &placement,
+                    const float4x4 &projection,
+                    const float4x4 &layer_to_world,
+                    const int layer_index,
+                    bke::CurvesGeometry &dst,
+                    const bool keep_caps) const
+  {
+    using namespace ed::greasepencil;
+
+    auto project_fn = [&](const float3 &position) {
+      return ED_view3d_project_float_v2_m4(&region, position, projection);
+    };
+
+    bke::greasepencil::Drawing cut_drawing = bke::greasepencil::Drawing();
+    cut_drawing.strokes_for_write() = cut_curve;
+
+    const bke::CurvesGeometry outline = create_curves_outline(
+        cut_drawing, cut_curve.curves_range(), float4x4::identity(), 3, 0.0f, 0.0f, -1, true);
+
+    const Span<float3> pos = outline.positions();
+    Array<float2> cut_pos2d(outline.points_num());
+    for (const int i : cut_pos2d.index_range()) {
+      cut_pos2d[i] = float2(pos[i]);
+    }
+
+    const OffsetIndices<int> src_points_by_curve = src.points_by_curve();
+
+    /* Get evaluated geometry. */
+    bke::crazyspace::GeometryDeformation deformation =
+        bke::crazyspace::get_evaluated_grease_pencil_drawing_deformation(&ob_eval, obact, drawing);
+
+    const Span<float3> normals = drawing.curve_plane_normals();
+
+    Array<float4> curve_planes(src.curves_num());
+    threading::parallel_for(src.curves_range(), 4096, [&](const IndexRange src_curves) {
+      for (const int src_curve : src_curves) {
+        const float3 &normal = normals[src_curve];
+        const IndexRange points = src_points_by_curve[src_curve];
+        const float3 &point = deformation.positions[points.first()];
+        curve_planes[src_curve] = float4(normal, -math::dot(point, normal));
+      }
+    });
+
+    bke::CurvesGeometry input_curves = bke::CurvesGeometry(src);
+    input_curves.resize(src.points_num() + outline.points_num(),
+                        src.curves_num() + outline.curves_num());
+
+    const Span<int> outline_offsets = outline.offsets();
+    MutableSpan<int> input_offsets = input_curves.offsets_for_write().take_back(
+        outline.curves_num());
+    for (const int curve_i : outline.curves_range()) {
+      input_offsets[curve_i] = outline_offsets[curve_i + 1] + src.points_num();
+    }
+
+    const IndexRange clipping_points = IndexRange::from_begin_size(src.points_num(),
+                                                                   outline.points_num());
+    const IndexRange clipping_curves = IndexRange::from_begin_size(src.curves_num(),
+                                                                   outline.curves_num());
+
+    bke::MutableAttributeAccessor attributes = input_curves.attributes_for_write();
+
+    placement.project(cut_pos2d, input_curves.positions_for_write().take_back(cut_pos2d.size()));
+
+    bke::SpanAttributeWriter<int> fill_ids = attributes.lookup_or_add_for_write_span<int>(
+        "fill_id", bke::AttrDomain::Curve);
+    fill_ids.span.slice(clipping_curves)
+        .fill(bke::greasepencil::get_next_available_fill_id(fill_ids.span.varray()));
+
+    const bke::greasepencil::ShapeData shapes_data = bke::greasepencil::shapes_from_fill_ids(
+        fill_ids.span.varray(), input_curves.curves_num());
+
+    fill_ids.finish();
+
+    input_curves.fill_curve_types(clipping_curves, CURVE_TYPE_POLY);
+    input_curves.cyclic_for_write().slice(clipping_curves).fill(true);
+
+    /* Initialize the rest of the attributes with default values. */
+    bke::fill_attribute_range_default(attributes,
+                                      bke::AttrDomain::Point,
+                                      bke::attribute_filter_from_skip_ref({"position"}),
+                                      clipping_points);
+    bke::fill_attribute_range_default(
+        attributes,
+        bke::AttrDomain::Curve,
+        bke::attribute_filter_from_skip_ref({"fill_id", "cyclic", "curve_type"}),
+        clipping_curves);
+
+    boolean::CurveBooleanOpParameters op_params;
+    op_params.boolean_mode = boolean::Operation::Difference;
+    op_params.fill_rule = boolean::FillRule::OddEven;
+    op_params.keep_caps = keep_caps;
+    op_params.skip_clipping_attributes = true;
+    op_params.separate_islands = true;
+    op_params.self_intersect = true;
+
+    const GroupedSpan<int> shapes = shapes_data.shapes();
+    const IndexRange clipping_shapes = IndexRange::from_single(shapes.size() - 1);
+
+    IndexMaskMemory memory;
+    const IndexMask editable_strokes = ed::greasepencil::retrieve_editable_strokes(
+        obact, drawing, layer_index, memory);
+    const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+        editable_strokes, shapes, memory);
+
+    boolean::CurveBooleanResult result = boolean::curve_boolean(
+        op_params, input_curves, project_fn, shapes, editable_shapes, clipping_shapes);
+
+    project_clipping_points_to_curve_planes(
+        result, curve_planes, layer_to_world, region, project_fn);
+
+    const Span<float4x2> src_matrices = drawing.texture_matrices();
+    const IndexMask changed_curve_mask = IndexMask::from_bools_inverse(result.unchanged_curves,
+                                                                       memory);
+    Array<float4x2> dst_matrices(changed_curve_mask.size());
+
+    changed_curve_mask.foreach_index([&](const int dst_curve_i, const int pos) {
+      const int src_curve_i = result.dst_to_src_curves[dst_curve_i];
+      dst_matrices[pos] = src_matrices[src_curve_i];
+    });
+
+    dst = result.curves;
+
+    return true;
+  }
+
   void execute(EraseOperation &self, const bContext &C, const InputSample &extension_sample)
   {
     using namespace blender::bke::greasepencil;
@@ -956,55 +1031,172 @@ struct EraseOperationExecutor {
     GreasePencil &grease_pencil = *id_cast<GreasePencil *>(obact->data);
 
     bool changed = false;
-    const auto execute_eraser_on_drawing = [&](const int layer_index, Drawing &drawing) {
-      const Layer &layer = grease_pencil.layer(layer_index);
-      const bke::CurvesGeometry &src = drawing.strokes();
+    const auto execute_eraser_on_drawing =
+        [&](const int layer_index, Drawing &dst_drawing, const Drawing &src_drawing) {
+          const Layer &layer = grease_pencil.layer(layer_index);
+          const bke::CurvesGeometry &src = src_drawing.strokes();
 
-      /* Evaluated geometry. */
-      bke::crazyspace::GeometryDeformation deformation =
-          bke::crazyspace::get_evaluated_grease_pencil_drawing_deformation(
-              ob_eval, *obact, drawing);
+          /* Evaluated geometry. */
+          bke::crazyspace::GeometryDeformation deformation =
+              bke::crazyspace::get_evaluated_grease_pencil_drawing_deformation(
+                  ob_eval, *obact, src_drawing);
 
-      /* Compute screen space positions. */
-      Array<float2> screen_space_positions(src.points_num());
-      threading::parallel_for(src.points_range(), 4096, [&](const IndexRange src_points) {
-        for (const int src_point : src_points) {
-          const int result = ED_view3d_project_float_global(
-              region,
-              math::transform_point(layer.to_world_space(*ob_eval),
-                                    deformation.positions[src_point]),
-              screen_space_positions[src_point],
-              V3D_PROJ_TEST_CLIP_NEAR | V3D_PROJ_TEST_CLIP_FAR);
-          if (result != V3D_PROJ_RET_OK) {
-            /* Set the screen space position to a impossibly far coordinate for all the points
-             * that are outside near/far clipping planes, this is to prevent accidental
-             * intersections with strokes not visibly present in the camera. */
-            screen_space_positions[src_point] = float2(1e20);
+          /* Compute screen space positions. */
+          Array<float2> screen_space_positions(src.points_num());
+          threading::parallel_for(src.points_range(), 4096, [&](const IndexRange src_points) {
+            for (const int src_point : src_points) {
+              const int result = ED_view3d_project_float_global(
+                  region,
+                  math::transform_point(layer.to_world_space(*ob_eval),
+                                        deformation.positions[src_point]),
+                  screen_space_positions[src_point],
+                  V3D_PROJ_TEST_CLIP_NEAR | V3D_PROJ_TEST_CLIP_FAR);
+              if (result != V3D_PROJ_RET_OK) {
+                /* Set the screen space position to a impossibly far coordinate for all the
+                 * points that are outside near/far clipping planes, this is to prevent
+                 * accidental intersections with strokes not visibly present in the camera. */
+                screen_space_positions[src_point] = float2(1e20);
+              }
+            }
+          });
+
+          /* Erasing operator. */
+          bke::CurvesGeometry dst;
+          bool erased = false;
+          switch (self.eraser_mode_) {
+            case GP_BRUSH_ERASER_STROKE:
+              erased = stroke_eraser(*obact, src, screen_space_positions, dst);
+              break;
+            case GP_BRUSH_ERASER_HARD: {
+              /* The carving only happens at the end of the operation. */
+              break;
+            }
+            case GP_BRUSH_ERASER_SOFT:
+              erased = soft_eraser(*obact, src, screen_space_positions, dst, self.keep_caps_);
+              break;
           }
+
+          if (erased) {
+            /* Set the new geometry. */
+            dst_drawing.strokes_for_write() = std::move(dst);
+            dst_drawing.tag_topology_changed();
+            changed = true;
+            self.affected_drawings_.add(&dst_drawing);
+          }
+        };
+
+    /* Extend the path. */
+    if (self.eraser_mode_ == GP_BRUSH_ERASER_HARD) {
+      if (math::distance(float2(self.cut_curve.positions().last()),
+                         float2(this->mouse_position_pixels)) > 1.0f)
+      {
+        self.cut_curve.resize(self.cut_curve.points_num() + 1, 1);
+        self.cut_curve.offsets_for_write().last() = self.cut_curve.points_num();
+
+        self.cut_curve.positions_for_write().last() = float3(this->mouse_position_pixels, 0);
+        self.cut_curve.radius_for_write().last() = this->eraser_radius;
+      }
+    }
+
+    if (self.active_layer_only_) {
+      /* Erase only on the drawing at the current frame of the active layer. */
+      if (!grease_pencil.has_active_layer()) {
+        return;
+      }
+      const Layer &active_layer = *grease_pencil.get_active_layer();
+      Drawing *drawing = grease_pencil.get_editable_drawing_at(active_layer, scene->r.cfra);
+
+      if (drawing == nullptr) {
+        return;
+      }
+
+      if (self.eraser_mode_ == GP_BRUSH_ERASER_HARD) {
+        execute_eraser_on_drawing(
+            *grease_pencil.get_layer_index(active_layer), *drawing, self.all_src_drawings.first());
+      }
+      else {
+        execute_eraser_on_drawing(
+            *grease_pencil.get_layer_index(active_layer), *drawing, *drawing);
+      }
+    }
+    else {
+      /* Erase on all editable drawings. */
+      const Vector<ed::greasepencil::MutableDrawingInfo> drawings =
+          ed::greasepencil::retrieve_editable_drawings(*scene, grease_pencil);
+      if (self.eraser_mode_ == GP_BRUSH_ERASER_HARD) {
+        int curves_index = 0;
+        for (const ed::greasepencil::MutableDrawingInfo &info : drawings) {
+          execute_eraser_on_drawing(
+              info.layer_index, info.drawing, self.all_src_drawings[curves_index]);
+          curves_index++;
         }
-      });
+      }
+      else {
+        for (const ed::greasepencil::MutableDrawingInfo &info : drawings) {
+          execute_eraser_on_drawing(info.layer_index, info.drawing, info.drawing);
+        }
+      }
+    }
+
+    if (changed) {
+      DEG_id_tag_update(&grease_pencil.id, ID_RECALC_GEOMETRY);
+      WM_event_add_notifier(&C, NC_GEOM | ND_DATA, &grease_pencil);
+    }
+  }
+
+  void execute_final(EraseOperation &self, const bContext &C)
+  {
+    if (self.eraser_mode_ != GP_BRUSH_ERASER_HARD) {
+      return;
+    }
+
+    using namespace blender::bke::greasepencil;
+    Scene *scene = CTX_data_scene(&C);
+    Depsgraph *depsgraph = CTX_data_depsgraph_pointer(&C);
+    ARegion *region = CTX_wm_region(&C);
+    View3D *view3d = CTX_wm_view3d(&C);
+    RegionView3D *rv3d = CTX_wm_region_view3d(&C);
+    Object *obact = CTX_data_active_object(&C);
+    Object *ob_eval = DEG_get_evaluated(depsgraph, obact);
+
+    /* Get the grease pencil drawing. */
+    GreasePencil &grease_pencil = *id_cast<GreasePencil *>(obact->data);
+
+    bool changed = false;
+    const auto execute_eraser_on_drawing = [&](const int layer_index,
+                                               Drawing &dst_drawing,
+                                               const Drawing &src_drawing) {
+      const Layer &layer = grease_pencil.layer(layer_index);
+      const bke::CurvesGeometry &src = src_drawing.strokes();
+
+      const float4x4 layer_to_world = layer.to_world_space(*ob_eval);
+      const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(rv3d, layer_to_world);
+
+      /* Initialize helper class for projecting screen space coordinates. */
+      ed::greasepencil::DrawingPlacement placement = ed::greasepencil::DrawingPlacement(
+          *scene, *region, *view3d, *ob_eval, &layer);
 
       /* Erasing operator. */
       bke::CurvesGeometry dst;
-      bool erased = false;
-      switch (self.eraser_mode_) {
-        case GP_BRUSH_ERASER_STROKE:
-          erased = stroke_eraser(*obact, src, screen_space_positions, dst);
-          break;
-        case GP_BRUSH_ERASER_HARD:
-          erased = hard_eraser(*obact, src, screen_space_positions, dst, self.keep_caps_);
-          break;
-        case GP_BRUSH_ERASER_SOFT:
-          erased = soft_eraser(*obact, src, screen_space_positions, dst, self.keep_caps_);
-          break;
-      }
+      const bool erased = carve_eraser(*ob_eval,
+                                       *obact,
+                                       *region,
+                                       src_drawing,
+                                       src,
+                                       self.cut_curve,
+                                       placement,
+                                       projection,
+                                       layer_to_world,
+                                       layer_index,
+                                       dst,
+                                       self.keep_caps_);
 
       if (erased) {
         /* Set the new geometry. */
-        drawing.strokes_for_write() = std::move(dst);
-        drawing.tag_topology_changed();
+        dst_drawing.strokes_for_write() = std::move(dst);
+        dst_drawing.tag_topology_changed();
         changed = true;
-        self.affected_drawings_.add(&drawing);
+        self.affected_drawings_.add(&dst_drawing);
       }
     };
 
@@ -1020,14 +1212,18 @@ struct EraseOperationExecutor {
         return;
       }
 
-      execute_eraser_on_drawing(*grease_pencil.get_layer_index(active_layer), *drawing);
+      execute_eraser_on_drawing(
+          *grease_pencil.get_layer_index(active_layer), *drawing, self.all_src_drawings.first());
     }
     else {
       /* Erase on all editable drawings. */
       const Vector<ed::greasepencil::MutableDrawingInfo> drawings =
           ed::greasepencil::retrieve_editable_drawings(*scene, grease_pencil);
+      int curves_index = 0;
       for (const ed::greasepencil::MutableDrawingInfo &info : drawings) {
-        execute_eraser_on_drawing(info.layer_index, info.drawing);
+        execute_eraser_on_drawing(
+            info.layer_index, info.drawing, self.all_src_drawings[curves_index]);
+        curves_index++;
       }
     }
 
@@ -1038,7 +1234,7 @@ struct EraseOperationExecutor {
   }
 };
 
-void EraseOperation::on_stroke_begin(const bContext &C, const InputSample & /*start_sample*/)
+void EraseOperation::on_stroke_begin(const bContext &C, const InputSample &start_sample)
 {
   Paint *paint = BKE_paint_get_active_from_context(&C);
   Brush *brush = BKE_paint_brush(paint);
@@ -1083,6 +1279,57 @@ void EraseOperation::on_stroke_begin(const bContext &C, const InputSample & /*st
   keep_caps_ = ((eraser_brush_->gpencil_settings->flag & GP_BRUSH_ERASER_KEEP_CAPS) != 0);
   active_layer_only_ = ((eraser_brush_->gpencil_settings->flag & GP_BRUSH_ACTIVE_LAYER_ONLY) != 0);
   strength_ = eraser_brush_->alpha;
+
+  if (eraser_mode_ != GP_BRUSH_ERASER_HARD) {
+    return;
+  }
+
+  const ARegion &region = *CTX_wm_region(&C);
+  Scene *scene = CTX_data_scene(&C);
+  Object *object = CTX_data_active_object(&C);
+  GreasePencil *grease_pencil = id_cast<GreasePencil *>(object->data);
+
+  this->overlay_cb_handle = ED_region_draw_cb_activate(
+      region.runtime->type, grease_pencil_eraser_overlay_cb, this, REGION_DRAW_POST_VIEW);
+
+  cut_curve = bke::CurvesGeometry(1, 1);
+  cut_curve.fill_curve_types(CURVE_TYPE_POLY);
+
+  /* Create the first point. */
+  cut_curve.offsets_for_write().last() = cut_curve.points_num();
+  cut_curve.positions_for_write().last() = float3(start_sample.mouse_position, 0);
+
+  float eraser_radius = radius_;
+  if (BKE_brush_use_size_pressure(eraser_brush_)) {
+    eraser_radius *= BKE_curvemapping_evaluateF(
+        eraser_brush_->gpencil_settings->curve_strength, 0, start_sample.pressure);
+  }
+
+  cut_curve.radius_for_write().last() = eraser_radius;
+
+  if (active_layer_only_) {
+    /* Erase only on the drawing at the current frame of the active layer. */
+    if (!grease_pencil->has_active_layer()) {
+      return;
+    }
+    const bke::greasepencil::Layer &active_layer = *grease_pencil->get_active_layer();
+    bke::greasepencil::Drawing *drawing = grease_pencil->get_editable_drawing_at(active_layer,
+                                                                                 scene->r.cfra);
+
+    if (drawing == nullptr) {
+      return;
+    }
+
+    all_src_drawings.append(*drawing);
+  }
+  else {
+    /* Erase on all editable drawings. */
+    const Vector<ed::greasepencil::MutableDrawingInfo> drawings =
+        ed::greasepencil::retrieve_editable_drawings(*scene, *grease_pencil);
+    for (const ed::greasepencil::MutableDrawingInfo &info : drawings) {
+      all_src_drawings.append(info.drawing);
+    }
+  }
 }
 
 void EraseOperation::on_stroke_extended(const bContext &C, const InputSample &extension_sample)
@@ -1149,8 +1396,66 @@ static void remove_points_with_low_opacity(bke::CurvesGeometry &curves,
   curves = geometry::grease_pencil_remove_points_and_split(curves, points_to_remove_and_split);
 }
 
+void EraseOperation::overlay_cb(const bContext &C)
+{
+  const ARegion &region = *CTX_wm_region(&C);
+  const RegionView3D &rv3d = *CTX_wm_region_view3d(&C);
+  const View3D &view3d = *CTX_wm_view3d(&C);
+
+  const float4x4 world_to_view = float4x4(rv3d.viewmat);
+  ed::greasepencil::image_render::clear_view_matrix();
+
+  const float4 color = float4(1.0f, 0.0f, 0.0f, 0.5f);
+
+  const bke::CurvesGeometry cut_geometry = geometry::resample_to_length(
+      cut_curve,
+      cut_curve.curves_range(),
+      VArray<float>::from_single(3.0f, cut_curve.curves_num()),
+      {});
+
+  const Span<float3> mouse_positions = cut_geometry.positions();
+  const VArray<float> line_radius = cut_geometry.radius();
+  Array<float3> line_positions(mouse_positions.size());
+
+  if (mouse_positions.is_empty()) {
+    return;
+  }
+
+  threading::parallel_for(mouse_positions.index_range(), 8192, [&](const IndexRange range) {
+    for (const int64_t point_i : range) {
+      const float2 co = float2(mouse_positions[point_i]);
+
+      ED_view3d_win_to_3d(&view3d, &region, float3(0.0f), co, line_positions[point_i]);
+    }
+  });
+
+  GPUVertFormat *format = immVertexFormat();
+  uint attr_pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
+  uint attr_size = GPU_vertformat_attr_add(format, "size", gpu::VertAttrType::SFLOAT_32);
+  uint attr_color = GPU_vertformat_attr_add(
+      format, "color", gpu::VertAttrType::SFLOAT_32_32_32_32);
+
+  GPU_program_point_size(true);
+  immBindBuiltinProgram(GPU_SHADER_3D_POINT_VARYING_SIZE_VARYING_COLOR);
+  immBegin(GPU_PRIM_POINTS, mouse_positions.size());
+
+  for (const int point_i : line_positions.index_range()) {
+    immAttr1f(attr_size, line_radius[point_i] * 2.0f);
+    immAttr4fv(attr_color, color);
+    immVertex3fv(attr_pos, math::transform_point(world_to_view, line_positions[point_i]));
+  }
+
+  immEnd();
+  immUnbindProgram();
+  GPU_program_point_size(false);
+}
+
 void EraseOperation::on_stroke_done(const bContext &C)
 {
+  EraseOperationExecutor executor{C};
+  executor.execute_final(*this, C);
+
+  const ARegion &region = *CTX_wm_region(&C);
   Object *object = CTX_data_active_object(&C);
   GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object->data);
   if (temp_eraser_) {
@@ -1158,6 +1463,11 @@ void EraseOperation::on_stroke_done(const bContext &C)
      * `temp_use_eraser` flag here. */
     grease_pencil.runtime->temp_use_eraser = false;
     grease_pencil.runtime->temp_eraser_radius = 0.0f;
+  }
+
+  if (this->overlay_cb_handle) {
+    ED_region_draw_cb_exit(region.runtime->type, this->overlay_cb_handle);
+    this->overlay_cb_handle = nullptr;
   }
 
   for (GreasePencilDrawing *drawing_ : affected_drawings_) {

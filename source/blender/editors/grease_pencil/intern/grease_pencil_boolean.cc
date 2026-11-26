@@ -1701,6 +1701,10 @@ void project_clipping_points_to_curve_planes(boolean::CurveBooleanResult &result
 
   for (const int curve_i : curves.curves_range()) {
     const int src_curve = result.dst_to_src_curves[curve_i];
+    if (src_curve >= curve_planes.size()) {
+      continue;
+    }
+
     const float4 plane = transform_plane(layer_to_world, curve_planes[src_curve]);
 
     for (const int point_i : points_by_curve[curve_i]) {
