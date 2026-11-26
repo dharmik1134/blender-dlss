@@ -978,43 +978,6 @@ void SummaryChannel::add_child(AnimationChannel &child)
   this->children_.append(&child);
 }
 
-void SummaryChannel::insert_child(const int insert_index, AnimationChannel &child)
-{
-  BLI_assert(&child != this);
-  BLI_assert(insert_index >= 0);
-  if (insert_index >= this->children_.size()) {
-    std::cout << "\033[91mError: cannot add child at index " << insert_index << "\033[0m, I am ";
-    this->identifier().stream_to(std::cout, G_MAIN);
-    std::cout << "; my children are:\n";
-
-    for (const int index : this->children_.index_range()) {
-      const AnimationChannel *child = this->children_[index];
-      std::cout << "  - " << index << " ";
-      child->identifier().stream_to(std::cout, G_MAIN);
-      std::cout << "\n";
-    }
-    std::cout.flush();
-    BLI_assert_unreachable();
-  }
-
-  std::cout << "\033[92mOK: adding child at index " << insert_index << "\033[0m, I am ";
-  this->identifier().stream_to(std::cout, G_MAIN);
-  std::cout << "\n";
-
-  this->children_.insert(insert_index, &child);
-}
-
-void SummaryChannel::remove_child(AnimationChannel &child)
-{
-  BLI_assert(&child != this);
-  const int index = this->children_.first_index_of_try(&child);
-  if (index == -1) {
-    BLI_assert_unreachable();
-    return;
-  }
-  this->children_.remove(index);
-}
-
 static bool animation_channel_compare_function(const AnimationChannel *channel_a,
                                                const AnimationChannel *channel_b)
 {

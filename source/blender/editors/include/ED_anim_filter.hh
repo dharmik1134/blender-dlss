@@ -730,8 +730,6 @@ class SummaryChannel final : public AnimationChannel {
    */
   Span<AnimationChannel *> children() const;
   void add_child(AnimationChannel &child);
-  void insert_child(int insert_index, AnimationChannel &child);
-  void remove_child(AnimationChannel &child);
 
   /**
    * Perform finalization of the channel after the channel grouping is completed.
