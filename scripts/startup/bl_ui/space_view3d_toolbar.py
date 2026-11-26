@@ -2372,33 +2372,6 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_mixcolor(View3DPanel, Panel):
 
             if brush.gpencil_brush_type in {'DRAW', 'FILL'}:
                 col.prop(gp_settings, "vertex_color_factor", slider=True, text="Mix Factor")
-        else:
-            row = layout.row(align=True)
-            row_mat = row.split(factor=0.4)
-            row_sub = row_mat.column()
-            row_sub.alignment = 'RIGHT'
-            row_sub.label(text="Active Material")
-
-            ma = get_grease_pencil_bursh_material(context)
-
-            if ma is None:
-                row_mat.template_ID(ob, "active_material", new="material.new", live_icon=True)
-                return
-
-            icon_id = 0
-            ma.id_data.preview_ensure()
-            if ma.id_data.preview:
-                icon_id = ma.id_data.preview.icon_id
-
-            row_2 = row_mat.row(align=True)
-            row_2.popover(
-                panel="TOPBAR_PT_grease_pencil_materials",
-                text="",
-                translate=False,
-                icon_value=icon_id,
-            )
-
-            row_2.prop(ma, "name", text="")
 
 
 class VIEW3D_PT_tools_grease_pencil_v3_brush_mix_palette(View3DPanel, Panel):
