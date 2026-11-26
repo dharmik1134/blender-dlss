@@ -242,10 +242,17 @@ constexpr float epsilon_factor = 0.05f;
 constexpr float mid_point_factor = 0.35421f;
 
 constexpr float epsilon_point_distance = 0.001f;
+constexpr float epsilon_cross = 0.0001f;
+constexpr float epsilon_edge_factor = 0.0001f;
 
-static bool is_points_close(const float2 &v1, const float2 &v2)
+static bool is_close(const float a, const float b, const float eps)
 {
-  return math::distance(v1, v2) < epsilon_point_distance;
+  return math::abs(a - b) < eps;
+}
+
+static bool is_close(const float2 &v1, const float2 &v2, const float eps)
+{
+  return math::distance(v1, v2) < eps;
 };
 
 /* Calculate the winding states for left and right of the segment. */
@@ -290,7 +297,7 @@ static std::pair<WindingState, WindingState> LR_states_from_segment(
     point2 = all_positions[end_index];
 
     /* If the points are on top of each other, go to the next point. */
-    while (is_points_close(point1, point2)) {
+    while (is_close(point1, point2, epsilon_point_distance)) {
       end_index = segment.wrap_index(end_index + 1);
       point2 = all_positions[end_index];
 
@@ -550,14 +557,6 @@ enum class IntersectionType : int8_t {
   T_P_Overlap,
   V_Overlap,
 };
-
-constexpr float epsilon_cross = 0.0001f;
-constexpr float epsilon_edge_factor = 0.0001f;
-
-static bool is_close(const float a, const float b, const float eps)
-{
-  return math::abs(a - b) < eps;
-}
 
 /* TODO. */
 static float A(const float2 P, const float2 Q, const float2 R)
@@ -967,14 +966,16 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
 
   auto is_one_dir_segments_the_same =
       [&](const int seg1_i, const int seg2_i, const Side seg2_side) {
-        if (!is_points_close(all_end_points[2 * seg1_i + int(Side::Start)],
-                             all_end_points[2 * seg2_i + int(seg2_side)]))
+        if (!is_close(all_end_points[segment_to_end_index(seg1_i, Side::Start)],
+                      all_end_points[segment_to_end_index(seg2_i, seg2_side)],
+                      epsilon_point_distance))
         {
           return false;
         }
 
-        if (!is_points_close(all_end_points[2 * seg1_i + int(Side::End)],
-                             all_end_points[2 * seg2_i + int(other_side(seg2_side))]))
+        if (!is_close(all_end_points[segment_to_end_index(seg1_i, Side::End)],
+                      all_end_points[segment_to_end_index(seg2_i, other_side(seg2_side))],
+                      epsilon_point_distance))
         {
           return false;
         }
@@ -1003,7 +1004,7 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
           p1 = seg1.wrap_index(p1);
           p2 = seg2.wrap_index(p2);
 
-          if (!is_points_close(points[p1], points[p2])) {
+          if (!is_close(points[p1], points[p2], epsilon_point_distance)) {
             return false;
           }
         }
@@ -1026,8 +1027,8 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
 
   Vector<MultiSegment> mut_segments;
   auto add_seg = [&](const int i) {
-    const int start_point_i = 2 * i + int(Side::Start);
-    const int end_point_i = 2 * i + int(Side::End);
+    const int start_point_i = segment_to_end_index(i, Side::Start);
+    const int end_point_i = segment_to_end_index(i, Side::End);
 
     const float2 &segment_start_point = all_end_points[end_point_i];
     const float2 &segment_end_point = all_end_points[start_point_i];
