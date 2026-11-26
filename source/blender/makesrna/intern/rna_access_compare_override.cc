@@ -77,7 +77,7 @@ ID *RNA_property_override_property_real_id_owner(Main * /*bmain*/,
     return nullptr;
   }
 
-  if (id->flag & (ID_FLAG_EMBEDDED_DATA | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE)) {
+  if (id->flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE) {
     /* XXX this is very bad band-aid code, but for now it will do.
      * We should at least use a #define for those prop names.
      * Ideally RNA as a whole should be aware of those PITA of embedded IDs, and have a way to

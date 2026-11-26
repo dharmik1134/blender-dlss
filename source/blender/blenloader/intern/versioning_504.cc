@@ -220,14 +220,9 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   /* Add missing ID flag for real liboverrides. */
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 12)) {
     for (ID &id : MainAllIDsIterator(*bmain)) {
-      if (id.override_library || (id.flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE)) {
-        id.flag |= ID_FLAG_LIB_OVERRIDE;
+      if (id.override_library) {
+        id.flag |= ID_FLAG_LIB_OVERRIDE_REAL;
       }
-      BKE_idtype_id_foreach_embedded_id(&id, [](ID &embedded_id) {
-        if (embedded_id.flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE) {
-          embedded_id.flag |= ID_FLAG_LIB_OVERRIDE;
-        }
-      });
     }
   }
 

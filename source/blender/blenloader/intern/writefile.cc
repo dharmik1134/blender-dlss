@@ -1641,7 +1641,7 @@ BLO_Write_IDBuffer::BLO_Write_IDBuffer(ID &id, const bool is_undo, const bool is
   ID *temp_id = static_cast<ID *>(buffer_.buffer());
 
   BLI_assert(ID_IS_OVERRIDE_LIBRARY_REAL(&id) ||
-             (id.override_library == nullptr && (id.flag & ID_FLAG_LIB_OVERRIDE) == 0));
+             (id.override_library == nullptr && (id.flag & ID_FLAG_LIB_OVERRIDE_REAL) == 0));
 
   if (is_undo) {
     /* Record the changes that happened up to this undo push in

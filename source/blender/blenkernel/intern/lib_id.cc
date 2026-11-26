@@ -1783,7 +1783,7 @@ void BKE_libblock_copy_in_lib(Main *bmain,
     else if (ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id)) {
       /* Just ensure virtual overrides do get properly tagged, there is not actual override data to
        * copy here. */
-      new_id->flag |= (ID_FLAG_LIB_OVERRIDE | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
+      new_id->flag |= ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE;
     }
   }
 
