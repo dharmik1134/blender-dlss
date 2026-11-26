@@ -57,6 +57,7 @@ static const char *bpyunits_ucategories_items[] = {
     "WAVELENGTH",
     "COLOR_TEMPERATURE",
     "FREQUENCY",
+    "WAVELENGTH_UM",
     "AUDIO_LEVEL",
     nullptr,
 };
