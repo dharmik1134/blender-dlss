@@ -1227,21 +1227,6 @@ void draw_dopesheet_key_area(SummaryChannel &root,
 std::pair<AnimationChannel *, const KeyPoint *> dopesheet_key_area_closest_to_pos(
     const SummaryChannel &root, const View2D &v2d, int2 region_position);
 
-/* The row_index is the depth first number of the row accounting for child channels. */
-using ForEachChannelIndexCallback = FunctionRef<void(AnimationChannel &channel, int row_index)>;
-using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel)>;
-
-/**
- * Iterate all expanded channels and their children.
- *
- * \param visit_root determines if the given root channel is visited or if the loop starts at its
- * children.
- *
- * \returns the amount of rows visited
- */
-int foreach_expanded(AnimationChannel &root,
-                     bool visit_root,
-                     ForEachChannelIndexCallback callback);
 /**
  * Does a linear depth first search through the tree starting at either the root or its children
  * depending on `visit_root`. Only counts visible channels, i.e. under expanded parents.
@@ -1295,12 +1280,6 @@ struct AnimfilterSpaceRuntime {
  * Trims the ChannelUIStateMap to only the N most recent updated channels.
  */
 void channel_state_trim(ChannelUIStateMap &channel_states);
-
-/**
- * Iterate all channels in depth-first order. This is the same order as the channels are listed
- * (top to bottom) in the dope sheet channel list (assuming they're all expanded).
- */
-void foreach_channel(SummaryChannel &root, ForEachChannelCallback callback);
 
 /**
  * Container for either a reference or an owned copy a ChannelArena.

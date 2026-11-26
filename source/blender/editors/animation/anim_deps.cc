@@ -47,6 +47,7 @@
 
 #include "ED_anim_api.hh"
 #include "ED_anim_filter.hh"
+#include "ED_anim_filter_iter.hh"
 
 #include "ANIM_action.hh"
 

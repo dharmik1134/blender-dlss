@@ -56,6 +56,7 @@
 #include "UI_view2d.hh"
 
 #include "ED_anim_filter.hh"
+#include "ED_anim_filter_iter.hh"
 #include "ED_armature.hh"
 #include "ED_keyframes_edit.hh" /* XXX move the select modes out of there! */
 #include "ED_markers.hh"
