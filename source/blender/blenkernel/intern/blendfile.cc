@@ -811,7 +811,7 @@ static int reuse_bmain_data_invalid_local_usages_fix_cb(LibraryIDLinkCallbackDat
 }
 
 /**
- * Detect and fix invalid usages of locale IDs by linked ones (or as reference of liboverrides).
+ * Detect and fix invalid usages of local IDs by linked ones (or as reference of liboverrides).
  */
 static void reuse_bmain_data_invalid_local_usages_fix(ReuseOldBMainData *reuse_data)
 {
@@ -835,6 +835,7 @@ static void reuse_bmain_data_invalid_local_usages_fix(ReuseOldBMainData *reuse_d
         id_iter->override_library->reference != liboverride_reference)
     {
       BKE_lib_override_library_free(&id_iter->override_library, true);
+      id_iter->flag &= ~ID_FLAG_LIB_OVERRIDE;
     }
   }
   FOREACH_MAIN_ID_END;
