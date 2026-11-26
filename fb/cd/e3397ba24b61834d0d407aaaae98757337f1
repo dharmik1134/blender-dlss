@@ -15,3 +15,4 @@ Referenced by issue #166055, Fix: Dynamic Paint vertex colors not written with o
 Referenced by issue #166057, Fix: Assert in XPBD solver with lambda attribute named like builtin
 Referenced by pull request #166557, Fix: Remove unnecessary conversion to the point domain
 Referenced by pull request #166869, Fix: Normal conversion from float3 to short2
+Referenced by commit 22148f06621b16a17fe57c91883c11f4a8a5dae3, Fix: Remove unnecessary conversion to the point domain
