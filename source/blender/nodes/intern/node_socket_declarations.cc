@@ -943,7 +943,7 @@ ClosureBuilder &ClosureBuilder::default_color_ramp(const ColorBand *color_ramp)
   return *this;
 }
 
-void ClosureBuilder::create_signature(
+ClosureBuilder &ClosureBuilder::create_signature(
     std::function<ClosureSignature(const bNode &)> create_signature)
 {
   if (create_signature) {
@@ -953,6 +953,7 @@ void ClosureBuilder::create_signature(
   else {
     decl_->create_signature.reset();
   }
+  return *this;
 }
 
 /** \} */

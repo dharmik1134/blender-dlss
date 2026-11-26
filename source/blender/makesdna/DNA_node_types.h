@@ -3770,7 +3770,8 @@ struct NodeEvaluateClosure {
   NodeEvaluateClosureInputItems input_items;
   NodeEvaluateClosureOutputItems output_items;
   NodeEvaluateClosureFlag flag = {};
-  char _pad[7] = {};
+  ClosureSocketValueType closure_socket_type = CLOSURE_SOCKET_VALUE_TYPE_NONE;
+  char _pad[6] = {};
 };
 
 struct IndexSwitchItem {

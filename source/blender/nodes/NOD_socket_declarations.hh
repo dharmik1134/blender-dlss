@@ -383,7 +383,8 @@ class ClosureBuilder : public SocketDeclarationBuilder<Closure> {
   ClosureBuilder &closure_type(ClosureSocketValueType type);
   ClosureBuilder &default_curve_mapping(const CurveMapping *curve_mapping);
   ClosureBuilder &default_color_ramp(const ColorBand *color_ramp);
-  void create_signature(std::function<ClosureSignature(const bNode &)> create_signature);
+  ClosureBuilder &create_signature(
+      std::function<ClosureSignature(const bNode &)> create_signature);
 };
 
 class IDSocketDeclaration : public SocketDeclaration {

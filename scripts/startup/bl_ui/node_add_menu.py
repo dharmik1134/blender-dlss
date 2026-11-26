@@ -93,7 +93,7 @@ class NodeMenu(Menu):
         return context.space_data.type == 'NODE_EDITOR'
 
     @classmethod
-    def node_operator(cls, layout, node_type, *, label=None, poll=None, search_weight=0.0, translate=True):
+    def node_operator(cls, layout, node_type, *, label=None, poll=None, search_weight=0.0, translate=True, sync_sockets=False):
         """The main operator defined for the node menu.
         \n(e.g. 'Add Node' for AddNodeMenu, or 'Swap Node' for SwapNodeMenu)."""
 
@@ -112,6 +112,7 @@ class NodeMenu(Menu):
                 search_weight=search_weight,
             )
             props.type = node_type
+            props.sync_sockets = sync_sockets
 
             if hasattr(props, "use_transform"):
                 props.use_transform = cls.use_transform
@@ -127,16 +128,21 @@ class NodeMenu(Menu):
             layout,
             node_idname,
             property_name,
+            *,
             search_weight=0.0,
-            defaults_callback=None):
+            defaults_callback=None,
+            ignore_values=set(),
+            sync_sockets=False):
         """Similar to `node_operator`, but with extra entries based on a enum property while in search."""
         operators = []
-        operators.append(cls.node_operator(layout, node_idname, search_weight=search_weight))
+        operators.append(cls.node_operator(layout, node_idname, search_weight=search_weight, sync_sockets=sync_sockets))
 
         if getattr(context, "is_menu_search", False):
             node_type = getattr(bpy.types, node_idname)
             translation_context = node_type.bl_rna.properties[property_name].translation_context
             for item in node_type.bl_rna.properties[property_name].enum_items_static:
+                if item.identifier in ignore_values:
+                    continue
                 props = cls.node_operator(
                     layout,
                     node_idname,
@@ -146,6 +152,7 @@ class NodeMenu(Menu):
                     ),
                     translate=False,
                     search_weight=search_weight,
+                    sync_sockets=sync_sockets,
                 )
                 prop = props.settings.add()
                 prop.name = property_name
