@@ -2448,7 +2448,7 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_mix_palette(View3DPanel, Panel):
             col.template_palette(settings, "palette")
 
 
-class VIEW3D_PT_tools_grease_pencil_v3_brush_mix_materials(View3DPanel, Panel):
+class VIEW3D_PT_tools_grease_pencil_brush_materials(View3DPanel, Panel):
     bl_context = ".grease_pencil_paint"
     bl_label = "Materials"
     bl_category = "Tool"
@@ -2746,8 +2746,8 @@ classes = (
     VIEW3D_PT_tools_grease_pencil_v3_brush_stabilizer,
     VIEW3D_PT_tools_grease_pencil_v3_brush_mixcolor,
     VIEW3D_PT_tools_grease_pencil_v3_brush_mix_palette,
-    VIEW3D_PT_tools_grease_pencil_v3_brush_mix_materials,
     VIEW3D_PT_tools_grease_pencil_v3_brush_gap_closure,
+    VIEW3D_PT_tools_grease_pencil_brush_materials,
     VIEW3D_PT_tools_grease_pencil_brush_material_surface,
     VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor,
     VIEW3D_PT_tools_grease_pencil_brush_material_fillcolor,
