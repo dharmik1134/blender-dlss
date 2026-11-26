@@ -22,17 +22,33 @@ class bNodeTreeZone;
 
 namespace nodes {
 
-/** TODO: Comment on what these trees are used for and who owns them. */
+/**
+ * Compositor and shader nodes evaluate built-in closures (for color ramp and curve mappings) by
+ * creating a fake closure zone that is then evaluated like any other closure zone.
+ *
+ * Each built-in closure is put into a separate node tree for now because editing the node tree
+ * after evaluation has started on it does not work reliably due to e.g. topology caches.
+ */
 struct BuiltinClosureTree {
+  /** The tree owning the closure zone. */
   bNodeTree *tree = nullptr;
+  /** The actual closure zone that should be evaluated. */
   const bke::bNodeTreeZone *zone = nullptr;
 };
 
-/** TODO: Comment. */
+/**
+ * Create a closure zone that contains a color ramp node.
+ *
+ * \note: The caller is responsible for freeing the returned node tree.
+ */
 BuiltinClosureTree build_color_ramp_closure_tree(const ColorBand &color_ramp,
                                                  eNodeTree_Type tree_type);
 
-/** TODO: Comment. */
+/**
+ * Create a closure zone that contains a curve mapping node.
+ *
+ * \note: The caller is responsible for freeing the returned node tree.
+ */
 BuiltinClosureTree build_curve_mapping_closure_tree(const CurveMapping &curve_mapping,
                                                     ClosureSocketValueType type,
                                                     eNodeTree_Type tree_type);

@@ -76,7 +76,7 @@ BuiltinClosureTree build_curve_mapping_closure_tree(const CurveMapping &curve_ma
                                                     const eNodeTree_Type tree_type)
 {
   UString curve_node_idname;
-  /* TODO: Comment on the socket order of the curve nodes. */
+  /* At index zero, some of the nodes have a Factor input which is ignored. */
   int value_input_index = 1;
   switch (type) {
     case ClosureSocketValueType::FloatCurve: {
@@ -97,8 +97,7 @@ BuiltinClosureTree build_curve_mapping_closure_tree(const CurveMapping &curve_ma
       }
       break;
     }
-    case ClosureSocketValueType::None:
-    case ClosureSocketValueType::ColorRamp: {
+    default: {
       BLI_assert_unreachable();
       return {};
     }
