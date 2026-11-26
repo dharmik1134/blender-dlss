@@ -12,12 +12,6 @@ function(compiler_mismatch_message message_str)
   endif()
 endfunction()
 
-set(_build_is_arm64_arch FALSE)
-if("${CMAKE_HOST_SYSTEM_PROCESSOR}" STREQUAL "arm64" OR
-   "${CMAKE_HOST_SYSTEM_PROCESSOR}" STREQUAL "aarch64")
-  set(_build_is_arm64_arch TRUE)
-endif()
-
 message(STATUS "Found C Compiler: ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
 if(UNIX AND NOT APPLE)
   if(NOT (CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION MATCHES "${RELEASE_GCC_VERSION}.*"))
@@ -45,7 +39,7 @@ if(NOT APPLE)
   endif()
 
   unset(HIP_VERSION)
-  if(NOT _build_is_arm64_arch)
+  if(NOT BLENDER_PLATFORM_ARM)
     find_package(HIP QUIET)
     if(NOT HIP_FOUND)
       compiler_mismatch_message("Missing HIP compiler")
@@ -63,5 +57,3 @@ if(NOT APPLE)
     endif()
   endif()
 endif()
-
-unset(_build_is_arm64_arch)

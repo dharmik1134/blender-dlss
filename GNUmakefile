@@ -23,6 +23,8 @@ Blender Convenience Targets
    * ninja:         Use ninja build tool for faster builds.
    * ccache:        Use ccache for faster rebuilds.
    * test_gpu_draw: Enable EEVEE, Workbench, Grease Pencil, Compositor, GPU module and UI tests.
+   * strict         Enable strict check of build options and environment.
+                    Needs to be combined with a build target like "deps" or "release".
 
    Note: when passing in multiple targets their order is not important.
    For example, for a fast build you can run 'make lite ccache ninja'.
@@ -326,7 +328,7 @@ ifneq "$(filter test_gpu_draw, $(MAKECMDGOALS))" ""
 endif
 
 ifneq "$(filter strict, $(MAKECMDGOALS))" ""
-  CMAKE_CONFIG_ARGS := "-DWITH_STRICT_BUILD_OPTIONS=ON " $(CMAKE_CONFIG_ARGS)
+  CMAKE_CONFIG_ARGS := -DWITH_STRICT_BUILD_OPTIONS=ON $(CMAKE_CONFIG_ARGS)
 endif
 
 # -----------------------------------------------------------------------------
@@ -458,7 +460,7 @@ endif
 
 DEPS_CMAKE_CONFIG_ARGS =
 ifneq "$(filter strict, $(MAKECMDGOALS))" ""
-  DEPS_CMAKE_CONFIG_ARGS := "-DWITH_STRICT_BUILD_OPTIONS=ON " $(DEPS_CMAKE_CONFIG_ARGS)
+  DEPS_CMAKE_CONFIG_ARGS := -DWITH_STRICT_BUILD_OPTIONS=ON $(DEPS_CMAKE_CONFIG_ARGS)
 endif
 
 # Set the SOURCE_DATE_EPOCH to make builds reproducible (locks timestamps to the specified date).
