@@ -3689,14 +3689,9 @@ static BHead *read_libblock(FileData *fd,
   }
 
   if ((bhead->code == ID_LINK_PLACEHOLDER) && !(fd->flags & FD_FLAGS_IS_MEMFILE)) {
-    if (MAIN_VERSION_FILE_ATLEAST(fd->fd_bmain, 500, 51)) {
-      BLI_assert(id->next == nullptr && id->prev == nullptr);
-    }
-    else {
-      /* Older versions could write placeholders with invalid pointers from the session that wrote
-       * the file. */
-      BKE_libblock_link_placeholder_clear_data(*id, false);
-    }
+    /* Always clear placeholder data regardless of file version: older versions could write
+     * placeholders with invalid pointers, and newer files could still be corrupted or forged. */
+    BKE_libblock_link_placeholder_clear_data(*id, false);
   }
 
   /* Determine ID type and add to main database list. */
