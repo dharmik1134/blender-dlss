@@ -163,8 +163,8 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       draw_builtin_closure_value_panel(ctx.C,
                                        col,
                                        *socket_props_ptr,
+                                       "show_expanded",
                                        ClosureSocketValueType(socket_value.type),
-                                       socket.identifier,
                                        name);
       break;
     }

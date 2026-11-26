@@ -238,17 +238,14 @@ void draw_builtin_closure_value(ui::Layout &layout,
 void draw_builtin_closure_value_panel(const bContext &C,
                                       ui::Layout &layout,
                                       PointerRNA &ptr,
+                                      const StringRefNull expanded_prop,
                                       const ClosureSocketValueType type,
-                                      const StringRef panel_idname,
                                       const StringRef label)
 {
-  if (!layout.root_panel()) {
-    /* TODO: Comment why the full UI is drawn when there is no root panel. */
-    layout.label(label, ICON_NONE);
-    draw_builtin_closure_value(layout, ptr, type, false);
+  ui::PanelLayout panel = layout.panel_prop(&C, &ptr, expanded_prop);
+  if (!panel.header) {
     return;
   }
-  ui::PanelLayout panel = layout.panel(&C, panel_idname, true);
   ui::Layout &header = panel.header->split(0.4f, false);
   header.label(label, ICON_NONE);
   if (panel.body) {

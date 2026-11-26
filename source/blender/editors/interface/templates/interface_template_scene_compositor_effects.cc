@@ -233,7 +233,7 @@ static void draw_property_for_socket(
       ui::Layout &col = layout.column(false);
       col.active_set(input_usages[node_group.interface_input_index(socket)].is_used);
       nodes::draw_builtin_closure_value_panel(
-          C, col, input_ptr, ClosureSocketValueType(socket_value.type), socket.identifier, name);
+          C, col, input_ptr, "show_expanded", ClosureSocketValueType(socket_value.type), name);
       break;
     }
     default: {

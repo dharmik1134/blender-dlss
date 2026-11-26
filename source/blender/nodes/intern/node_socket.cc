@@ -1469,6 +1469,11 @@ static PropertyRNA *make_builtin_closure_value_prop(StructRNA &srna,
                                                     const bNodeTreeInterfaceSocket &socket)
 {
   const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
+  if (socket_value.type != CLOSURE_SOCKET_VALUE_TYPE_NONE) {
+    PropertyRNA *prop = RNA_def_boolean(
+        &srna, "show_expanded", false, "Show Expanded", "Show the full editor for this input");
+    RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  }
   if (ELEM(socket_value.type,
            CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE,
            CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE,

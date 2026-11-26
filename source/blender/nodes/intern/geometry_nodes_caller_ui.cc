@@ -585,7 +585,7 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
       ui::Layout &col = layout.column(false);
       col.active_set(ctx.input_is_active(socket));
       draw_builtin_closure_value_panel(
-          ctx.C, col, *socket_props_ptr, closure_type, socket.identifier, name);
+          ctx.C, col, *socket_props_ptr, "show_expanded", closure_type, name);
       break;
     }
     case SOCK_BOOLEAN: {

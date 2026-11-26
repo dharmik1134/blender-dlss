@@ -61,12 +61,11 @@ void draw_builtin_closure_value(ui::Layout &layout,
                                 StringRefNull curve_mapping_name = "curve_mapping",
                                 StringRefNull color_ramp_name = "color_ramp");
 
-/* TODO: More explicit open-state storage. */
 void draw_builtin_closure_value_panel(const bContext &C,
                                       ui::Layout &layout,
                                       PointerRNA &ptr,
+                                      const StringRefNull expanded_prop,
                                       ClosureSocketValueType type,
-                                      StringRef panel_idname,
                                       StringRef label);
 
 }  // namespace nodes
