@@ -43,7 +43,6 @@
 
 #include "GEO_fit_curves.hh"
 #include "GEO_join_geometries.hh"
-#include "GEO_resample_curves.hh"
 #include "GEO_set_curve_type.hh"
 #include "GEO_simplify_curves.hh"
 #include "GEO_smooth_curves.hh"
