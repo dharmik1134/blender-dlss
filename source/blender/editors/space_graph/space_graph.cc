@@ -181,7 +181,7 @@ static SpaceLink *graph_duplicate(SpaceLink *sl)
 
   /* clear or remove stuff from old */
   BKE_fcurves_copy(&dupli_ge->runtime->ghost_curves, &source->runtime->ghost_curves);
-  dupli_ge->ads = MEM_dupalloc(dupli_ge->ads);
+  dupli_ge->ads = MEM_dupalloc(source->ads);
 
   return reinterpret_cast<SpaceLink *>(dupli_ge);
 }
