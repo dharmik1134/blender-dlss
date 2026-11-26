@@ -6146,7 +6146,7 @@ void button_func_pushed_state_set(Button *but, std::function<bool(const Button &
  * \{ */
 
 Button *uiDefBlockBut(Block *block,
-                      BlockCreateFunc func,
+                      PopupBlockCreateFunc func,
                       void *arg,
                       const StringRef str,
                       int x,
@@ -6162,7 +6162,7 @@ Button *uiDefBlockBut(Block *block,
 }
 
 Button *uiDefBlockButN(Block *block,
-                       BlockCreateFunc func,
+                       PopupBlockCreateFunc func,
                        void *argN,
                        const StringRef str,
                        int x,
@@ -6248,7 +6248,7 @@ Button *uiDefIconMenuBut(Block *block,
 }
 
 Button *uiDefIconBlockBut(Block *block,
-                          BlockCreateFunc func,
+                          PopupBlockCreateFunc func,
                           void *arg,
                           int icon,
                           int x,

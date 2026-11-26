@@ -221,7 +221,7 @@ static wmKeyMapItem *shortcut_find(bContext *C,
   return kmi;
 }
 
-static void but_shortcut_name_func(bContext *C, void *arg1, int /*event*/)
+static void but_shortcut_name_func(bContext *C, void *arg1)
 {
   Button *but = static_cast<Button *>(arg1);
 
@@ -383,7 +383,7 @@ static void remove_shortcut_func(bContext *C, Button *but)
   U.runtime.is_dirty = true;
 
   shortcut_free_operator_property(prop);
-  but_shortcut_name_func(C, but, 0);
+  but_shortcut_name_func(C, but);
 }
 
 static bool but_is_user_menu_compatible(bContext *C, Button *but)

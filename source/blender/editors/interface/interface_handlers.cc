@@ -1232,7 +1232,7 @@ static void apply_but_funcs_after(bContext *C)
     }
 
     if (after.handle_func) {
-      after.handle_func(C, after.handle_func_arg, 0);
+      after.handle_func(C, after.handle_func_arg);
     }
 
     if (after.rename_func) {
@@ -4831,7 +4831,7 @@ static void but_extra_operator_icon_apply(bContext *C, Button *but, ButtonExtraO
 
 static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
 {
-  BlockCreateFunc func = nullptr;
+  PopupBlockCreateFunc func = nullptr;
   BlockHandleCreateFunc handlefunc = nullptr;
   MenuCreateFunc menufunc = nullptr;
   MenuCreateFunc popoverfunc = nullptr;
@@ -10114,7 +10114,7 @@ void context_active_but_prop_handle(bContext *C, const bool handle_undo)
       activebut->func(C, activebut->func_arg1, activebut->func_arg2);
     }
     if (block->handle_func) {
-      block->handle_func(C, block->handle_func_arg, 0);
+      block->handle_func(C, block->handle_func_arg);
     }
     if (handle_undo) {
       /* Update the button so the undo text uses the correct value. */

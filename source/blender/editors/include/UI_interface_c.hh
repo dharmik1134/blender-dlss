@@ -761,11 +761,8 @@ Vector<StringRef> text_clip_multiline_middle(const uiFontStyle *fstyle,
                                              const int max_lines);
 
 /**
- * Callbacks.
- *
- * #block_func_handle_set/ButmFunc are for handling events through a callback.
- * HandleFunc gets the retval passed on, and ButmFunc gets a2. The latter is
- * mostly for compatibility with older code.
+ * Callbacks. *
+ * #block_func_handle_set sets general block button callback.
  *
  * - #button_func_complete_set is for tab completion.
  *
@@ -835,7 +832,8 @@ using ButtonSearchTooltipFn =
     ARegion *(*)(bContext * C, ARegion *region, const rcti *item_rect, void *arg, void *active);
 using ButtonSearchListenFn = void (*)(const wmRegionListenerParams *params, void *arg);
 
-using BlockHandleFunc = void (*)(bContext *C, void *arg, int event);
+using BlockHandleFunc = void (*)(bContext *C, void *arg);
+using PopupBlockHandleFunc = void (*)(bContext *C, void *arg, int event);
 
 /* -------------------------------------------------------------------- */
 /** \name Custom Interaction
@@ -1022,11 +1020,11 @@ Layout *pie_menu_layout(PieMenu *pie);
  *
  * Functions used to create popup blocks. These are like popup menus
  * but allow using all button types and creating their own layout. */
-using BlockCreateFunc = Block *(*)(bContext * C, ARegion *region, void *arg1);
-using BlockCancelFunc = void (*)(bContext *C, void *arg1);
+using PopupBlockCreateFunc = Block *(*)(bContext * C, ARegion *region, void *arg1);
+using PopupBlockCancelFunc = void (*)(bContext *C, void *arg1);
 
 void popup_block_invoke(bContext *C,
-                        BlockCreateFunc func,
+                        PopupBlockCreateFunc func,
                         void *arg,
                         FreeArgFunc arg_free,
                         StructRNA *srna_owner = nullptr);
@@ -1038,15 +1036,15 @@ void popup_block_invoke(bContext *C,
  * type gets unregistered.
  */
 void popup_block_invoke_ex(bContext *C,
-                           BlockCreateFunc func,
+                           PopupBlockCreateFunc func,
                            void *arg,
                            FreeArgFunc arg_free,
                            bool can_refresh,
                            StructRNA *srna_owner = nullptr);
 void popup_block_ex(bContext *C,
-                    BlockCreateFunc func,
-                    BlockHandleFunc popup_func,
-                    BlockCancelFunc cancel_func,
+                    PopupBlockCreateFunc func,
+                    PopupBlockHandleFunc popup_func,
+                    PopupBlockCancelFunc cancel_func,
                     void *arg,
                     wmOperator *op);
 
@@ -1755,7 +1753,7 @@ Button *uiDefIconMenuBut(Block *block,
                          std::optional<StringRef> tip);
 
 Button *uiDefBlockBut(Block *block,
-                      BlockCreateFunc func,
+                      PopupBlockCreateFunc func,
                       void *arg,
                       StringRef str,
                       int x,
@@ -1764,7 +1762,7 @@ Button *uiDefBlockBut(Block *block,
                       short height,
                       std::optional<StringRef> tip);
 Button *uiDefBlockButN(Block *block,
-                       BlockCreateFunc func,
+                       PopupBlockCreateFunc func,
                        void *argN,
                        StringRef str,
                        int x,
@@ -1777,7 +1775,7 @@ Button *uiDefBlockButN(Block *block,
 /** Variant that frees and copies \a argN based on its type, see #but_func_argN_free. */
 template<typename T>
 Button *uiDefBlockButN(Block *block,
-                       BlockCreateFunc func,
+                       PopupBlockCreateFunc func,
                        T *argN,
                        StringRef str,
                        int x,
@@ -1803,7 +1801,7 @@ Button *uiDefBlockButN(Block *block,
  * Block button containing icon.
  */
 Button *uiDefIconBlockBut(Block *block,
-                          BlockCreateFunc func,
+                          PopupBlockCreateFunc func,
                           void *arg,
                           int icon,
                           int x,
@@ -2041,7 +2039,9 @@ void button_search_preview_grid_size_set(Button *but, int rows, int cols);
 void button_view_item_draw_size_set(Button *but,
                                     const std::optional<int> draw_width = std::nullopt,
                                     const std::optional<int> draw_height = std::nullopt);
-
+/**
+ * #block_func_handle_set sets general block button callback.
+ */
 void block_func_handle_set(Block *block, BlockHandleFunc func, void *arg);
 void block_func_set(Block *block, ButtonHandleFunc func, void *arg1, void *arg2);
 void block_funcN_set(Block *block,
