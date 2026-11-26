@@ -2749,7 +2749,10 @@ void template_curve_mapping(Layout *layout,
                             bool neg_slope,
                             bool tone,
                             bool presets);
-void template_curve_mapping_preview(Layout *layout, PointerRNA *ptr, StringRefNull propname);
+void template_curve_mapping_preview(Layout *layout,
+                                    PointerRNA *ptr,
+                                    StringRefNull propname,
+                                    CurveMappingLabels labels);
 /**
  * Template for a path creation widget intended for custom bevel profiles.
  * This section is quite similar to #template_curve_mapping, but with reduced complexity.

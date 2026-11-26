@@ -571,6 +571,7 @@ struct ButtonCurveMapping : public Button {
   CurveMapping *edit_cumap = nullptr;
   eButGradientType gradient_type = GRAD_SV;
   bool is_preview = false;
+  CurveMappingLabels preview_labels = CurveMappingLabels::None;
 };
 
 /** Derived struct for #ButtonType::HotkeyEvent. */

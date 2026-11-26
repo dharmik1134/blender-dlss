@@ -911,7 +911,10 @@ void template_curve_mapping(Layout *layout,
   block_lock_clear(block);
 }
 
-void template_curve_mapping_preview(Layout *layout, PointerRNA *ptr, StringRefNull propname)
+void template_curve_mapping_preview(Layout *layout,
+                                    PointerRNA *ptr,
+                                    StringRefNull propname,
+                                    const CurveMappingLabels labels)
 {
   PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
   if (!prop) {
@@ -941,6 +944,7 @@ void template_curve_mapping_preview(Layout *layout, PointerRNA *ptr, StringRefNu
       uiDefBut(block, ButtonType::Curve, "", 0, 0, width, UI_UNIT_Y, cumap, 0.0f, 1.0f, ""));
   curve_but->gradient_type = GRAD_NONE;
   curve_but->is_preview = true;
+  curve_but->preview_labels = labels;
   curve_but->rnapoin = *ptr;
   curve_but->rnaprop = prop;
 

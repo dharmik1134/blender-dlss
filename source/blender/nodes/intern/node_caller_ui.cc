@@ -192,7 +192,7 @@ static void draw_curve_mapping(ui::Layout &layout,
                                const bool preview)
 {
   if (preview) {
-    ui::template_curve_mapping_preview(&layout, &ptr, prop_name);
+    ui::template_curve_mapping_preview(&layout, &ptr, prop_name, labels);
   }
   else {
     ui::template_curve_mapping(

@@ -1614,6 +1614,96 @@ static void draw_but_curve_grid(const uint pos,
   immEnd();
 }
 
+static rctf curve_map_line_range(const CurveMapping &cumap,
+                                 const CurveMap &cuma,
+                                 const rcti &rect,
+                                 const float zoomx,
+                                 const float zoomy,
+                                 const float offsx,
+                                 const float offsy)
+{
+  const CurveMapPoint *cmp = cuma.table;
+  rctf line_range;
+
+  /* First curve point. */
+  if ((cumap.flag & CUMA_EXTEND_EXTRAPOLATE) == 0) {
+    line_range.xmin = rect.xmin;
+    line_range.ymin = rect.ymin + zoomy * (cmp[0].y - offsy);
+  }
+  else {
+    line_range.xmin = rect.xmin + zoomx * (cmp[0].x - offsx + cuma.ext_in[0]);
+    line_range.ymin = rect.ymin + zoomy * (cmp[0].y - offsy + cuma.ext_in[1]);
+  }
+  /* Last curve point. */
+  if ((cumap.flag & CUMA_EXTEND_EXTRAPOLATE) == 0) {
+    line_range.xmax = rect.xmax;
+    line_range.ymax = rect.ymin + zoomy * (cmp[CM_TABLE].y - offsy);
+  }
+  else {
+    line_range.xmax = rect.xmin + zoomx * (cmp[CM_TABLE].x - offsx - cuma.ext_out[0]);
+    line_range.ymax = rect.ymin + zoomy * (cmp[CM_TABLE].y - offsy - cuma.ext_out[1]);
+  }
+  return line_range;
+}
+
+static void draw_curve_map_fill(const uint pos,
+                                const CurveMapping &cumap,
+                                const CurveMap &cuma,
+                                const rcti &rect,
+                                const float zoomx,
+                                const float zoomy,
+                                const float offsx,
+                                const float offsy,
+                                const uchar color[3],
+                                const uchar alpha)
+{
+  const CurveMapPoint *cmp = cuma.table;
+  const rctf line_range = curve_map_line_range(cumap, cuma, rect, zoomx, zoomy, offsx, offsy);
+
+  immUniformColor3ubvAlpha(color, alpha);
+  immBegin(GPU_PRIM_TRI_STRIP, (CM_TABLE * 2 + 2) + 4);
+  immVertex2f(pos, line_range.xmin, rect.ymin);
+  immVertex2f(pos, line_range.xmin, line_range.ymin);
+  for (int a = 0; a <= CM_TABLE; a++) {
+    const float fx = rect.xmin + zoomx * (cmp[a].x - offsx);
+    const float fy = rect.ymin + zoomy * (cmp[a].y - offsy);
+    immVertex2f(pos, fx, rect.ymin);
+    immVertex2f(pos, fx, fy);
+  }
+  immVertex2f(pos, line_range.xmax, rect.ymin);
+  immVertex2f(pos, line_range.xmax, line_range.ymax);
+  immEnd();
+}
+
+static void draw_curve_map_line(const uint pos,
+                                const CurveMapping &cumap,
+                                const CurveMap &cuma,
+                                const rcti &rect,
+                                const float zoomx,
+                                const float zoomy,
+                                const float offsx,
+                                const float offsy,
+                                const uchar color[3],
+                                const uchar alpha)
+{
+  const CurveMapPoint *cmp = cuma.table;
+  const rctf line_range = curve_map_line_range(cumap, cuma, rect, zoomx, zoomy, offsx, offsy);
+
+  GPU_line_width(1.0f);
+  immUniformColor3ubvAlpha(color, alpha);
+  GPU_line_smooth(true);
+  immBegin(GPU_PRIM_LINE_STRIP, (CM_TABLE + 1) + 2);
+  immVertex2f(pos, line_range.xmin, line_range.ymin);
+  for (int a = 0; a <= CM_TABLE; a++) {
+    const float fx = rect.xmin + zoomx * (cmp[a].x - offsx);
+    const float fy = rect.ymin + zoomy * (cmp[a].y - offsy);
+    immVertex2f(pos, fx, fy);
+  }
+  immVertex2f(pos, line_range.xmax, line_range.ymax);
+  immEnd();
+  GPU_line_smooth(false);
+}
+
 void draw_but_CURVE(ARegion *region,
                     Button *but,
                     const uiWidgetColors *wcol_base,
@@ -1819,59 +1909,42 @@ void draw_but_CURVE(ARegion *region,
     BKE_curvemapping_changed(cumap, false);
   }
 
-  CurveMapPoint *cmp = cuma->table;
-  rctf line_range;
-
-  /* First curve point. */
-  if ((cumap->flag & CUMA_EXTEND_EXTRAPOLATE) == 0) {
-    line_range.xmin = rect->xmin;
-    line_range.ymin = rect->ymin + zoomy * (cmp[0].y - offsy);
-  }
-  else {
-    line_range.xmin = rect->xmin + zoomx * (cmp[0].x - offsx + cuma->ext_in[0]);
-    line_range.ymin = rect->ymin + zoomy * (cmp[0].y - offsy + cuma->ext_in[1]);
-  }
-  /* Last curve point. */
-  if ((cumap->flag & CUMA_EXTEND_EXTRAPOLATE) == 0) {
-    line_range.xmax = rect->xmax;
-    line_range.ymax = rect->ymin + zoomy * (cmp[CM_TABLE].y - offsy);
-  }
-  else {
-    line_range.xmax = rect->xmin + zoomx * (cmp[CM_TABLE].x - offsx - cuma->ext_out[0]);
-    line_range.ymax = rect->ymin + zoomy * (cmp[CM_TABLE].y - offsy - cuma->ext_out[1]);
-  }
-
   GPU_blend(GPU_BLEND_ALPHA);
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
 
-  /* Curve filled. */
-  immUniformColor3ubvAlpha(wcol->item, wcol->item[3] / fade_factor_uchar);
-  immBegin(GPU_PRIM_TRI_STRIP, (CM_TABLE * 2 + 2) + 4);
-  immVertex2f(pos, line_range.xmin, rect->ymin);
-  immVertex2f(pos, line_range.xmin, line_range.ymin);
-  for (int a = 0; a <= CM_TABLE; a++) {
-    const float fx = rect->xmin + zoomx * (cmp[a].x - offsx);
-    const float fy = rect->ymin + zoomy * (cmp[a].y - offsy);
-    immVertex2f(pos, fx, rect->ymin);
-    immVertex2f(pos, fx, fy);
+  const uchar fill_alpha = wcol->item[3] / fade_factor_uchar;
+  const uchar line_alpha = wcol->inner_sel[3] / fade_factor_uchar;
+  const CurveMappingLabels preview_labels = but_cumap->is_preview ? but_cumap->preview_labels :
+                                                                    CurveMappingLabels::None;
+  if (preview_labels == CurveMappingLabels::XYZ) {
+    /* Draw each of the three curves in the preview as separate line. */
+    BKE_curvemapping_init(cumap);
+    const ThemeColorID axis_colors[3] = {TH_AXIS_X, TH_AXIS_Y, TH_AXIS_Z};
+    for (const int i : IndexRange(3)) {
+      uchar color[3];
+      theme::get_color_3ubv(axis_colors[i], color);
+      draw_curve_map_line(
+          pos, *cumap, cumap->cm[i], *rect, zoomx, zoomy, offsx, offsy, color, line_alpha);
+    }
   }
-  immVertex2f(pos, line_range.xmax, rect->ymin);
-  immVertex2f(pos, line_range.xmax, line_range.ymax);
-  immEnd();
-
-  /* Curve line. */
-  GPU_line_width(1.0f);
-  immUniformColor3ubvAlpha(wcol->inner_sel, wcol->inner_sel[3] / fade_factor_uchar);
-  GPU_line_smooth(true);
-  immBegin(GPU_PRIM_LINE_STRIP, (CM_TABLE + 1) + 2);
-  immVertex2f(pos, line_range.xmin, line_range.ymin);
-  for (int a = 0; a <= CM_TABLE; a++) {
-    const float fx = rect->xmin + zoomx * (cmp[a].x - offsx);
-    const float fy = rect->ymin + zoomy * (cmp[a].y - offsy);
-    immVertex2f(pos, fx, fy);
+  else if (preview_labels == CurveMappingLabels::CRGB && cumap->tone != CURVE_TONE_FILMLIKE) {
+    /* Draw 4 preview curves for the different channels. */
+    BKE_curvemapping_init(cumap);
+    const uchar red[3] = {240, 100, 100};
+    const uchar green[3] = {100, 240, 100};
+    const uchar blue[3] = {100, 100, 240};
+    const uchar *colors[4] = {red, green, blue, wcol->inner_sel};
+    for (const int i : IndexRange(4)) {
+      draw_curve_map_line(
+          pos, *cumap, cumap->cm[i], *rect, zoomx, zoomy, offsx, offsy, colors[i], line_alpha);
+    }
   }
-  immVertex2f(pos, line_range.xmax, line_range.ymax);
-  immEnd();
+  else {
+    draw_curve_map_fill(
+        pos, *cumap, *cuma, *rect, zoomx, zoomy, offsx, offsy, wcol->item, fill_alpha);
+    draw_curve_map_line(
+        pos, *cumap, *cuma, *rect, zoomx, zoomy, offsx, offsy, wcol->inner_sel, line_alpha);
+  }
 
   /* Reset state for fill & line. */
   GPU_line_smooth(false);
@@ -1896,7 +1969,7 @@ void draw_but_CURVE(ARegion *region,
     color_point_active[3] = fade_factor_float;
     color_point_outline[3] *= fade_factor_float;
 
-    cmp = cuma->curve;
+    const CurveMapPoint *cmp = cuma->curve;
     const float point_size = max_ff(U.pixelsize * 2.0f,
                                     min_ff(UI_SCALE_FAC / but->block->aspect * 6.0f, 20.0f));
 
