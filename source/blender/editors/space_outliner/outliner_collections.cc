@@ -316,7 +316,7 @@ static std::string collection_new_get_description(bContext * /*C*/,
 {
   const bool nested = RNA_boolean_get(properties, "nested");
   if (!nested) {
-    return TIP_("Add a new collection as a child of the master scene collection");
+    return TIP_("Add a new collection as a child of the scene collection");
   }
 
   /* Use default description. */
