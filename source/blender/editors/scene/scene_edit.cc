@@ -112,24 +112,20 @@ bool ED_scene_replace_active_for_deletion(bContext &C, Main &bmain, Scene &scene
   /* NOTE: Usages of BPy_..._ALLOW_THREADS macros below are necessary because this code is also
    * called from RNA (and therefore BPY). */
 
-  /* Cancel animation playback.
-   *
-   * Note that #ED_screen_animation_playing will also return a valid
-   * screen when user is scrubbing, in which case `bScreen::animtimer` is `nullptr`.
-   */
-  bScreen *screen = ED_screen_animation_playing(CTX_wm_manager(&C));
-  if (screen && screen->animtimer) {
-    ScreenAnimData *sad = static_cast<ScreenAnimData *>(screen->animtimer->customdata);
-    if (sad->scene == &scene) {
+  /* Cancel animation playback of this scene, in any window. A screen that is scrubbing has no
+   * animation timer, and may be in a different window than the one playing this scene. */
+  const auto is_playing_scene = [&](const bScreen &screen) -> bool {
+    const ScreenAnimData *sad = static_cast<const ScreenAnimData *>(screen.animtimer->customdata);
+    return sad && sad->scene == &scene;
+  };
+
 #ifdef WITH_PYTHON
-      BPy_BEGIN_ALLOW_THREADS;
+  BPy_BEGIN_ALLOW_THREADS;
 #endif
-      ED_screen_animation_play(&C, 0, 0);
+  ED_screen_animation_stop(&bmain, CTX_wm_manager(&C), is_playing_scene);
 #ifdef WITH_PYTHON
-      BPy_END_ALLOW_THREADS;
+  BPy_END_ALLOW_THREADS;
 #endif
-    }
-  }
 
   /* Kill running jobs. */
   wmWindowManager *wm = bmain.wm.first();

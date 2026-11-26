@@ -6878,33 +6878,43 @@ void ED_reset_audio_device(bContext *C)
    * we reinitialize the playback state properly. Audaspace pauses playback on re-initializing
    * the playback device, so we need to make sure we reinitialize the playback state on our
    * end as well. (Otherwise the sound device might be in a weird state and crashes Blender). */
-  bScreen *screen = ED_screen_animation_playing(CTX_wm_manager(C));
-  wmWindow *timer_win = nullptr;
-  const bool is_playing = screen != nullptr;
-  bool playback_sync = false;
-  int play_direction = 0;
-
-  if (is_playing) {
-    ScreenAnimData *sad = static_cast<ScreenAnimData *>(screen->animtimer->customdata);
-    timer_win = screen->animtimer->win;
-    /* -1 means play backwards. */
-    play_direction = (sad->flag & ANIMPLAY_FLAG_REVERSE) ? -1 : 1;
-    playback_sync = sad->flag & ANIMPLAY_FLAG_SYNC;
-    /* Stop playback. */
-    ED_screen_animation_play(C, 0, 0);
-  }
   Main *bmain = CTX_data_main(C);
+  wmWindowManager *wm = CTX_wm_manager(C);
+
+  /* Cancel animation playback of all scenes, in any window, and store resume data to allow
+   * restarting animation after the audio reset. */
+  struct PlaybackResume {
+    wmWindow *win;
+    int play_direction;
+    bool playback_sync;
+  };
+  Vector<PlaybackResume> playback_resume_data;
+  const auto is_playing_scene = [&playback_resume_data](const bScreen &screen) -> bool {
+    const ScreenAnimData *sad = static_cast<const ScreenAnimData *>(screen.animtimer->customdata);
+    if (sad) {
+      playback_resume_data.append({
+          .win = screen.animtimer->win,
+          .play_direction = (sad->flag & ANIMPLAY_FLAG_REVERSE) ? -1 : 1,
+          .playback_sync = (sad->flag & ANIMPLAY_FLAG_SYNC) != 0,
+      });
+      return true;
+    }
+    return false;
+  };
+  ED_screen_animation_stop(bmain, wm, is_playing_scene);
+
   /* Re-initialize the audio device. */
   BKE_sound_init(bmain);
-  if (is_playing) {
+
+  wmWindow *win = CTX_wm_window(C);
+  for (const PlaybackResume &resume_data : playback_resume_data) {
     /* We need to set the context window to the window that was playing back previously.
      * Otherwise we will attach the new playback timer to an other window.
      */
-    wmWindow *win = CTX_wm_window(C);
-    CTX_wm_window_set(C, timer_win);
-    ED_screen_animation_play(C, playback_sync, play_direction);
-    CTX_wm_window_set(C, win);
+    CTX_wm_window_set(C, resume_data.win);
+    start_playback(C, resume_data.playback_sync, resume_data.play_direction);
   }
+  CTX_wm_window_set(C, win);
 }
 
 wmWindow *ED_window_animation_playing_no_scrub(const wmWindowManager *wm)
