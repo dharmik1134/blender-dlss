@@ -31,6 +31,9 @@ namespace blender::ui {
 void invalidate_text_wrap_cache(const ARegion &region)
 {
   for (Block &block : region.runtime->uiblocks) {
+    /* Don't invalidate text wrap cache in blocks that can't refresh since they can't regenerate
+     * their layout. This may show overflowing text, but that is better than completely removing
+     * the text content. */
     if (block.handle && !block.handle->can_refresh) {
       continue;
     }
