@@ -200,7 +200,7 @@ class ConstraintButtonsPanel:
         row.prop(con, "forward_axis", expand=True)
         row = col.row()
         row.prop(con, "up_axis", expand=True)
-        col.enabled = con.use_curve_follow
+        col.active = con.use_curve_follow
 
         layout.operator("constraint.followpath_path_animate", text="Animate Path", icon='ANIM_DATA')
 

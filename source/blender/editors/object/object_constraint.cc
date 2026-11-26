@@ -288,12 +288,14 @@ static void test_constraint(
   else if (con->type == CONSTRAINT_TYPE_FOLLOWPATH) {
     bFollowPathConstraint *data = static_cast<bFollowPathConstraint *>(con->data);
 
-    /* don't allow track/up axes to be the same */
-    if (data->upflag == data->trackflag) {
-      con->flag |= CONSTRAINT_DISABLE;
-    }
-    if (data->upflag + 3 == data->trackflag) {
-      con->flag |= CONSTRAINT_DISABLE;
+    /* If Follow Curve is enabled, don't allow track/up axes to be the same */
+    if (data->followflag & FOLLOWPATH_FOLLOW) {
+      if (data->upflag == data->trackflag) {
+        con->flag |= CONSTRAINT_DISABLE;
+      }
+      if (data->upflag + 3 == data->trackflag) {
+        con->flag |= CONSTRAINT_DISABLE;
+      }
     }
   }
   else if (con->type == CONSTRAINT_TYPE_TRACKTO) {
