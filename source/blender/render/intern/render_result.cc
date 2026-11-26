@@ -199,7 +199,7 @@ static void render_layer_allocate_pass(RenderResult *rr, RenderPass *rp)
   rp->ibuf = IMB_allocImBuf(rr->rectx, rr->recty, ImBufFlags::Zero);
   rp->ibuf->color_mode = IMB_color_mode_from_channels(rp->channels);
   rp->ibuf->channels = rp->channels;
-  copy_v2_v2_db(rp->ibuf->ppm, rr->ppm);
+  rp->ibuf->meta = rr->meta;
   rp->ibuf->assign_float_data(buffer_data);
   assign_render_pass_ibuf_colorspace(*rp);
 
@@ -271,7 +271,7 @@ RenderResult *render_result_new(Render *re,
   rr->rectx = rectx;
   rr->recty = recty;
 
-  BKE_scene_ppm_get(&re->r, rr->ppm);
+  BKE_scene_image_metadata_get(&re->r, &rr->meta);
 
   /* tilerect is relative coordinates within render disprect. do not subtract crop yet */
   rr->tilerect.xmin = partrct->xmin - re->disprect.xmin;
@@ -595,7 +595,8 @@ RenderResult *render_result_new_from_exr(
 
   rr->rectx = rectx;
   rr->recty = recty;
-  IMB_exr_get_ppm(exrhandle, rr->ppm);
+  IMB_exr_get_ppm(exrhandle, rr->meta.ppm);
+  IMB_exr_get_fps(exrhandle, &rr->meta.frs_sec, &rr->meta.frs_sec_base);
 
   Vector<ExrPassInfo> entries = IMB_exr_get_passes(exrhandle);
 
@@ -975,15 +976,7 @@ void render_result_exr_file_cache_write(Render *re)
   render_result_exr_file_cache_path(re->scene, root, str);
   printf("Caching exr file, %dx%d, %s\n", rr->rectx, rr->recty, str);
 
-  BKE_image_render_write_exr(nullptr,
-                             rr,
-                             str,
-                             nullptr,
-                             true,
-                             nullptr,
-                             -1,
-                             re->scene->r.frs_sec,
-                             re->scene->r.frs_sec_base);
+  BKE_image_render_write_exr(nullptr, rr, str, nullptr, true, nullptr, -1);
 }
 
 bool render_result_exr_file_cache_read(Render *re)
@@ -1043,7 +1036,7 @@ ImBuf *RE_render_result_rect_to_ibuf(RenderResult *rr,
   /* float factor for random dither, imbuf takes care of it */
   ibuf->dither = dither;
 
-  copy_v2_v2_db(ibuf->ppm, rr->ppm);
+  ibuf->meta = rr->meta;
 
   /* prepare to gamma correct to sRGB color space
    * note that sequence editor can generate 8bpc render buffers
@@ -1267,7 +1260,7 @@ RenderResult *RE_DuplicateRenderResult(RenderResult *rr)
 
   new_rr->stamp_data = BKE_stamp_data_copy(new_rr->stamp_data);
 
-  copy_v2_v2_db(new_rr->ppm, rr->ppm);
+  copy_v2_v2_db(new_rr->meta.ppm, rr->meta.ppm);
 
   return new_rr;
 }

@@ -69,9 +69,7 @@ bool BKE_image_render_write_exr(ReportList *reports,
                                 const ImageFormatData *imf,
                                 bool save_as_render,
                                 const char *view,
-                                int layer,
-                                int frs_sec,
-                                float frs_sec_base);
+                                int layer);
 
 /**
  * \param filepath_basis: May be used as-is, or used as a basis for multi-view images.

@@ -31,6 +31,7 @@ namespace blender {
 struct StampData;
 struct ExrReadHandle;
 struct ExrWriteHandle;
+struct ImBufMetadata;
 
 /* -------------------------------------------------------------------- */
 /** \name Write
@@ -67,12 +68,10 @@ bool IMB_exr_write_end(ExrWriteHandle *handle,
                        const char *filepath,
                        int width,
                        int height,
-                       const double ppm[2],
+                       const ImBufMetadata *meta,
                        int compress,
                        int quality,
-                       const StampData *stamp,
-                       int frs_sec,
-                       float frs_sec_base);
+                       const StampData *stamp);
 
 /** \} */
 
@@ -99,6 +98,9 @@ ExrReadHandle *IMB_exr_open_multilayer_from_memory(const uchar *mem, size_t size
 
 /** Get pixels per meter metadata. */
 bool IMB_exr_get_ppm(ExrReadHandle *handle, double ppm[2]);
+
+/** Get frames per second metadata. */
+bool IMB_exr_get_fps(ExrReadHandle *handle, int *frs, float *frs_base);
 
 /* Get display window metadata. The information is in the same structure
  * specified in ImBuf, see its documentation for more information. */

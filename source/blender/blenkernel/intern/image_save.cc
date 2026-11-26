@@ -425,39 +425,34 @@ static bool image_save_single(ReportList *reports,
   }
 
   /* Don't write permanently into the render-result. */
-  double rr_ppm_prev[2] = {0, 0};
+  ImBufMetadata rr_meta_prev{};
 
   if (save_as_render && rr) {
     /* These could be used in the case of a null `rr`, currently they're not though.
      * Note that setting zero when there is no `rr` is intentional,
      * this signifies no valid PPM is set. */
-    double ppm[2] = {0, 0};
+    rr_meta_prev = rr->meta;
+    ImBufMetadata meta{};
+
     if (opts->scene) {
-      BKE_scene_ppm_get(&opts->scene->r, ppm);
+      BKE_scene_image_metadata_get(&opts->scene->r, &meta);
     }
-    copy_v2_v2_db(rr_ppm_prev, rr->ppm);
-    copy_v2_v2_db(rr->ppm, ppm);
+
+    rr->meta = meta;
   }
 
   /* From now on, calls to #BKE_image_release_renderresult must restore the PPM beforehand. */
-  auto render_result_restore_ppm = [rr, save_as_render, rr_ppm_prev]() {
+  auto render_result_restore_ppm = [rr, save_as_render, rr_meta_prev]() {
     if (save_as_render && rr) {
-      copy_v2_v2_db(rr->ppm, rr_ppm_prev);
+      rr->meta = rr_meta_prev;
     }
   };
 
   /* fancy multiview OpenEXR */
   if (imf->views_format == R_IMF_VIEWS_MULTIVIEW && is_exr_rr) {
     /* save render result */
-    ok = BKE_image_render_write_exr(reports,
-                                    rr,
-                                    opts->filepath,
-                                    imf,
-                                    save_as_render,
-                                    nullptr,
-                                    layer,
-                                    opts->scene->r.frs_sec,
-                                    opts->scene->r.frs_sec_base);
+    ok = BKE_image_render_write_exr(
+        reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
 
     render_result_restore_ppm();
     BKE_image_release_renderresult(opts->scene, ima, rr);
@@ -467,15 +462,8 @@ static bool image_save_single(ReportList *reports,
   /* regular mono pipeline */
   else if (is_mono) {
     if (is_exr_rr) {
-      ok = BKE_image_render_write_exr(reports,
-                                      rr,
-                                      opts->filepath,
-                                      imf,
-                                      save_as_render,
-                                      nullptr,
-                                      layer,
-                                      opts->scene->r.frs_sec,
-                                      opts->scene->r.frs_sec_base);
+      ok = BKE_image_render_write_exr(
+          reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
     }
     else {
       colormanaged_ibuf = IMB_colormanagement_imbuf_for_write(ibuf, save_as_render, true, imf);
@@ -512,15 +500,8 @@ static bool image_save_single(ReportList *reports,
 
       if (is_exr_rr) {
         BKE_scene_multiview_view_filepath_get(&opts->scene->r, opts->filepath, view, filepath);
-        ok_view = BKE_image_render_write_exr(reports,
-                                             rr,
-                                             filepath,
-                                             imf,
-                                             save_as_render,
-                                             view,
-                                             layer,
-                                             opts->scene->r.frs_sec,
-                                             opts->scene->r.frs_sec_base);
+        ok_view = BKE_image_render_write_exr(
+            reports, rr, filepath, imf, save_as_render, view, layer);
         image_save_post(reports, ima, ibuf, ok_view, opts, true, filepath, r_colorspace_changed);
       }
       else {
@@ -569,15 +550,8 @@ static bool image_save_single(ReportList *reports,
   /* stereo (multiview) images */
   else if (opts->im_format.views_format == R_IMF_VIEWS_STEREO_3D) {
     if (imf->imtype == R_IMF_IMTYPE_MULTILAYER) {
-      ok = BKE_image_render_write_exr(reports,
-                                      rr,
-                                      opts->filepath,
-                                      imf,
-                                      save_as_render,
-                                      nullptr,
-                                      layer,
-                                      opts->scene->r.frs_sec,
-                                      opts->scene->r.frs_sec_base);
+      ok = BKE_image_render_write_exr(
+          reports, rr, opts->filepath, imf, save_as_render, nullptr, layer);
 
       render_result_restore_ppm();
       BKE_image_release_renderresult(opts->scene, ima, rr);
@@ -928,9 +902,7 @@ bool BKE_image_render_write_exr(ReportList *reports,
                                 const ImageFormatData *imf,
                                 const bool save_as_render,
                                 const char *view,
-                                int layer,
-                                int frs_sec,
-                                float frs_sec_base)
+                                int layer)
 {
   const int write_multipart = (imf ? imf->exr_flag & R_IMF_EXR_FLAG_MULTIPART : true);
   ExrWriteHandle *exrhandle = IMB_exr_write_begin(write_multipart);
@@ -1095,16 +1067,8 @@ bool BKE_image_render_write_exr(ReportList *reports,
 
   const int compress = (imf ? imf->exr_codec : 0);
   const int quality = (imf ? imf->quality : 90);
-  bool success = IMB_exr_write_end(exrhandle,
-                                   filepath,
-                                   rr->rectx,
-                                   rr->recty,
-                                   rr->ppm,
-                                   compress,
-                                   quality,
-                                   rr->stamp_data,
-                                   frs_sec,
-                                   frs_sec_base);
+  bool success = IMB_exr_write_end(
+      exrhandle, filepath, rr->rectx, rr->recty, &rr->meta, compress, quality, rr->stamp_data);
   if (!success) {
     /* TODO: get the error from openexr's exception. */
     BKE_reportf(
@@ -1188,15 +1152,8 @@ bool BKE_image_render_write(ReportList *reports,
   const float dither = scene->r.dither_intensity;
 
   if (image_format.views_format == R_IMF_VIEWS_MULTIVIEW && is_exr_rr) {
-    ok = BKE_image_render_write_exr(reports,
-                                    rr,
-                                    filepath_basis,
-                                    &image_format,
-                                    save_as_render,
-                                    nullptr,
-                                    -1,
-                                    scene->r.frs_sec,
-                                    scene->r.frs_sec_base);
+    ok = BKE_image_render_write_exr(
+        reports, rr, filepath_basis, &image_format, save_as_render, nullptr, -1);
     image_render_print_save_message(reports, filepath_basis, ok, errno);
   }
 
@@ -1213,15 +1170,8 @@ bool BKE_image_render_write(ReportList *reports,
       }
 
       if (is_exr_rr) {
-        ok = BKE_image_render_write_exr(reports,
-                                        rr,
-                                        filepath,
-                                        &image_format,
-                                        save_as_render,
-                                        rv->name,
-                                        -1,
-                                        scene->r.frs_sec,
-                                        scene->r.frs_sec_base);
+        ok = BKE_image_render_write_exr(
+            reports, rr, filepath, &image_format, save_as_render, rv->name, -1);
         image_render_print_save_message(reports, filepath, ok, errno);
 
         /* optional preview images for exr */
