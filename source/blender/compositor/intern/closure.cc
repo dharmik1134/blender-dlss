@@ -38,8 +38,8 @@ ClosurePtr Closure::create_builtin(const bNodeSocketValueClosure &socket_value,
       return {};
     }
     case ClosureSocketValueType::FloatCurve:
-    case ClosureSocketValueType::VectorCurve:
-    case ClosureSocketValueType::ColorCurve: {
+    case ClosureSocketValueType::VectorCurves:
+    case ClosureSocketValueType::RGBCurves: {
       if (!socket_value.curve_mapping) {
         return {};
       }

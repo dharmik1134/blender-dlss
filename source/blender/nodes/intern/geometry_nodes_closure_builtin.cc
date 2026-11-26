@@ -51,17 +51,17 @@ class ClosureMultiFunctionForFloatCurve : public mf::MultiFunction {
   }
 };
 
-class ClosureMultiFunctionForVectorCurve : public mf::MultiFunction {
+class ClosureMultiFunctionForVectorCurves : public mf::MultiFunction {
  private:
   const CurveMapping &curve_mapping_;
 
  public:
-  ClosureMultiFunctionForVectorCurve(const CurveMapping &curve_mapping)
+  ClosureMultiFunctionForVectorCurves(const CurveMapping &curve_mapping)
       : curve_mapping_(curve_mapping)
   {
     static const mf::Signature signature = []() {
       mf::Signature signature;
-      mf::SignatureBuilder builder{"Vector Curve Closure", signature};
+      mf::SignatureBuilder builder{"Vector Curves Closure", signature};
       builder.single_input<float3>("Input");
       builder.single_output<float3>("Output");
       return signature;
@@ -80,17 +80,17 @@ class ClosureMultiFunctionForVectorCurve : public mf::MultiFunction {
   }
 };
 
-class ClosureMultiFunctionForColorCurve : public mf::MultiFunction {
+class ClosureMultiFunctionForRGBCurves : public mf::MultiFunction {
  private:
   const CurveMapping &curve_mapping_;
 
  public:
-  ClosureMultiFunctionForColorCurve(const CurveMapping &curve_mapping)
+  ClosureMultiFunctionForRGBCurves(const CurveMapping &curve_mapping)
       : curve_mapping_(curve_mapping)
   {
     static const mf::Signature signature = []() {
       mf::Signature signature;
-      mf::SignatureBuilder builder{"Color Curve Closure", signature};
+      mf::SignatureBuilder builder{"RGB Curves Closure", signature};
       builder.single_input<ColorGeometry4f>("Input");
       builder.single_output<ColorGeometry4f>("Output");
       return signature;
@@ -173,26 +173,26 @@ ClosurePtr closure_from_float_curve_mapping(const CurveMapping &curve_mapping)
       std::move(scope));
 }
 
-ClosurePtr closure_from_vector_curve_mapping(const CurveMapping &curve_mapping)
+ClosurePtr closure_from_vector_curves_mapping(const CurveMapping &curve_mapping)
 {
   auto scope = std::make_unique<ResourceScope>();
   const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
-      ClosureSignature::from_builtin(ClosureSocketValueType::VectorCurve),
-      std::make_shared<ClosureMultiFunctionForVectorCurve>(copied_curve_mapping),
+      ClosureSignature::from_builtin(ClosureSocketValueType::VectorCurves),
+      std::make_shared<ClosureMultiFunctionForVectorCurves>(copied_curve_mapping),
       {SocketValueVariant(float3(0.0f))},
       std::nullopt,
       {},
       std::move(scope));
 }
 
-ClosurePtr closure_from_color_curve_mapping(const CurveMapping &curve_mapping)
+ClosurePtr closure_from_rgb_curves_mapping(const CurveMapping &curve_mapping)
 {
   auto scope = std::make_unique<ResourceScope>();
   const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
-      ClosureSignature::from_builtin(ClosureSocketValueType::ColorCurve),
-      std::make_shared<ClosureMultiFunctionForColorCurve>(copied_curve_mapping),
+      ClosureSignature::from_builtin(ClosureSocketValueType::RGBCurves),
+      std::make_shared<ClosureMultiFunctionForRGBCurves>(copied_curve_mapping),
       {SocketValueVariant(ColorGeometry4f(0.0f, 0.0f, 0.0f, 0.0f))},
       std::nullopt,
       {},

@@ -210,8 +210,8 @@ struct SocketValue {
           return std::nullopt;
         }
         case ClosureSocketValueType::FloatCurve:
-        case ClosureSocketValueType::VectorCurve:
-        case ClosureSocketValueType::ColorCurve: {
+        case ClosureSocketValueType::VectorCurves:
+        case ClosureSocketValueType::RGBCurves: {
           if (!closure_socket_value.curve_mapping) {
             return std::nullopt;
           }

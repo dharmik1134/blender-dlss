@@ -83,11 +83,11 @@ BuiltinClosureTree build_curve_mapping_closure_tree(const CurveMapping &curve_ma
       curve_node_idname = "ShaderNodeFloatCurve"_ustr;
       break;
     }
-    case ClosureSocketValueType::VectorCurve: {
+    case ClosureSocketValueType::VectorCurves: {
       curve_node_idname = "ShaderNodeVectorCurve"_ustr;
       break;
     }
-    case ClosureSocketValueType::ColorCurve: {
+    case ClosureSocketValueType::RGBCurves: {
       if (tree_type == NTREE_COMPOSIT) {
         curve_node_idname = "CompositorNodeCurveRGB"_ustr;
         value_input_index = 0;

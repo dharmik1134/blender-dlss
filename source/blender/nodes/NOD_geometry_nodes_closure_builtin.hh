@@ -12,8 +12,8 @@
 namespace blender::nodes {
 
 ClosurePtr closure_from_float_curve_mapping(const CurveMapping &curve_mapping);
-ClosurePtr closure_from_vector_curve_mapping(const CurveMapping &curve_mapping);
-ClosurePtr closure_from_color_curve_mapping(const CurveMapping &curve_mapping);
+ClosurePtr closure_from_vector_curves_mapping(const CurveMapping &curve_mapping);
+ClosurePtr closure_from_rgb_curves_mapping(const CurveMapping &curve_mapping);
 ClosurePtr closure_from_color_ramp(const ColorBand &color_ramp);
 
 }  // namespace blender::nodes

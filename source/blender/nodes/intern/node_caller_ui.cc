@@ -215,11 +215,11 @@ void draw_builtin_closure_value(ui::Layout &layout,
       draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::None, preview);
       break;
     }
-    case ClosureSocketValueType::VectorCurve: {
+    case ClosureSocketValueType::VectorCurves: {
       draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::XYZ, preview);
       break;
     }
-    case ClosureSocketValueType::ColorCurve: {
+    case ClosureSocketValueType::RGBCurves: {
       draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::CRGB, preview);
       break;
     }

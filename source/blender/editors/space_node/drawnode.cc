@@ -1536,8 +1536,8 @@ static void std_node_socket_draw(
                                      default_value->color_ramp) ||
                                     (ELEM(closure_type,
                                           ClosureSocketValueType::FloatCurve,
-                                          ClosureSocketValueType::VectorCurve,
-                                          ClosureSocketValueType::ColorCurve) &&
+                                          ClosureSocketValueType::VectorCurves,
+                                          ClosureSocketValueType::RGBCurves) &&
                                      default_value->curve_mapping);
       if (!has_widget_value) {
         draw_node_socket_without_value(layout, sock, label_or_empty);
@@ -1670,7 +1670,7 @@ static void std_node_socket_interface_draw(ID *id,
           }
           break;
         }
-        case ClosureSocketValueType::VectorCurve: {
+        case ClosureSocketValueType::VectorCurves: {
           if (socket_data.curve_mapping) {
             ui::Layout &col = layout->column(false);
             ui::template_curve_mapping(&col,
@@ -1685,7 +1685,7 @@ static void std_node_socket_interface_draw(ID *id,
           }
           break;
         }
-        case ClosureSocketValueType::ColorCurve: {
+        case ClosureSocketValueType::RGBCurves: {
           ui::Layout &col = layout->column(false);
           ui::template_curve_mapping(&col,
                                      &ptr,

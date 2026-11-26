@@ -1441,19 +1441,19 @@ static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClos
       BKE_curvemapping_init(value.curve_mapping);
       return nodes::closure_from_float_curve_mapping(*value.curve_mapping);
     }
-    case ClosureSocketValueType::VectorCurve: {
+    case ClosureSocketValueType::VectorCurves: {
       if (!value.curve_mapping) {
         return {};
       }
       BKE_curvemapping_init(value.curve_mapping);
-      return nodes::closure_from_vector_curve_mapping(*value.curve_mapping);
+      return nodes::closure_from_vector_curves_mapping(*value.curve_mapping);
     }
-    case ClosureSocketValueType::ColorCurve: {
+    case ClosureSocketValueType::RGBCurves: {
       if (!value.curve_mapping) {
         return {};
       }
       BKE_curvemapping_init(value.curve_mapping);
-      return nodes::closure_from_color_curve_mapping(*value.curve_mapping);
+      return nodes::closure_from_rgb_curves_mapping(*value.curve_mapping);
     }
     case ClosureSocketValueType::ColorRamp: {
       if (!value.color_ramp) {
@@ -1476,8 +1476,8 @@ static PropertyRNA *make_builtin_closure_value_prop(StructRNA &srna,
   }
   if (ELEM(socket_value.type,
            ClosureSocketValueType::FloatCurve,
-           ClosureSocketValueType::VectorCurve,
-           ClosureSocketValueType::ColorCurve))
+           ClosureSocketValueType::VectorCurves,
+           ClosureSocketValueType::RGBCurves))
   {
     PropertyRNA *prop = RNA_def_pointer_runtime(&srna,
                                                 "curve_mapping",
@@ -1554,8 +1554,8 @@ static bke::bNodeSocketType *make_socket_type_closure()
             p.io_socket.socket_data);
         if (ELEM(socket_value.type,
                  ClosureSocketValueType::FloatCurve,
-                 ClosureSocketValueType::VectorCurve,
-                 ClosureSocketValueType::ColorCurve,
+                 ClosureSocketValueType::VectorCurves,
+                 ClosureSocketValueType::RGBCurves,
                  ClosureSocketValueType::ColorRamp))
         {
           RNA_enum_set(&p.props, "type", int(nodes::GeometryNodesInputType::BuiltinClosure));
@@ -1600,16 +1600,16 @@ static bke::bNodeSocketType *make_socket_type_closure()
         }
         break;
       }
-      case ClosureSocketValueType::VectorCurve: {
+      case ClosureSocketValueType::VectorCurves: {
         if (const CurveMapping *curve_mapping = get_curve_mapping()) {
           return SocketValueVariant::from(
-              nodes::closure_from_vector_curve_mapping(*curve_mapping));
+              nodes::closure_from_vector_curves_mapping(*curve_mapping));
         }
         break;
       }
-      case ClosureSocketValueType::ColorCurve: {
+      case ClosureSocketValueType::RGBCurves: {
         if (const CurveMapping *curve_mapping = get_curve_mapping()) {
-          return SocketValueVariant::from(nodes::closure_from_color_curve_mapping(*curve_mapping));
+          return SocketValueVariant::from(nodes::closure_from_rgb_curves_mapping(*curve_mapping));
         }
         break;
       }

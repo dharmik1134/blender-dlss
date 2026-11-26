@@ -57,8 +57,8 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
 const EnumPropertyItem rna_enum_socket_closure_type_items[] = {
     {int(ClosureSocketValueType::None), "NONE", 0, "None", ""},
     {int(ClosureSocketValueType::FloatCurve), "FLOAT_CURVE", 0, "Float Curve", ""},
-    {int(ClosureSocketValueType::VectorCurve), "VECTOR_CURVE", 0, "Vector Curve", ""},
-    {int(ClosureSocketValueType::ColorCurve), "COLOR_CURVE", 0, "Color Curve", ""},
+    {int(ClosureSocketValueType::VectorCurves), "VECTOR_CURVES", 0, "Vector Curves", ""},
+    {int(ClosureSocketValueType::RGBCurves), "RGB_CURVES", 0, "RGB Curves", ""},
     {int(ClosureSocketValueType::ColorRamp), "COLOR_RAMP", 0, "Color Ramp", ""},
     {0, nullptr, 0, nullptr, nullptr},
 };

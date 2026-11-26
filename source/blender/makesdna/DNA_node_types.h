@@ -2201,8 +2201,8 @@ struct bNodeSocketValueMenu {
 enum class ClosureSocketValueType : uint8_t {
   None = 0,
   FloatCurve = 1,
-  VectorCurve = 2,
-  ColorCurve = 3,
+  VectorCurves = 2,
+  RGBCurves = 3,
   ColorRamp = 4,
 };
 

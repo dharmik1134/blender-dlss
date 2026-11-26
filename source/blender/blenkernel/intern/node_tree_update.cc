@@ -999,8 +999,8 @@ class NodeTreeMainUpdater {
         break;
       }
       case ClosureSocketValueType::FloatCurve:
-      case ClosureSocketValueType::VectorCurve:
-      case ClosureSocketValueType::ColorCurve: {
+      case ClosureSocketValueType::VectorCurves:
+      case ClosureSocketValueType::RGBCurves: {
         if (!socket_data.curve_mapping) {
           socket_data.curve_mapping = BKE_curvemapping_add(4, 0.0f, 0.0f, 1.0f, 1.0f);
         }
