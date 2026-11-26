@@ -91,7 +91,14 @@ void VKVertexBuffer::update_sub(uint start_offset, uint data_size_in_bytes, cons
     VKContext &context = *VKContext::get();
     VKStagingBuffer staging_buffer(
         buffer_, VKStagingBuffer::Direction::HostToDevice, start_offset, data_size_in_bytes);
-    memcpy(staging_buffer.host_buffer_get().mapped_memory_get(), data, data_size_in_bytes);
+    VKBuffer &host_buffer = staging_buffer.host_buffer_get();
+    if (!host_buffer.is_mapped()) {
+      CLOG_ERROR(&LOG,
+                 "Unable to update vertex buffer via a staging buffer as the staging buffer could "
+                 "not be allocated. The previous contents of the updated range are kept.");
+      return;
+    }
+    host_buffer.update_sub_immediately(0, data_size_in_bytes, data);
     staging_buffer.copy_to_device(context);
   }
 }
@@ -102,21 +109,31 @@ void VKVertexBuffer::copy_sub(VertBuf &source_buf,
                               uint vertex_len)
 {
   BLI_assert(format.stride == source_buf.format.stride);
-  BLI_assert_msg(size_t(source_first_vertex) + vertex_len <= source_buf.vertex_alloc,
+  BLI_assert_msg(size_t(source_first_vertex) + vertex_len <= source_buf.vertex_len,
                  "Copy source range exceeds the source vertex buffer bounds");
-  BLI_assert_msg(size_t(dest_first_vertex) + vertex_len <= vertex_alloc,
+  BLI_assert_msg(size_t(dest_first_vertex) + vertex_len <= this->vertex_len,
                  "Copy destination range exceeds the vertex buffer bounds");
   VKVertexBuffer &source_vertex_buffer = unwrap(source_buf);
   BLI_assert_msg(buffer_.is_allocated(), "GPU_vertbuf_use() not called on this buffer");
   BLI_assert_msg(source_vertex_buffer.buffer_.is_allocated(),
                  "GPU_vertbuf_use() not called on the source buffer");
+  /* Allocating huge buffers can fail, in that case we skip copying data. */
+  if (!buffer_.is_allocated() || !source_vertex_buffer.buffer_.is_allocated()) {
+    return;
+  }
+  const VkDeviceSize copy_size = VkDeviceSize(vertex_len) * format.stride;
+  if (copy_size == 0) {
+    return;
+  }
+
   VKContext &context = *VKContext::get();
   render_graph::VKCopyBufferNode::CreateInfo copy_buffer = {};
   copy_buffer.src_buffer = source_vertex_buffer.buffer_.resource();
   copy_buffer.dst_buffer = buffer_.resource();
-  copy_buffer.region.srcOffset = source_first_vertex * source_vertex_buffer.format.stride;
-  copy_buffer.region.dstOffset = dest_first_vertex * format.stride;
-  copy_buffer.region.size = vertex_len * format.stride;
+  copy_buffer.region.srcOffset = VkDeviceSize(source_first_vertex) *
+                                 source_vertex_buffer.format.stride;
+  copy_buffer.region.dstOffset = VkDeviceSize(dest_first_vertex) * format.stride;
+  copy_buffer.region.size = copy_size;
   context.render_graph().add_node(copy_buffer);
 }
 
@@ -155,16 +172,6 @@ void VKVertexBuffer::acquire_data()
   /* TODO: Use mapped memory. */
   MEM_SAFE_DELETE(data_);
   data_ = MEM_new_array_uninitialized<uchar>(this->size_alloc_get(), __func__);
-}
-
-void VKVertexBuffer::resize_data()
-{
-  if (usage_ == GPU_USAGE_DEVICE_ONLY) {
-    return;
-  }
-
-  data_ = static_cast<uchar *>(
-      MEM_realloc_uninitialized(data_, sizeof(uchar) * this->size_alloc_get()));
 }
 
 void VKVertexBuffer::release_data()
