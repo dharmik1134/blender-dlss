@@ -1022,7 +1022,8 @@ static bool animation_channel_compare_function(const AnimationChannel *channel_a
   }
 
   /* Ugly-ish: sort datablocks by type first, before sorting by their label. */
-  /* TODO: make this work when only one of A and B is an ID. */
+  /* TODO: make this work when only one of A and B is an ID. Currently it sorts both by RNA
+   * path, instead of sorting IDs above non-IDs. */
   if (channel_a->source_is_id() && channel_b->source_is_id()) {
     const ID_Type id_type_a = channel_a->source_id_type();
     const ID_Type id_type_b = channel_b->source_id_type();
