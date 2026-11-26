@@ -938,6 +938,8 @@ static void item_enum_expand_elem_exec(Layout *layout,
   if (but_type == ButtonType::Tab) {
     but->flag |= BUT_DRAG_LOCK;
   }
+
+  button_enum_prop_value_set(but, item->value);
 }
 
 static void item_enum_expand_exec(Layout *layout,
