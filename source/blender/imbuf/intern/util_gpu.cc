@@ -816,13 +816,13 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
 
   std::scoped_lock lock(ibuf->gpu.mutex);
   if (ibuf->gpu.texture != nullptr) {
+    if (flag_is_set(texture_create_flags, GPUTextureCreateFlags::EnsureThreadSafety)) {
+      imb_gpu_texture_wait_update(ibuf);
+    }
     imb_gpu_texture_apply_partial_updates(ibuf, texture_create_flags);
     if (ibuf->gpu.texture != nullptr) {
       ibuf->gpu.lastused = BLI_time_now_seconds_i();
       GPU_texture_ref(ibuf->gpu.texture);
-      if (flag_is_set(texture_create_flags, GPUTextureCreateFlags::EnsureThreadSafety)) {
-        imb_gpu_texture_wait_update(ibuf);
-      }
       return ibuf->gpu.texture;
     }
   }
