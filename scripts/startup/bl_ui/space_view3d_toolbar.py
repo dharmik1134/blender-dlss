@@ -2533,25 +2533,6 @@ class VIEW3D_PT_tools_grease_pencil_brush_material_surface(View3DPanel, Panel):
         layout.use_property_split = True
 
 
-def draw_image_settings(layout, gpcolor, image, image_name, image_user):
-    layout.template_ID(gpcolor, image_name, open="image.open")
-    layout.prop(image, "source")
-
-    if image.source in ["SEQUENCE", "MOVIE"]:
-        col = layout.column(align=True)
-        row = col.row()
-        row.prop(image_user, "frame_duration")
-        row.operator("IMAGE_OT_match_movie_length", icon='FILE_REFRESH', text="")
-        col.prop(image_user, "frame_start")
-        col.prop(image_user, "frame_offset")
-
-        col.prop(image_user, "use_cyclic")
-        col.prop(image_user, "use_auto_refresh")
-
-    layout.template_colorspace_settings(image, "colorspace_settings")
-    layout.prop(image, "alpha_mode")
-
-
 class VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor(View3DPanel, Panel):
     bl_label = "Stroke"
     bl_parent_id = "VIEW3D_PT_tools_grease_pencil_brush_material_surface"
