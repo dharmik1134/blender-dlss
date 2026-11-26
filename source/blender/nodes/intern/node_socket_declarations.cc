@@ -868,7 +868,7 @@ bNodeSocket &Closure::build(bNodeTree &ntree, bNode &node) const
                                                      this->identifier.ref(),
                                                      this->name.ref());
   this->set_common_flags(socket);
-  bNodeSocketValueClosure &value = *(bNodeSocketValueClosure *)socket.default_value;
+  bNodeSocketValueClosure &value = *socket.default_value_typed<bNodeSocketValueClosure>();
   value.type = this->closure_type;
   if (this->default_curve_mapping) {
     value.curve_mapping = BKE_curvemapping_copy(this->default_curve_mapping.get());
