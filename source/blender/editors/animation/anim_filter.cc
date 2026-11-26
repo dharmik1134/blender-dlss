@@ -4350,20 +4350,13 @@ void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to)
 
 void sync_runtime(const AnimfilterSpaceRuntime &from, AnimfilterSpaceRuntime &to)
 {
-  /* Copying is much easier than to merge and try to resolve the `last_used` states. */
-  to.channel_states = from.channel_states;
-  /* We have to copy the last used too since it is compared to values baked into
-   * `channel_states`.  */
-  to.last_used = from.last_used;
   to.active_channel_ident = from.active_channel_ident;
-  if (to.channel_arena.has_value()) {
-    ChannelArena &arena = to.channel_arena.value();
-    for (SummaryChannel *summary : arena.summary_channels) {
-      summary->ui_state_map_set(&to.channel_states);
-    }
-    /* ChannelArena only takes the active channel identifier from the space on creation, and so if
-     * it already exists, it needs to be told about the new identifier. */
-    arena.active_channel_identifier_set(from.active_channel_ident);
+
+  /* Update the cached ChannelArena on the 'to' runtime. */
+  if (to.channel_arena) {
+    /* ChannelArena gets the active channel identifier on creation, so if it already exists, it
+     * needs to be told about the new one. */
+    to.channel_arena->active_channel_identifier_set(from.active_channel_ident);
   }
 }
 

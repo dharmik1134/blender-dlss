@@ -1338,6 +1338,13 @@ ChannelArenaHandle get_summary_tree_for_context(const bContext &C);
  */
 void sync_dopesheet(const bDopeSheet &from, bDopeSheet &to);
 
+/**
+ * Sync Anim filter runtime data between spaces.
+ *
+ * This function is used to sync between the Graph Editor and Dope Sheet. Animators want to set
+ * up different expanded/collapsed states per editor, so this function does not copy the channel UI
+ * states.
+ */
 void sync_runtime(const AnimfilterSpaceRuntime &from, AnimfilterSpaceRuntime &to);
 
 void sync_region_sizes(const ListBaseT<ARegion> &from, ListBaseT<ARegion> &to);
