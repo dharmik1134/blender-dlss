@@ -560,8 +560,8 @@ class Context : public compositor::Context {
       gpu::Texture *pass_texture = IMB_acquire_gpu_texture(
           __func__,
           render_pass->ibuf,
-          GPUTextureCreateFlags::HighBitDepth | GPUTextureCreateFlags::Premultiplied,
-          true);
+          GPUTextureCreateFlags::HighBitDepth | GPUTextureCreateFlags::Premultiplied |
+              GPUTextureCreateFlags::EnsureThreadSafety);
       render->result_has_gpu_texture_caches = true;
       pass_data.set_precision(compositor::Result::precision(GPU_texture_format(pass_texture)));
       pass_data.share_data(pass_texture);

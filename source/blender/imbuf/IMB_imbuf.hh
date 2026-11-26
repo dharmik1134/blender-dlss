@@ -627,6 +627,12 @@ enum class GPUTextureCreateFlags : uint8_t {
   LimitSize = 1 << 2,
   /** Allow generation of mipmaps. */
   EnableMipmaps = 1 << 3,
+  /**
+   * Protect access to the GPU texture of the image buffer from multiple threads by waiting and
+   * signaling for completed texture updates. This incurs GPU synchronization overhead and thus
+   * should only be requested in thread-safety is a concern in practice.
+   */
+  EnsureThreadSafety = 1 << 4,
 };
 ENUM_OPERATORS(GPUTextureCreateFlags)
 
@@ -638,15 +644,11 @@ gpu::Texture *IMB_create_gpu_texture(const char *name, ImBuf *ibuf, GPUTextureCr
 /* Acquire the GPU texture of the image buffer, creating it if it does not exist yet (with
  * #IMB_create_gpu_texture), and return an owned reference to it.
  *
- * If #should_sync_updates is true, acquisition is assumed to be non-thread-safe and updates will
- * be signaled/waited on for thread safety.
- *
  * If #try_only is true, the texture is not created and null is returned when it does not exist
  * yet. */
 gpu::Texture *IMB_acquire_gpu_texture(const char *name,
                                       ImBuf *ibuf,
                                       GPUTextureCreateFlags texture_create_flags,
-                                      bool should_sync_updates,
                                       bool try_only = false);
 
 gpu::TextureFormat IMB_gpu_get_texture_format(const ImBuf *ibuf,

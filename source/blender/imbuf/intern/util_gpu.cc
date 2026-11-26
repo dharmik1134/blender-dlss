@@ -761,10 +761,8 @@ static void imb_gpu_texture_signal_update(ImBuf *image_buffer)
   GPU_flush();
 }
 
-/* See IMB_acquire_gpu_texture for the meaning of should_sync_updates. */
 static void imb_gpu_texture_apply_partial_updates(ImBuf *ibuf,
-                                                  const bool use_premult,
-                                                  const bool should_sync_updates)
+                                                  const GPUTextureCreateFlags texture_create_flags)
 {
   if (ibuf->byte_data() == nullptr && ibuf->float_data() == nullptr) {
     return;
@@ -781,7 +779,7 @@ static void imb_gpu_texture_apply_partial_updates(ImBuf *ibuf,
       ibuf->gpu.texture = nullptr;
       ibuf->gpu.flag &= ~IMB_GPU_LOAD_FAILED;
       break;
-    case Changes::Kind::Partial:
+    case Changes::Kind::Partial: {
       /* A compressed texture can't be updated in place, need to recreate. */
       if (GPU_texture_has_compressed_format(ibuf->gpu.texture)) {
         GPU_texture_free(ibuf->gpu.texture);
@@ -789,13 +787,16 @@ static void imb_gpu_texture_apply_partial_updates(ImBuf *ibuf,
         ibuf->gpu.flag &= ~IMB_GPU_LOAD_FAILED;
         break;
       }
+      const bool use_premultiply = flag_is_set(texture_create_flags,
+                                               GPUTextureCreateFlags::Premultiplied);
       IMB_gpu_texture_apply_partial_update(
-          ibuf->gpu.texture, ibuf, use_premult, changes, -1, int2(0), int2(0));
-      if (should_sync_updates) {
+          ibuf->gpu.texture, ibuf, use_premultiply, changes, -1, int2(0), int2(0));
+      if (flag_is_set(texture_create_flags, GPUTextureCreateFlags::EnsureThreadSafety)) {
         imb_gpu_texture_signal_update(ibuf);
       }
       ibuf->gpu.partial_update_changeset_id = new_changeset_id;
       break;
+    }
     case Changes::Kind::None:
       ibuf->gpu.partial_update_changeset_id = new_changeset_id;
       break;
@@ -805,7 +806,6 @@ static void imb_gpu_texture_apply_partial_updates(ImBuf *ibuf,
 gpu::Texture *IMB_acquire_gpu_texture(const char *name,
                                       ImBuf *ibuf,
                                       const GPUTextureCreateFlags texture_create_flags,
-                                      const bool should_sync_updates,
                                       bool try_only)
 {
   if (ibuf == nullptr || (ibuf->byte_data() == nullptr && ibuf->float_data() == nullptr &&
@@ -816,14 +816,11 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
 
   std::scoped_lock lock(ibuf->gpu.mutex);
   if (ibuf->gpu.texture != nullptr) {
-    imb_gpu_texture_apply_partial_updates(
-        ibuf,
-        flag_is_set(texture_create_flags, GPUTextureCreateFlags::Premultiplied),
-        should_sync_updates);
+    imb_gpu_texture_apply_partial_updates(ibuf, texture_create_flags);
     if (ibuf->gpu.texture != nullptr) {
       ibuf->gpu.lastused = BLI_time_now_seconds_i();
       GPU_texture_ref(ibuf->gpu.texture);
-      if (should_sync_updates) {
+      if (flag_is_set(texture_create_flags, GPUTextureCreateFlags::EnsureThreadSafety)) {
         imb_gpu_texture_wait_update(ibuf);
       }
       return ibuf->gpu.texture;
@@ -853,7 +850,7 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
   ibuf->gpu.texture = tex;
   ibuf->gpu.lastused = BLI_time_now_seconds_i();
   GPU_texture_ref(tex);
-  if (should_sync_updates) {
+  if (flag_is_set(texture_create_flags, GPUTextureCreateFlags::EnsureThreadSafety)) {
     imb_gpu_texture_signal_update(ibuf);
   }
 

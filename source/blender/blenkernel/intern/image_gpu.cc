@@ -548,9 +548,9 @@ static ImageGPUTextures image_get_gpu_texture_tiled(Image *ima,
 
   /* Acquire textures if they exist. */
   result.texture = IMB_acquire_gpu_texture(
-      ima->id.name + 2, atlas_ibuf, GPUTextureCreateFlags::EnableMipmaps, false, true);
+      ima->id.name + 2, atlas_ibuf, GPUTextureCreateFlags::EnableMipmaps, true);
   result.tile_mapping = IMB_acquire_gpu_texture(
-      ima->id.name + 2, mapping_ibuf, GPUTextureCreateFlags::EnableMipmaps, false, true);
+      ima->id.name + 2, mapping_ibuf, GPUTextureCreateFlags::EnableMipmaps, true);
 
   if (try_only || (result.texture != nullptr && result.tile_mapping != nullptr)) {
     IMB_freeImBuf(atlas_ibuf);
@@ -666,9 +666,14 @@ static ImageGPUTextures image_get_gpu_texture_single(Image *ima,
       texture_create_flags |= GPUTextureCreateFlags::Premultiplied;
     }
 
-    const bool should_sync_updates = use_viewers;
+    /* Ensure acquisition of render results and viewers is thread safe because they are accessed by
+     * the image engine and compositor at the same time from different threads. */
+    if (use_viewers && ima->source == IMA_SRC_VIEWER) {
+      texture_create_flags |= GPUTextureCreateFlags::EnsureThreadSafety;
+    }
+
     gpu::Texture *tex = IMB_acquire_gpu_texture(
-        ima->id.name + 2, ibuf, texture_create_flags, should_sync_updates, try_only);
+        ima->id.name + 2, ibuf, texture_create_flags, try_only);
     if (tex) {
       GPU_texture_original_size_set(tex, ibuf->x, ibuf->y);
       image_gpu_clear_load_error(ima);
@@ -696,7 +701,7 @@ static ImageGPUTextures image_get_gpu_texture_single(Image *ima,
     image_gpu_log_load_error_once(ima, iuser, error);
     ImBuf *error_ibuf = image_gpu_error_imbuf_ensure();
     result.texture = IMB_acquire_gpu_texture(
-        ima->id.name + 2, error_ibuf, GPUTextureCreateFlags::EnableMipmaps, false);
+        ima->id.name + 2, error_ibuf, GPUTextureCreateFlags::EnableMipmaps);
   }
 
   return result;
