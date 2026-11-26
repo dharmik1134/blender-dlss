@@ -3566,14 +3566,15 @@ static void rna_def_brush(BlenderRNA *brna)
                            "used to sample the color to blend in wet paint");
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
-  prop = RNA_def_property(srna, "blur_radius_factor", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_float_sdna(prop, nullptr, "blur_radius_factor");
-  RNA_def_property_range(prop, 0.01f, 1.0f);
-  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.001, 3);
+  prop = RNA_def_property(srna, "blur_voxel_size", PROP_FLOAT, PROP_DISTANCE);
+  RNA_def_property_float_sdna(prop, nullptr, "blur_voxel_size");
+  RNA_def_property_range(prop, 0.0f, FLT_MAX);
+  RNA_def_property_ui_range(prop, 0.0001, 2, 0.1, 3);
+  RNA_def_property_ui_scale_type(prop, PROP_SCALE_LOG);
   RNA_def_property_ui_text(
       prop,
-      "Blur Radius",
-      "Ratio between the brush radius and the relative sample size of a voxel");
+      "Blur Voxel Size",
+      "Size of the voxel grid for blurring");
   RNA_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = RNA_def_property(srna, "stencil_pos", PROP_FLOAT, PROP_XYZ);

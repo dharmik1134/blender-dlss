@@ -683,7 +683,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
       mode_data->nodes_in_grid.reinitialize(nodes_num);
       mode_data->nodes_in_grid.fill(false);
     }
-    const float cell_size = ss.cache->radius * brush.blur_radius_factor;
+    const float cell_size = brush.blur_voxel_size;
 
     if (mode_data->color_grid == nullptr) {
       mode_data->color_grid = std::make_unique<bke::pbvh::pixels::PaintHashGrid>(bounds_get(pbvh),

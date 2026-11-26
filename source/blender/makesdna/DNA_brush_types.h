@@ -334,7 +334,7 @@ struct Brush {
   float normal_radius_factor = 0.5f;
   float area_radius_factor = 0.5f;
   float wet_paint_radius_factor = 0.5f;
-  float blur_radius_factor = 0.5f;
+  float blur_voxel_size = 0.5f;
 
   float plane_trim = 0.5f;
   /** Affectable height of brush (layer height for layer tool, i.e.). */
