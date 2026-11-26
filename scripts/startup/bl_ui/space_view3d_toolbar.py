@@ -2155,7 +2155,11 @@ class VIEW3D_PT_tools_grease_pencil_v3_brush_post_processing(View3DPanel, Panel)
         col.separator()
 
         col1 = col.column(align=True)
-        col1.prop(gp_settings, "use_settings_autounion")
+        col1.prop(gp_settings, "use_settings_auto_boolean")
+
+        row = col1.row(align=True)
+        row.enabled = gp_settings.use_settings_auto_boolean
+        row.prop(gp_settings, "auto_boolean_mode")
 
         col.separator()
 

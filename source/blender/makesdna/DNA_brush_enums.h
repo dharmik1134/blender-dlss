@@ -63,7 +63,7 @@ enum eGPDbrush_Flag : int {
   GP_BRUSH_USE_CYCLIC_STROKE = (1 << 23),
   /* Post process union the newly drawn stroke with any others that have the same material or
      vertex color. */
-  GP_BRUSH_AUTOUNION = (1 << 24),
+  GP_BRUSH_AUTO_BOOLEAN = (1 << 24),
 };
 ENUM_OPERATORS(eGPDbrush_Flag)
 
@@ -132,6 +132,14 @@ enum eGP_FillLayerModes : short {
 enum eGP_FillSolver {
   GP_FILL_SOLVER_DELAUNAY = 0,
   GP_FILL_SOLVER_PIXEL = 1,
+};
+
+/* BrushGpencilSettings->auto_boolean_mode */
+enum eGP_AutoBooleanMode : int8_t {
+  GP_BOOLEAN_UNION = 0,
+  GP_BOOLEAN_UNION_WITH_CUT = 1,
+  GP_BOOLEAN_FLATTEN = 2,
+  GP_BOOLEAN_FLATTEN_WITH_UNION = 3,
 };
 
 /* BrushGpencilSettings->gp_eraser_mode */

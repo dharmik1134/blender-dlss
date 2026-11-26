@@ -1703,13 +1703,14 @@ static void convert_stroke_type(bke::greasepencil::Drawing &drawing,
   }
 }
 
-static void auto_union_fill(bke::greasepencil::Drawing &drawing,
-                            Object &object,
-                            bke::greasepencil::Layer &active_layer,
-                            const ARegion *region,
-                            RegionView3D *rv3d,
-                            const int active_curve,
-                            bool *r_converted)
+static void auto_boolean_fill(bke::greasepencil::Drawing &drawing,
+                              Object &object,
+                              bke::greasepencil::Layer &active_layer,
+                              const ARegion *region,
+                              RegionView3D *rv3d,
+                              const eGP_AutoBooleanMode boolean_mode,
+                              const int active_curve,
+                              bool *r_converted)
 {
   using namespace ed::greasepencil;
 
@@ -1728,69 +1729,73 @@ static void auto_union_fill(bke::greasepencil::Drawing &drawing,
     return;
   }
 
-  boolean::CurveBooleanOpParameters op_params;
-  op_params.boolean_mode = boolean::Operation::Union;
-  op_params.fill_rule = boolean::FillRule::OddEven;
-  op_params.keep_caps = true;
-  op_params.skip_clipping_attributes = false;
-  op_params.separate_islands = false;
-  op_params.self_intersect = false;
-
   auto project_fn = [&](const float3 &position) {
     return ED_view3d_project_float_v2_m4(region, position, projection);
   };
 
-  const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id", bke::AttrDomain::Curve);
-  const VArray<int> materials = *curves.attributes().lookup<int>("material_index",
-                                                                 bke::AttrDomain::Curve);
-  const VArray<ColorGeometry4f> fill_colors = drawing.fill_colors();
-
-  const int material_index = materials[active_curve];
-  const ColorGeometry4f fill_color = fill_colors[active_curve];
-
-  const OffsetIndices<int> points_by_curve = curves.points_by_curve();
-  Array<float2> src_positions_2d(curves.points_num());
-  const Span<float3> positions = curves.positions();
-  for (const int i : curves.points_range()) {
-    src_positions_2d[i] = project_fn(positions[i]);
-  }
-
-  Array<Bounds<float2>> screen_space_bbox(curves.curves_num());
-  threading::parallel_for(points_by_curve.index_range(), 512, [&](const IndexRange curves_i) {
-    for (const int curve_i : curves_i) {
-      const IndexRange points_i = points_by_curve[curve_i];
-      screen_space_bbox[curve_i] = *bounds::min_max(src_positions_2d.as_span().slice(points_i));
+  auto get_close_curves = [&](const IndexMask &mask, const int active_curve) {
+    const OffsetIndices<int> points_by_curve = curves.points_by_curve();
+    Array<float2> src_positions_2d(curves.points_num());
+    const Span<float3> positions = curves.positions();
+    for (const int i : curves.points_range()) {
+      src_positions_2d[i] = project_fn(positions[i]);
     }
-  });
 
-  const Bounds<float2> bbox_j = screen_space_bbox.last();
+    Array<Bounds<float2>> screen_space_bbox(curves.curves_num());
+    threading::parallel_for(points_by_curve.index_range(), 512, [&](const IndexRange curves_i) {
+      for (const int curve_i : curves_i) {
+        const IndexRange points_i = points_by_curve[curve_i];
+        screen_space_bbox[curve_i] = *bounds::min_max(src_positions_2d.as_span().slice(points_i));
+      }
+    });
 
-  const IndexMask curves_to_union = IndexMask::from_predicate(
-      strokes, memory, [&](const int curve_i) {
-        /* Don't union with strokes. */
-        if (fill_ids[curve_i] == 0) {
-          return false;
-        }
+    const Bounds<float2> bbox_j = screen_space_bbox[active_curve];
 
-        /* Must be the same material. */
-        if (materials[curve_i] != material_index) {
-          return false;
-        }
+    return IndexMask::from_predicate(mask, memory, [&](const int curve_i) {
+      const Bounds<float2> bbox_i = screen_space_bbox[curve_i];
 
-        /* Fill color must be the same. */
-        if (math::distance(float4(fill_color), float4(fill_colors[curve_i])) > 0.01f) {
-          return false;
-        }
+      /* Only union to curves that are close. */
+      if (!bounds::intersect(bbox_i, bbox_j).has_value()) {
+        return false;
+      }
 
-        const Bounds<float2> bbox_i = screen_space_bbox[curve_i];
+      return true;
+    });
+  };
 
-        /* Only union to curves that are close. */
-        if (!bounds::intersect(bbox_i, bbox_j).has_value()) {
-          return false;
-        }
+  const IndexMask editable_and_close_curves = get_close_curves(strokes, active_curve);
 
-        return true;
-      });
+  auto get_same_color_curves = [&](const IndexMask &mask, const int active_curve) {
+    const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id",
+                                                                  bke::AttrDomain::Curve);
+    const VArray<int> materials = *curves.attributes().lookup<int>("material_index",
+                                                                   bke::AttrDomain::Curve);
+    const VArray<ColorGeometry4f> fill_colors = drawing.fill_colors();
+
+    const int material_index = materials[active_curve];
+    const ColorGeometry4f fill_color = fill_colors[active_curve];
+
+    return IndexMask::from_predicate(mask, memory, [&](const int curve_i) {
+      /* Don't union with strokes. */
+      if (fill_ids[curve_i] == 0) {
+        return false;
+      }
+
+      /* Must be the same material. */
+      if (materials[curve_i] != material_index) {
+        return false;
+      }
+
+      /* Fill color must be the same. */
+      if (math::distance(float4(fill_color), float4(fill_colors[curve_i])) > 0.01f) {
+        return false;
+      }
+
+      return true;
+    });
+  };
+
+  const IndexMask curves_to_union = get_same_color_curves(editable_and_close_curves, active_curve);
 
   /* WORKAROUND. Currently only poly curves are supported. Convert any curve close to the new shape
    * to poly. */
@@ -1810,16 +1815,226 @@ static void auto_union_fill(bke::greasepencil::Drawing &drawing,
     }
   }
 
+  const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id", bke::AttrDomain::Curve);
   const bke::greasepencil::ShapeData shapes_data = bke::greasepencil::shapes_from_fill_ids(
       fill_ids, curves.curves_num());
 
   const GroupedSpan<int> shapes = shapes_data.shapes();
-  const IndexMask shapes_to_union = bke::greasepencil::curves_mask_to_shapes(
-      curves_to_union, shapes, memory);
 
-  const boolean::CurveBooleanResult result = boolean::curve_boolean(
-      op_params, curves, project_fn, shapes, shapes_to_union, {});
-  curves = result.curves;
+  if (boolean_mode == GP_BOOLEAN_UNION) {
+    boolean::CurveBooleanOpParameters op_params;
+    op_params.boolean_mode = boolean::Operation::Union;
+    op_params.fill_rule = boolean::FillRule::OddEven;
+    op_params.keep_caps = true;
+    op_params.skip_clipping_attributes = false;
+    op_params.separate_islands = true;
+    op_params.self_intersect = false;
+
+    const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+        curves_to_union, shapes, memory);
+
+    const boolean::CurveBooleanResult result = boolean::curve_boolean(
+        op_params, curves, project_fn, shapes, editable_shapes, {});
+    curves = result.curves;
+  }
+
+  if (boolean_mode == GP_BOOLEAN_UNION_WITH_CUT) {
+    {
+      boolean::CurveBooleanOpParameters op_params;
+      op_params.boolean_mode = boolean::Operation::Difference;
+      op_params.fill_rule = boolean::FillRule::OddEven;
+      op_params.keep_caps = true;
+      op_params.skip_clipping_attributes = false;
+      op_params.separate_islands = true;
+      op_params.self_intersect = false;
+
+      const int first = curves_to_union.first();
+
+      IndexMask editable_curves = IndexMask::from_difference(
+          editable_and_close_curves, curves_to_union, memory);
+      editable_curves = editable_curves.slice_content(
+          IndexRange::from_begin_end(first, curves.curves_num()));
+
+      const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+          editable_curves, shapes, memory);
+
+      const IndexMask clipping_shapes = IndexRange::from_single(shapes.index_range().last());
+
+      /* Create a copy of the active curve. */
+      const bke::CurvesGeometry arc_active_curve = bke::curves_copy_curve_selection(
+          curves, IndexRange::from_single(active_curve), {});
+
+      const boolean::CurveBooleanResult result = boolean::curve_boolean(
+          op_params, curves, project_fn, shapes, editable_shapes, clipping_shapes);
+      curves = result.curves;
+
+      Curves *curves_0 = bke::curves_new_nomain(std::move(curves));
+      Curves *curves_1 = bke::curves_new_nomain(std::move(arc_active_curve));
+      std::array<bke::GeometrySet, 2> geometry_sets;
+      // if (on_back) {
+      //   geometry_sets = {bke::GeometrySet::from_curves(strokes),
+      //                    bke::GeometrySet::from_curves(other_curves)};
+      // }
+      // else {
+      //   geometry_sets = {bke::GeometrySet::from_curves(other_curves),
+      //                    bke::GeometrySet::from_curves(strokes)};
+      // }
+
+      geometry_sets = {bke::GeometrySet::from_curves(curves_0),
+                       bke::GeometrySet::from_curves(curves_1)};
+
+      curves =
+          geometry::join_geometries(geometry_sets, {}).get_curves_for_write()->geometry.wrap();
+    }
+    {
+      boolean::CurveBooleanOpParameters op_params;
+      op_params.boolean_mode = boolean::Operation::Union;
+      op_params.fill_rule = boolean::FillRule::OddEven;
+      op_params.keep_caps = true;
+      op_params.skip_clipping_attributes = false;
+      op_params.separate_islands = true;
+      op_params.self_intersect = false;
+
+      const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id",
+                                                                    bke::AttrDomain::Curve);
+      const bke::greasepencil::ShapeData shapes_data = bke::greasepencil::shapes_from_fill_ids(
+          fill_ids, curves.curves_num());
+
+      const GroupedSpan<int> shapes = shapes_data.shapes();
+
+      /* TODO. */
+      const IndexMask editable_curves = curves.curves_range();
+
+      const int active_curve = curves.curves_range().last();
+
+      const IndexMask editable_and_close_curves = get_close_curves(editable_curves, active_curve);
+      const IndexMask curves_to_union = get_same_color_curves(editable_and_close_curves,
+                                                              active_curve);
+
+      const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+          curves_to_union, shapes, memory);
+
+      const boolean::CurveBooleanResult result = boolean::curve_boolean(
+          op_params, curves, project_fn, shapes, editable_shapes, {});
+      curves = result.curves;
+    }
+  }
+
+  if (boolean_mode == GP_BOOLEAN_FLATTEN) {
+    boolean::CurveBooleanOpParameters op_params;
+    op_params.boolean_mode = boolean::Operation::Difference;
+    op_params.fill_rule = boolean::FillRule::OddEven;
+    op_params.keep_caps = true;
+    op_params.skip_clipping_attributes = false;
+    op_params.separate_islands = true;
+    op_params.self_intersect = false;
+
+    const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+        editable_and_close_curves, shapes, memory);
+
+    const IndexMask clipping_shapes = IndexRange::from_single(shapes.index_range().last());
+
+    /* Create a copy of the active curve. */
+    const bke::CurvesGeometry arc_active_curve = bke::curves_copy_curve_selection(
+        curves, IndexRange::from_single(active_curve), {});
+
+    const boolean::CurveBooleanResult result = boolean::curve_boolean(
+        op_params, curves, project_fn, shapes, editable_shapes, clipping_shapes);
+    curves = result.curves;
+
+    Curves *curves_0 = bke::curves_new_nomain(std::move(curves));
+    Curves *curves_1 = bke::curves_new_nomain(std::move(arc_active_curve));
+    std::array<bke::GeometrySet, 2> geometry_sets;
+    // if (on_back) {
+    //   geometry_sets = {bke::GeometrySet::from_curves(strokes),
+    //                    bke::GeometrySet::from_curves(other_curves)};
+    // }
+    // else {
+    //   geometry_sets = {bke::GeometrySet::from_curves(other_curves),
+    //                    bke::GeometrySet::from_curves(strokes)};
+    // }
+
+    geometry_sets = {bke::GeometrySet::from_curves(curves_0),
+                     bke::GeometrySet::from_curves(curves_1)};
+
+    curves = geometry::join_geometries(geometry_sets, {}).get_curves_for_write()->geometry.wrap();
+  }
+
+  if (boolean_mode == GP_BOOLEAN_FLATTEN_WITH_UNION) {
+    {
+      boolean::CurveBooleanOpParameters op_params;
+      op_params.boolean_mode = boolean::Operation::Difference;
+      op_params.fill_rule = boolean::FillRule::OddEven;
+      op_params.keep_caps = true;
+      op_params.skip_clipping_attributes = false;
+      op_params.separate_islands = true;
+      op_params.self_intersect = false;
+
+      const IndexMask editable_curves = IndexMask::from_difference(
+          editable_and_close_curves, curves_to_union, memory);
+
+      const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+          editable_curves, shapes, memory);
+
+      const IndexMask clipping_shapes = IndexRange::from_single(shapes.index_range().last());
+
+      /* Create a copy of the active curve. */
+      const bke::CurvesGeometry arc_active_curve = bke::curves_copy_curve_selection(
+          curves, IndexRange::from_single(active_curve), {});
+
+      const boolean::CurveBooleanResult result = boolean::curve_boolean(
+          op_params, curves, project_fn, shapes, editable_shapes, clipping_shapes);
+      curves = result.curves;
+
+      Curves *curves_0 = bke::curves_new_nomain(std::move(curves));
+      Curves *curves_1 = bke::curves_new_nomain(std::move(arc_active_curve));
+      std::array<bke::GeometrySet, 2> geometry_sets;
+      // if (on_back) {
+      //   geometry_sets = {bke::GeometrySet::from_curves(strokes),
+      //                    bke::GeometrySet::from_curves(other_curves)};
+      // }
+      // else {
+      //   geometry_sets = {bke::GeometrySet::from_curves(other_curves),
+      //                    bke::GeometrySet::from_curves(strokes)};
+      // }
+
+      geometry_sets = {bke::GeometrySet::from_curves(curves_0),
+                       bke::GeometrySet::from_curves(curves_1)};
+
+      curves =
+          geometry::join_geometries(geometry_sets, {}).get_curves_for_write()->geometry.wrap();
+    }
+    {
+      const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id",
+                                                                    bke::AttrDomain::Curve);
+      const bke::greasepencil::ShapeData shapes_data = bke::greasepencil::shapes_from_fill_ids(
+          fill_ids, curves.curves_num());
+
+      const GroupedSpan<int> shapes = shapes_data.shapes();
+
+      boolean::CurveBooleanOpParameters op_params;
+      op_params.boolean_mode = boolean::Operation::Union;
+      op_params.fill_rule = boolean::FillRule::OddEven;
+      op_params.keep_caps = true;
+      op_params.skip_clipping_attributes = false;
+      op_params.separate_islands = true;
+      op_params.self_intersect = false;
+
+      /* TODO. */
+      const IndexMask editable_curves = curves.curves_range();
+
+      const IndexMask editable_and_close_curves = get_close_curves(editable_curves, active_curve);
+      const IndexMask curves_to_union = get_same_color_curves(editable_and_close_curves,
+                                                              curves.curves_range().last());
+
+      const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+          curves_to_union, shapes, memory);
+
+      const boolean::CurveBooleanResult result = boolean::curve_boolean(
+          op_params, curves, project_fn, shapes, editable_shapes, {});
+      curves = result.curves;
+    }
+  }
 }
 
 void PaintOperation::on_stroke_done(const bContext &C)
@@ -1909,9 +2124,16 @@ void PaintOperation::on_stroke_done(const bContext &C)
       convert_stroke_type(
           drawing, active_curve, settings->conversion_threshold, settings->curve_type);
     }
-    if ((settings->flag & GP_BRUSH_AUTOUNION) != 0) {
+    if (use_fill && (settings->flag & GP_BRUSH_AUTO_BOOLEAN) != 0) {
       bool converted = false;
-      auto_union_fill(drawing, *object_, active_layer, region, rv3d, active_curve, &converted);
+      auto_boolean_fill(drawing,
+                        *object_,
+                        active_layer,
+                        region,
+                        rv3d,
+                        settings->auto_boolean_mode,
+                        active_curve,
+                        &converted);
 
       active_curves = IndexRange::from_single(drawing.strokes().curves_range().last());
     }

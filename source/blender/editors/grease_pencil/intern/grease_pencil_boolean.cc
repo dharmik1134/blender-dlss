@@ -838,6 +838,37 @@ static BooleanData execute_boolean_union(const CurveBooleanOpParameters op_param
 
   IndexMaskMemory memory;
 
+  if (editable_shapes.is_empty()) {
+    /* Copy over all of the shapes. */
+    for (const int shape_i : shapes.index_range()) {
+      BooleanData data;
+      data.segment_offsets.append(0);
+
+      const Span<int> shape = shapes[shape_i];
+      for (const int pos_j : shape.index_range()) {
+        const int curve_j = shape[pos_j];
+
+        data.segments.append(
+            Segment::from_curve(curve_j, points_by_curve[curve_j], is_cyclic[curve_j]));
+        data.cyclic.append(is_cyclic[curve_j]);
+        data.segment_offsets.append(pos_j + 1);
+        data.segment_reversed.append(false);
+      }
+
+      const int subj_first_curve = shape.first();
+      data_all.append_data(data, subj_first_curve);
+    }
+
+    const OffsetIndices<int> dst_segments_by_curve = OffsetIndices<int>(data_all.segment_offsets);
+
+    data_all.is_segments_clipping = Array<bool>(data_all.segments.size(), false);
+    data_all.dst_to_src_curves = Array<int>(dst_segments_by_curve.size());
+    array_utils::fill_index_range(data_all.dst_to_src_curves.as_mutable_span());
+    data_all.unchanged_curves = Array<bool>(data_all.segments.size(), true);
+
+    return data_all;
+  }
+
   /* Split the shapes into the ones before the first editable and all the ones after. */
   const int first_union_shape_i = editable_shapes.first();
   const IndexMask non_editable_first_shapes = IndexRange(first_union_shape_i);
