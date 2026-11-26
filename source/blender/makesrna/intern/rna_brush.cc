@@ -2035,7 +2035,9 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_AUTO_BOOLEAN);
   RNA_def_property_boolean_default(prop, false);
   RNA_def_property_ui_text(
-      prop, "Auto-Boolean", "Apply a boolean operation on the newly drawn fills");
+      prop,
+      "Auto-Boolean",
+      "Apply a boolean operation on the new fills (Only apply within the layer)");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
 
