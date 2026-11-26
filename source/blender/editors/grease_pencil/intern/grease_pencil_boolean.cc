@@ -558,12 +558,6 @@ enum class IntersectionType : int8_t {
   V_Overlap,
 };
 
-/* TODO. */
-static float A(const float2 P, const float2 Q, const float2 R)
-{
-  return (Q.x - P.x) * (R.y - P.y) - (Q.y - P.y) * (R.x - P.x);
-}
-
 /**
  * Get the intersection type of 2 half-open edges. Any intersection that is exactly on the second
  * point (P2 or Q2) will be ignored. This is done to prevent double points from being created.
@@ -575,10 +569,10 @@ static IntersectionType intersect(const float2 &P1,
                                   float *r_alpha_P,
                                   float *r_alpha_Q)
 {
-  const float A_P1_Q1_Q2 = A(P1, Q1, Q2);
-  const float A_P2_Q1_Q2 = A(P2, Q1, Q2);
-  const float A_Q1_P1_P2 = A(Q1, P1, P2);
-  const float A_Q2_P1_P2 = A(Q2, P1, P2);
+  const float A_P1_Q1_Q2 = cross_tri_v2(P1, Q1, Q2);
+  const float A_P2_Q1_Q2 = cross_tri_v2(P2, Q1, Q2);
+  const float A_Q1_P1_P2 = cross_tri_v2(Q1, P1, P2);
+  const float A_Q2_P1_P2 = cross_tri_v2(Q2, P1, P2);
 
   if (is_close(A_P1_Q1_Q2, 0.0f, epsilon_cross) && is_close(A_P2_Q1_Q2, 0.0f, epsilon_cross) &&
       is_close(A_Q1_P1_P2, 0.0f, epsilon_cross) && is_close(A_Q2_P1_P2, 0.0f, epsilon_cross))
