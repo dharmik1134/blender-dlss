@@ -377,22 +377,18 @@ static EnumPropertyItem rna_enum_gpencil_fill_solver_items[] = {
     {0, nullptr, 0, nullptr, nullptr}};
 
 static EnumPropertyItem rna_enum_gpencil_auto_boolean_mode_items[] = {
-    {GP_BOOLEAN_UNION,
-     "UNION",
-     0,
-     "Union",
-     "Join together any curves that share the same material and vertex color"},
+    {GP_BOOLEAN_UNION, "UNION", 0, "Union", "Join together any fills that share the same color"},
     {GP_BOOLEAN_UNION_WITH_CUT,
      "UNION_WITH_CUT",
      0,
      "Union with cut",
-     "Join together any curves with the same color and subtract from any curve in the way"},
-    {GP_BOOLEAN_FLATTEN, "FLATTEN", 0, "Flatten", "Remove all curves under the newly drawn"},
+     "Join together any fills with the same color and subtract from any others in the way"},
+    {GP_BOOLEAN_FLATTEN, "FLATTEN", 0, "Flatten", "Remove all fills under the newly drawn fill"},
     {GP_BOOLEAN_FLATTEN_WITH_UNION,
      "FLATTEN_WITH_UNION",
      0,
      "Flatten with union",
-     "Remove all curves under the newly drawn and join with any of the same color"},
+     "Remove all fills under the newly drawn fill and join with any of the same color"},
     {0, nullptr, 0, nullptr, nullptr}};
 
 static EnumPropertyItem rna_enum_gpencil_brush_modes_items[] = {
@@ -2001,7 +1997,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   prop = RNA_def_property(srna, "auto_boolean_mode", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "auto_boolean_mode");
   RNA_def_property_enum_items(prop, rna_enum_gpencil_auto_boolean_mode_items);
-  RNA_def_property_ui_text(prop, "Boolean Mode", "Method used for when auto boolean is used");
+  RNA_def_property_ui_text(prop, "Boolean Mode", "Method used for auto boolean");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
 
@@ -2039,7 +2035,7 @@ static void rna_def_gpencil_options(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", GP_BRUSH_AUTO_BOOLEAN);
   RNA_def_property_boolean_default(prop, false);
   RNA_def_property_ui_text(
-      prop, "Auto-Boolean", "Apply an boolean operation on the newly created fills");
+      prop, "Auto-Boolean", "Apply a boolean operation on the newly drawn fills");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, 0, "rna_BrushGpencilSettings_update");
 
