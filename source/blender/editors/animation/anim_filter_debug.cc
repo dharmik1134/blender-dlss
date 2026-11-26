@@ -2,6 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BKE_lib_id.hh"
+#include "BKE_main_idmap.hh"
+
 #include "ED_anim_filter_debug.hh"
 
 namespace blender::ed::animfilter {
@@ -145,6 +148,38 @@ std::ostream &operator<<(std::ostream &stream, const GroupingParameters &params)
   }
   stream << "use_minimal_grouping=" << params.use_minimal_grouping << ")";
   return stream;
+}
+
+static void channel_ident_stream_to(std::ostream &stream,
+                                    const ChannelIdentifier &chan,
+                                    const ID *owner_id)
+{
+  stream << "[";
+  if (chan.owner_session_uid == MAIN_ID_SESSION_UID_UNSET) {
+    stream << "-no-owner-";
+  }
+  else if (owner_id) {
+    stream << owner_id->name;
+  }
+  else {
+    stream << "-stale-" << chan.owner_session_uid << "-";
+  }
+
+  stream << " ";
+  stream << chan.source_rna_path;
+  stream << "]";
+}
+
+void ChannelIdentifier::stream_to(std::ostream &stream, Main *bmain) const
+{
+  const ID *owner_id = BKE_libblock_find_session_uid(bmain, this->owner_session_uid);
+  channel_ident_stream_to(stream, *this, owner_id);
+}
+
+void ChannelIdentifier::stream_to(std::ostream &stream, IDNameLib_Map *idmap) const
+{
+  const ID *owner_id = BKE_main_idmap_lookup_uid(idmap, this->owner_session_uid);
+  channel_ident_stream_to(stream, *this, owner_id);
 }
 
 }  // namespace blender::ed::animfilter

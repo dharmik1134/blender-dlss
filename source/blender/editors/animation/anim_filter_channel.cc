@@ -29,7 +29,6 @@
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
-#include "BKE_main_idmap.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_anim_filter.hh"
@@ -417,38 +416,6 @@ uint64_t ChannelIdentifier::hash() const
 {
   return get_default_hash(
       this->owner_session_uid, this->source_rna_path.items, this->parent_session_uid);
-}
-
-static void channel_ident_stream_to(std::ostream &stream,
-                                    const ChannelIdentifier &chan,
-                                    const ID *owner_id)
-{
-  stream << "[";
-  if (chan.owner_session_uid == MAIN_ID_SESSION_UID_UNSET) {
-    stream << "-no-owner-";
-  }
-  else if (owner_id) {
-    stream << owner_id->name;
-  }
-  else {
-    stream << "-stale-" << chan.owner_session_uid << "-";
-  }
-
-  stream << " ";
-  stream << chan.source_rna_path;
-  stream << "]";
-}
-
-void ChannelIdentifier::stream_to(std::ostream &stream, Main *bmain) const
-{
-  const ID *owner_id = BKE_libblock_find_session_uid(bmain, this->owner_session_uid);
-  channel_ident_stream_to(stream, *this, owner_id);
-}
-
-void ChannelIdentifier::stream_to(std::ostream &stream, IDNameLib_Map *idmap) const
-{
-  const ID *owner_id = BKE_main_idmap_lookup_uid(idmap, this->owner_session_uid);
-  channel_ident_stream_to(stream, *this, owner_id);
 }
 
 void debug_stream_hierarchy(std::ostream &stream,
