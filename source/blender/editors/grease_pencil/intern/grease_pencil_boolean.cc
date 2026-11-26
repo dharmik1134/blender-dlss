@@ -33,6 +33,11 @@ namespace blender::ed::greasepencil::boolean {
 
 using namespace segment;
 
+/* Treat multiple segments as one when overlapping. */
+struct MultiSegment {
+  Vector<int> segments;
+};
+
 /* Calculate the winding order of a point when compared against a triangle. */
 static float point_in_tri_winding(const float2 pt,
                                   const float2 v1,
@@ -345,28 +350,31 @@ static std::pair<WindingState, WindingState> LR_states_from_segment(
 /* Detriment if a point is within the final result. */
 using BooleanInsideFunc = FunctionRef<bool(const int, const WindingState)>;
 
-/* Check the left and right of a curve `k` */
-static void get_inside_states_for_segments(const int curve_k,
-                                           const Span<float2> points,
-                                           const GroupedSpan<int> shapes,
-                                           const OffsetIndices<int> points_by_curve,
-                                           const IndexMask &mask_shapes,
-                                           const BooleanInsideFunc result_func,
-                                           const Span<Segment> all_segments,
-                                           const OffsetIndices<int> segments_by_curve,
-                                           const VArray<bool> &is_fill,
-                                           MutableSpan<bool> all_inside_left,
-                                           MutableSpan<bool> all_inside_right)
+/* Check the left and right of a segment */
+static void get_inside_states_for_segment(const int mut_i,
+                                          const Span<float2> points,
+                                          const GroupedSpan<int> shapes,
+                                          const OffsetIndices<int> points_by_curve,
+                                          const IndexMask &mask_shapes,
+                                          const BooleanInsideFunc result_func,
+                                          const Span<Segment> all_segments,
+                                          const Span<MultiSegment> mut_segments,
+                                          const OffsetIndices<int> /*segments_by_curve*/,
+                                          const VArray<bool> &is_fill,
+                                          MutableSpan<bool> all_inside_left,
+                                          MutableSpan<bool> all_inside_right)
 {
-  for (const int seg_i : segments_by_curve[curve_k]) {
-    const Segment &this_segment = all_segments[seg_i];
+  const MultiSegment &mu_seg = mut_segments[mut_i];
+  const int seg_i = mu_seg.segments.first();
+  const Segment &this_segment = all_segments[seg_i];
 
-    auto [state_L, state_R] = LR_states_from_segment(
-        this_segment, points, points_by_curve, shapes, mask_shapes, is_fill);
+  const int curve_k = this_segment.curve;
 
-    all_inside_left[seg_i] = result_func(curve_k, state_L);
-    all_inside_right[seg_i] = result_func(curve_k, state_R);
-  }
+  auto [state_L, state_R] = LR_states_from_segment(
+      this_segment, points, points_by_curve, shapes, mask_shapes, is_fill);
+
+  all_inside_left[seg_i] = result_func(curve_k, state_L);
+  all_inside_right[seg_i] = result_func(curve_k, state_R);
 }
 
 /**
@@ -479,22 +487,175 @@ static void separate_fill_islands(bke::CurvesGeometry &dst,
  *  4: Repeat for every `subject` fill.
  */
 
-static int intersect(const float2 &P1,
-                     const float2 &P2,
-                     const float2 &Q1,
-                     const float2 &Q2,
-                     float *r_alpha_P,
-                     float *r_alpha_Q)
+/**
+ * Theses intersection cases of half-open edges are from:
+ * Erich L. Foster; Kai Hormann; Romeo Traian Popa (2019). "Clipping simple polygons with
+ * degenerate intersections"
+ * Journal Computers & Graphics: X, Volume 2, December 2019 Pages Article 100007, 10 pages
+ *
+ * Theses are the intersecting cases:
+ *
+ * P   Q
+ *  \ /
+ *   X
+ *  / \
+ * Q   P
+ *
+ * Q--T--Q
+ *    |
+ *    |
+ *    P
+ *
+ * P--T--P
+ *    |
+ *    |
+ *    Q
+ *
+ * Q     P
+ *  \   /
+ *   \ /
+ *    V
+ *
+ * Theses are the overlapping cases:
+ *
+ * Q---Q
+ *   P---P
+ *
+ * P-----P
+ *   Q-Q
+ *
+ * Q-----Q
+ *   P-P
+ *
+ * P----P
+ * Q--Q
+ *
+ */
+enum class IntersectionType : int8_t {
+  None,
+  X,
+  T_Q,
+  T_P,
+  V,
+  X_Overlap,
+  T_Q_Overlap,
+  T_P_Overlap,
+  V_Overlap,
+};
+
+constexpr float epsilon_cross = 0.0001f;
+constexpr float epsilon_edge_factor = 0.0001f;
+
+static bool is_close(const float a, const float b, const float eps)
 {
-  double r_lambda;
-  double r_mu;
-  const int val = isect_seg_seg_v2_lambda_mu_db(
-      double2(P1), double2(P2), double2(Q1), double2(Q2), &r_lambda, &r_mu);
+  return math::abs(a - b) < eps;
+}
 
-  *r_alpha_P = r_lambda;
-  *r_alpha_Q = r_mu;
+/* TODO. */
+static float A(const float2 P, const float2 Q, const float2 R)
+{
+  return (Q.x - P.x) * (R.y - P.y) - (Q.y - P.y) * (R.x - P.x);
+}
 
-  return val;
+static IntersectionType intersect(const float2 &P1,
+                                  const float2 &P2,
+                                  const float2 &Q1,
+                                  const float2 &Q2,
+                                  float *r_alpha_P,
+                                  float *r_alpha_Q)
+{
+  const float A_P1_Q1_Q2 = A(P1, Q1, Q2);
+  const float A_P2_Q1_Q2 = A(P2, Q1, Q2);
+  const float A_Q1_P1_P2 = A(Q1, P1, P2);
+  const float A_Q2_P1_P2 = A(Q2, P1, P2);
+
+  if (is_close(A_P1_Q1_Q2, 0.0f, epsilon_cross) && is_close(A_P2_Q1_Q2, 0.0f, epsilon_cross) &&
+      is_close(A_Q1_P1_P2, 0.0f, epsilon_cross) && is_close(A_Q2_P1_P2, 0.0f, epsilon_cross))
+  {
+    /* Collinear. */
+
+    const float factor_a = math::dot(Q1 - P1, P2 - P1) / math::dot(P2 - P1, P2 - P1);
+    const float factor_b = math::dot(P1 - Q1, Q2 - Q1) / math::dot(Q2 - Q1, Q2 - Q1);
+
+    const bool is_a_0 = is_close(factor_a, 0.0f, epsilon_edge_factor);
+    const bool is_b_0 = is_close(factor_b, 0.0f, epsilon_edge_factor);
+    const bool is_a_1 = is_close(factor_a, 1.0f, epsilon_edge_factor);
+    const bool is_b_1 = is_close(factor_b, 1.0f, epsilon_edge_factor);
+    const bool is_a_in_0_1 = factor_a > 0.0f && factor_a < 1.0f && !is_a_0 && !is_a_1;
+    const bool is_b_in_0_1 = factor_b > 0.0f && factor_b < 1.0f && !is_b_0 && !is_b_1;
+    const bool is_a_out_0_1 = (factor_a < 0.0f || factor_a > 1.0f) && !is_a_0 && !is_a_1;
+    const bool is_b_out_0_1 = (factor_b < 0.0f || factor_b > 1.0f) && !is_b_0 && !is_b_1;
+
+    if (is_a_in_0_1 && is_b_in_0_1) {
+      *r_alpha_P = factor_a;
+      *r_alpha_Q = factor_b;
+      return IntersectionType::X_Overlap;
+    }
+
+    if (is_a_out_0_1 && is_b_in_0_1) {
+      *r_alpha_P = 0.0f;
+      *r_alpha_Q = factor_b;
+      return IntersectionType::T_Q_Overlap;
+    }
+
+    if (is_a_in_0_1 && is_b_out_0_1) {
+      *r_alpha_P = factor_a;
+      *r_alpha_Q = 0.0f;
+      return IntersectionType::T_P_Overlap;
+    }
+
+    if (is_a_0 && is_b_0) {
+      *r_alpha_P = 0.0f;
+      *r_alpha_Q = 0.0f;
+      return IntersectionType::V_Overlap;
+    }
+
+    return IntersectionType::None;
+  }
+
+  if (is_close(A_P1_Q1_Q2, A_P2_Q1_Q2, epsilon_cross)) {
+    /* Parallel. */
+
+    return IntersectionType::None;
+  }
+
+  /* Intersecting. */
+
+  const float factor_a = A_P1_Q1_Q2 / (A_P1_Q1_Q2 - A_P2_Q1_Q2);
+  const float factor_b = A_Q1_P1_P2 / (A_Q1_P1_P2 - A_Q2_P1_P2);
+
+  const bool is_a_0 = is_close(factor_a, 0.0f, epsilon_edge_factor);
+  const bool is_b_0 = is_close(factor_b, 0.0f, epsilon_edge_factor);
+  const bool is_a_1 = is_close(factor_a, 1.0f, epsilon_edge_factor);
+  const bool is_b_1 = is_close(factor_b, 1.0f, epsilon_edge_factor);
+  const bool is_a_in_0_1 = factor_a < 1.0f && factor_a > 0.0f && !is_a_0 && !is_a_1;
+  const bool is_b_in_0_1 = factor_b < 1.0f && factor_b > 0.0f && !is_b_0 && !is_b_1;
+
+  if (is_a_0 && is_b_0) {
+    *r_alpha_P = 0.0f;
+    *r_alpha_Q = 0.0f;
+    return IntersectionType::V;
+  }
+
+  if (is_a_0 && is_b_in_0_1) {
+    *r_alpha_P = 0.0f;
+    *r_alpha_Q = factor_b;
+    return IntersectionType::T_Q;
+  }
+
+  if (is_a_in_0_1 && is_b_0) {
+    *r_alpha_P = factor_a;
+    *r_alpha_Q = 0.0f;
+    return IntersectionType::T_P;
+  }
+
+  if (is_a_in_0_1 && is_b_in_0_1) {
+    *r_alpha_P = factor_a;
+    *r_alpha_Q = factor_b;
+    return IntersectionType::X;
+  }
+
+  return IntersectionType::None;
 }
 
 struct BooleanData {
@@ -559,17 +720,37 @@ static void find_intersections_between_curves(
       }
 
       float alpha_a, alpha_b;
-      const int val = intersect(positions[point_i1],
-                                positions[point_i2],
-                                positions[point_j1],
-                                positions[point_j2],
-                                &alpha_a,
-                                &alpha_b);
-      if (val == ISECT_LINE_LINE_CROSS || val == ISECT_LINE_LINE_EXACT) {
+      const IntersectionType val = intersect(positions[point_i1],
+                                             positions[point_i2],
+                                             positions[point_j1],
+                                             positions[point_j2],
+                                             &alpha_a,
+                                             &alpha_b);
+      if (ELEM(val,
+               IntersectionType::X,
+               IntersectionType::T_Q,
+               IntersectionType::T_P,
+               IntersectionType::V,
+               IntersectionType::T_Q_Overlap,
+               IntersectionType::T_P_Overlap,
+               IntersectionType::V_Overlap))
+      {
         r_inters_per_curves[curve_i].append(std::pair<int, bool>(r_intersections.size(), false));
         r_inters_per_curves[curve_j].append(std::pair<int, bool>(r_intersections.size(), true));
         r_intersections.append(
             create_intersection(point_i1, point_j1, alpha_a, alpha_b, curve_i, curve_j));
+      }
+
+      if (val == IntersectionType::X_Overlap) {
+        r_inters_per_curves[curve_i].append(std::pair<int, bool>(r_intersections.size(), false));
+        r_inters_per_curves[curve_j].append(std::pair<int, bool>(r_intersections.size(), true));
+        r_intersections.append(
+            create_intersection(point_i1, point_j1, 0.0f, alpha_b, curve_i, curve_j));
+
+        r_inters_per_curves[curve_i].append(std::pair<int, bool>(r_intersections.size(), false));
+        r_inters_per_curves[curve_j].append(std::pair<int, bool>(r_intersections.size(), true));
+        r_intersections.append(
+            create_intersection(point_i1, point_j1, alpha_a, 0.0f, curve_i, curve_j));
       }
     }
   }
@@ -739,29 +920,124 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
     }
   });
 
+  Vector<MultiSegment> mut_segments;
+
+  auto is_points_close = [&](const float2 v1, const float2 v2) {
+    return math::distance(v1, v2) < 0.0001f;
+  };
+
+  auto start_or_end_point = [&](const int seg_i, const Side side) {
+    const Segment &seg = all_segments[seg_i];
+
+    if (seg.has_intersection(side)) {
+      return math::interpolate(
+          points[seg.edge(side)[0]], points[seg.edge(side)[1]], seg.intersection_factor[side]);
+    }
+
+    if (side == Side::Start) {
+      return points[seg.src_points.first()];
+    }
+    return points[seg.src_points.last()];
+  };
+
+  auto other_side = [](const Side side) { return side == Side::Start ? Side::End : Side::Start; };
+
+  auto is_one_dir_segments_the_same =
+      [&](const int seg1_i, const int seg2_i, const Side seg2_side) {
+        if (!is_points_close(start_or_end_point(seg1_i, Side::Start),
+                             start_or_end_point(seg2_i, seg2_side)))
+        {
+          return false;
+        }
+
+        if (!is_points_close(start_or_end_point(seg1_i, Side::End),
+                             start_or_end_point(seg2_i, other_side(seg2_side))))
+        {
+          return false;
+        }
+
+        const Segment &seg1 = all_segments[seg1_i];
+        const Segment &seg2 = all_segments[seg2_i];
+
+        if (seg1.points_num() != seg2.points_num()) {
+          return false;
+        }
+
+        const IndexRange seg1_range = seg1.point_range();
+        const IndexRange seg2_range = seg2.point_range();
+
+        for (const int i : seg1_range.index_range()) {
+          int p1 = seg1_range[i];
+
+          int p2;
+          if (seg2_side == Side::End) {
+            p2 = seg2_range[i];
+          }
+          else {
+            p2 = seg2_range[seg1_range.size() - 1 - i];
+          }
+
+          p1 = seg1.wrap_index(p1);
+          p2 = seg2.wrap_index(p2);
+
+          if (!is_points_close(points[p1], points[p2])) {
+            return false;
+          }
+        }
+
+        return true;
+      };
+
+  auto is_segment_the_same = [&](const int seg1, const int seg2) {
+    if (is_one_dir_segments_the_same(seg1, seg2, Side::Start)) {
+      return true;
+    }
+    if (is_one_dir_segments_the_same(seg1, seg2, Side::End)) {
+      return true;
+    }
+    return false;
+  };
+
+  /* TODO. */
+  auto add_seg = [&](const int i) {
+    for (const int j : mut_segments.index_range()) {
+      MultiSegment &mut_j = mut_segments[j];
+      if (is_segment_the_same(i, mut_j.segments.first())) {
+        mut_j.segments.append(i);
+        return;
+      }
+    }
+
+    MultiSegment mu_seg;
+    mu_seg.segments.append(i);
+    mut_segments.append(mu_seg);
+  };
+
+  for (const int i : all_segments.index_range()) {
+    add_seg(i);
+  }
+
   store_segment_map_on_intersections(all_segments, intersections);
   const OffsetIndices<int> segments_by_curve = offset_indices::accumulate_counts_to_offsets(
       all_segment_offset_data);
 
-  Array<bool> all_inside_left(all_segments.size());
-  Array<bool> all_inside_right(all_segments.size());
+  Array<bool> all_inside_left(all_segments.size(), false);
+  Array<bool> all_inside_right(all_segments.size(), false);
 
-  shape_mask.foreach_index([&](const int clip_shape_id) {
-    const Span<int> curves_j = shapes[clip_shape_id];
-    for (const int curve_j : curves_j) {
-      get_inside_states_for_segments(curve_j,
-                                     points,
-                                     shapes,
-                                     points_by_curve,
-                                     shape_mask,
-                                     result_func,
-                                     all_segments,
-                                     segments_by_curve,
-                                     is_fill,
-                                     all_inside_left,
-                                     all_inside_right);
-    }
-  });
+  for (const int mut_i : mut_segments.index_range()) {
+    get_inside_states_for_segment(mut_i,
+                                  points,
+                                  shapes,
+                                  points_by_curve,
+                                  shape_mask,
+                                  result_func,
+                                  all_segments,
+                                  mut_segments,
+                                  segments_by_curve,
+                                  is_fill,
+                                  all_inside_left,
+                                  all_inside_right);
+  }
 
   Array<bool> segments_to_keep(all_segments.size(), true);
   for (const int segment_i : all_segments.index_range()) {
