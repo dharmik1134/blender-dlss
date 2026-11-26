@@ -2370,6 +2370,7 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
         case IDP_UI_DATA_TYPE_FLOAT: {
           IDPropertyUIDataFloat *dst = init_uidata<IDPropertyUIDataFloat, double>(src_prop,
                                                                                   dst_type);
+          dst->default_value = double(src_bool->default_value);
           if (is_array) {
             const int copy_indices = src_bool->default_array ?
                                          std::min(src_bool->default_array_len, default_array_len) :
@@ -2658,13 +2659,13 @@ void IDP_TryConvertProperty(IDProperty *src,
 
   src->ui_data = IDP_TryConvertUIData(src, src_type, dst_type);
 
-  /* Scalar and array float subtypes differ, reset subtype. */
-  if (src_type == IDP_UI_DATA_TYPE_FLOAT && dst_type == IDP_UI_DATA_TYPE_FLOAT) {
+  if (src->ui_data) {
+    /* Reset subtype (for float type IDProperty). */
     src->ui_data->rna_subtype = 0;
-  }
 
-  if (dst_type == IDP_UI_DATA_TYPE_ID) {
-    reinterpret_cast<IDPropertyUIDataID *>(src->ui_data)->id_type = ID_OB;
+    if (dst_type == IDP_UI_DATA_TYPE_ID) {
+      reinterpret_cast<IDPropertyUIDataID *>(src->ui_data)->id_type = ID_OB;
+    }
   }
 }
 

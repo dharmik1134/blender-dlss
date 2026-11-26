@@ -150,10 +150,13 @@ static void do_versions_idproperty_ui_data(Main *bmain)
     }
   }
 
-  /* Sequences. */
+  /* Sequences and view layers. */
   for (Scene &scene : bmain->scenes) {
     if (scene.ed != nullptr) {
       do_versions_idproperty_seq_recursive(&scene.ed->seqbase);
+    }
+    for (ViewLayer &view_layer : scene.view_layers) {
+      version_idproperty_ui_data(view_layer.id_properties);
     }
   }
 }
