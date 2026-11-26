@@ -914,19 +914,9 @@ bNodeSocket &Closure::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket
   return socket;
 }
 
-void Closure::CurveMappingDeleter::operator()(CurveMapping *curve_mapping) const
-{
-  BKE_curvemapping_free(curve_mapping);
-}
-
-void Closure::ColorRampDeleter::operator()(ColorBand *color_ramp) const
-{
-  MEM_delete(color_ramp);
-}
-
 ClosureBuilder &ClosureBuilder::default_curve_mapping(const CurveMapping *curve_mapping)
 {
-  decl_->default_curve_mapping = std::unique_ptr<CurveMapping, Closure::CurveMappingDeleter>(
+  decl_->default_curve_mapping = std::unique_ptr<CurveMapping, CurveMappingDeleter>(
       BKE_curvemapping_copy(curve_mapping));
   return *this;
 }
@@ -934,7 +924,7 @@ ClosureBuilder &ClosureBuilder::default_curve_mapping(const CurveMapping *curve_
 ClosureBuilder &ClosureBuilder::default_color_ramp(const ColorBand *color_ramp)
 {
   if (color_ramp) {
-    decl_->default_color_ramp = std::unique_ptr<ColorBand, Closure::ColorRampDeleter>(
+    decl_->default_color_ramp = std::unique_ptr<ColorBand, ColorRampDeleter>(
         BKE_colorband_copy_or_null(color_ramp));
   }
   else {

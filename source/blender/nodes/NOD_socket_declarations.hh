@@ -17,6 +17,8 @@
 
 #include "RNA_types.hh"
 
+#include "BKE_colorband.hh"
+#include "BKE_colortools.hh"
 #include "BKE_node_enum.hh"
 
 #include "BLI_color_types.hh"
@@ -357,13 +359,6 @@ class Closure : public SocketDeclaration {
   static constexpr eNodeSocketDatatype static_socket_type = SOCK_CLOSURE;
 
   ClosureSocketValueType closure_type = ClosureSocketValueType::None;
-
-  struct CurveMappingDeleter {
-    void operator()(CurveMapping *curve_mapping) const;
-  };
-  struct ColorRampDeleter {
-    void operator()(ColorBand *color_ramp) const;
-  };
 
   std::unique_ptr<CurveMapping, CurveMappingDeleter> default_curve_mapping;
   std::unique_ptr<ColorBand, ColorRampDeleter> default_color_ramp;

@@ -1106,9 +1106,9 @@ static void ensure_geometry_nodes_input_type(PointerRNA &props,
                                              const nodes::GeometryNodesInputType fallback_type)
 {
   BLI_assert(valid_types.contains(fallback_type));
-  const auto old_type = nodes::GeometryNodesInputType(RNA_enum_get(&props, "type"));
+  const auto old_type = RNA_enum_get<nodes::GeometryNodesInputType>(&props, "type");
   if (!valid_types.contains(old_type)) {
-    RNA_enum_set(&props, "type", int(fallback_type));
+    RNA_enum_set(&props, "type", fallback_type);
   }
 }
 
@@ -1577,8 +1577,8 @@ static bke::bNodeSocketType *make_socket_type_closure()
     {
       return std::nullopt;
     }
-    const ClosureSocketValueType closure_type = ClosureSocketValueType(
-        RNA_enum_get(&p.props, "closure_type"));
+    const ClosureSocketValueType closure_type = RNA_enum_get<ClosureSocketValueType>(
+        &p.props, "closure_type");
 
     auto get_curve_mapping = [&]() -> const CurveMapping * {
       PointerRNA curve_mapping_ptr = RNA_pointer_get(&p.props, "curve_mapping");
