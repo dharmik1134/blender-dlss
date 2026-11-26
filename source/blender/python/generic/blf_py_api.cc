@@ -19,12 +19,16 @@
 
 #include "../../blenfont/BLF_api.hh"
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "BLI_map.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
+
+#include "BKE_global.hh"
 
 #include "DNA_userdef_types.h"
 
@@ -86,7 +90,10 @@ static PyFontState &py_font_state(const int fontid)
 {
   return py_font_states().lookup_or_add_cb(fontid, []() {
     PyFontState state;
-    state.size = 11.0f * UI_SCALE_FAC;
+    /* The UI scale is not initialized in background mode. */
+    if (!G.background) {
+      state.size *= UI_SCALE_FAC;
+    }
     return state;
   });
 }
@@ -175,7 +182,10 @@ struct BPyBLFImBufContext {
   PyObject *py_imbuf;
 
   int fontid;
-  /** The previously bound buffer, restored on exit. */
+  /**
+   * The previously bound buffer (if any), restored on exit.
+   * Null when the context is not entered.
+   */
   std::optional<BLFBuffer> *buffer_prev;
 };
 
@@ -246,7 +256,8 @@ static PyObject *py_blf_size(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  py_font_state(fontid).size = size;
+  /* Clamp to range supported by FreeType. */
+  py_font_state(fontid).size = std::isnan(size) ? 0.0f : std::clamp(size, 0.0f, 65535.0f);
 
   Py_RETURN_NONE;
 }
