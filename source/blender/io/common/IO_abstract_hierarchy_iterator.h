@@ -28,6 +28,7 @@
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_set.hh"
+#include "BLI_vector.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -361,6 +362,16 @@ class AbstractHierarchyIterator {
   virtual bool should_visit_dupli_object(const DupliObject *dupli_object,
                                          const Object *duplicator) const;
 
+  /**
+   * Return true to visit the children of each node in the export hierarchy ordered by their
+   * export name. Otherwise they are visited in an unspecified order, which can differ between
+   * runs, so output order and the choice of instancing prototypes is not deterministic.
+   */
+  virtual bool sort_children_by_name() const
+  {
+    return false;
+  }
+
   virtual ObjectIdentifier determine_graph_index_object(const HierarchyContext *context);
   virtual ObjectIdentifier determine_graph_index_dupli(
       const HierarchyContext *context,
@@ -398,6 +409,10 @@ class AbstractHierarchyIterator {
 
   AbstractHierarchyWriter *get_writer(const std::string &export_path) const;
   ExportChildren *graph_children(const HierarchyContext *context);
+
+ private:
+  /* Children of the context in traversal order, see #sort_children_by_name. */
+  Vector<HierarchyContext *> ordered_graph_children(const HierarchyContext *context);
 };
 
 }  // namespace io

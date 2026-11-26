@@ -4,6 +4,7 @@
 #include "IO_abstract_hierarchy_iterator.h"
 #include "dupli_parent_finder.hh"
 
+#include <algorithm>
 #include <string>
 
 #include <fmt/core.h>
@@ -538,16 +539,28 @@ AbstractHierarchyIterator::ExportChildren *AbstractHierarchyIterator::graph_chil
   return export_graph_.lookup_ptr(ObjectIdentifier::for_hierarchy_context(context));
 }
 
+Vector<HierarchyContext *> AbstractHierarchyIterator::ordered_graph_children(
+    const HierarchyContext *context)
+{
+  const ExportChildren *children = graph_children(context);
+  if (!children) {
+    return {};
+  }
+  Vector<HierarchyContext *> result(children->begin(), children->end());
+  if (sort_children_by_name()) {
+    std::sort(
+        result.begin(), result.end(), [](const HierarchyContext *a, const HierarchyContext *b) {
+          return a->export_name < b->export_name;
+        });
+  }
+  return result;
+}
+
 void AbstractHierarchyIterator::determine_export_paths(const HierarchyContext *parent_context)
 {
   const std::string &parent_export_path = parent_context ? parent_context->export_path : "";
 
-  const ExportChildren *children = graph_children(parent_context);
-  if (!children) {
-    return;
-  }
-
-  for (HierarchyContext *context : *children) {
+  for (HierarchyContext *context : ordered_graph_children(parent_context)) {
     context->export_path = path_concatenate(parent_export_path, context->export_name);
 
     if (context->duplicator == nullptr) {
@@ -569,16 +582,11 @@ void AbstractHierarchyIterator::determine_export_paths(const HierarchyContext *p
 bool AbstractHierarchyIterator::determine_duplication_references(
     const HierarchyContext *parent_context, const std::string &indent)
 {
-  const ExportChildren *children = graph_children(parent_context);
-  if (!children) {
-    return false;
-  }
-
   /* Will be set to true if any child contexts are instances that were designated
    * as proxies for the original prototype. */
   bool contains_proxy_prototype = false;
 
-  for (HierarchyContext *context : *children) {
+  for (HierarchyContext *context : ordered_graph_children(parent_context)) {
     if (context->duplicator != nullptr) {
       ID *source_id = &context->object->id;
       const std::string *source_path = duplisource_export_path_.lookup_ptr(source_id);
@@ -636,8 +644,8 @@ void AbstractHierarchyIterator::make_writers(const HierarchyContext *parent_cont
     parent_matrix_inv_world = float4x4::identity();
   }
 
-  const ExportChildren *children = graph_children(parent_context);
-  if (!children) {
+  const Vector<HierarchyContext *> children = ordered_graph_children(parent_context);
+  if (children.is_empty()) {
     return;
   }
 
@@ -648,7 +656,7 @@ void AbstractHierarchyIterator::make_writers(const HierarchyContext *parent_cont
     has_point_instance_ancestor = true;
   }
 
-  for (HierarchyContext *context : *children) {
+  for (HierarchyContext *context : children) {
     context->has_point_instance_ancestor = has_point_instance_ancestor;
 
     /* Update the context so that it is correct for this parent-child relation. */
