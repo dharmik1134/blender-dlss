@@ -174,16 +174,21 @@ static void graph_init(wmWindowManager *wm, ScrArea *area)
 
 static SpaceLink *graph_duplicate(SpaceLink *sl)
 {
-  SpaceGraph *sipon = MEM_dupalloc(reinterpret_cast<SpaceGraph *>(sl));
+  SpaceGraph *source = reinterpret_cast<SpaceGraph *>(sl);
+  SpaceGraph *dupli_ge = MEM_dupalloc(source);
 
-  sipon->runtime = MEM_new<SpaceGraph_Runtime>(__func__);
+  dupli_ge->runtime = MEM_new<SpaceGraph_Runtime>(__func__);
 
   /* clear or remove stuff from old */
-  BLI_duplicatelist(&sipon->runtime->ghost_curves,
-                    &(reinterpret_cast<SpaceGraph *>(sl))->runtime->ghost_curves);
-  sipon->ads = MEM_dupalloc(sipon->ads);
+  dupli_ge->runtime->ghost_curves = {};
+  for (const FCurve &fcu : source->runtime->ghost_curves) {
+    BLI_insertlinkafter(&dupli_ge->runtime->ghost_curves,
+                        dupli_ge->runtime->ghost_curves.last(),
+                        BKE_fcurve_copy(&fcu));
+  }
+  dupli_ge->ads = MEM_dupalloc(dupli_ge->ads);
 
-  return reinterpret_cast<SpaceLink *>(sipon);
+  return reinterpret_cast<SpaceLink *>(dupli_ge);
 }
 
 /* add handlers, stuff you only do once or on area/region changes */
