@@ -28,6 +28,7 @@ class VKPushConstants;
 class VKShader;
 class VKDescriptorSetTracker;
 class VKVertexBuffer;
+class VKStorageBuffer;
 
 /**
  * In vulkan shader resources (images and buffers) are grouped in descriptor sets.
@@ -104,6 +105,8 @@ class VKDescriptorSetUpdator {
                                     const VKResourceBinding &resource_binding);
   void bind_uniform_buffer_resource(const VKStateManager &state_manager,
                                     const VKResourceBinding &resource_binding);
+  void bind_buffer_descriptor_array_resource(const VKStateManager &state_manager,
+                                             const VKResourceBinding &resource_binding);
   void bind_acceleration_structure_resource(const VKStateManager &state_manager,
                                             const VKResourceBinding &resource_binding);
   void bind_input_attachment_resource(const VKDevice &device,
@@ -217,6 +220,10 @@ class VKDescriptorSetTracker {
       const VKResourceBinding &resource_binding,
       render_graph::VKResourceAccessInfo &access_info);
   static void update_resource_access_info_binding_storage_buffer(
+      const VKStateManager &state_manager,
+      const VKResourceBinding &resource_binding,
+      render_graph::VKResourceAccessInfo &access_info);
+  static void update_resource_access_info_binding_buffer_descriptor_array(
       const VKStateManager &state_manager,
       const VKResourceBinding &resource_binding,
       render_graph::VKResourceAccessInfo &access_info);

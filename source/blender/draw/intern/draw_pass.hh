@@ -389,6 +389,8 @@ class PassBase {
   void bind_ssbo(int slot, gpu::IndexBuf **buffer);
   void bind_tlas(const char *name, gpu::TopLevelAS *tlas);
   void bind_tlas(int slot, gpu::TopLevelAS *tlas);
+  void bind_descriptor_array(const char *name, gpu::BufferDescriptorArray *array);
+  void bind_descriptor_array(int slot, gpu::BufferDescriptorArray *array);
   void bind_ubo(const char *name, gpu::UniformBuf *buffer);
   void bind_ubo(const char *name, gpu::UniformBuf **buffer);
   void bind_ubo(int slot, gpu::UniformBuf *buffer);
@@ -1257,6 +1259,14 @@ template<class T> inline void PassBase<T>::bind_tlas(const char *name, gpu::TopL
   this->bind_tlas(GPU_shader_get_tlas_binding(shader_, name), tlas);
 }
 
+template<class T>
+inline void PassBase<T>::bind_descriptor_array(const char *name, gpu::BufferDescriptorArray *array)
+{
+  BLI_assert(array != nullptr);
+  this->bind_descriptor_array(GPU_shader_get_buffer_descriptor_array_binding(shader_, name),
+                              array);
+}
+
 template<class T> inline void PassBase<T>::bind_ubo(const char *name, gpu::UniformBuf *buffer)
 {
   BLI_assert(buffer != nullptr);
@@ -1355,6 +1365,13 @@ template<class T> inline void PassBase<T>::bind_tlas(int slot, gpu::TopLevelAS *
 {
   BLI_assert(tlas != nullptr);
   create_command(Type::ResourceBind).resource_bind = {slot, tlas};
+}
+
+template<class T>
+inline void PassBase<T>::bind_descriptor_array(int slot, gpu::BufferDescriptorArray *array)
+{
+  BLI_assert(array != nullptr);
+  create_command(Type::ResourceBind).resource_bind = {slot, array};
 }
 
 template<class T> inline void PassBase<T>::bind_ubo(int slot, gpu::UniformBuf *buffer)

@@ -35,6 +35,7 @@ class Texture;
 class TexturePool;
 class UniformBuf;
 class StorageBuf;
+class BufferDescriptorArray;
 class VertBuf;
 class TopLevelAS;
 class BottomLevelAS;
@@ -76,6 +77,11 @@ class GPUBackend {
   virtual TexturePool *texturepool_alloc() = 0;
   virtual UniformBuf *uniformbuf_alloc(size_t size, const char *name) = 0;
   virtual StorageBuf *storagebuf_alloc(size_t size, GPUUsageType usage, const char *name) = 0;
+  virtual BufferDescriptorArray *buffer_descriptor_array_alloc(size_t /*size*/,
+                                                               const char * /*name*/)
+  {
+    return nullptr;
+  };
   virtual VertBuf *vertbuf_alloc() = 0;
   virtual TopLevelAS *tlas_alloc(const char *name) = 0;
   virtual BottomLevelAS *blas_alloc(const char *name) = 0;
