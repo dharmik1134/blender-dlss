@@ -564,6 +564,15 @@ bke::CurvesGeometry curves_merge_endpoints_by_distance(
     const IndexMask &selection,
     const bke::AttributeFilter &attribute_filter);
 
+void curves_auto_boolean_fill(bke::greasepencil::Drawing &drawing,
+                              Object &object,
+                              bke::greasepencil::Layer &active_layer,
+                              const ARegion *region,
+                              RegionView3D *rv3d,
+                              const eGP_AutoBooleanMode boolean_mode,
+                              const bool on_back,
+                              bool *r_converted);
+
 /**
  * Structure describing a point in the destination relatively to the source.
  * If a point in the destination \a is_src_point, then it corresponds

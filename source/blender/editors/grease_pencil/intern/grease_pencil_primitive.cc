@@ -876,9 +876,13 @@ static void grease_pencil_primitive_exit(bContext *C, wmOperator *op, const bool
   PrimitiveToolOperation *ptd = static_cast<PrimitiveToolOperation *>(op->customdata);
 
   const Scene &scene = *CTX_data_scene(C);
+  Paint *paint = &scene.toolsettings->gp_paint->paint;
+  Brush *brush = BKE_paint_brush(paint);
+  BrushGpencilSettings *settings = brush->gpencil_settings;
   const bool do_automerge_endpoints = (scene.toolsettings->gpencil_flags &
                                        GP_TOOL_FLAG_AUTOMERGE_STROKE) != 0;
   const bool on_back = (scene.toolsettings->gpencil_flags & GP_TOOL_FLAG_PAINT_ONBACK) != 0;
+  const bool do_auto_boolean = (settings->flag & GP_BRUSH_AUTO_BOOLEAN) != 0;
 
   if (do_automerge_endpoints && !cancelled) {
     const Object &ob = *ptd->vc.obact;
@@ -896,6 +900,29 @@ static void grease_pencil_primitive_exit(bContext *C, wmOperator *op, const bool
     drawing.strokes_for_write() = ed::greasepencil::curves_merge_endpoints_by_distance(
         *CTX_wm_region(C), src_curves, layer_to_world, merge_distance, selection, {});
     drawing.tag_topology_changed();
+  }
+
+  if (do_auto_boolean && !cancelled) {
+    Object &ob = *ptd->vc.obact;
+    GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob.data);
+    bke::greasepencil::Layer &active_layer = *grease_pencil->get_active_layer();
+    bke::greasepencil::Drawing &drawing = *ptd->drawing;
+
+    bool converted = false;
+    ed::greasepencil::curves_auto_boolean_fill(drawing,
+                                               ob,
+                                               active_layer,
+                                               ptd->region,
+                                               ptd->vc.rv3d,
+                                               settings->auto_boolean_mode,
+                                               on_back,
+                                               &converted);
+
+    drawing.tag_topology_changed();
+
+    if (converted) {
+      BKE_report(op->reports, RPT_WARNING, "Some curves were converted to Poly");
+    }
   }
 
   /* Clear status message area. */
