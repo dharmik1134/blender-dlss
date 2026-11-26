@@ -43,7 +43,6 @@
 #include "gpu_shader_math_octahedral.bsl.hh"
 #include "gpu_shader_math_quaternion.bsl.hh"
 #include "gpu_shader_math_vector.bsl.hh"
-#include "gpu_shader_math_vector_reduce.bsl.hh"
 
 namespace draw::gsplat {
 
@@ -177,15 +176,17 @@ float2 get_shape_offset(uint vert_id)
 {
   /* Flip vertices 1,2 for ccw winding order by flipping their sign. */
   const float winding_order_mult = get_shape_winding_ccw(vert_id) ? -1.0f : 1.0f;
+  /* Offset chosen s.t. cut-off boundaries are minimally visible. */
+  constexpr float shape_offset_v = 2.25f;
   switch (vert_id % DRW_GSPLAT_STRIP_TILE_SIZE) {
     case 0:
-      return float2(-1.0f, -1.0f);
+      return float2(-shape_offset_v, -shape_offset_v);
     case 1:
-      return float2(1.0f, -1.0f) * winding_order_mult;
+      return float2(shape_offset_v, -shape_offset_v) * winding_order_mult;
     case 2:
-      return float2(-1.0f, 1.0f) * winding_order_mult;
+      return float2(-shape_offset_v, shape_offset_v) * winding_order_mult;
     case 3:
-      return float2(1.0f, 1.0f);
+      return float2(shape_offset_v, shape_offset_v);
     default:
       return float2(NAN_FLT);
   };
@@ -472,7 +473,7 @@ struct ShapeResource {
       return SplatShape::culled();
     }
 
-    SplatShape shape = {.id = detail::get_shape_id(vert_id), .shape_offset = 2.0f * shape_offset};
+    SplatShape shape = {.id = detail::get_shape_id(vert_id), .shape_offset = shape_offset};
     AxisTuple axes;
 
     /* TODO(not_mark): Load of precomputed data is disabled until we can address
