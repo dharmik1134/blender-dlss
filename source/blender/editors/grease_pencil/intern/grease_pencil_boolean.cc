@@ -12,6 +12,7 @@
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
+#include "BLI_kdtree_new.hh"
 #include "BLI_lasso_2d.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_geom.hh"
@@ -946,22 +947,30 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
     return points[seg.src_points.last()];
   };
 
-  Array<float2> all_start_and_end_points(all_segments.size() * 2);
+  auto segment_to_end_index = [](const int i, const Side side) { return 2 * i + int(side); };
+  auto end_to_segment_index = [](const int i) {
+    if (i % 2 == int(Side::Start)) {
+      return std::pair<int, Side>(int((i - int(Side::Start)) / 2), Side::Start);
+    }
+    return std::pair<int, Side>(int((i - int(Side::End)) / 2), Side::End);
+  };
+
+  Array<float2> all_end_points(all_segments.size() * 2);
   for (const int i : all_segments.index_range()) {
-    all_start_and_end_points[2 * i + int(Side::Start)] = start_or_end_point(i, Side::Start);
-    all_start_and_end_points[2 * i + int(Side::End)] = start_or_end_point(i, Side::End);
+    all_end_points[segment_to_end_index(i, Side::Start)] = start_or_end_point(i, Side::Start);
+    all_end_points[segment_to_end_index(i, Side::End)] = start_or_end_point(i, Side::End);
   }
 
   auto is_one_dir_segments_the_same =
       [&](const int seg1_i, const int seg2_i, const Side seg2_side) {
-        if (!is_points_close(all_start_and_end_points[2 * seg1_i + int(Side::Start)],
-                             all_start_and_end_points[2 * seg2_i + int(seg2_side)]))
+        if (!is_points_close(all_end_points[2 * seg1_i + int(Side::Start)],
+                             all_end_points[2 * seg2_i + int(seg2_side)]))
         {
           return false;
         }
 
-        if (!is_points_close(all_start_and_end_points[2 * seg1_i + int(Side::End)],
-                             all_start_and_end_points[2 * seg2_i + int(other_side(seg2_side))]))
+        if (!is_points_close(all_end_points[2 * seg1_i + int(Side::End)],
+                             all_end_points[2 * seg2_i + int(other_side(seg2_side))]))
         {
           return false;
         }
@@ -1008,18 +1017,60 @@ static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_para
     return false;
   };
 
+  const KDTree<float2> end_point_tree(all_end_points);
+  Array<int> segment_i_to_multi_index(all_segments.size(), -1);
+
   Vector<MultiSegment> mut_segments;
   auto add_seg = [&](const int i) {
-    for (const int j : mut_segments.index_range()) {
-      MultiSegment &mut_j = mut_segments[j];
-      if (is_segment_the_same(i, mut_j.segments.first())) {
-        mut_j.segments.append(i);
+    const int start_point_i = 2 * i + int(Side::Start);
+    const int end_point_i = 2 * i + int(Side::End);
+
+    const float2 &segment_start_point = all_end_points[end_point_i];
+    const float2 &segment_end_point = all_end_points[start_point_i];
+
+    Vector<int> found_end_indices;
+
+    end_point_tree.foreach_in_radius(segment_start_point,
+                                     epsilon_point_distance,
+                                     [&](const int other, const float /*distance_sq*/) {
+                                       /* Skip self joining. */
+                                       if (other == start_point_i || other == end_point_i) {
+                                         return;
+                                       }
+
+                                       found_end_indices.append(other);
+                                     });
+    end_point_tree.foreach_in_radius(segment_end_point,
+                                     epsilon_point_distance,
+                                     [&](const int other, const float /*distance_sq*/) {
+                                       /* Skip self joining. */
+                                       if (other == start_point_i || other == end_point_i) {
+                                         return;
+                                       }
+
+                                       found_end_indices.append(other);
+                                     });
+
+    for (const int found_index : found_end_indices) {
+      auto [seg_j, side_j] = end_to_segment_index(found_index);
+
+      const int multi_j_index = segment_i_to_multi_index[seg_j];
+
+      if (multi_j_index == -1) {
+        continue;
+      }
+
+      MultiSegment &multi_j = mut_segments[multi_j_index];
+      if (is_segment_the_same(i, multi_j.segments.first())) {
+        multi_j.segments.append(i);
+        segment_i_to_multi_index[i] = multi_j_index;
         return;
       }
     }
 
     MultiSegment mu_seg;
     mu_seg.segments.append(i);
+    segment_i_to_multi_index[i] = mut_segments.size();
     mut_segments.append(mu_seg);
   };
 
