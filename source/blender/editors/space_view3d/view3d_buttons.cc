@@ -26,7 +26,6 @@
 #include "BLT_translation.hh"
 
 #include "BLI_array.hh"
-#include "BLI_array_utils_c.hh"
 #include "BLI_bit_vector.hh"
 #include "BLI_bounds.hh"
 #include "BLI_listbase.hh"
@@ -228,14 +227,8 @@ static void *transform_panel_interaction_begin_fn(bContext *C,
                                                   const ui::BlockInteraction_Params *params,
                                                   void *arg1)
 {
-  const int retval_median = B_TRANSFORM_PANEL_MEDIAN;
-  const int retval_elem_dims = B_TRANSFORM_PANEL_ELEM_DIMS;
-  const bool is_median = BLI_array_findindex(params->unique_retval_ids,
-                                             params->unique_retval_ids_len,
-                                             &retval_median) != -1;
-  const bool is_elem_dims = BLI_array_findindex(params->unique_retval_ids,
-                                                params->unique_retval_ids_len,
-                                                &retval_elem_dims) != -1;
+  const bool is_median = params->unique_retval_ids.contains(B_TRANSFORM_PANEL_MEDIAN);
+  const bool is_elem_dims = params->unique_retval_ids.contains(B_TRANSFORM_PANEL_ELEM_DIMS);
   if (!(is_median || is_elem_dims)) {
     return nullptr;
   }
@@ -319,8 +312,7 @@ static void transform_panel_interaction_update_fn(bContext *C,
   Object *ob = static_cast<Object *>(arg1);
   EditMesh *em = BKE_editmesh_from_object(ob);
 
-  BKE_editmesh_looptris_and_normals_calc_with_partial(
-      em, BKE_editmesh_bmesh_get_for_write(ob), bmpinfo);
+  BKE_editmesh_looptris_and_normals_calc_with_partial(em, BKE_editmesh_bmesh_ensure(ob), bmpinfo);
 }
 
 /** \} */
@@ -1255,7 +1247,7 @@ static void v3d_editvertex_buts(
   if (ob->type == OB_MESH) {
     TransformMedian_Mesh &median = median_basis.mesh;
     Mesh *mesh = id_cast<Mesh *>(ob->data);
-    BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+    BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
     calc_median_bmesh(*bm, bounds_matrix, median, select_bounds, tot, totedgedata);
 
     has_meshdata = (tot || totedgedata);
@@ -2013,7 +2005,7 @@ static void v3d_editvertex_buts(
       const TransformMedian_Mesh &median = median_basis.mesh;
       const TransformMedian_Mesh &ve_median = ve_median_basis.mesh;
       Mesh *mesh = id_cast<Mesh *>(ob->data);
-      BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+      BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
       apply_median_to_bmesh(*bm, median, ve_median, tot, apply_vcos, apply_coord_fn);
 
       if (apply_vcos) {

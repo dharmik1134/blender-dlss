@@ -1498,6 +1498,9 @@ static wmOperatorStatus image_open_exec(bContext *C, wmOperator *op)
     SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
     ED_space_image_set(bmain, sima, ima, false);
     iuser = &sima->iuser;
+
+    /* Frame range is reinitialized below, even when reopening the same image. */
+    iuser->flag |= IMA_NEED_FRAME_RECALC;
   }
   else {
     Tex *tex = static_cast<Tex *>(CTX_data_pointer_get_type(C, "texture", RNA_Texture).data);
@@ -4343,7 +4346,7 @@ void IMAGE_OT_clear_render_border(wmOperatorType *ot)
 static bool do_fill_tile(PointerRNA *ptr, Image *ima, ImageTile *tile)
 {
   RNA_float_get_array(ptr, "color", tile->gen_color);
-  tile->gen_type = eImageGenType(RNA_enum_get(ptr, "generated_type"));
+  tile->gen_type = RNA_enum_get<eImageGenType>(ptr, "generated_type");
   tile->gen_x = RNA_int_get(ptr, "width");
   tile->gen_y = RNA_int_get(ptr, "height");
   bool is_float = RNA_boolean_get(ptr, "float");
