@@ -215,10 +215,10 @@ struct Button : NonMovable {
   uchar menu_key = 0;
 
   /**
-   * Stores argument values for #Block::handle_func as well as enum values for
-   * #ButtonType::ButMenu.
+   * Stores enum values for enum properties as well button interaction values. See
+   * #BlockInteraction_Params.
    */
-  int retval = 0;
+  int enum_value = 0;
   short strwidth = 0;
   short alignnr = 0;
   int ofs = 0, pos = 0, selsta = 0, selend = 0;

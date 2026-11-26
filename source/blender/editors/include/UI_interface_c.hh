@@ -854,10 +854,10 @@ struct BlockInteraction_Params {
    */
   bool is_click = false;
   /**
-   * Array of unique event ID's (values from #Button.retval).
+   * Array of unique interaction ID's (values from #Button.enum_value).
    * There may be more than one for multi-button editing (see #BUT_DRAG_MULTI).
    */
-  Span<int> unique_retval_ids;
+  Span<int> unique_interaction_ids;
 };
 
 /** Returns 'user_data', freed by #uiBlockInteractionEndFn. */
@@ -1638,7 +1638,8 @@ Button *uiDefIconTextButO_ptr(Block *block,
                               std::optional<StringRef> tip);
 
 void button_enum_prop_value_set(Button *but, int retval);
-void button_retval_set(Button *but, int retval);
+/* Sets a custom interaction identifier. See #BlockInteraction_Params. */
+void button_interaction_id_set(Button *but, int id);
 
 void button_operator_set(Button *but,
                          wmOperatorType *optype,
