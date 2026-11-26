@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-23 08:41+0000\n"
 "PO-Revision-Date: 2025-07-23 15:12+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Urdu <https://translate.blender.org/projects/blender-ui/ui/ur/>\n"
@@ -3515,18 +3515,6 @@ msgid "Collection of worlds"
 msgstr "ﮧﻋﻮﻤﺠﻣ ﺎﮐ ﮞﻮﻧﺎﮩﺟ"
 
 
-msgid "Project"
-msgstr "ﭧﮑﯿﺟﻭﺮﭘ"
-
-
-msgid "Blender"
-msgstr "Blender"
-
-
-msgid "Fallback"
-msgstr "ﮏﯿﺑ ﻝﺎﻓ"
-
-
 msgid "Linear BT.709 with illuminant D65 white point"
 msgstr "ﮫﺗﺎﺳ ﮯﮐ ﭧﻨﺋﺍﻮﭘ ﺪﯿﻔﺳ D65 ﻦﺷﻭﺭ BT.709 ﯼﺮﯿﮑﻟ"
 
@@ -3546,6 +3534,10 @@ msgstr "ID ﻢﺴﻗ ﯽﮐ"
 
 msgid "Dirty"
 msgstr "ﺍﺪﻨﮔ"
+
+
+msgid "Blender"
+msgstr "Blender"
 
 
 msgid "Path"
@@ -5606,24 +5598,8 @@ msgid "Factor used to mix vertex color to get final color"
 msgstr "ﺮﺼﻨﻋ ﻻ﻿ﺍﻭ ﮯﻧﻮﮨ ﻝﺎﻤﻌﺘﺳﺍ ﮯﯿﻟ ﮯﮐ ﮯﻧﻼ﻿ﻣ ﻮﮐ ﮓﻧﺭ ﯼﺩﻮﻤﻋ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻞﺻﺎﺣ ﮓﻧﺭ ﯽﻤﺘﺣ"
 
 
-msgid "Mode Type"
-msgstr "ﻢﺴﻗ ﯽﮐ ﮈﻮﻣ"
-
-
 msgid "Defines how vertex color affect to the strokes"
 msgstr "ﮯﮨ ﺎﺗﻮﮨ ﺯﺍﺪﻧﺍ ﺮﺛﺍ ﺮﭘ ﮎﻭﺮﭩﺳﺍ ﮓﻧﺭ ﯼﺩﻮﻤﻋ ﺡﺮﻃ ﺲﮐ ﮧﮐ ﮯﮨ ﺎﺗﺮﮐ ﺖﺣﺎﺿﻭ ﯽﮐ ﺱﺍ"
-
-
-msgid "Stroke"
-msgstr "ﮎﻭﺮﭩﺳﺍ"
-
-
-msgid "Fill"
-msgstr "ﺎﻧﺮﮭﺑ"
-
-
-msgid "Both"
-msgstr "ﮞﻮﻧﻭﺩ"
 
 
 msgid "Byte Color Attribute Value"
@@ -8997,6 +8973,10 @@ msgid "Shrink the location to the nearest target surface"
 msgstr "ﮟﯾﮍﮑﺳ ﺮﭘ ﺢﻄﺳ ﯽﮐ ﻑﺪﮨ ﻦﯾﺮﺗ ﺐﯾﺮﻗ ﻮﮐ ﻡﺎﻘﻣ"
 
 
+msgid "Project"
+msgstr "ﭧﮑﯿﺟﻭﺮﭘ"
+
+
 msgid "Shrink the location to the nearest target surface along a given axis"
 msgstr "ﮟﯾﮍﮑﺳ ﻮﮐ ﻡﺎﻘﻣ ﺮﭘ ﺢﻄﺳ ﯽﮐ ﻑﺪﮨ ﻦﯾﺮﺗ ﺐﯾﺮﻗ ﮫﺗﺎﺳ ﮯﮐ ﺭﻮﺤﻣ ﮯﺌﮔ ﮯﺌﯾﺩ"
 
@@ -10751,6 +10731,10 @@ msgstr "ﮫﺗﺎﭘ ﺎﭩﯾﮈ"
 
 msgid "RNA Path (from ID-block) to property used"
 msgstr "RNA ﮧﺘﺳﺍﺭ (ID-ﮏﺗ ﯽﭨﺮﭘﺍﺮﭘ ﮦﺪﺷ ﻝﺎﻤﻌﺘﺳﺍ (ﮯﺳ ﮎﻼ﻿ﺑ"
+
+
+msgid "Fallback"
+msgstr "ﮏﯿﺑ ﻝﺎﻓ"
 
 
 msgid "ID-block that the specific property used can be found from (id_type property must be set first)"
@@ -15529,6 +15513,10 @@ msgid "Sound"
 msgstr "ﺯﺍﻭﺁ"
 
 
+msgid "Dynamic"
+msgstr "ﮎﺮﺤﺘﻣ"
+
+
 msgid "Freestyle Line Set"
 msgstr "ﭧﯿﺳ ﻦﺋﻻ﻿ ﻞﺋﺎﭩﺳﺍ ﯼﺮﻓ"
 
@@ -16219,10 +16207,6 @@ msgstr "ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﺎﮐ ﻢﺧ"
 
 msgid "Use curve to define primitive stroke thickness"
 msgstr "ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﺎﮐ ﻞﺑ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﺖﺣﺎﺿﻭ ﯽﮐ ﯽﺋﺎﭨﻮﻣ ﮎﻭﺮﭩﺳﺍ ﯽﺋﺍﺪﺘﺑﺍ"
-
-
-msgid "Dynamic"
-msgstr "ﮎﺮﺤﺘﻣ"
 
 
 msgid "Single"
@@ -32267,12 +32251,36 @@ msgid "Editor menu containing buttons"
 msgstr "ﻮﻨﯿﻣ ﺮﭩﯾﮉﯾﺍ ﻞﻤﺘﺸﻣ ﺮﭘ ﮞﻮﻨﭩﺑ"
 
 
+msgid "Write"
+msgstr "ﮟﯿﮭﮑﻟ"
+
+
+msgid "Merge"
+msgstr "ﺎﻧﺮﮐ ﻢﺿ"
+
+
+msgid "Primitives"
+msgstr "ﻢﯾﺪﻗ"
+
+
+msgid "Import"
+msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺭﺩ"
+
+
 msgid "Show/Hide"
 msgstr "ﮟﯿﺋﺎﭙﮭﭼ/ﮟﯿﺋﺎﮭﮐﺩ"
 
 
 msgid "Clean Up"
 msgstr "ﯽﺋﺎﻔﺻ"
+
+
+msgid "Utilities"
+msgstr "ﺖﯾﺩﺎﻓﺍ"
+
+
+msgid "Deprecated"
+msgstr "ﮦﺩﻮﺳﺮﻓ"
 
 
 msgid "Special Characters"
@@ -32287,12 +32295,32 @@ msgid "Metaball"
 msgstr "ﻝﺎﺑ ﺎﭩﯿﻣ"
 
 
+msgid "Math"
+msgstr "ﯽﺿﺎﯾﺭ"
+
+
+msgid "UV"
+msgstr "ﯼﻭﻮﯾ"
+
+
+msgid "Read"
+msgstr "ﮟﯿﮬﮍﭘ"
+
+
 msgid "Names"
 msgstr "ﻡﺎﻧ"
 
 
+msgid "Sample"
+msgstr "ﮧﻧﻮﻤﻧ"
+
+
 msgid "Bone Roll"
 msgstr "ﻝﻭﺭ ﻥﻮﺑ"
+
+
+msgid "Stroke"
+msgstr "ﮎﻭﺮﭩﺳﺍ"
 
 
 msgid "Pivot Point"
@@ -32323,36 +32351,20 @@ msgid "Vertex Group Locks"
 msgstr "ﮎﻻ﻿ ﮦﻭﺮﮔ ﺲﮑﯿﭨﺭﻭ"
 
 
-msgid "Math"
-msgstr "ﯽﺿﺎﯾﺭ"
+msgid "Linked"
+msgstr "ﮏﻠﺴﻨﻣ"
 
 
-msgid "Utilities"
-msgstr "ﺖﯾﺩﺎﻓﺍ"
-
-
-msgid "Read"
-msgstr "ﮟﯿﮬﮍﭘ"
-
-
-msgid "Sample"
-msgstr "ﮧﻧﻮﻤﻧ"
+msgid "Layout"
+msgstr "ﭦﺅﺁ ﮯﻟ"
 
 
 msgid "Mirror"
 msgstr "ﮧﻨﯿﺋﺁ"
 
 
-msgid "Write"
-msgstr "ﮟﯿﮭﮑﻟ"
-
-
 msgid "UV Mapping"
 msgstr "ﮓﻨﭙﯿﻣ ﯼﻭﻮﯾ"
-
-
-msgid "Primitives"
-msgstr "ﻢﯾﺪﻗ"
 
 
 msgid "Local View"
@@ -32383,6 +32395,10 @@ msgid "Select More/Less"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻢﮐ/ﮦﺩﺎﯾﺯ"
 
 
+msgid "Adjust"
+msgstr "ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ"
+
+
 msgid "Select Similar"
 msgstr "ﮟﯾﺮﮐ ﺏﺎﺨﺘﻧﺍ ﺎﮐ ﺡﺮﻃ ﯽﺳﺍ"
 
@@ -32391,36 +32407,24 @@ msgid "Select All by Trait"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﯽﮭﺒﺳ ﮯﺳ ﻅﺎﺤﻟ ﮯﮐ ﺖﯿﺻﻮﺼﺧ"
 
 
-msgid "Gizmo"
-msgstr "ﻮﻣﺰﯿﮔ"
-
-
-msgid "Instances"
-msgstr "ﮟﯿﻟﺎﺜﻣ"
+msgid "Keying"
+msgstr "ﮓﻨﯿﻠﮐ"
 
 
 msgid "Select Linked"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﮉﮑﻨﻟ"
 
 
+msgid "Tracking"
+msgstr "ﮓﻨﮑﯾﺮﭨ"
+
+
 msgid "Select Loops"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﺲﭘﻮﻟ"
 
 
-msgid "Import"
-msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺭﺩ"
-
-
 msgid "Assign Material"
 msgstr "ﮟﯾﺮﮐ ﺾﯾﻮﻔﺗ ﺩﺍﻮﻣ"
-
-
-msgid "Deprecated"
-msgstr "ﮦﺩﻮﺳﺮﻓ"
-
-
-msgid "UV"
-msgstr "ﯼﻭﻮﯾ"
 
 
 msgid "Light"
@@ -32495,16 +32499,8 @@ msgid "Clear Transform"
 msgstr "ﻡﺭﺎﻔﺴﻧﺍﺮﭨ  ﺕﺮﭘ ﮎ"
 
 
-msgid "Linked"
-msgstr "ﮏﻠﺴﻨﻣ"
-
-
 msgid "In-Betweens"
 msgstr "ﮟﯿﻣ ﻥﺎﯿﻣﺭﺩ"
-
-
-msgid "Layout"
-msgstr "ﭦﺅﺁ ﮯﻟ"
 
 
 msgid "Propagate"
@@ -32531,32 +32527,24 @@ msgid "Mesh Select Mode"
 msgstr "ﮈﻮﻣ ﭧﮑﯿﻠﺳ ﺶﯿﻣ"
 
 
-msgid "Adjust"
-msgstr "ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ"
-
-
 msgid "Face Data"
 msgstr "ﺎﭩﯾﮈ ﺎﮐ ﮮﺮﮩﭼ"
-
-
-msgid "Keying"
-msgstr "ﮓﻨﯿﻠﮐ"
 
 
 msgid "Select by Face Strength"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﮯﺳ ﻅﺎﺤﻟ ﮯﮐ ﺖﻗﺎﻃ ﯽﮐ ﮮﺮﮩﭼ"
 
 
+msgid "Gizmo"
+msgstr "ﻮﻣﺰﯿﮔ"
+
+
 msgid "Set Face Strength"
 msgstr "ﮟﯾﺮﮐ ﻦﯿﻌﺗ ﺎﮐ ﺖﻗﺎﻃ ﯽﮐ ﮮﺮﮩﭼ"
 
 
-msgid "Tracking"
-msgstr "ﮓﻨﮑﯾﺮﭨ"
-
-
-msgid "Merge"
-msgstr "ﺎﻧﺮﮐ ﻢﺿ"
+msgid "Instances"
+msgstr "ﮟﯿﻟﺎﺜﻣ"
 
 
 msgid "Keyframe Insert Pie"
@@ -36325,6 +36313,10 @@ msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﮞﻮﮕﻧﺭ ﮎﻭ�
 
 msgid "Modify stroke color only"
 msgstr "ﮟﯾﺮﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﮓﻧﺭ ﮯﮐ ﮎﻭﺮﭩﺳﺍ ﻑﺮﺻ"
+
+
+msgid "Fill"
+msgstr "ﺎﻧﺮﮭﺑ"
 
 
 msgid "Modify fill color only"
@@ -44902,6 +44894,10 @@ msgid "Set the name of a geometry for easier debugging"
 msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﻡﺎﻧ ﺎﮐ ﯼﺮﭩﯿﻣﻮﯿﺟ ﮯﯿﻟ ﮯﮐ ﮓﻨﮕﺒﯾﮈ ﻥﺎﺳﺁ"
 
 
+msgid "Both"
+msgstr "ﮞﻮﻧﻭﺩ"
+
+
 msgid "Set ID"
 msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﯼﮈ ﯽﺋﺁ"
 
@@ -48518,15 +48514,6 @@ msgid "Unassign Slot"
 msgstr "ﮟﯾﺮﮐ ﺾﯾﻮﻔﺗ ﺮﯿﻏ ﻮﮐ ﭦﻼ﻿ﺳ"
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "(ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﮫﺗﺎﺳ ﮯﮐ ﮞﻮﻠﺋﺎﻓ ﯽﮐ ﮯﻠﮩﭘ ﮯﺳ ﺱﺍ ﺭﻭﺍ 2.70 ﮯﺳﺍ) ﮟﯾﺮﮐ ﭧﯾﮈ ﭖﺍ ﻮﮐ ﺯﺭﻮﯿﺋﺍﺭﮈ/ﮟﯿﻤﺧ-ﻑ ﮯﻟﺍﻭ ﮯﻧﺮﮐ ﺮﺛﺎﺘﻣ ﻮﮐ ﮞﻮﭨﻭﺎﮐﺭ ﯽﮐ ﻡﺭﺎﻔﺴﻧﺍﺮﭨ"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "ﮟﯾﺮﮐ ﭧﯾﮈ ﭖﺍ ﻮﮐ ﮞﻮﭨﻭﺎﮐﺭ ﯽﮐ ﯽﻠﯾﺪﺒﺗ ﮎﺮﺤﺘﻣ"
-
-
 msgid "Remove all bone collections that have neither bones nor children. This is done recursively, so bone collections that only have unused children are also removed"
 msgstr "ﮯﮨ ﺎﺗﺎﺟ ﺎﯾﺩ ﺎﭩﮨ ﯽﮭﺑ ﻮﮐ ﮞﻮﭽﺑ ﮦﺪﺷ ﻝﺎﻤﻌﺘﺳﺍ ﺮﯿﻐںﯿﮨ ﮯﺗﻮﮨ ﻑﺮﺻ ﻮﺟ ﮯﻋﻮﻤﺠﻣ ﮯﮐ ﮞﻮﯾﮉﮨ ﺍﺬﮩﻟ ،ﮯﮨ ﺎﺗﺎﺟ ﺎﯿﮐ ﺭﺎﺑ ﺭﺎﺑ ﮧﯾﮯﭽﺑ ﯽﮨ ﮧﻧ ﺭﻭﺍ ﮟﯿﮨ ﮞﺎﯾﮉﮨ ﻮﺗ ﮧﻧ ﮟﯿﻣ ﻦﺟ ﮟﯾﺩ ﺎﭩﮨ ﻮﮐ ﮯﻋﻮﻤﺠﻣ ﮯﮐ ﮞﻮﯾﮉﮨ ﻡﺎﻤﺗ"
 
@@ -50152,11 +50139,6 @@ msgstr "ﮟﯾﺮﮐ ﻮﮔﻻ﻿ ﺭﻭﺍ ﮈﻮﻟ ﻞﺋﺎﻓ ﻢﯿﮭﺗ 
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "...ﮟﯾﺮﮐ ﻝﺎﭩﺴﻧﺍ ﻢﯿﮭﺗ"
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﯼﺮﯾﺮﺒﺋﻻ﻿ ﮧﺛﺎﺛﺍ"
 
 
 msgid "Add or remove a white balance preset"
@@ -52385,16 +52367,6 @@ msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﻢﯾﺮﻓ ﭦﺭﺎﭩﺳﺍ"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﻢﯾﺮﻓ ﮯﮐ ﺯﺎﻏﺁ ﮯﮐﻮﯾﻭ ﺎﯾﻮﯾﻭ ﺶﯿﭘ ﻮﮐ ﻢﯾﺮﻓ ﮦﺩﻮﺟﻮﻣ"
-
-
-msgid "Convert to Radians"
-msgstr "ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﮟﯿﻣ ﺰﻨﯾﮉﯾﺭ"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr "۔ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﮟﯿﻣ ﻦﯾﮉﯾﺭ ﻮﮐ ﺯﺭﻮﯿﺋﺍﺭﮈ/ﮟﯿﻤﺧ-ﻑ ﮯﻟﺍﻭ ﮯﻧﺮﮐ ﺮﺛﺎﺘﻣ ﻮﮐ ﺵﺩﺮﮔ"
 
 
 msgctxt "Operator"
@@ -60518,6 +60490,11 @@ msgid "Number of points to select from the start"
 msgstr "ﺩﺍﺪﻌﺗ ﯽﮐ ﺲﭩﻨﺋﺍﻮﭘ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﺐﺨﺘﻨﻣ ﮯﺳ ﻉﻭﺮﺷ"
 
 
+msgctxt "Operator"
+msgid "Select Linked Pick"
+msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﮏﭘ ﮉﮑﻨﻟ"
+
+
 msgid "Selects random points from the current strokes selection"
 msgstr "ﮯﮨ ﺎﺗﺮﮐ ﺏﺎﺨﺘﻧﺍ ﺎﮐ ﺲﭩﻨﺋﺍﻮﭘ ﺐﯿﺗﺮﺗ ﮯﺑ ﮯﺳ ﺏﺎﺨﺘﻧﺍ ﮯﮐ ﮎﻭﺮﭩﺳﺍ ﮦﺩﻮﺟﻮﻣ"
 
@@ -66520,22 +66497,6 @@ msgid "All possible blend types, boolean operations and math operations"
 msgstr "ﺰﻨﺸﯾﺮﭘﺁ ﮯﮐ ﯽﺿﺎﯾﺭ ﺭﻭﺍ ﺰﻨﺸﯾﺮﭘﺁ ﻦﯿﻟﻮﺑ ،ﻡﺎﺴﻗﺍ ﯽﮐ ﺐﮐﺮﻣ ﮧﻨﮑﻤﻣ ﻡﺎﻤﺗ"
 
 
-msgid "Join Geometry Mode"
-msgstr "ﮈﻮﻣ ﮞﻮﮨ ﻞﻣﺎﺷ ﮟﯿﻣ ﯼﺮﭩﯿﻣﻮﯿﺟ"
-
-
-msgid "Intersect Mode"
-msgstr "ﮈﻮﻣ ﺎﻨﭨﺎﮐ ﻮﮐ ﮮﺮﺳﻭﺩ ﮏﯾﺍ"
-
-
-msgid "Union Mode"
-msgstr "ﮈﻮﻣ ﻦﯿﻧﻮﯾ"
-
-
-msgid "Difference Mode"
-msgstr "ﮈﻮﻣ ﻕﺮﻓ"
-
-
 msgid "Add to End"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﮟﯿﻣ ﺮﺧﺁ"
 
@@ -70361,10 +70322,6 @@ msgid "New Collection"
 msgstr "ﮧﻋﻮﻤﺠﻣ ﺎﯿﻧ"
 
 
-msgid "Add a new collection inside selected collection"
-msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﮧﻋﻮﻤﺠﻣ ﺎﯿﻧ ﮏﯾﺍ ﺭﺪﻧﺍ ﮯﮐ ﮧﻋﻮﻤﺠﻣ ﺐﺨﺘﻨﻣ"
-
-
 msgid "Nested"
 msgstr "ﮉﭩﺴﯿﻧ"
 
@@ -71150,11 +71107,6 @@ msgstr "ﮟﯿﮨ ﮯﺗﻮﮭﭼ ﻮﮐ ﮯﻧﻮﮐ ﮏﯾﺍ ﻑﺮﺻ ﻮﺟ
 
 msgid "Select linked faces"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﮮﺮﮩﭼ ﮏﻠﺴﻨﻣ"
-
-
-msgctxt "Operator"
-msgid "Select Linked Pick"
-msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﮏﭘ ﮉﮑﻨﻟ"
 
 
 msgid "Select linked faces under the cursor"
@@ -72583,10 +72535,6 @@ msgid "Select Constraint Target"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻑﺪﮨ ﺎﮐ ﭦﻭﺎﮐﺭ"
 
 
-msgid "Select bones used as targets for the currently selected bones"
-msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﮞﻮﯾﮉﮨ ﯽﻟﺍﻭ ﮯﻧﻮﮨ ﻝﺎﻤﻌﺘﺳﺍ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﻑﺍﺪﮨﺍ ﮯﯿﻟ ﮯﮐ ﮞﻮﯾﮉﮨ ﺐﺨﺘﻨﻣ ﮦﺩﻮﺟﻮﻣ"
-
-
 msgid "Select all visible bones grouped by similar properties"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻮﮐ ﮞﻮﯾﮉﮨ ﯽﺋﺮﻣ ﻡﺎﻤﺗ ﮦﺩﺮﮐ ﮦﻭﺮﮔ ﮯﺳ ﻅﺎﺤﻟ ﮯﮐ ﺕﺎﯿﺻﻮﺼﺧ ﻞﺛﺎﻤﻣ"
 
@@ -72738,6 +72686,11 @@ msgstr "ﻡﺎﻧ ﺎﮐ ﮧﻧﻮﻤﻧ ﮯﮐ ﻥﺁ ﮉﯾﺍ ﮯﯿﻟ ﮯ�
 
 msgid "Remove existing template with the same ID"
 msgstr "ﮟﯾﺩ ﺎﭩﮨ ﻮﮐ ﭧﯿﻠﭙﻤﯿﭨ ﮦﺩﻮﺟﻮﻣ ﮫﺗﺎﺳ ﮯﮐ ID ﯽﮨ ﮏﯾﺍ"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﯼﺮﯾﺮﺒﺋﻻ﻿ ﮧﺛﺎﺛﺍ"
 
 
 msgid "Add a directory to be used by the Asset Browser as source of assets"
@@ -80226,14 +80179,6 @@ msgid "Set \"Fake User\" for appended items (except objects and collections)"
 msgstr "(ﮯﮐ ﮞﻮﻋﻮﻤﺠﻣ ﺭﻭﺍ ءﺎﯿﺷﺍ ﮯﺋﺍﻮﺳ) ﮟﯾﺮﮐ ﭧﯿﺳ ﻑﺭﺎﺻ ﯽﻠﻌﺟ ﮯﯿﻟ ﮯﮐ ءﺎﯿﺷﺍ ﮏﻠﺴﻨﻣ"
 
 
-msgid "Localize All"
-msgstr "ﮟﯿﺋﺎﻨﺑ ﯽﻣﺎﻘﻣ ﻮﮐ ﯽﮭﺒﺳ"
-
-
-msgid "Localize all appended data, including those indirectly linked from other libraries"
-msgstr "ﮟﯿﺋﺎﻨﺑ ﯽﻣﺎﻘﻣ ﻮﮐ ﺎﭩﯾﮈ ﮏﻠﺴﻨﻣ ﻡﺎﻤﺗ ﺖﯿﻤﺳ ﺎﭩﯾﮈ ﮏﻠﺴﻨﻣ ﺮﭘ ﺭﻮﻃ ﮧﻄﺳﺍﻮﻟﺎﺑ ﮯﺳ ﮞﻮﯾﺮﯾﺮﺒﺋﻻ﻿ ﺮﮕﯾﺩ"
-
-
 msgid "Type of data to rename"
 msgstr "ﻢﺴﻗ ﯽﮐ ﺎﭩﯾﮈ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻞﯾﺪﺒﺗ ﻡﺎﻧ"
 
@@ -83078,10 +83023,6 @@ msgid "Curve Edit Mode"
 msgstr "ﮈﻮﻣ ﺎﮐ ﺮﺋﺎﻔﯾﮈﻮﻣ ﮟﯿﻣ ﻢﺧ"
 
 
-msgid "glTF Material Variants"
-msgstr "glTF ﮟﯿﺘﻟﺎﺣ ﻒﻠﺘﺨﻣ ﯽﮐ ﺩﺍﻮﻣ"
-
-
 msgid "Transform Orientations"
 msgstr "ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﻮﮐ ﺖﯿﻔﻗﺍﻭ"
 
@@ -83110,10 +83051,6 @@ msgid "Multi Frame"
 msgstr "ﻢﯾﺮﻓ ﯽﭩﻠﻣ"
 
 
-msgid "glTF Animations"
-msgstr "glTF ﺮﯾﻭﺎﺼﺗ ﮎﺮﺤﺘﻣ"
-
-
 msgid "Auto-Masking"
 msgstr "ﮓﻨﮑﺳﺎﻣ ﻮﭨﺁ"
 
@@ -83134,12 +83071,20 @@ msgid "Viewport Debug"
 msgstr "ﮓﺒﯾﮈ ﭦﺭﻮﭘ ﻮﯾﻭ"
 
 
+msgid "glTF Material Variants"
+msgstr "glTF ﮟﯿﺘﻟﺎﺣ ﻒﻠﺘﺨﻣ ﯽﮐ ﺩﺍﻮﻣ"
+
+
 msgid "VR"
 msgstr "ﺭﺁ ﯼﻭ"
 
 
 msgid "VR Info"
 msgstr "VR ﺕﺎﻣﻮﻠﻌﻣ"
+
+
+msgid "glTF Animations"
+msgstr "glTF ﺮﯾﻭﺎﺼﺗ ﮎﺮﺤﺘﻣ"
 
 
 msgid "Chain Scaling"
@@ -84128,6 +84073,10 @@ msgid "Text Rendering"
 msgstr "ﮓﻧﺭﮉﻨﯾﺭ ﭧﺴﮑﯿﭨ"
 
 
+msgid "Font Style"
+msgstr "ﻞﺋﺎﭩﺳﺍ ﭧﻧﻮﻓ"
+
+
 msgctxt "WindowManager"
 msgid "Language"
 msgstr "ﻥﺎﺑﺯ"
@@ -84275,10 +84224,6 @@ msgstr "Tab"
 
 msgid "Toolbar Item"
 msgstr "ﻢﭩﺋﺁ ﺭﺎﺑ ﺭﺍﺯﻭﺍ"
-
-
-msgid "Text Style"
-msgstr "ﺯﺍﺪﻧﺍ ﺎﮐ ﻦﺘﻣ"
 
 
 msgid "User Interface"
@@ -86090,6 +86035,10 @@ msgstr "ﭧﯿﺴﻓﺁ ﻮﭨﺁ"
 
 msgid "Automatically offset the following or previous nodes in a chain when inserting a new node"
 msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﻑﺁ ﮟﯿﻣ ﮧﻠﺴﻠﺳ ﻮﮐ ﺱﮈﻮﻧ ﮯﻠﮭﭽﭘ ﺎﯾ ﻞﯾﺫ ﮧﺟﺭﺪﻨﻣ ﺩﻮﺨﺑ ﺩﻮﺧ ﺖﻗﻭ ﮯﺗﺮﮐ ﻞﺧﺍﺩ ﮈﻮﻧ ﺎﯿﻧ"
+
+
+msgid "Noodle Curving"
+msgstr "ﮓﻧﻭﺮﮐ ﻝﮈﻮﻧ"
 
 
 msgid "Align Object To"
@@ -99037,6 +98986,10 @@ msgid "Active Theme Area"
 msgstr "ﺎﯾﺮﯾﺍ ﻢﯿﮭﺗ ﻝﺎﻌﻓ"
 
 
+msgid "Text Style"
+msgstr "ﺯﺍﺪﻧﺍ ﺎﮐ ﻦﺘﻣ"
+
+
 msgid "Theme Bone Color Set"
 msgstr "ﭧﯿﺳ ﮓﻧﺭ ﻥﻮﺑ ﻢﯿﮭﺗ"
 
@@ -99389,10 +99342,6 @@ msgid "Overlay color on every other row"
 msgstr "ﮟﯿﺋﺎﮬﮍﭼ ﮓﻧﺭ ﺮﭘ ﺭﺎﻄﻗ ﯼﺮﺳﻭﺩ ﺮﮨ"
 
 
-msgid "Font Style"
-msgstr "ﻞﺋﺎﭩﺳﺍ ﭧﻧﻮﻓ"
-
-
 msgid "Theme settings for Font"
 msgstr "ﺕﺎﺒﯿﺗﺮﺗ ﯽﮐ ﻢﯿﮭﺗ ﮯﯿﻟ ﮯﮐ ﭧﻧﻮﻓ"
 
@@ -99407,38 +99356,6 @@ msgstr ".ﻞﻣﺭﺎﻧ is 400 ,900-100 .ﺭﺍﺩﺮﮐ of the ﻥﺯﻭ"
 
 msgid "Font size in points"
 msgstr "ﺰﺋﺎﺳ ﺎﮐ ﭧﻧﻮﻓ ﮟﯿﻣ ﺲﭩﻨﺋﺍﻮﭘ"
-
-
-msgid "Shadow Size"
-msgstr "ﺰﺋﺎﺳ ﻭﮉﯿﺷ"
-
-
-msgid "Shadow type (0 none, 3, 5 blur, 6 outline)"
-msgstr "(ﮧﮐﺎﺧ 6 ,ﻻ﻿ﺪﻨﮬﺩ 5 ,3 ,ﮟﯿﮩﻧ ﯽﺋﻮﮐ 0) ﻢﺴﻗ ﮧﯾﺎﺳ"
-
-
-msgid "Shadow Alpha"
-msgstr "ﺎﻔﻟﺍ ﻭﮉﯿﺷ"
-
-
-msgid "Shadow X Offset"
-msgstr "ﭧﯿﺴﻓﺁ ﺲﮑﯾﺍ ﻭﮉﯿﺷ"
-
-
-msgid "Shadow offset in pixels"
-msgstr "ﮟﯿﻣ ﺰﻠﺴﮑﭘ ﭧﯿﺳ ﻑﺁ ﻭﮉﯿﺷ"
-
-
-msgid "Shadow Y Offset"
-msgstr "ﭧﯿﺴﻓﺁ ﯽﺋﺍﻭ ﻭﮉﯿﺷ"
-
-
-msgid "Shadow Brightness"
-msgstr "ﮏﻤﭼ ﯽﮐ ﮯﺋﺎﺳ"
-
-
-msgid "Shadow color in gray value"
-msgstr "ﮓﻧﺭ ﺎﮐ ﻭﮉﯿﺷ ﮟﯿﻣ ﺭﺪﻗ ﯽﺌﻣﺮﺳ"
 
 
 msgid "Theme Background Color"
@@ -99829,14 +99746,6 @@ msgid "Node Selected"
 msgstr "ﺎﯿﮔ ﺎﯿﮐ ﺐﺨﺘﻨﻣ ﮈﻮﻧ"
 
 
-msgid "Noodle Curving"
-msgstr "ﮓﻧﻭﺮﮐ ﻝﮈﻮﻧ"
-
-
-msgid "Curving of the noodle"
-msgstr "ﺎﻧﻮﮨ  ﻢﺧ  ﺎﮐ ﻝﮈﻮﻧ"
-
-
 msgid "Repeat Zone"
 msgstr "ﮟﯿﺋﺍﺮﮨﺩ ﻮﮐ ﻥﻭﺯ"
 
@@ -99983,10 +99892,6 @@ msgstr "ﮓﻧﺭ ﺎﮐ ﯽﭩﭘ ﯽﮐ ﻢﯿﮭﺗ"
 
 msgid "Theme settings for strip colors"
 msgstr "ﺕﺎﺒﯿﺗﺮﺗ ﯽﮐ ﻢﯿﮭﺗ ﮯﯿﻟ ﮯﮐ ﮞﻮﮕﻧﺭ ﮯﮐ ﯽﭩﭘ"
-
-
-msgid "Theme settings for style sets"
-msgstr "ﺕﺎﺒﯿﺗﺮﺗ ﯽﮐ ﻢﯿﮭﺗ ﮯﯿﻟ ﮯﮐ ﭧﯿﺳ ﻞﺋﺎﭩﺳ"
 
 
 msgid "Panel Title Font"
@@ -100139,6 +100044,10 @@ msgstr "ﻦﭘ ﻝﻮﮔ ﯽﮐ ﮞﻮﻧﻮﮐ ﮯﮐ ﺰﻠﻨﯿﭘ ﯽﻠﯾ
 
 msgid "Panel Title"
 msgstr "ﻥﺍﻮﻨﻋ ﺎﮐ ﻞﻨﯿﭘ"
+
+
+msgid "Shadow offset in pixels"
+msgstr "ﮟﯿﻣ ﺰﻠﺴﮑﭘ ﭧﯿﺳ ﻑﺁ ﻭﮉﯿﺷ"
 
 
 msgid "Primary Color"
@@ -106529,6 +106438,10 @@ msgid "Legacy Add-on"
 msgstr "ﻥﺁ ﮉﯾﺍ ﯽﺴﯿﮕﯿﻟ"
 
 
+msgid "Close"
+msgstr "ﺪﻨﺑ"
+
+
 msgid "The dropped extension comes from an unknown repository."
 msgstr "ﮯﮨ ﺎﺗﺁ ﮯﺳ ﯼﺮﭨﺯﻮﭙﯾﺭ ﻡﻮﻠﻌﻣﺎﻧ ﮏﯾﺍ ﻦﺸﻨﯿﭩﺴﮑﯾﺍ ﺎﯿﮔ ﺎﯾﺩ ﺍﺮﮔ"
 
@@ -112683,6 +112596,11 @@ msgid "Disable in Render"
 msgstr "ﮟﯾﺮﮐ ﻝﺎﻌﻓ ﺮﯿﻏ ﮟﯿﻣ ﺭﮉﻨﯾﺭ"
 
 
+msgctxt "Collection"
+msgid "New"
+msgstr "ﺎﯿﻧ"
+
+
 msgctxt "Operator"
 msgid "Instance to Scene"
 msgstr "ﻝﺎﺜﻣ ﯽﮐ ﺮﻈﻨﻣ"
@@ -112712,11 +112630,6 @@ msgstr "ﺩﺍﻮﻣ ﺰﯿﭼ"
 msgctxt "Operator"
 msgid "Hide One Level"
 msgstr "ﮟﯿﺋﺎﭙﮭﭼ ﻮﮐ ﺢﻄﺳ ﮏﯾﺍ"
-
-
-msgctxt "Collection"
-msgid "New"
-msgstr "ﺎﯿﻧ"
 
 
 msgctxt "Operator"
@@ -113526,6 +113439,11 @@ msgid "Hinting"
 msgstr "ﺎﻧﺮﮐ ﮦﺭﺎﺷﺍ"
 
 
+msgctxt "Text"
+msgid "Weight"
+msgstr "ﻥﺯﻭ"
+
+
 msgctxt "Preferences"
 msgid "Translate"
 msgstr "ﮟﯾﺮﮐ ﮧﻤﺟﺮﺗ"
@@ -113722,15 +113640,6 @@ msgstr "ﯽﺑ"
 
 msgid "View Align"
 msgstr "ﮟﯿﮭﮑﯾﺩ ﮟﯿﻣ ﮪﺪﯿﺳ"
-
-
-msgctxt "Text"
-msgid "Weight"
-msgstr "ﻥﺯﻭ"
-
-
-msgid "Shadow Offset X"
-msgstr "ﺲﮑﯾﺍ ﭧﯿﺴﻓﺁ ﻭﮉﯿﺷ"
 
 
 msgid "Temporary Files"
@@ -114034,11 +113943,6 @@ msgstr "...ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻥﺮﭩﯿﭘ"
 
 msgid "Bone Selection Set"
 msgstr "ﭧﯿﺳ ﻦﺸﮑﯿﻠﺳ ﯼﮉﮨ"
-
-
-msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "ﻑﺪﮨ ﺎﮐ ﭦﻭﺎﮐﺭ"
 
 
 msgctxt "Operator"
@@ -118627,10 +118531,6 @@ msgid "There is no layer '%s'"
 msgstr "ﮯﮨ ﮟﯿﮩﻧ '%s'‬‪ ﺕﺮﭘ ﯽﺋﻮﮐ"
 
 
-msgid "'%s' Layer is locked"
-msgstr "‪%s‬' ﮯﮨ ﻞﻔﻘﻣ ﺕﺮﭘ"
-
-
 msgid "Copied %d selected curve(s)"
 msgstr "‪%d‬ ﺎﯿﮔ ﺎﯿﮐ ﯽﭘﺎﮐ ﺮﮐﻭ ﺐﺨﺘﻨﻣ"
 
@@ -119905,10 +119805,6 @@ msgid "No intersections found"
 msgstr "ﻼ﻿ﻣ ﮟﯿﮩﻧ ﺰﻨﺸﮑﯿﺳﺮﭩﻧﺍ ﯽﺋﻮﮐ"
 
 
-msgid "Close"
-msgstr "ﺪﻨﺑ"
-
-
 msgid "Stop"
 msgstr "ﺅﺎﺟ ﮎﺭ"
 
@@ -120151,14 +120047,6 @@ msgstr "ﺎﺘﮑﺳ ﺎﺟ ﮟﯿﮩﻧ ﺎﯾﺎﭩﮨ ﻮﮐ ﺲﻟﻮﭘ ﮦ
 
 msgid "Cannot add more than %i UV maps"
 msgstr "‪%i‬ ﮯﺘﮑﺳ ﺮﮐ ﮟﯿﮩﻧ ﻞﻣﺎﺷ ﮯﺸﻘﻨﯾﻭ ﻮﯿﮨﺩﺎﯾﺯ ﮯﺳ"
-
-
-msgid "%d %s mirrored, %d failed"
-msgstr "‪%d‬ ‪%s‬ ﺪﻨﺑ ﺲﮑﻋ، ‪%d‬ ﻡﺎﮐﺎﻧ"
-
-
-msgid "%d %s mirrored"
-msgstr "‪%d‬ ‪%s‬ ﺪﻨﺑ ﺲﮑﻋ"
 
 
 msgid "Cannot join while in edit mode"
@@ -120584,6 +120472,10 @@ msgstr "ﮯﮨ ﮎﺮﺤﺘﻣ ﯽﮨ ﮯﻠﮩﭘ ﮧﺘﺳﺍﺭ"
 
 msgid "Could not find constraint data for ObjectSolver Set Inverse"
 msgstr "ObjectSolver Set Inverse ﺎﮑﺳ ﻞﻣ ﮟﯿﮩﻧ ﺎﭩﯾﮈ ﺎﮐ ﭦﻭﺎﮐﺭ ﮯﯿﻟ ﮯﮐ"
+
+
+msgid "Indices must be in range"
+msgstr "ﮟﯿﺌﮨﺎﭼ ﮯﻧﻮﮨ ﮟﯿﻣ ﺞﻨﯾﺭ ﮯﯾﺭﺎﺷﺍ"
 
 
 msgid "Applied constraint was not first, result may not be as expected"
@@ -123835,10 +123727,6 @@ msgid "No active item to rename"
 msgstr "ﮟﯿﮩﻧ ﻢﭩﺋﺁ ﻝﺎﻌﻓ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻞﯾﺪﺒﺗ ﻡﺎﻧ"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "ﮯﮨ ﮟﯿﮩﻧ ﮎﻼ﻿ﺑ ﺎﭩﯾﮈ ﺐﺨﺘﻨﻣ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﯽﭘﺎﮐ"
-
-
 msgid "Operation requires an active keying set"
 msgstr "ﮯﮨ ﺕﺭﻭﺮﺿ ﯽﮐ ﭧﯿﺳ ﮓﻨﯿﮐ ﻝﺎﻌﻓ ﮏﯾﺍ ﮯﯿﻟ ﮯﮐ ﻦﺸﯾﺮﭘﺁ"
 
@@ -124009,6 +123897,10 @@ msgstr "(ﯽﻟﺎﺧ)"
 
 msgid "Strip None"
 msgstr "ﮟﯿﮩﻧ ﯽﺋﻮﮐ ﯽﭩﭘ"
+
+
+msgid "There is no asset library to remove"
+msgstr "ﮯﮨ ﮟﯿﮩﻧ ﯼﺮﯾﺮﺒﺋﻻ﻿ ﮧﺛﺎﺛﺍ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﭩﮨ"
 
 
 msgid "Add a color strip to the sequencer"
@@ -124355,10 +124247,6 @@ msgid "Extension operator not found \"%s\""
 msgstr "ﻼ﻿ﻣ ﮟﯿﮩﻧ \"%s\"‬‪ ﺮﭩﯾﺮﭘﺁ ﻦﺸﻨﯿﭩﺴﮑﯾﺍ"
 
 
-msgid "There is no asset library to remove"
-msgstr "ﮯﮨ ﮟﯿﮩﻧ ﯼﺮﯾﺮﺒﺋﻻ﻿ ﮧﺛﺎﺛﺍ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﭩﮨ"
-
-
 msgid "There is no extension repository to remove"
 msgstr "ﮯﮨ ﮟﯿﮩﻧ ﮦﺮﯿﺧﺫ ﯽﻌﯿﺳﻮﺗ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﭩﮨ"
 
@@ -124629,14 +124517,6 @@ msgstr "(ﺎﯿﮔ ﺎﯿﮐ ﭗﻠﮐ) "
 
 msgid " (Viewer)"
 msgstr "(ﻻ﻿ﺍﻭ ﮯﻨﮭﮑﯾﺩ) "
-
-
-msgid "fps: %.2f"
-msgstr "fps: ‪%.2f‬"
-
-
-msgid "fps: %i"
-msgstr "fps: ‪%i‬"
 
 
 msgid "Create object instance from object-data"
@@ -125232,10 +125112,6 @@ msgstr "ﮟﯿﮭﮑﯾﺩ ﻖﯿﻠﺨﺗ ﯽﮐ ﮧﺸﻘﻧ :ﻞﺋﺎﭩﺳ�
 
 msgid "Freestyle: Stroke rendering"
 msgstr "ﮓﻧﺭﮉﻨﯾﺭ ﮎﻭﺮﭩﺳﺍ :ﻞﺋﺎﭩﺳﺍ ﯼﺮﻓ"
-
-
-msgid "Error writing frame"
-msgstr "ﯽﺑﺍﺮﺧ ﮟﯿﻣ ﮯﻨﮭﮑﻟ ﻢﯾﺮﻓ"
 
 
 msgid "No valid formats found"
@@ -126008,10 +125884,6 @@ msgid "Curve sizes must be greater than zero"
 msgstr "ﮟﯿﺌﮨﺎﭼ ﮯﻧﻮﮨ ﮦﺩﺎﯾﺯ ﮯﺳ ﺮﻔﺻ ﺰﺋﺎﺳ ﮯﮐ ﻢﺧ"
 
 
-msgid "Indices must be in range"
-msgstr "ﮟﯿﺌﮨﺎﭼ ﮯﻧﻮﮨ ﮟﯿﻣ ﺞﻨﯾﺭ ﮯﯾﺭﺎﺷﺍ"
-
-
 msgid "Sizes must be greater than zero"
 msgstr "ﮟﯿﺌﮨﺎﭼ ﮯﻧﻮﮨ ﮦﺩﺎﯾﺯ ﮯﺳ ﺮﻔﺻ ﺰﺋﺎﺳ"
 
@@ -126469,14 +126341,6 @@ msgid "Unable to move sockets in built-in node"
 msgstr "ﺮﺻﺎﻗ ﮯﺳ ﮯﻧﺮﮐ ﻞﻘﺘﻨﻣ ﭧﮐﺎﺳ ﮟﯿﻣ ﮈﻮﻧ ﻥﺍ ﭧﻠﺑ"
 
 
-msgid "Unable to locate item in node"
-msgstr "ﺮﺻﺎﻗ ﮯﺳ ﮯﻧﺮﮐ ﺵﻼ﻿ﺗ ﻮﮐ ﻢﭩﺋﺁ ﮟﯿﻣ ﮈﻮﻧ"
-
-
-msgid "Unable to create item with this socket type"
-msgstr "ﺮﺻﺎﻗ ﮯﺳ ﮯﻧﺎﻨﺑ ﻢﭩﺋﺁ ﮫﺗﺎﺳ ﮯﮐ ﻢﺴﻗ ﭧﮐﺎﺳ ﺱﺍ"
-
-
 msgid "Registering node tree class: '%s' is too long, maximum length is %d"
 msgstr "ﮯﮨ %d‬‪ ﯽﺋﺎﺒﻤﻟ ﮦﺩﺎﯾﺯ ﮯﺳ ﮦﺩﺎﯾﺯ ،ﮯﮨ ﺎﺒﻤﻟ ﺖﮩﺑ '%s'‬‪ :ﺱﻼ﻿ﮐ ﯼﺮﭨ ﮈﻮﻧ ﮓﻧﺮﭩﺴﺟﺭ"
 
@@ -126535,6 +126399,14 @@ msgstr "ﺮﺻﺎﻗ ﮯﺳ ﮯﻧﺮﮐ ﺵﻼ﻿ﺗ ﻮﮐ '%s'‬‪ ﭧﮐ�
 
 msgid "The output node %s is already paired with %s"
 msgstr "ﮯﮨ ﺍﮌﻮﺟ ﮫﺗﺎﺳ ﮯﮐ %s‬‪ ﯽﮨ ﮯﻠﮩﭘ %s‬‪ ﮈﻮﻧ ﭧﭘ ﭦﺅﺁ"
+
+
+msgid "Unable to locate item in node"
+msgstr "ﺮﺻﺎﻗ ﮯﺳ ﮯﻧﺮﮐ ﺵﻼ﻿ﺗ ﻮﮐ ﻢﭩﺋﺁ ﮟﯿﻣ ﮈﻮﻧ"
+
+
+msgid "Unable to create item with this socket type"
+msgstr "ﺮﺻﺎﻗ ﮯﺳ ﮯﻧﺎﻨﺑ ﻢﭩﺋﺁ ﮫﺗﺎﺳ ﮯﮐ ﻢﺴﻗ ﭧﮐﺎﺳ ﺱﺍ"
 
 
 msgid "Unable to locate item '%s' in node"
