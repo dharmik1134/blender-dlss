@@ -544,7 +544,6 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/infos/overlay_common_infos.hh
   engines/overlay/shaders/infos/overlay_edit_mode_infos.hh
   engines/overlay/shaders/infos/overlay_extra_infos.hh
-  engines/overlay/shaders/infos/overlay_facing_infos.hh
   engines/overlay/shaders/infos/overlay_fullscreen_infos.hh
   engines/overlay/shaders/infos/overlay_grid_infos.hh
   engines/overlay/shaders/infos/overlay_outline_infos.hh
@@ -570,8 +569,6 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_edit_gpencil_canvas.bsl.hh
   engines/overlay/shaders/overlay_edit_lattice.bsl.hh
   engines/overlay/shaders/overlay_edit_mesh.bsl.hh
-  engines/overlay/shaders/overlay_edit_mesh_analysis_frag.glsl
-  engines/overlay/shaders/overlay_edit_mesh_analysis_vert.glsl
   engines/overlay/shaders/overlay_edit_mesh_normal.bsl.hh
   engines/overlay/shaders/overlay_edit_mesh_skin_root_vert.glsl
   engines/overlay/shaders/overlay_edit_particle_point_vert.glsl
@@ -589,8 +586,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_edit_uv_verts_vert.glsl
   engines/overlay/shaders/overlay_extra_frag.glsl
   engines/overlay/shaders/overlay_extra.bsl.hh
-  engines/overlay/shaders/overlay_facing_frag.glsl
-  engines/overlay/shaders/overlay_facing_vert.glsl
+  engines/overlay/shaders/overlay_facing.bsl.hh
   engines/overlay/shaders/overlay_fullscreen_vert.glsl
   engines/overlay/shaders/overlay_grid_frag.glsl
   engines/overlay/shaders/overlay_grid_vert.glsl
