@@ -565,6 +565,10 @@ static float A(const float2 P, const float2 Q, const float2 R)
   return (Q.x - P.x) * (R.y - P.y) - (Q.y - P.y) * (R.x - P.x);
 }
 
+/**
+ * Get the intersection type of 2 half-open edges. Any intersection that is exactly on the second
+ * point (P2 or Q2) will be ignored. This is done to prevent double points from being created.
+ */
 static IntersectionType intersect(const float2 &P1,
                                   const float2 &P2,
                                   const float2 &Q1,
