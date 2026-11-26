@@ -137,7 +137,8 @@ static void node_declare(NodeDeclarationBuilder &b)
   transmission.add_input<decl::Float>("Transmission Depth"_ustr)
       .default_value(0.0f)
       .min(0.0f)
-      .max(1.0f)
+      .max(0.01f)
+      .step(0.00001f)
       .subtype(PROP_DISTANCE)
       .description(
           "Controls the depth into the medium at which the transmission color is realized; if "
@@ -191,9 +192,10 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("The observed reflection albedo color of the subsurface");
 #define OPENPBR_SOCK_SUBSURFACE_COLOR_ID 18
   subsurface.add_input<decl::Float>("Subsurface Radius"_ustr)
-      .default_value(1.0f)
+      .default_value(0.01f)
       .min(0.0f)
-      .max(1.0f)
+      .max(0.01f)
+      .step(0.00001f)
       .subtype(PROP_DISTANCE)
       .usage_by_bool("Geometry Thin Walled"_ustr, false)
       .description(
