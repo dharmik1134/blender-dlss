@@ -603,6 +603,7 @@ if(WITH_BLENDER)
       mod_decim
       mod_displace
       mod_dynamicpaint
+      mod_echo
       mod_edgesplit
       mod_envelope
       mod_explode

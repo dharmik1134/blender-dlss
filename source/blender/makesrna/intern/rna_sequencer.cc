@@ -61,7 +61,7 @@ struct EffectInfo {
 #define RNA_ENUM_SEQUENCER_AUDIO_MODIFIER_TYPE_ITEMS \
   {eSeqModifierType_SoundEqualizer, "SOUND_EQUALIZER", ICON_NONE, "Sound Equalizer", ""}, \
   {eSeqModifierType_Pitch, "PITCH", ICON_NONE, "Pitch", ""}, \
-  {eSeqModifierType_Echo, "ECHO", ICON_NONE, "Echo", ""}
+  {eSeqModifierType_Echo, "ECHO", ICON_MOD_ECHO, "Echo", ""}
 /* clang-format on */
 
 const EnumPropertyItem rna_enum_strip_modifier_type_items[] = {
@@ -4826,6 +4826,7 @@ static void rna_def_echo_modifier(BlenderRNA *brna)
   srna = RNA_def_struct(brna, "EchoModifier", "StripModifier");
   RNA_def_struct_sdna(srna, "EchoModifierData");
   RNA_def_struct_ui_text(srna, "EchoModifier", "Tooltip");
+  RNA_def_struct_ui_icon(srna, ICON_MOD_ECHO);
 
   prop = RNA_def_property(srna, "delay", PROP_FLOAT, PROP_NONE);
   RNA_def_property_float_sdna(prop, nullptr, "delay");
