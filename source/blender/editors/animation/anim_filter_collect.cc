@@ -280,7 +280,6 @@ static void channels_for_action_slot(animrig::Action &action,
       if (channelbag_index < 0) {
         continue;
       }
-      const TimeMapping strip_mapping = mapping.combine(strip->frame_offset, 1.0, 0.0);
 
       /* Append the strip to the RNA path. */
       rna_path.append_member("strips"_ustr);
@@ -297,8 +296,11 @@ static void channels_for_action_slot(animrig::Action &action,
 
       PointerRNA channelbag_ptr = RNA_pointer_create_with_parent(
           strip_ptr, RNA_ActionChannelbag, channelbag);
-      channels_for_channelbag(
-          channelbag_ptr, channelbag_index, tags, rna_path, strip_mapping, arena);
+
+      /* TODO: Combine the time mapping from the strip with the function argument. */
+      assert_baklava_phase_1_invariants(*strip);
+
+      channels_for_channelbag(channelbag_ptr, channelbag_index, tags, rna_path, mapping, arena);
 
       /* Pop the channelbag off the RNA path. */
       rna_path.remove_last();
