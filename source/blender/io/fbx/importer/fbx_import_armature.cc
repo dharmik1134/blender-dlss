@@ -288,7 +288,8 @@ void ArmatureImportContext::calc_bone_orientations(const ufbx_node *arm_node,
         const ufbx_matrix bind = this->mapping.get_node_bind_matrix(node);
         const ufbx_matrix local_to_arm = ufbx_matrix_mul(&world_to_arm, &bind);
         const ufbx_matrix arm_to_local = ufbx_matrix_invert(&local_to_arm);
-        const ufbx_vec3 c = ufbx_transform_position(&arm_to_local, {center.x, center.y, center.z});
+        const ufbx_vec3 c = ufbx_transform_position(&arm_to_local,
+                                                    {.x = center.x, .y = center.y, .z = center.z});
         const float3 away = -float3(c.x, c.y, c.z);
         if (math::length(away) > auto_orient_min_length) {
           info.dir = math::normalize(away);
