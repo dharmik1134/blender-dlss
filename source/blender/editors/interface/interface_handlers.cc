@@ -8200,9 +8200,12 @@ static int do_but_COLORBAND(
         /* Temporarily move the color button to the active stop so the popup opens here. */
         const rctf rect_orig = but_color.rect;
         but_color.rect = but->rect;
-        but_color.rect.xmin = but_color.rect.xmax = but->rect.xmin +
-                                                    coba->data[coba->cur].pos *
-                                                        BLI_rctf_size_x(&but->rect);
+        /* Center on the stop, using the popup width (contents plus padding). */
+        const float stop_x = but->rect.xmin +
+                             coba->data[coba->cur].pos * BLI_rctf_size_x(&but->rect);
+        const float half_width = (PICKER_TOTAL_W + UI_UNIT_X) / 2.0f;
+        but_color.rect.xmin = stop_x - half_width;
+        but_color.rect.xmax = stop_x + half_width;
         handle_button_activate(C, data->region, &but_color, BUTTON_ACTIVATE_OPEN);
         but_color.rect = rect_orig;
         return WM_UI_HANDLER_BREAK;
