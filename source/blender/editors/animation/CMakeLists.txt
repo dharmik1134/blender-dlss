@@ -25,6 +25,7 @@ set(SRC
   anim_filter.cc
   anim_filter_channel.cc
   anim_filter_collect.cc
+  anim_filter_debug.cc
   anim_filter_draw.cc
   anim_filter_fake_context.cc
   anim_filter_grouping.cc

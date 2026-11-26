@@ -33,6 +33,7 @@
 
 #include "ED_anim_api.hh"
 #include "ED_anim_filter.hh"
+#include "ED_anim_filter_debug.hh"
 #include "ED_grease_pencil.hh"
 #include "ED_keyframes_keylist.hh"
 #include "ED_object.hh"
@@ -51,122 +52,6 @@ namespace blender::ed::animfilter {
 void debug_stream_hierarchy(std::ostream &stream,
                             const AnimationChannel &channel,
                             StringRef indent);
-
-std::ostream &operator<<(std::ostream &stream, const DataChannelType type)
-{
-  switch (type) {
-    case DataChannelType::FCURVE:
-      stream << "FCURVE";
-      break;
-    case DataChannelType::GREASE_PENCIL:
-      stream << "GREASE_PENCIL";
-      break;
-    case DataChannelType::DRIVER:
-      stream << "DRIVER";
-      break;
-  }
-  return stream;
-}
-
-std::ostream &operator<<(std::ostream &stream, const AnimationChannelType type)
-{
-  switch (type) {
-    case AnimationChannelType::UNKNOWN:
-      stream << "UNKNOWN";
-      break;
-    case AnimationChannelType::DATA:
-      stream << "DATA";
-      break;
-    case AnimationChannelType::SUMMARY:
-      stream << "SUMMARY";
-      break;
-  }
-  return stream;
-}
-
-std::ostream &operator<<(std::ostream &stream, const ChannelTagType type)
-{
-  switch (type) {
-    case ChannelTagType::FCURVE_GROUP:
-      stream << "FCURVE_GROUP";
-      break;
-    case ChannelTagType::ACTION_STRIP:
-      stream << "ACTION_STRIP";
-      break;
-    case ChannelTagType::ACTION_LAYER:
-      stream << "ACTION_LAYER";
-      break;
-    case ChannelTagType::ACTION_SLOT:
-      stream << "ACTION_SLOT";
-      break;
-    case ChannelTagType::ACTION:
-      stream << "ACTION";
-      break;
-    case ChannelTagType::BONE:
-      stream << "BONE";
-      break;
-    case ChannelTagType::ANIMATED_ID:
-      stream << "ANIMATED_ID";
-      break;
-    case ChannelTagType::SHAPE_KEY:
-      stream << "SHAPE_KEY";
-      break;
-    case ChannelTagType::GREASEPENCIL_GROUP:
-      stream << "GREASEPENCIL_GROUP";
-      break;
-    case ChannelTagType::ACTION_CHANNELBAG:
-      stream << "ACTION_CHANNELBAG";
-      break;
-  }
-  return stream;
-}
-
-std::ostream &operator<<(std::ostream &stream, const ChannelTag &tag)
-{
-  stream << tag.tag_type() << " '" << tag.label() << "'";
-  return stream;
-}
-
-std::ostream &operator<<(std::ostream &stream, const ChannelTagSet &tagset)
-{
-  stream << "[";
-  bool is_first = true;
-  for (const ChannelTag &tag : tagset.all()) {
-    if (!is_first) {
-      stream << "; ";
-    }
-    is_first = false;
-    stream << tag;
-  }
-  stream << "]";
-  return stream;
-}
-
-std::ostream &operator<<(std::ostream &stream, const ChannelTagStack &tagstack)
-{
-  stream << "[";
-  bool is_first = true;
-  for (const ChannelTag &tag : tagstack.snapshot()) {
-    if (!is_first) {
-      stream << "; ";
-    }
-    is_first = false;
-    stream << tag;
-  }
-  stream << "]";
-  return stream;
-}
-
-std::ostream &operator<<(std::ostream &stream, const ParsedSourcePath &rna_path)
-{
-  if (rna_path.items.is_empty()) {
-    stream << "-empty path-";
-  }
-  else {
-    stream << rna_path.to_string();
-  }
-  return stream;
-}
 
 /* --------- ChannelAPI ----------- */
 

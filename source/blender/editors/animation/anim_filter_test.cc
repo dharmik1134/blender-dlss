@@ -23,6 +23,7 @@
 
 #include "ED_anim_api.hh"
 #include "ED_anim_filter.hh"
+#include "ED_anim_filter_debug.hh"
 
 #include "BLI_listbase.hh"
 

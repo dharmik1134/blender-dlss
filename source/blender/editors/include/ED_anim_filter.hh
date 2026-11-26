@@ -457,13 +457,6 @@ struct AnimationChannelUIState {
   int32_t last_used = 0;
 };
 
-/* Stream operators for debugging. */
-std::ostream &operator<<(std::ostream &stream, ChannelTagType type);
-std::ostream &operator<<(std::ostream &stream, const ChannelTag &tag);
-std::ostream &operator<<(std::ostream &stream, const ChannelTagSet &tagset);
-std::ostream &operator<<(std::ostream &stream, const ChannelTagStack &tagstack);
-std::ostream &operator<<(std::ostream &stream, const ParsedSourcePath &rna_path);
-
 enum class SelectionMode {
   ADD = 0,
   SUBTRACT = 1,
@@ -809,10 +802,6 @@ enum class DataChannelType {
   DRIVER,
 };
 
-/* Stream operators for debug printing to std::cout. */
-std::ostream &operator<<(std::ostream &stream, DataChannelType type);
-std::ostream &operator<<(std::ostream &stream, AnimationChannelType type);
-
 class DataChannel : public AnimationChannel {
  protected:
   /* While this could read the AnimationChannel::source_ for its type, the RNA types can't be put
@@ -976,10 +965,6 @@ struct GroupingParameters {
   bool operator==(const GroupingParameters &) const = default;
   bool operator!=(const GroupingParameters &) const = default;
 };
-
-/* Stream operators for debugging */
-std::ostream &operator<<(std::ostream &stream, const CollectionFilters &filters);
-std::ostream &operator<<(std::ostream &stream, const GroupingParameters &params);
 
 /**
  * Based on the filter options, determine whether 'selection syncing' is on.
