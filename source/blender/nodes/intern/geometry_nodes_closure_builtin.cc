@@ -140,44 +140,76 @@ class ClosureMultiFunctionForColorRamp : public mf::MultiFunction {
   }
 };
 
+/**
+ * Makes a copy of the #CurveMapping to decouple the lifetime from the input.
+ * This is important for closures that are stored for a longer period of time.
+ */
+static const CurveMapping &copy_curve_mapping_in_scope(ResourceScope &scope,
+                                                       const CurveMapping &curve_mapping)
+{
+  CurveMapping *copy = BKE_curvemapping_copy(&curve_mapping);
+  BKE_curvemapping_init(copy);
+  scope.add_destruct_call([copy]() { BKE_curvemapping_free(copy); });
+  return *copy;
+}
+
+static const ColorBand &copy_color_ramp_in_scope(ResourceScope &scope, const ColorBand &color_ramp)
+{
+  ColorBand *copy = BKE_colorband_copy_or_null(&color_ramp);
+  scope.add_destruct_call([copy]() { MEM_delete(copy); });
+  return *copy;
+}
+
 ClosurePtr closure_from_float_curve_mapping(const CurveMapping &curve_mapping)
 {
+  auto scope = std::make_unique<ResourceScope>();
+  const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
       ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE),
-      std::make_shared<ClosureMultiFunctionForFloatCurve>(curve_mapping),
+      std::make_shared<ClosureMultiFunctionForFloatCurve>(copied_curve_mapping),
       {SocketValueVariant(0.0f)},
       std::nullopt,
-      {});
+      {},
+      std::move(scope));
 }
 
 ClosurePtr closure_from_vector_curve_mapping(const CurveMapping &curve_mapping)
 {
+  auto scope = std::make_unique<ResourceScope>();
+  const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
       ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE),
-      std::make_shared<ClosureMultiFunctionForVectorCurve>(curve_mapping),
+      std::make_shared<ClosureMultiFunctionForVectorCurve>(copied_curve_mapping),
       {SocketValueVariant(float3(0.0f))},
       std::nullopt,
-      {});
+      {},
+      std::move(scope));
 }
 
 ClosurePtr closure_from_color_curve_mapping(const CurveMapping &curve_mapping)
 {
+  auto scope = std::make_unique<ResourceScope>();
+  const CurveMapping &copied_curve_mapping = copy_curve_mapping_in_scope(*scope, curve_mapping);
   return Closure::from_multi_function(
       ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE),
-      std::make_shared<ClosureMultiFunctionForColorCurve>(curve_mapping),
+      std::make_shared<ClosureMultiFunctionForColorCurve>(copied_curve_mapping),
       {SocketValueVariant(ColorGeometry4f(0.0f, 0.0f, 0.0f, 0.0f))},
       std::nullopt,
-      {});
+      {},
+      std::move(scope));
 }
 
 ClosurePtr closure_from_color_ramp(const ColorBand &color_ramp)
 {
+  auto scope = std::make_unique<ResourceScope>();
+  const ColorBand &copied_color_ramp = copy_color_ramp_in_scope(*scope, color_ramp);
   return Closure::from_multi_function(
       ClosureSignature::from_builtin(CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP),
-      std::make_shared<ClosureMultiFunctionForColorRamp>(color_ramp),
+      std::make_shared<ClosureMultiFunctionForColorRamp>(copied_color_ramp),
       {SocketValueVariant(0.0f)},
       std::nullopt,
-      {});
+      {},
+      std::move(scope));
 }
 
 }  // namespace blender::nodes

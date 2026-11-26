@@ -1583,11 +1583,7 @@ static bke::bNodeSocketType *make_socket_type_closure()
       if (curve_mapping_ptr.type != RNA_CurveMapping) {
         return nullptr;
       }
-      // TODO: Probably need to take ownership for long-lived closures.
-      CurveMapping *curve_mapping = curve_mapping_ptr.data_as<CurveMapping>();
-      // TODO: Should ideally be done earlier already.
-      BKE_curvemapping_init(curve_mapping);
-      return curve_mapping;
+      return curve_mapping_ptr.data_as<CurveMapping>();
     };
     switch (closure_type) {
       case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
@@ -1620,7 +1616,6 @@ static bke::bNodeSocketType *make_socket_type_closure()
         if (color_ramp_ptr.type != RNA_ColorRamp) {
           break;
         }
-        // TODO: Take ownership of color ramp.
         const ColorBand *color_ramp = color_ramp_ptr.data_as<ColorBand>();
         return SocketValueVariant::from(nodes::closure_from_color_ramp(*color_ramp));
       }

@@ -94,7 +94,8 @@ class Closure : public ImplicitSharingMixin {
                                         std::shared_ptr<mf::MultiFunction> multi_function,
                                         Vector<bke::SocketValueVariant> default_input_values,
                                         std::optional<ClosureSourceLocation> source_location,
-                                        std::shared_ptr<ClosureEvalLog> eval_log);
+                                        std::shared_ptr<ClosureEvalLog> eval_log,
+                                        std::unique_ptr<ResourceScope> scope);
 
   const ClosureSignature &signature() const
   {

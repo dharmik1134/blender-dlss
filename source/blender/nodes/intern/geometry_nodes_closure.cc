@@ -350,9 +350,12 @@ ClosurePtr Closure::from_multi_function(std::shared_ptr<ClosureSignature> signat
                                         std::shared_ptr<mf::MultiFunction> multi_function,
                                         Vector<bke::SocketValueVariant> default_input_values,
                                         std::optional<ClosureSourceLocation> source_location,
-                                        std::shared_ptr<ClosureEvalLog> eval_log)
+                                        std::shared_ptr<ClosureEvalLog> eval_log,
+                                        std::unique_ptr<ResourceScope> scope)
 {
-  std::unique_ptr<ResourceScope> scope = std::make_unique<ResourceScope>();
+  if (!scope) {
+    scope = std::make_unique<ResourceScope>();
+  }
   const auto &lazy_function = scope->construct<ClosureLazyFunctionForMultiFunction>(
       *signature, std::move(multi_function));
   return ClosurePtr(MEM_new<Closure>(__func__,
