@@ -1882,8 +1882,14 @@ static wmOperatorStatus new_compositor_sequencer_node_group_exec(bContext *C, wm
   char tree_name[MAX_ID_NAME - 2];
   RNA_string_get(op->ptr, "name", tree_name);
 
+  PointerRNA ptr;
+  PropertyRNA *prop;
+  ui::context_active_but_prop_get_templateID(C, &ptr, &prop);
+  const bool is_for_modifier = ptr.type != nullptr && RNA_struct_is_a(ptr.type, RNA_StripModifier);
+
   Strip *strip = seq::select_active_get(scene);
-  const bool is_effect_active = strip != nullptr && strip->type == STRIP_TYPE_COMPOSITOR;
+  const bool is_effect_active = !is_for_modifier && strip != nullptr &&
+                                strip->type == STRIP_TYPE_COMPOSITOR;
   int effect_input_count = 0;
   if (is_effect_active) {
     effect_input_count = (strip->input1 && strip->input2) ? 2 : (strip->input1 ? 1 : 0);
@@ -1906,7 +1912,7 @@ static wmOperatorStatus new_compositor_sequencer_node_group_exec(bContext *C, wm
   }
   node_templateID_assign(C, ntree);
 
-  if (strip != nullptr && strip->type != STRIP_TYPE_SOUND) {
+  if (!is_for_modifier && strip != nullptr && strip->type != STRIP_TYPE_SOUND) {
     bool assigned_node_tree = false;
 
     /* If strip is a compositor effect: assign the node tree. */
