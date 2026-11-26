@@ -2549,7 +2549,7 @@ class VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor(View3DPanel, Pane
         draw_grease_pencil_strokecolor(layout, ma)
 
 
-class VIEW3D_PT_gpencil_random(View3DPanel, Panel):
+class VIEW3D_PT_tools_grease_pencil_brush_material_random(View3DPanel, Panel):
     bl_label = "Randomize"
     bl_parent_id = "VIEW3D_PT_tools_grease_pencil_brush_material_strokecolor"
     bl_options = {'DEFAULT_CLOSED'}
