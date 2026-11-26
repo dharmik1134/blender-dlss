@@ -1094,7 +1094,7 @@ static void object_blend_read_after_liblink(BlendLibReader *reader, ID *id)
      * a proper cleanup. Further more, since user count of IDs is not done in read-code anymore,
      * `BKE_pose_free_ex(ob->pose, false)` can be called (instead of
      * `BKE_pose_free_ex(ob->pose)`), avoiding any access to other IDs altogether. */
-    BKE_object_missing_data_as_empty(ob);
+    BKE_object_missing_data_as_empty(ob, false);
 
     if (ob->id.lib) {
       BLO_reportf_wrap(reports,
@@ -1950,14 +1950,14 @@ bool BKE_object_data_is_in_editmode(const Object *ob, const ID *id)
   }
 }
 
-void BKE_object_missing_data_as_empty(Object *ob)
+void BKE_object_missing_data_as_empty(Object *ob, const bool do_id_user)
 {
   BLI_assert(ob->type != OB_EMPTY && !ob->data);
   ob->type = OB_EMPTY;
   ob->mode = OB_MODE_OBJECT;
 
   if (ob->pose) {
-    BKE_pose_free_ex(ob->pose, false);
+    BKE_pose_free_ex(ob->pose, do_id_user);
     ob->pose = nullptr;
   }
 }

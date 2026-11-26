@@ -601,7 +601,7 @@ struct ID_Readfile_Data {
      * Mark ID expected to be in local Main.
      *
      * Exception handling allowing linked data to reference local ones, used e.g. in paste code to
-     * allow dat copied from another file to be pasted back into a dependency library of that
+     * allow data copied from another file to be pasted back into a dependency library of that
      * source blendfile. See also eBLOLibLinkFlags::BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES.
      */
     bool is_local_id : 1;

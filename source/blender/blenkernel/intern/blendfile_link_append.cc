@@ -550,7 +550,7 @@ static void loose_data_instantiate_object_base_instance_init(Main *bmain,
   Base *base = BKE_view_layer_base_find(view_layer, ob);
 
   /* Not common, but might happen when e.g. pasting data which _links_ from the _current local
-   * blendfile_, in case e.g. this would add an empty instantiating the active locale collection.
+   * blendfile_, in case e.g. this would add an empty instantiating the active local collection.
    *
    * See also eBLOLibLinkFlags::BLO_LIBLINK_ALLOW_LOCAL_ID_REFERENCES.
    */
@@ -1602,7 +1602,7 @@ static void blendfile_append_cleanup_linked_to_local_id_usages(
       case ID_OB: {
         Object *ob = id_cast<Object *>(id);
         if (!ob->data && ob->type != OB_EMPTY) {
-          BKE_object_missing_data_as_empty(ob);
+          BKE_object_missing_data_as_empty(ob, true);
         }
         for (ParticleSystem &psys : ob->particlesystem.items_mutable()) {
           if (!psys.part) {
@@ -1613,7 +1613,7 @@ static void blendfile_append_cleanup_linked_to_local_id_usages(
       }
       default:
         CLOG_ERROR(&LOG, "Unexpected 'never null' usage remapped to nullptr in '%s'", id->name);
-        BLI_assert(0);
+        BLI_assert_unreachable();
     }
   }
 }
