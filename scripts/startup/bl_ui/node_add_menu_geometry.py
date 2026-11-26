@@ -872,8 +872,7 @@ class NODE_MT_category_utilities_closure_base(node_add_menu.NodeMenu):
     def draw(self, context):
         layout = self.layout
         self.closure_zone(layout, label="Closure")
-        self.node_operator_with_searchable_enum(
-            context, layout, "NodeEvaluateClosure", "closure_socket_type", ignore_values={"NONE"}, sync_sockets=True)
+        self.evaluate_closure_node(context, layout)
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 

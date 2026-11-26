@@ -277,6 +277,16 @@ class NodeMenu(Menu):
 
         return operators
 
+    def evaluate_closure_node(self, context, layout):
+        def set_props(identifier, props):
+            prop = props.settings.add()
+            prop.name = "width"
+            prop.value = repr(240)
+
+        self.node_operator_with_searchable_enum(
+            context, layout, "NodeEvaluateClosure", "closure_socket_type", ignore_values={"NONE"}, sync_sockets=True,
+            defaults_callback=set_props)
+
     @classmethod
     def typed_bundle(cls, layout, label):
         props = layout.operator(cls.typed_bundle_operator_id, text=label, text_ctxt=i18n_contexts.default)
