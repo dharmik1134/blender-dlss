@@ -2856,7 +2856,10 @@ static void grease_pencil_do_layer_adjustments(GreasePencil &grease_pencil)
 
   if (layer_attributes.contains("tint_color")) {
     auto mix_tint = [](const float4 base, const float4 tint) -> float4 {
-      return base * (1.0 - tint.w) + tint * tint.w;
+      const float factor = tint.w;
+      const float3 mixed_rgb = float3(base.x, base.y, base.z) * (1.0f - factor) +
+                               float3(tint.x, tint.y, tint.z) * factor;
+      return float4(mixed_rgb.x, mixed_rgb.y, mixed_rgb.z, base.w);
     };
     const VArray<ColorGeometry4f> tint_colors =
         *layer_attributes.lookup_or_default<ColorGeometry4f>(
