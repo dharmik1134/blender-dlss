@@ -83,13 +83,15 @@ ccl_device_inline ShaderVolumePhases restir_volume_phases(const float g)
 
 /* Target (luminance) of the sample (ref, t_sample) as seen from the pixel owning record rc.
  * Rebuilds the light and radiance for that pixel. Returns 0 outside its volume segment. */
-ccl_device_inline float restir_volume_eval_at(KernelGlobals kg, IntegratorState state,
-                                              const ccl_global float *rc,
-                                              const ccl_private LightSampleReference *ref,
-                                              const float t_sample,
-                                              ccl_private LightSample *ls,
-                                              ccl_private BsdfEval *radiance,
-                                              const bool use_visibility)
+ccl_device_noinline /* noinline to avoid stack overflow. */
+float restir_volume_eval_at(KernelGlobals kg,
+                            IntegratorState state,
+                            const ccl_global float *rc,
+                            const ccl_private LightSampleReference *ref,
+                            const float t_sample,
+                            ccl_private LightSample *ls,
+                            ccl_private BsdfEval *radiance,
+                            const bool use_visibility)
 {
   bsdf_eval_init(radiance, zero_spectrum());
   if (rc[26] < 0.5f || t_sample < rc[35] || t_sample > rc[36]) { return 0.0f; }
@@ -161,7 +163,7 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
   const bool read_prev = iter % 2;
   const ccl_global float *rc = restir_volume_record(kg, px, render_buffer);
 
-  const bool debug = (px % 61) == 0; // DEBUG ONLY
+  // const bool debug = (px % 61) == 0; // DEBUG ONLY
 
   Reservoir canonical;
   reservoir_init(kg, &canonical);
@@ -207,7 +209,7 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
     if (canonical_ok) {
       LightSample ls; BsdfEval rad;
       const float c_at_n = restir_volume_eval_at(
-          kg, state, rn, &canonical.reference, t_c, &ls, &rad, true);
+          kg, state, rn, &canonical.reference, t_c, &ls, &rad, true); // true
       canonical_mis_weight += 1.0f - reservoir_pairwise_mis_weight(
           c_at_n, canonical.luminance, (float)nb.M, (float)canonical.M);
     }
@@ -223,7 +225,7 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
     }
 
     const float n_at_c = restir_volume_eval_at(
-        kg, state, rc, &nb.reference, t_n, &nb.light, &nb.radiance, true);
+        kg, state, rc, &nb.reference, t_n, &nb.light, &nb.radiance, true); // true
 
     if (copy_direction) {
       nb.total_weight *= nb.light.jacobian_solid_angle_to_area();
@@ -253,6 +255,7 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
     /* Slot iter * samples is never used by a neighbour (i starts at 1). */
     const float rand = path_branched_rng_3D(kg, rng_state, iter * samples,
         kernel_data.integrator.restir_spatial_iterations * samples, PRNG_SPATIAL_RESAMPLING).z;
+
     if (reservoir_add_reservoir(&out, canonical, rand)) {
       t_sel = t_c;
     }
@@ -398,8 +401,7 @@ const bool debug = (px % 61) == 0; // DEBUG ONLY
   history.total_weight *= reservoir_pairwise_mis_weight(
       history.luminance, history_at_current, (float)history.M, (float)canonical.M);
 
-  /* Use two branch indices, so the history & canonical
-   * selections don’t share one random number. */
+  /* Use two branch indices, so the history & canonical selections don’t share one random number. */
   const float rng_0 = path_branched_rng_1D(kg, rng_state, 0, 2, PRNG_TEMPORAL_RESAMPLING);
   const float rng_1 = path_branched_rng_1D(kg, rng_state, 1, 2, PRNG_TEMPORAL_RESAMPLING);
   /* TODO(Tri): The surface temporal reuses one value for both. */
@@ -414,7 +416,9 @@ const bool debug = (px % 61) == 0; // DEBUG ONLY
     /* Final fold at its own pixel. No ray. The stored luminance stays authoritative. */
     restir_volume_eval_at(
         kg, state, rc, &canonical.reference, t_c, &canonical.light, &canonical.radiance, false);
+    restir_volume_match_stored_luminance(kg, &canonical.radiance, canonical.luminance);
     canonical.total_weight *= canonical_mis_weight;
+
     if (reservoir_add_reservoir(&out, canonical, rng_1))
     {
       t_sel = t_c;

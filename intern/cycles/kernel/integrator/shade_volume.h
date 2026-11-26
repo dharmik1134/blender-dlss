@@ -1378,9 +1378,9 @@ if (dbg) ccl_debug_printf("VIS BLOCKED hit=%d t=%f tmax=%f\n", hit, (double)isec
     return true;
   }
 
+  // Beer–Lambert T = exp(-sigma_t * inside_length)
   *transmittance = volume_color_transmittance(sigma_t, inside_length);
 
-  // Beer–Lambert T = exp(-sigma_t * inside_length)
 if (dbg) ccl_debug_printf("VIS done inside_len=%f T=(%f,%f,%f) sigma_t=(%f,%f,%f)\n",
     (double)inside_length, (double)transmittance->x, (double)transmittance->y,
     (double)transmittance->z, (double)sigma_t.x, (double)sigma_t.y, (double)sigma_t.z);

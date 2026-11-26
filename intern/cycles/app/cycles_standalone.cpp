@@ -43,7 +43,7 @@ struct RestirOptions {
   int use_spatial_resampling = -1;
   int use_temporal = -1;
   int restir_unbiased = -1;
-  restir_volume_visibility = -1;
+  int restir_volume_visibility = -1;
 
   int restir_light_samples = -1;
   int restir_spatial_radius = -1;

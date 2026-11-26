@@ -64,7 +64,7 @@ ccl_device_inline void restir_restore_surface_state(IntegratorState state,
 
 // TODO(Tri): Move to restir_volume
 /* TODO(Tri): Talbot MIS (Fast Volume Rendering, Lin et al. 2021) is not ported; only the
-   pairwise variant is used. */
+   pairwise variant is used. */ 
 /* TODO(Tri): Reuse is limited to homogeneous, distance-sampled volumes. Equiangular/MIS &
    heterogeneous volumes use the legacy path... */
 ccl_device bool integrator_final_volume(KernelGlobals kg, IntegratorState state,
@@ -900,15 +900,30 @@ ccl_debug_printf("POST-FOLD current->reservoir: W=%f L=%f M=%d\n",
   return added_neighbors > 0;
 }
 
-/* Standalone temporal-resampling pass, dispatched once per sample before
- * spatial resampling begins. */
-ccl_device bool integrator_restir_temporal(KernelGlobals kg,
-                                           IntegratorState state,
-                                           ccl_global const KernelWorkTile *ccl_restrict tile,
-                                           ccl_global float *ccl_restrict render_buffer,
-                                           const int x,
-                                           const int y,
-                                           const int scheduled_sample)
+ccl_device_noinline void integrator_restir_temporal_volume(
+    KernelGlobals kg,
+    IntegratorState state,
+    ccl_global const KernelWorkTile *ccl_restrict tile,
+    ccl_global float *ccl_restrict render_buffer)
+{
+  if (!kernel_data.integrator.use_temporal) {
+    return;
+  }
+
+  TemporalReprojection volume_reprojection(tile);
+  RNGState volume_rng;
+  path_state_rng_load(state, &volume_rng);
+  streaming_volume_temporal(kg, state, &volume_reprojection, &volume_rng, render_buffer);
+}
+
+ccl_device_noinline
+bool integrator_restir_temporal_surface(KernelGlobals kg,
+                                        IntegratorState state,
+                                        ccl_global const KernelWorkTile *ccl_restrict tile,
+                                        ccl_global float *ccl_restrict render_buffer,
+                                        const int x,
+                                        const int y,
+                                        const int scheduled_sample)
 {
   PROFILING_INIT(kg, PROFILING_RESTIR_SPATIAL_RESAMPLING);
 
@@ -929,13 +944,6 @@ ccl_device bool integrator_restir_temporal(KernelGlobals kg,
 // ccl_debug_printf("integrator_restir_temporal() TV history at frame start: %d of %d pixels valid\n",
 //     valid, w * h); // Matches the save_restir_temporal_history()'s TV save count
 //   }
-
-  if (kernel_data.integrator.use_temporal) {
-    TemporalReprojection volume_reprojection(tile);
-    RNGState volume_rng;
-    path_state_rng_load(state, &volume_rng);
-    streaming_volume_temporal(kg, state, &volume_reprojection, &volume_rng, render_buffer);
-  }
 
   if (!integrator_restir_unpack_shader(kg, &current, render_pixel_index, render_buffer)) {
     integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR_TEMPORAL);
@@ -1009,6 +1017,23 @@ ccl_debug_printf("integrator_restir_temporal(): use_spatial=(%d) radiance=(%f, %
        use_spatial, (double)current.reservoir.radiance.sum.x, (double)current.reservoir.radiance.sum.y, (double)current.reservoir.radiance.sum.z);
   return true;
 }
+
+/* Standalone temporal-resampling pass, dispatched once per sample before
+ * spatial resampling begins. */
+ccl_device bool integrator_restir_temporal(KernelGlobals kg,
+                                           IntegratorState state,
+                                           ccl_global const KernelWorkTile *ccl_restrict tile,
+                                           ccl_global float *ccl_restrict render_buffer,
+                                           const int x,
+                                           const int y,
+                                           const int scheduled_sample)
+{
+  integrator_restir_temporal_volume(kg, state, tile, render_buffer);
+  return integrator_restir_temporal_surface(
+      kg, state, tile, render_buffer, x, y, scheduled_sample);
+}
+
+
 
 /* Evaluate ReSTIR DI final samples. */
 ccl_device void integrator_evaluate_final_samples(KernelGlobals kg, // DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION
@@ -1281,13 +1306,36 @@ ccl_debug_printf("integrator_evaluate_restir_pt(): path_flag & PATH_RAY_VOLUME_P
   integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR_PT_EVALUATION);
 }
 
-ccl_device bool integrator_restir(KernelGlobals kg,
-                                  IntegratorState state,
-                                  ccl_global const KernelWorkTile *ccl_restrict tile,
-                                  ccl_global float *ccl_restrict render_buffer,
-                                  const int x,
-                                  const int y,
-                                  const int scheduled_sample)
+
+// MARK: - 
+
+/* Volume section of the spatial pass. Called from the thin integrator_restir() wrapper below, so
+ * the very large frame of the surface/GI code is not live while the volume code runs,
+ * To avoid stack overflow. */
+ccl_device_noinline void integrator_restir_volume(KernelGlobals kg,
+                                                  IntegratorState state,
+                                                  ccl_global const KernelWorkTile *ccl_restrict tile,
+                                                  ccl_global float *ccl_restrict render_buffer)
+{
+  const uint32_t pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+  if (!restir_volume_record(kg, pixel_index, render_buffer)) {
+    return;
+  }
+
+  RNGState rng_v;
+  path_state_rng_load(state, &rng_v);
+  const SpatialResampling sr_v(tile, kernel_data.integrator.restir_spatial_radius);
+  streaming_volume_samples(kg, state, &sr_v, &rng_v,
+                           kernel_data.integrator.restir_spatial_neighbors + 1, render_buffer);
+}
+
+ccl_device_noinline bool integrator_restir_surface(KernelGlobals kg,
+                                                   IntegratorState state,
+                                                   ccl_global const KernelWorkTile *ccl_restrict tile,
+                                                   ccl_global float *ccl_restrict render_buffer,
+                                                   const int x,
+                                                   const int y,
+                                                   const int scheduled_sample)
 {
   (void)x;
   (void)y;
@@ -1299,22 +1347,6 @@ ccl_device bool integrator_restir(KernelGlobals kg,
   spatial_reservoir_init(kg, &current);
 
   const uint32_t pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
-
-  if (restir_volume_record(kg, pixel_index, render_buffer)) {
-    if ((pixel_index % 61) == 0) {
-      ccl_debug_printf("integrator_restir() VS HOOK px=%u iter=%d radius=%d neighbors=%d iters=%d\n", pixel_index,
-          (int)INTEGRATOR_STATE(state, path, spatial_iteration),
-          kernel_data.integrator.restir_spatial_radius,
-          kernel_data.integrator.restir_spatial_neighbors,
-          kernel_data.integrator.restir_spatial_iterations);
-    }
-
-    RNGState rng_v;
-    path_state_rng_load(state, &rng_v);
-    const SpatialResampling sr_v(tile, kernel_data.integrator.restir_spatial_radius);
-    streaming_volume_samples(kg, state, &sr_v, &rng_v, // err
-                             kernel_data.integrator.restir_spatial_neighbors + 1, render_buffer);
-  }
 
   if (!integrator_restir_unpack_shader(kg, &current, pixel_index, render_buffer)) { // !!!: Returns type... So, LIGHT_SUN==false?
     integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR);
@@ -1366,6 +1398,18 @@ ccl_device bool integrator_restir(KernelGlobals kg,
   integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR);
 
   return true;
+}
+
+ccl_device bool integrator_restir(KernelGlobals kg,
+                                  IntegratorState state,
+                                  ccl_global const KernelWorkTile *ccl_restrict tile,
+                                  ccl_global float *ccl_restrict render_buffer,
+                                  const int x,
+                                  const int y,
+                                  const int scheduled_sample)
+{
+  integrator_restir_volume(kg, state, tile, render_buffer);
+  return integrator_restir_surface(kg, state, tile, render_buffer, x, y, scheduled_sample);
 }
 
 CCL_NAMESPACE_END

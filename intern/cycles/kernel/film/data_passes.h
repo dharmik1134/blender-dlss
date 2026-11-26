@@ -61,13 +61,14 @@ ccl_device_inline void film_write_restir_reprojection_surface_pass( // !!!: Runs
 
   ccl_global float *ptr = buffer + kernel_data.film.pass_restir_reprojection_surface; // !!!
 
-ccl_debug_printf(
-    "film_write_restir_reprojection_surface_pass()\n" 
-    "SSS offset=%d reprojection offset=%d surface offset=%d stride=%d\n",
-    kernel_data.film.pass_restir_sss_exit,
-    kernel_data.film.pass_restir_reprojection_surface,
-    kernel_data.film.pass_surface_data,
-    kernel_data.film.pass_stride);
+  // TODO(Tri): Don't run per pixel
+// ccl_debug_printf(
+//     "film_write_restir_reprojection_surface_pass()\n" 
+//     "SSS offset=%d reprojection offset=%d surface offset=%d stride=%d\n",
+//     kernel_data.film.pass_restir_sss_exit,
+//     kernel_data.film.pass_restir_reprojection_surface,
+//     kernel_data.film.pass_surface_data,
+//     kernel_data.film.pass_stride);
 
   film_overwrite_pass_float(ptr++, sd->N.x);
   film_overwrite_pass_float(ptr++, sd->N.y);
