@@ -701,7 +701,8 @@ void ED_region_activate_rna_prop(bContext *C,
       });
 
   if (region->flag & RGN_FLAG_HIDDEN) {
-    ED_region_toggle_hidden(C, region);
+    ScrArea *area = CTX_wm_area(C);
+    ED_region_toggle_hidden(C, area, region);
   }
   ED_region_tag_redraw(region);
 }
@@ -2611,19 +2612,9 @@ void region_toggle_hidden(bContext *C, ScrArea *area, ARegion *region, const boo
   }
 }
 
-void region_toggle_hidden(bContext *C, ARegion *region, const bool do_fade)
-{
-  region_toggle_hidden(C, CTX_wm_area(C), region, do_fade);
-}
-
 void ED_region_toggle_hidden(bContext *C, ScrArea *area, ARegion *region)
 {
   region_toggle_hidden(C, area, region, true);
-}
-
-void ED_region_toggle_hidden(bContext *C, ARegion *region)
-{
-  ED_region_toggle_hidden(C, CTX_wm_area(C), region);
 }
 
 void ED_area_data_copy(ScrArea *area_dst, ScrArea *area_src, const bool do_free)
