@@ -1132,7 +1132,8 @@ static void id_override_library_create_hierarchy_pre_process(bContext *C,
   ID *id_root_reference = tselem->id;
 
   if (!BKE_idtype_idcode_is_linkable(id_root_reference->id_type()) ||
-      (id_root_reference->flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE) != 0)
+      (id_root_reference->flag & (ID_FLAG_EMBEDDED_DATA | ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE)) !=
+          0)
   {
     return;
   }
