@@ -158,16 +158,6 @@ struct TomlProjectVariable {
       throw toml::type_error(err, value.location());
     }
     if (this->type == ProjectVariableType::STRING) {
-      if (!value.is_string()) {
-        std::string err = toml::format_error(
-            "Project Variable type and value mismatch",
-            value,
-            "Actual and declared type of project variable \"value\" do not match. Got \"" +
-                toml_type_name(value) + "\", expected a string");
-
-        throw toml::type_error(err, value.location());
-      }
-
       auto subtype = toml::find<std::string>(v, "subtype");
 
       if (subtype == "NONE") {
@@ -185,6 +175,19 @@ struct TomlProjectVariable {
                                                  subtype + "\"");
 
         throw toml::type_error(err, var.location());
+      }
+
+      /* File paths may be stored as an array, see #TomlByteString. */
+      if (!value.is_string() &&
+          !(value.is_array() && this->subtype == ProjectVariableStringSubtype::FILEPATH))
+      {
+        std::string err = toml::format_error(
+            "Project Variable type and value mismatch",
+            value,
+            "Actual and declared type of project variable \"value\" do not match. Got \"" +
+                toml_type_name(value) + "\", expected a string");
+
+        throw toml::type_error(err, value.location());
       }
     }
     this->description = toml::find_or(v, "description", "");
@@ -204,7 +207,12 @@ static void project_variable_add(BlenderProject *project, TomlProjectVariable pr
       new_var->value_set(toml::get<float>(value));
       break;
     case ProjectVariableType::STRING:
-      new_var->value_set(toml::get<std::string>(value));
+      if (project_variable.subtype == ProjectVariableStringSubtype::FILEPATH) {
+        new_var->value_set(toml::get<TomlByteString>(value));
+      }
+      else {
+        new_var->value_set(toml::get<std::string>(value));
+      }
       new_var->string_subtype_set(project_variable.subtype);
       break;
     default:
@@ -395,8 +403,14 @@ static toml::ordered_array project_variables_to_toml(BlenderProject *project)
         variable_data["value"] = project_variable->value_float_get();
         break;
       case ProjectVariableType::STRING:
-        variable_data["value"] = std::string(project_variable->value_string_get());
         string_subtype = project_variable->string_subtype_get();
+        if (string_subtype == ProjectVariableStringSubtype::FILEPATH) {
+          /* Store as an array when not valid UTF8, see #TomlByteString. */
+          variable_data["value"] = TomlByteString(project_variable->value_string_get());
+        }
+        else {
+          variable_data["value"] = std::string(project_variable->value_string_get());
+        }
         if (RNA_enum_id_from_value(
                 rna_enum_project_variable_string_subtype_items, int(string_subtype), &idname) == 0)
         {

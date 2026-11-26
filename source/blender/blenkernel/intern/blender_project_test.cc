@@ -463,6 +463,11 @@ TEST_F(BlenderProjectTest, blender_project_config_non_utf8_test)
     ASSERT_NE(project, nullptr);
     project->set_ocio_config_path(path + "/config.ocio");
     project->set_splash_image_path(path + "/splash.png");
+
+    ProjectVariable *var = project->new_variable("MyPath", ProjectVariableType::STRING);
+    ASSERT_NE(var, nullptr);
+    var->value_set(path);
+    var->string_subtype_set(ProjectVariableStringSubtype::FILEPATH);
   });
   BKE_preferences_project_asset_library_add(&U, "Library", path.c_str());
   EXPECT_TRUE(BKE_blender_project_config_file_write(bmain));
@@ -473,6 +478,11 @@ TEST_F(BlenderProjectTest, blender_project_config_non_utf8_test)
     ASSERT_NE(project, nullptr);
     EXPECT_EQ(project->get_ocio_config_path(), path + "/config.ocio");
     EXPECT_EQ(project->get_splash_image_path(), path + "/splash.png");
+
+    ASSERT_EQ(project->variables.size(), 1);
+    const ProjectVariable &var = *project->variables[0];
+    EXPECT_EQ(var.string_subtype_get(), ProjectVariableStringSubtype::FILEPATH);
+    EXPECT_EQ(var.value_string_get(), path);
   });
   int libraries_num = 0;
   for (const bUserAssetLibrary &library : U.asset_libraries) {

@@ -153,7 +153,16 @@ ProjectVariableStringSubtype ProjectVariable::string_subtype_get() const
 
 void ProjectVariable::string_subtype_set(ProjectVariableStringSubtype type)
 {
+  BLI_assert(this->type_get() == ProjectVariableType::STRING);
   this->ui_data->rna_subtype = PropertySubType(type);
+  if (type == ProjectVariableStringSubtype::NONE) {
+    /* Unlike paths, strings must be valid UTF8. */
+    std::string value = this->value_string_get();
+    if (const int stripped = BLI_str_utf8_invalid_strip(value.data(), value.size())) {
+      value.resize(value.size() - stripped);
+      this->value_set(value);
+    }
+  }
 }
 
 StringRefNull ProjectVariable::value_string_get() const
