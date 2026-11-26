@@ -250,3 +250,8 @@ Freeing the screen decremented users of the unresolved scene pointer (crash).
 -------------------------------
 
 An image's preview pointer set to all ones, the hash map's empty key (crash).
+
+`invalid_list_last_pointer.blend`
+---------------------------------
+
+An image's empty packed files list with an arbitrary last pointer (crash).
