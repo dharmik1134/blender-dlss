@@ -62,6 +62,7 @@
 #include "IMB_colormanagement.hh"
 #include "IMB_imbuf_types.hh"
 
+#include "NOD_caller_ui.hh"
 #include "NOD_geometry.hh"
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_gizmos.hh"
@@ -1530,77 +1531,27 @@ static void std_node_socket_draw(
     case SOCK_CLOSURE: {
       const bNodeSocketValueClosure *default_value =
           sock->default_value_typed<bNodeSocketValueClosure>();
-      switch (ClosureSocketValueType(default_value->type)) {
-        case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
-          draw_node_socket_without_value(layout, sock, label_or_empty);
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
-          if (default_value->curve_mapping) {
-            ui::Layout &row = layout->split(0.4f, false);
-            row.label(label, ICON_NONE);
-            ui::template_curve_mapping_preview(&row,
-                                               ptr,
-                                               "curve_mapping",
-                                               ui::CurveMappingLabels::None,
-                                               false,
-                                               false,
-                                               false,
-                                               false);
-          }
-          else {
-            draw_node_socket_without_value(layout, sock, label_or_empty);
-          }
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
-          if (default_value->curve_mapping) {
-            ui::Layout &row = layout->split(0.4f, false);
-            row.label(label, ICON_NONE);
-            ui::template_curve_mapping_preview(&row,
-                                               ptr,
-                                               "curve_mapping",
-                                               ui::CurveMappingLabels::XYZ,
-                                               false,
-                                               false,
-                                               false,
-                                               false);
-          }
-          else {
-            draw_node_socket_without_value(layout, sock, label_or_empty);
-          }
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
-          if (default_value->curve_mapping) {
-            ui::Layout &row = layout->split(0.4f, false);
-            row.label(label, ICON_NONE);
-            ui::template_curve_mapping_preview(&row,
-                                               ptr,
-                                               "curve_mapping",
-                                               ui::CurveMappingLabels::CRGB,
-                                               false,
-                                               false,
-                                               false,
-                                               false);
-          }
-          else {
-            draw_node_socket_without_value(layout, sock, label_or_empty);
-          }
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
-          if (default_value->color_ramp) {
-            ui::Layout &row = layout->split(0.4f, false);
-            row.label(label, ICON_NONE);
-            ui::template_color_ramp_preview(&row, ptr, "color_ramp");
-          }
-          else {
-            draw_node_socket_without_value(layout, sock, label_or_empty);
-          }
-          break;
-        }
+      const ClosureSocketValueType closure_type = ClosureSocketValueType(default_value->type);
+      const bool has_widget_value = (closure_type == CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP &&
+                                     default_value->color_ramp) ||
+                                    (ELEM(closure_type,
+                                          CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE,
+                                          CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE,
+                                          CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE) &&
+                                     default_value->curve_mapping);
+      if (!has_widget_value) {
+        draw_node_socket_without_value(layout, sock, label_or_empty);
+        break;
       }
+      const bool is_open = !(sock->flag & SOCK_COLLAPSED);
+      const int icon = is_open ? ICON_DOWNARROW_HLT : ICON_RIGHTARROW;
+      ui::Layout &col = layout->column(false);
+      ui::Layout &header = is_open ? col.row(false) : col.split(0.5f, false);
+      ui::Layout &toggle = header.row(false);
+      toggle.alignment_set(ui::LayoutAlign::Left);
+      toggle.emboss_set(ui::EmbossType::None);
+      toggle.prop(ptr, "show_expanded", UI_ITEM_NONE, label, icon);
+      nodes::draw_builtin_closure_value(is_open ? col : header, *ptr, closure_type, !is_open);
       break;
     }
     default:

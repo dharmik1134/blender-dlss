@@ -911,14 +911,7 @@ void template_curve_mapping(Layout *layout,
   block_lock_clear(block);
 }
 
-void template_curve_mapping_preview(Layout *layout,
-                                    PointerRNA *ptr,
-                                    StringRefNull propname,
-                                    CurveMappingLabels labels,
-                                    bool levels,
-                                    bool brush,
-                                    bool neg_slope,
-                                    bool tone)
+void template_curve_mapping_preview(Layout *layout, PointerRNA *ptr, StringRefNull propname)
 {
   PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
   if (!prop) {
@@ -950,11 +943,6 @@ void template_curve_mapping_preview(Layout *layout,
   curve_but->is_preview = true;
   curve_but->rnapoin = *ptr;
   curve_but->rnaprop = prop;
-  curve_but->labels = labels;
-  curve_but->levels = levels;
-  curve_but->brush = brush;
-  curve_but->neg_slope = neg_slope;
-  curve_but->tone = tone;
 
   block_lock_clear(block);
 }

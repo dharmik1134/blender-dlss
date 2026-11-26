@@ -571,14 +571,6 @@ struct ButtonCurveMapping : public Button {
   CurveMapping *edit_cumap = nullptr;
   eButGradientType gradient_type = GRAD_SV;
   bool is_preview = false;
-
-  /* These properties are forwarded to #template_curve_mapping in the popup when this button is
-   * only a preview. */
-  CurveMappingLabels labels;
-  bool levels;
-  bool brush;
-  bool neg_slope;
-  bool tone;
 };
 
 /** Derived struct for #ButtonType::HotkeyEvent. */
@@ -1171,14 +1163,6 @@ void perceptual_to_scene_linear_space(Button *but, float rgb[3]);
 
 Block *block_func_COLOR(bContext *C, PopupBlockHandle *handle, void *arg_but);
 ColorPicker *block_colorpicker_create(Block *block);
-
-/* `interface_region_curve_mapping.cc` */
-
-Block *block_func_CURVE_MAPPING(bContext *C, PopupBlockHandle *handle, void *arg_but);
-
-/* `interface_region_color_ramp.cc` */
-
-Block *block_func_COLOR_RAMP(bContext *C, PopupBlockHandle *handle, void *arg_but);
 
 /* `interface_region_search.cc` */
 

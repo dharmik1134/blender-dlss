@@ -4861,7 +4861,6 @@ static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
    * While this should only ever happen rarely, it shouldn't crash, see #144716. */
   PanelType *popover_panel_type = nullptr;
   void *arg = nullptr;
-  bool can_refresh = false;
 
   if (but->type != ButtonType::Pulldown) {
     /* Clear the status bar. */
@@ -4919,18 +4918,6 @@ static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
       }
       arg = but;
       break;
-    case ButtonType::Curve: {
-      handlefunc = block_func_CURVE_MAPPING;
-      arg = but;
-      can_refresh = true;
-      break;
-    }
-    case ButtonType::ColorBand: {
-      handlefunc = block_func_COLOR_RAMP;
-      arg = but;
-      can_refresh = true;
-      break;
-    }
 
       /* quiet warnings for unhandled types */
     default:
@@ -4938,8 +4925,7 @@ static void block_open_begin(bContext *C, Button *but, HandleButtonData *data)
   }
 
   if (func || handlefunc) {
-    data->menu = popup_block_create(
-        C, data->region, but, func, handlefunc, arg, nullptr, can_refresh);
+    data->menu = popup_block_create(C, data->region, but, func, handlefunc, arg, nullptr, false);
     if (but->block->handle) {
       data->menu->popup = but->block->handle->popup;
     }
@@ -8168,11 +8154,6 @@ static int do_but_COLORBAND(
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
     if (but_colorband->is_preview) {
-      if (ELEM(event->type, LEFTMOUSE, EVT_PADENTER, EVT_RETKEY) && event->val == KM_PRESS) {
-        button_activate_state(C, but, BUTTON_STATE_MENU_OPEN);
-        ED_region_tag_redraw(CTX_wm_region(C));
-        return WM_UI_HANDLER_BREAK;
-      }
       return WM_UI_HANDLER_CONTINUE;
     }
     if (event->type == LEFTMOUSE && event->val == KM_PRESS) {
@@ -8375,11 +8356,6 @@ static int do_but_CURVE(
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
     if (but_cumap->is_preview) {
-      if (ELEM(event->type, LEFTMOUSE, EVT_PADENTER, EVT_RETKEY) && event->val == KM_PRESS) {
-        button_activate_state(C, but, BUTTON_STATE_MENU_OPEN);
-        ED_region_tag_redraw(CTX_wm_region(C));
-        return WM_UI_HANDLER_BREAK;
-      }
       return WM_UI_HANDLER_CONTINUE;
     }
     if (event->type == LEFTMOUSE && event->val == KM_PRESS) {

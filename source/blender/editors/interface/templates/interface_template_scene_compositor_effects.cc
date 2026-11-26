@@ -230,48 +230,10 @@ static void draw_property_for_socket(
     }
     case SOCK_CLOSURE: {
       const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
-      switch (ClosureSocketValueType(socket_value.type)) {
-        case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
-          return;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
-          template_curve_mapping_preview(&row,
-                                         &input_ptr,
-                                         "curve_mapping",
-                                         CurveMappingLabels::None,
-                                         false,
-                                         false,
-                                         false,
-                                         false);
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
-          template_curve_mapping_preview(&row,
-                                         &input_ptr,
-                                         "curve_mapping",
-                                         CurveMappingLabels::XYZ,
-                                         false,
-                                         false,
-                                         false,
-                                         false);
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
-          template_curve_mapping_preview(&row,
-                                         &input_ptr,
-                                         "curve_mapping",
-                                         CurveMappingLabels::CRGB,
-                                         false,
-                                         false,
-                                         false,
-                                         false);
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
-          template_color_ramp_preview(&row, &input_ptr, "color_ramp");
-          break;
-        }
-      }
+      ui::Layout &col = layout.column(false);
+      col.active_set(input_usages[node_group.interface_input_index(socket)].is_used);
+      nodes::draw_builtin_closure_value_panel(
+          C, col, input_ptr, ClosureSocketValueType(socket_value.type), socket.identifier, name);
       break;
     }
     default: {

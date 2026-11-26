@@ -19,6 +19,7 @@
 #include "BLT_translation.hh"
 
 #include "UI_interface.hh"
+#include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"
 
 namespace blender::nodes {
@@ -181,6 +182,80 @@ void draw_interface_panel_content(
         break;
       }
     }
+  }
+}
+
+static void draw_curve_mapping(ui::Layout &layout,
+                               PointerRNA &ptr,
+                               const StringRefNull prop_name,
+                               const ui::CurveMappingLabels labels,
+                               const bool preview)
+{
+  if (preview) {
+    ui::template_curve_mapping_preview(&layout, &ptr, prop_name);
+  }
+  else {
+    ui::template_curve_mapping(
+        &layout, &ptr, prop_name, labels, false, false, false, false, false);
+  }
+}
+
+void draw_builtin_closure_value(ui::Layout &layout,
+                                PointerRNA &ptr,
+                                const ClosureSocketValueType type,
+                                const bool preview,
+                                const StringRefNull curve_mapping_name,
+                                const StringRefNull color_ramp_name)
+{
+  switch (type) {
+    case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
+      break;
+    }
+    case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
+      draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::None, preview);
+      break;
+    }
+    case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
+      draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::XYZ, preview);
+      break;
+    }
+    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
+      draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::CRGB, preview);
+      break;
+    }
+    case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
+      if (preview) {
+        ui::template_color_ramp_preview(&layout, &ptr, color_ramp_name);
+      }
+      else {
+        ui::template_color_ramp(&layout, &ptr, color_ramp_name, false);
+      }
+      break;
+    }
+  }
+}
+
+void draw_builtin_closure_value_panel(const bContext &C,
+                                      ui::Layout &layout,
+                                      PointerRNA &ptr,
+                                      const ClosureSocketValueType type,
+                                      const StringRef panel_idname,
+                                      const StringRef label)
+{
+  if (!layout.root_panel()) {
+    /* TODO: Comment why the full UI is drawn when there is no root panel. */
+    layout.label(label, ICON_NONE);
+    draw_builtin_closure_value(layout, ptr, type, false);
+    return;
+  }
+  ui::PanelLayout panel = layout.panel(&C, panel_idname, true);
+  ui::Layout &header = panel.header->split(0.4f, false);
+  header.label(label, ICON_NONE);
+  if (panel.body) {
+    draw_builtin_closure_value(*panel.body, ptr, type, false);
+  }
+  else {
+    draw_builtin_closure_value(header, ptr, type, true);
   }
 }
 

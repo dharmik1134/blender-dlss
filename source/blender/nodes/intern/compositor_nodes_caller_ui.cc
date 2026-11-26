@@ -158,48 +158,14 @@ static void draw_property_for_socket(DrawGroupInputsContext &ctx,
     }
     case SOCK_CLOSURE: {
       const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
-      switch (ClosureSocketValueType(socket_value.type)) {
-        case CLOSURE_SOCKET_VALUE_TYPE_NONE: {
-          return;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_FLOAT_CURVE: {
-          ui::template_curve_mapping_preview(&row,
-                                             socket_props_ptr,
-                                             "curve_mapping",
-                                             ui::CurveMappingLabels::None,
-                                             false,
-                                             false,
-                                             false,
-                                             false);
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_VECTOR_CURVE: {
-          ui::template_curve_mapping_preview(&row,
-                                             socket_props_ptr,
-                                             "curve_mapping",
-                                             ui::CurveMappingLabels::XYZ,
-                                             false,
-                                             false,
-                                             false,
-                                             false);
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_CURVE: {
-          ui::template_curve_mapping_preview(&row,
-                                             socket_props_ptr,
-                                             "curve_mapping",
-                                             ui::CurveMappingLabels::CRGB,
-                                             false,
-                                             false,
-                                             false,
-                                             false);
-          break;
-        }
-        case CLOSURE_SOCKET_VALUE_TYPE_COLOR_RAMP: {
-          ui::template_color_ramp_preview(&row, socket_props_ptr, "color_ramp");
-          break;
-        }
-      }
+      ui::Layout &col = layout.column(false);
+      col.active_set(ctx.input_is_active(socket));
+      draw_builtin_closure_value_panel(ctx.C,
+                                       col,
+                                       *socket_props_ptr,
+                                       ClosureSocketValueType(socket_value.type),
+                                       socket.identifier,
+                                       name);
       break;
     }
     default: {
