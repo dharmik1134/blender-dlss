@@ -19,6 +19,7 @@
 #include "BLI_listbase_iterator.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 
 #include "BLT_translation.hh"
 
@@ -178,9 +179,16 @@ static void new_project_name_from_directory(PointerRNA *ptr, const StringRefNull
   char path[FILE_MAX];
   STRNCPY(path, directory.c_str());
   BLI_path_slash_rstrip(path);
-  const char *name = BLI_path_basename(path);
-  if (name && name[0]) {
+  char name[FILE_MAXFILE];
+  BLI_path_split_file_part(path, name);
+  /* Unlike paths, names must be valid UTF8. */
+  BLI_str_utf8_invalid_strip(name, strlen(name));
+  if (name[0]) {
     RNA_string_set(ptr, "name", name);
+  }
+  else {
+    /* Use the default instead of keeping the name of a previously chosen directory. */
+    RNA_struct_property_unset(ptr, "name");
   }
 }
 

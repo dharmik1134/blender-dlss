@@ -52,19 +52,6 @@
 
 namespace blender::recents {
 
-/**
- * A string which may contain any bytes, for values which may not be valid UTF-8
- * (file-system paths for example).
- *
- * TOML strings must be valid UTF-8, so when needed these are stored as an array of
- * strings & byte values, e.g. `["/tmp/Caf", 233]`.
- */
-struct ByteString : public std::string {
-  using std::string::string;
-  ByteString() = default;
-  ByteString(std::string str) : std::string(std::move(str)) {}
-};
-
 class Section {
   std::string section_;
 

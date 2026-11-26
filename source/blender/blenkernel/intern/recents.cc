@@ -14,7 +14,6 @@
 #include <condition_variable>
 #include <map>
 #include <optional>
-#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -22,6 +21,7 @@
 #include "BKE_blender_version.h"
 #include "BKE_global.hh"
 #include "BKE_recents.hh"
+#include "BKE_toml_byte_string.hh"
 
 #include "BLI_fileops.hh"
 #include "BLI_mutex.hh"
@@ -29,134 +29,7 @@
 
 #include "MEM_guardedalloc.h"
 
-/* -------------------------------------------------------------------- */
-/** \name Byte String Conversion
- *
- * Store #blender::recents::ByteString as a string when it's valid UTF-8, otherwise as an array
- * of strings & numbers, where each number is a byte which isn't part of a valid UTF-8
- * sequence, e.g. `["/tmp/Caf", 233]`.
- *
- * \note invalid paths could simply be skipped, however Blender supports non-UTF-8 paths
- * elsewhere and silently forgetting a project is worse than an unusual on-disk form.
- * This is opt-in rather than applied to all strings,
- * so the awkward convention is only needed for paths.
- *
- * \note converted with #toml::into & #toml::from rather than member functions
- * (as `blender_project_config.cc` does), so `BKE_recents.hh` doesn't need to include TOML.
- * \{ */
-
-/**
- * Return the length of the UTF-8 sequence starting at `str`, or zero when invalid.
- *
- * NOTE: #BLI_str_utf8_invalid_byte isn't used as it accepts some sequences
- * (surrogates & 5-6 byte sequences) which TOML rejects. Follow RFC 3629 as TOML does,
- * otherwise the file written won't load.
- */
-static int recents_utf8_sequence_len(std::string_view str)
-{
-  /* Lead & second byte ranges from RFC 3629, remaining bytes are `0x80-0xbf`. */
-  struct Range {
-    uchar lead_min, lead_max, next_min, next_max, len;
-  };
-  static constexpr Range ranges[] = {
-      {0xc2, 0xdf, 0x80, 0xbf, 2},
-      {0xe0, 0xe0, 0xa0, 0xbf, 3}, /* Overlong. */
-      {0xe1, 0xec, 0x80, 0xbf, 3},
-      {0xed, 0xed, 0x80, 0x9f, 3}, /* Surrogates. */
-      {0xee, 0xef, 0x80, 0xbf, 3},
-      {0xf0, 0xf0, 0x90, 0xbf, 4}, /* Overlong. */
-      {0xf1, 0xf3, 0x80, 0xbf, 4},
-      {0xf4, 0xf4, 0x80, 0x8f, 4}, /* Above `U+10FFFF`. */
-  };
-
-  const uchar c = str[0];
-  if (c < 0x80) {
-    return 1;
-  }
-  for (const Range &r : ranges) {
-    if (c < r.lead_min || c > r.lead_max) {
-      continue;
-    }
-    if (str.size() < r.len) {
-      return 0;
-    }
-    if (uchar(str[1]) < r.next_min || uchar(str[1]) > r.next_max) {
-      return 0;
-    }
-    for (int i = 2; i < r.len; i++) {
-      if ((uchar(str[i]) & 0xc0) != 0x80) {
-        return 0;
-      }
-    }
-    return r.len;
-  }
-  return 0;
-}
-
-template<> struct toml::into<blender::recents::ByteString> {
-  template<typename TC>
-  static toml::basic_value<TC> into_toml(const blender::recents::ByteString &str)
-  {
-    typename toml::basic_value<TC>::array_type items;
-    const std::string_view str_view = str;
-    size_t span_beg = 0;
-    for (size_t i = 0; i < str.size();) {
-      if (const int len = recents_utf8_sequence_len(str_view.substr(i))) {
-        i += len;
-        continue;
-      }
-      if (i != span_beg) {
-        items.emplace_back(str.substr(span_beg, i - span_beg));
-      }
-      items.emplace_back(int64_t(uchar(str[i])));
-      span_beg = ++i;
-    }
-
-    /* Valid UTF-8, the common case. */
-    if (items.empty()) {
-      /* Slice to `std::string`, passing `str` would recurse via #toml::into. */
-      return toml::basic_value<TC>(std::string(str));
-    }
-
-    if (span_beg != str.size()) {
-      items.emplace_back(str.substr(span_beg));
-    }
-    toml::basic_value<TC> value(std::move(items));
-    /* Long paths would otherwise be split across lines. */
-    value.as_array_fmt().fmt = toml::array_format::oneline;
-    return value;
-  }
-};
-
-template<> struct toml::from<blender::recents::ByteString> {
-  /** Throw on failure, so #toml::get_or returns the default. */
-  template<typename TC>
-  static blender::recents::ByteString from_toml(const toml::basic_value<TC> &value)
-  {
-    if (value.is_string()) {
-      return value.as_string();
-    }
-    std::string str;
-    /* Throws when not an array. */
-    for (const toml::basic_value<TC> &item : value.as_array()) {
-      if (item.is_string()) {
-        str += item.as_string();
-      }
-      else {
-        /* Never written (NUL is valid UTF-8), reject it as a C-string would be truncated. */
-        const int64_t byte = item.as_integer();
-        if (byte < 1 || byte > 255) {
-          throw toml::type_error(toml::format_error("Invalid byte", item, "expected 1-255"),
-                                 item.location());
-        }
-        str += char(byte);
-      }
-    }
-    return str;
-  }
-};
-
-/** \} */
+BKE_TOML_BYTE_STRING_ASSERT_CONVERSION();
 
 namespace blender::recents {
 
@@ -539,17 +412,19 @@ template std::vector<float> Section::get<std::vector<float>>(const std::string &
 template void Section::set<std::vector<float>>(const std::string &item_key,
                                                const std::vector<float> &value);
 
-template ByteString Section::get<ByteString>(const std::string &item_key) const;
-template void Section::set<ByteString>(const std::string &item_key, const ByteString &value);
+template bke::TomlByteString Section::get<bke::TomlByteString>(const std::string &item_key) const;
+template void Section::set<bke::TomlByteString>(const std::string &item_key,
+                                                const bke::TomlByteString &value);
 
 template std::vector<std::map<std::string, std::string>> Section::get<
     std::vector<std::map<std::string, std::string>>>(const std::string &item_key) const;
 template void Section::set<std::vector<std::map<std::string, std::string>>>(
     const std::string &item_key, const std::vector<std::map<std::string, std::string>> &value);
 
-template std::vector<std::map<std::string, ByteString>> Section::get<
-    std::vector<std::map<std::string, ByteString>>>(const std::string &item_key) const;
-template void Section::set<std::vector<std::map<std::string, ByteString>>>(
-    const std::string &item_key, const std::vector<std::map<std::string, ByteString>> &value);
+template std::vector<std::map<std::string, bke::TomlByteString>> Section::get<
+    std::vector<std::map<std::string, bke::TomlByteString>>>(const std::string &item_key) const;
+template void Section::set<std::vector<std::map<std::string, bke::TomlByteString>>>(
+    const std::string &item_key,
+    const std::vector<std::map<std::string, bke::TomlByteString>> &value);
 
 }  // namespace blender::recents
