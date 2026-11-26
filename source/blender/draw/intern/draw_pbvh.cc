@@ -247,6 +247,18 @@ struct OrigMeshData {
   }
 };
 
+/* Maximum size of a single chunk of the shared per-attribute vertex buffers.
+ *
+ * Some Vulkan drivers (RADV) limit a single GPU buffer to 4 GiB, which the shared vertex buffer
+ * of a huge multires sculpt exceeds. The buffer is therefore split into fixed-size chunks, and
+ * this bounds the size of each chunk's buffer for any attribute format. */
+static constexpr uint64_t SCULPT_VBO_CHUNK_BYTES = 1024 * 1024 * 1024;
+/* Largest stride of any attribute format stored in the shared vertex buffers. */
+static constexpr uint64_t SCULPT_VBO_MAX_VERTEX_STRIDE = sizeof(float4);
+/* Number of vertices that fit in a single chunk of the shared vertex buffers. */
+static constexpr int64_t SCULPT_VBO_VERTS_PER_CHUNK = SCULPT_VBO_CHUNK_BYTES /
+                                                      SCULPT_VBO_MAX_VERTEX_STRIDE;
+
 /**
  * Stores the data necessary to draw the PBVH geometry. A separate `*Impl` class is used to hide
  * implementation details from the public header.
@@ -254,10 +266,13 @@ struct OrigMeshData {
 class DrawCacheImpl : public DrawCache {
  public:
   struct AttributeData {
-    /**
-     * \brief A vertex buffer containing data for all BVH nodes.
-     */
-    gpu::VertBufPtr vbo;
+    /* Chunked vertex buffers containing data for all BVH nodes.
+     *
+     * The buffers are split into chunks of at most #SCULPT_VBO_CHUNK_BYTES so that no single GPU
+     * buffer exceeds the per-buffer size limit of a driver. A node's data never spans two
+     * chunks, the batch of a node binds the chunk that contains it, and the index buffers store
+     * chunk-local offsets. */
+    Vector<gpu::VertBufPtr> vbos;
 
     /**
      * A separate "dirty" bit per node. We track the dirty value separately from deleting the VBO
@@ -273,7 +288,7 @@ class DrawCacheImpl : public DrawCache {
      */
     void tag_dirty(const IndexMask &node_mask);
     void ensure_nodes_capacity(int64_t nodes_num);
-    void ensure_buffer_capacity(uint64_t needed_vertex_len);
+    void ensure_buffer_capacity(const GPUVertFormat &format, uint64_t needed_vertex_len);
   };
 
  private:
@@ -552,26 +567,6 @@ static ScratchOffsets build_scratch_offsets(const Buffer &buffer, const IndexMas
   return result;
 }
 
-/**
- * \brief Staging offsets for an initial vertex buffer build.
- *
- * Nodes are staged at their absolute VBO offsets so that the full-sized scratch buffer can be
- * promoted to the final vertex buffer.
- */
-static ScratchOffsets build_vbo_initial_offsets(const Buffer &buffer, const IndexMask &node_mask)
-{
-  ScratchOffsets result;
-  if (node_mask.is_empty()) {
-    return result;
-  }
-  result.offsets = Array<int64_t>(node_mask.size());
-  node_mask.foreach_index([&](const int node_index, const int scratch_index) {
-    result.offsets[scratch_index] = buffer.offsets[node_index];
-  });
-  result.total = buffer.space.size();
-  return result;
-}
-
 static gpu::VertBufPtr create_vbo_scratch_buffer(const GPUVertFormat &format, const int64_t total)
 {
   gpu::VertBufPtr scratch = gpu::VertBufPtr(
@@ -580,50 +575,82 @@ static gpu::VertBufPtr create_vbo_scratch_buffer(const GPUVertFormat &format, co
   return scratch;
 }
 
-/**
- * Copy a node's slice from an uploaded scratch buffer into the final vertex buffer.
- *
- * \param dst The final vertex buffer (GPU_USAGE_DEVICE_ONLY) to copy into.
- * \param dst_range The destination vertex range of this node inside #dst.
- * \param src_vertex Vertex offset of this node inside the scratch buffer.
- * \param scratch The uploaded scratch buffer to read from.
- */
-static void update_vbo_subrange(gpu::VertBuf &dst,
-                                const IndexRange dst_range,
-                                const int64_t src_vertex,
-                                gpu::VertBuf &scratch)
-{
-  if (dst_range.is_empty()) {
-    return;
-  }
-  dst.copy_sub(scratch, uint(src_vertex), uint(dst_range.start()), uint(dst_range.size()));
-}
+/* A staged node and its slot in the per-chunk scratch buffer. */
+struct VboChunkNode {
+  int node;
+  int scratch;
+};
 
-/**
- * \brief Upload staged vertex data and commit it to the final vertex buffer.
+/* Commit staged vertex data to the chunked vertex buffers.
  *
- * \note Will promote the staging buffer to the final vertex buffer for initial
- * uploads.
- */
+ * The data of each chunk is staged in its own scratch buffer (of at most #SCULPT_VBO_CHUNK_BYTES)
+ * and copied to the matching chunk, so that no single GPU buffer has to exceed the per-buffer
+ * size limit of a driver. */
 static void finalize_vbo_update(DrawCacheImpl::AttributeData &attr_vbo,
                                 const Buffer &vbo,
                                 const int vert_len,
                                 const IndexMask &node_mask,
                                 const ScratchOffsets &scratch_offsets,
-                                gpu::VertBufPtr &scratch_vbo)
+                                const gpu::VertBufPtr &scratch_vbo)
 {
-  scratch_vbo->upload();
-  if (attr_vbo.vbo == nullptr) {
-    attr_vbo.vbo = std::move(scratch_vbo);
+  if (node_mask.is_empty()) {
     return;
   }
-  attr_vbo.ensure_buffer_capacity(vert_len);
+  const GPUVertFormat &format = scratch_vbo->format;
+  const int stride = format.stride;
+  attr_vbo.ensure_buffer_capacity(format, uint64_t(vert_len));
+
+  /* Group the staged nodes by the chunk their data lands in. */
+  Map<int64_t, Vector<VboChunkNode>> nodes_by_chunk;
   node_mask.foreach_index([&](const int node_index, const int scratch_index) {
-    update_vbo_subrange(*attr_vbo.vbo,
-                        vbo.index_range(node_index),
-                        scratch_offsets.offsets[scratch_index],
-                        *scratch_vbo);
+    if (!vbo.acquired[node_index]) {
+      return;
+    }
+    const int64_t offset = vbo.offsets[node_index];
+    /* A node's data must fit in a single chunk, so that index buffers can reference it with
+     * chunk-local offsets. */
+    BLI_assert_msg(offset / SCULPT_VBO_VERTS_PER_CHUNK ==
+                       (offset + vbo.sizes[node_index]) / SCULPT_VBO_VERTS_PER_CHUNK,
+                   "A node's vertex data must fit in a single VBO chunk");
+    nodes_by_chunk.lookup_or_add_default(offset / SCULPT_VBO_VERTS_PER_CHUNK)
+        .append({node_index, scratch_index});
   });
+
+  for (const auto &item : nodes_by_chunk.items()) {
+    const int64_t chunk_index = item.key;
+    const Vector<VboChunkNode> &nodes_in_chunk = item.value;
+
+    int64_t chunk_total = 0;
+    for (const VboChunkNode &n : nodes_in_chunk) {
+      chunk_total += vbo.sizes[n.node];
+    }
+
+    /* Stage the chunk's nodes contiguously so that the upload stays within one chunk's size. */
+    gpu::VertBufPtr chunk_scratch = create_vbo_scratch_buffer(format, chunk_total);
+    const uchar *src_data = scratch_vbo->data<uchar>().data();
+    uchar *dst_data = chunk_scratch->data<uchar>().data();
+    int64_t chunk_offset = 0;
+    for (const VboChunkNode &n : nodes_in_chunk) {
+      const int64_t size = vbo.sizes[n.node];
+      std::copy_n(src_data + scratch_offsets.offsets[n.scratch] * stride,
+                  size * stride,
+                  dst_data + chunk_offset * stride);
+      chunk_offset += size;
+    }
+    chunk_scratch->upload();
+
+    gpu::VertBuf &dst_vbo = *attr_vbo.vbos[chunk_index];
+    chunk_offset = 0;
+    for (const VboChunkNode &n : nodes_in_chunk) {
+      const int64_t size = vbo.sizes[n.node];
+      const int64_t offset = vbo.offsets[n.node];
+      dst_vbo.copy_sub(*chunk_scratch,
+                       uint(chunk_offset),
+                       uint(offset % SCULPT_VBO_VERTS_PER_CHUNK),
+                       uint(size));
+      chunk_offset += size;
+    }
+  }
 }
 
 BLI_NOINLINE static void free_batches(const MutableSpan<Batch *> batches)
@@ -1103,18 +1130,19 @@ void DrawCacheImpl::AttributeData::ensure_nodes_capacity(const int64_t nodes_num
     this->dirty_nodes.resize(nodes_num, true);
   }
 }
-void DrawCacheImpl::AttributeData::ensure_buffer_capacity(const uint64_t needed_vertex_len)
+void DrawCacheImpl::AttributeData::ensure_buffer_capacity(const GPUVertFormat &format,
+                                                          const uint64_t needed_vertex_len)
 {
-  BLI_assert_msg(vbo != nullptr, "Can only grow an existing VBO");
-  if (vbo->vertex_len < needed_vertex_len) {
-    gpu::VertBufPtr new_vbo = gpu::VertBufPtr(
-        GPU_vertbuf_create_with_format_ex(vbo->format, GPU_USAGE_DEVICE_ONLY));
-    new_vbo->allocate(uint32_t(needed_vertex_len));
-    new_vbo->upload();
-    /* Preserve the data of the existing vertices by copying the used vertex data to the new
-     * buffer. */
-    new_vbo->copy_sub(*vbo, 0, 0, vbo->vertex_len);
-    vbo.swap(new_vbo);
+  const int64_t needed_chunks = (needed_vertex_len + SCULPT_VBO_VERTS_PER_CHUNK - 1) /
+                                SCULPT_VBO_VERTS_PER_CHUNK;
+  /* Only append new chunks, the data of the existing chunks stays in place. */
+  while (static_cast<int64_t>(this->vbos.size()) < needed_chunks) {
+    gpu::VertBufPtr chunk = gpu::VertBufPtr(
+        GPU_vertbuf_create_with_format_ex(format, GPU_USAGE_DEVICE_ONLY));
+    chunk->allocate(uint(SCULPT_VBO_VERTS_PER_CHUNK));
+    /* Allocates the device-side buffer. */
+    chunk->upload();
+    this->vbos.append(std::move(chunk));
   }
 }
 
@@ -3220,7 +3248,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_lines_indices(const Object &object,
             create_lines_index_faces(faces,
                                      hide_poly,
                                      nodes[node_index].faces(),
-                                     vbo_.offsets[node_index],
+                                     vbo_.offsets[node_index] % SCULPT_VBO_VERTS_PER_CHUNK,
                                      ibo_buffer.sizes[node_index],
                                      scratch_buffer.data() +
                                          scratch_offsets.offsets[scratch_index]);
@@ -3239,7 +3267,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_lines_indices(const Object &object,
                                      coarse,
                                      nodes[node_index].grids(),
                                      use_flat_layout_[node_index],
-                                     vbo_.offsets[node_index],
+                                     vbo_.offsets[node_index] % SCULPT_VBO_VERTS_PER_CHUNK,
                                      ibo_buffer.sizes[node_index],
                                      scratch_buffer.data() +
                                          scratch_offsets.offsets[scratch_index]);
@@ -3254,7 +3282,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_lines_indices(const Object &object,
             const Set<BMFace *, 0> &faces = BKE_pbvh_bmesh_node_faces(
                 &const_cast<bke::pbvh::BMeshNode &>(nodes[node_index]));
             create_lines_index_bmesh(faces,
-                                     vbo_.offsets[node_index],
+                                     vbo_.offsets[node_index] % SCULPT_VBO_VERTS_PER_CHUNK,
                                      ibo_buffer.sizes[node_index],
                                      scratch_buffer.data() +
                                          scratch_offsets.offsets[scratch_index]);
@@ -3295,9 +3323,7 @@ DrawCacheImpl::AttributeData &DrawCacheImpl::ensure_attribute_data(
   const IndexMask dirty_mask = IndexMask::from_bits(
       node_mask.slice_content(attr_vbo.dirty_nodes.index_range()), attr_vbo.dirty_nodes, memory);
 
-  const ScratchOffsets scratch_offsets = (attr_vbo.vbo == nullptr) ?
-                                             build_vbo_initial_offsets(vbo_, dirty_mask) :
-                                             build_scratch_offsets(vbo_, dirty_mask);
+  const ScratchOffsets scratch_offsets = build_scratch_offsets(vbo_, dirty_mask);
 
   switch (pbvh.type()) {
     case bke::pbvh::Type::Mesh: {
@@ -3487,7 +3513,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_tri_indices(const Object &object,
                                   corner_tris,
                                   hide_poly,
                                   nodes[node_index],
-                                  vbo_.offsets[node_index],
+                                  vbo_.offsets[node_index] % SCULPT_VBO_VERTS_PER_CHUNK,
                                   ibo_buffer.sizes[node_index],
                                   scratch_buffer.data() + scratch_offsets.offsets[scratch_index]);
           },
@@ -3512,7 +3538,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_tri_indices(const Object &object,
                                    coarse,
                                    nodes[node_index].grids(),
                                    use_flat_layout_[node_index],
-                                   vbo_.offsets[node_index],
+                                   vbo_.offsets[node_index] % SCULPT_VBO_VERTS_PER_CHUNK,
                                    ibo_buffer.sizes[node_index],
                                    scratch_buffer.data() + scratch_offsets.offsets[scratch_index]);
           },
@@ -3526,7 +3552,7 @@ Span<gpu::IndexBufPtr> DrawCacheImpl::ensure_tri_indices(const Object &object,
             const Set<BMFace *, 0> &faces = BKE_pbvh_bmesh_node_faces(
                 &const_cast<bke::pbvh::BMeshNode &>(nodes[node_index]));
             create_tri_index_bmesh(faces,
-                                   vbo_.offsets[node_index],
+                                   vbo_.offsets[node_index] % SCULPT_VBO_VERTS_PER_CHUNK,
                                    ibo_buffer.sizes[node_index],
                                    scratch_buffer.data() + scratch_offsets.offsets[scratch_index]);
           },
@@ -3625,15 +3651,6 @@ Span<Batch *> DrawCacheImpl::ensure_tris_batches(const Object &object,
     this->ensure_attribute_data(object, orig_mesh_data, attr, nodes_to_update);
   }
 
-  /* Collect VBO spans in a different loop because #ensure_attribute_data invalidates the allocated
-   * arrays when its map is changed. */
-  Vector<gpu::VertBuf *> attr_vbos;
-  for (const AttributeRequest &attr : request.attributes) {
-    if (const AttributeData *attr_data = attribute_vbos_.lookup_ptr(attr)) {
-      attr_vbos.append(attr_data->vbo.get());
-    }
-  }
-
   /* Except for the first iteration of the draw loop, we only need to rebuild batches for nodes
    * with changed topology (visible triangle count). Rebuilds reconfigure the batch in place (the
    * passes that draw them cache the raw batch pointers until submit, so freeing them mid-frame
@@ -3661,8 +3678,14 @@ Span<Batch *> DrawCacheImpl::ensure_tris_batches(const Object &object,
           Batch::clear(batches[node_index]);
           GPU_batch_init(
               batches[node_index]->gpu_batch(), GPU_PRIM_TRIS, nullptr, ibos[node_index].get());
-          for (gpu::VertBuf *vbo : attr_vbos) {
-            GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), vbo, false);
+          /* Bind the chunk of every attribute buffer that contains this node's data (all
+           * attributes share the same vertex layout, so the chunk is the same for each). */
+          const int64_t chunk_index = vbo_.offsets[node_index] / SCULPT_VBO_VERTS_PER_CHUNK;
+          for (const AttributeRequest &attr : request.attributes) {
+            if (const AttributeData *attr_data = attribute_vbos_.lookup_ptr(attr)) {
+              GPU_batch_vertbuf_add(
+                  batches[node_index]->gpu_batch(), attr_data->vbos[chunk_index].get(), false);
+            }
           }
         }
       },
@@ -3727,7 +3750,10 @@ Span<Batch *> DrawCacheImpl::ensure_lines_batches(const Object &object,
           Batch::clear(batches[node_index]);
           GPU_batch_init(
               batches[node_index]->gpu_batch(), GPU_PRIM_LINES, nullptr, lines[node_index].get());
-          GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), position.vbo.get(), false);
+          /* Bind the chunk of the position buffer that contains this node's data. */
+          const int64_t chunk_index = vbo_.offsets[node_index] / SCULPT_VBO_VERTS_PER_CHUNK;
+          GPU_batch_vertbuf_add(
+              batches[node_index]->gpu_batch(), position.vbos[chunk_index].get(), false);
         }
       },
       exec_mode::grain_size(64));
