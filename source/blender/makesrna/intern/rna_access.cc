@@ -461,8 +461,8 @@ static void *rna_property_pointer_struct_create_default(const PropertyRNA &prop,
                                                         const IDPropertyStructTypeInfo &info)
 {
   const auto &pprop = reinterpret_cast<const PointerPropertyRNA &>(prop);
-  if (pprop.struct_default) {
-    return info.copy(pprop.struct_default, 0);
+  if (pprop.struct_default_fn) {
+    return pprop.struct_default_fn();
   }
   return info.create_default();
 }
@@ -4983,7 +4983,7 @@ void RNA_property_pointer_add(PointerRNA *ptr, PropertyRNA *prop)
       if (const IDPropertyStructTypeInfo *info = rna_struct_idprop_struct_type(type)) {
         IDProperty *new_idprop = IDP_NewStruct(
             prop->identifier.ref(), *info, IDP_FLAG_STATIC_TYPE);
-        if (pprop->struct_default) {
+        if (pprop->struct_default_fn) {
           info->free(new_idprop->data.pointer);
           new_idprop->data.pointer = rna_property_pointer_struct_create_default(*prop, *info);
         }

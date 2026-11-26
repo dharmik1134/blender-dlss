@@ -1468,8 +1468,7 @@ static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClos
 /* TODO: Comment that this defines the `curve_mapping` or `color_ramp` property depending on the
  * closure subtype of the socket and returns it (or null if the subtype is not built-in). */
 static PropertyRNA *make_builtin_closure_value_prop(StructRNA &srna,
-                                                    const bNodeTreeInterfaceSocket &socket,
-                                                    nodes::GeneratedTreeSrnaData &r_generated)
+                                                    const bNodeTreeInterfaceSocket &socket)
 {
   const auto &socket_value = *static_cast<const bNodeSocketValueClosure *>(socket.socket_data);
   if (ELEM(socket_value.type,
@@ -1484,10 +1483,11 @@ static PropertyRNA *make_builtin_closure_value_prop(StructRNA &srna,
                                                 socket.description().c_str());
     RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     if (socket_value.curve_mapping) {
-      CurveMapping *default_curve_mapping = BKE_curvemapping_copy(socket_value.curve_mapping);
-      r_generated.scope.add_destruct_call(
-          [default_curve_mapping]() { BKE_curvemapping_free(default_curve_mapping); });
-      RNA_def_property_pointer_struct_default_runtime(prop, default_curve_mapping);
+      std::shared_ptr<CurveMapping> default_curve_mapping(
+          BKE_curvemapping_copy(socket_value.curve_mapping), BKE_curvemapping_free);
+      RNA_def_property_pointer_struct_default_runtime(prop, [default_curve_mapping]() -> void * {
+        return BKE_curvemapping_copy(default_curve_mapping.get());
+      });
     }
     return prop;
   }
@@ -1496,10 +1496,12 @@ static PropertyRNA *make_builtin_closure_value_prop(StructRNA &srna,
         &srna, "color_ramp", RNA_ColorRamp, socket.name().c_str(), socket.description().c_str());
     RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     if (socket_value.color_ramp) {
-      ColorBand *default_color_ramp = BKE_colorband_copy_or_null(socket_value.color_ramp);
-      r_generated.scope.add_destruct_call(
-          [default_color_ramp]() { MEM_delete(default_color_ramp); });
-      RNA_def_property_pointer_struct_default_runtime(prop, default_color_ramp);
+      std::shared_ptr<ColorBand> default_color_ramp(
+          BKE_colorband_copy_or_null(socket_value.color_ramp),
+          [](ColorBand *color_ramp) { MEM_delete(color_ramp); });
+      RNA_def_property_pointer_struct_default_runtime(prop, [default_color_ramp]() -> void * {
+        return BKE_colorband_copy_or_null(default_color_ramp.get());
+      });
     }
     return prop;
   }
@@ -1541,7 +1543,7 @@ static bke::bNodeSocketType *make_socket_type_closure()
                                        "");
       RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
     }
-    make_builtin_closure_value_prop(srna, socket, r_generated);
+    make_builtin_closure_value_prop(srna, socket);
   };
   socktype->update_props_on_interface_change__geometry_nodes =
       [](const bke::UpdatePropsOnInterfaceChangeParams &p) {
@@ -1636,7 +1638,7 @@ static bke::bNodeSocketType *make_socket_type_closure()
                           nodes::compositor_nodes_input_type_items_fallback,
                           nodes::CompositorNodesInputType::Fallback,
                           r_generated);
-    if (PropertyRNA *prop = make_builtin_closure_value_prop(srna, socket, r_generated)) {
+    if (PropertyRNA *prop = make_builtin_closure_value_prop(srna, socket)) {
       set_common_sequencer_update_function(prop);
     }
   };
@@ -1644,8 +1646,8 @@ static bke::bNodeSocketType *make_socket_type_closure()
       [](const bNodeTree & /*tree*/,
          StructRNA &srna,
          const bNodeTreeInterfaceSocket &socket,
-         nodes::GeneratedTreeSrnaData &r_generated) {
-        if (PropertyRNA *property = make_builtin_closure_value_prop(srna, socket, r_generated)) {
+         nodes::GeneratedTreeSrnaData & /*r_generated*/) {
+        if (PropertyRNA *property = make_builtin_closure_value_prop(srna, socket)) {
           set_scene_compositor_effect_property_common_properties(property);
         }
       };

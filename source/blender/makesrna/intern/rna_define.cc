@@ -3691,10 +3691,11 @@ void RNA_def_property_pointer_default_runtime(PropertyRNA *prop, uint32_t id_ses
   pprop->id_default_session_uid = id_session_uid;
 }
 
-void RNA_def_property_pointer_struct_default_runtime(PropertyRNA *prop, const void *default_value)
+void RNA_def_property_pointer_struct_default_runtime(PropertyRNA *prop,
+                                                     std::function<void *()> create_default_fn)
 {
   PointerPropertyRNA *pprop = reinterpret_cast<PointerPropertyRNA *>(prop);
-  pprop->struct_default = default_value;
+  pprop->struct_default_fn = std::move(create_default_fn);
 }
 
 #ifndef RNA_RUNTIME
