@@ -1021,9 +1021,7 @@ static bool animation_channel_compare_function(const AnimationChannel *channel_a
     return false;
   }
 
-  /* Ugly-ish: sort datablocks by type first, before sorting by their label. */
-  /* TODO: make this work when only one of A and B is an ID. Currently it sorts both by RNA
-   * path, instead of sorting IDs above non-IDs. */
+  /* Sort datablocks by type first, before sorting by their label. */
   if (channel_a->source_is_id() && channel_b->source_is_id()) {
     const ID_Type id_type_a = channel_a->source_id_type();
     const ID_Type id_type_b = channel_b->source_id_type();
@@ -1037,6 +1035,13 @@ static bool animation_channel_compare_function(const AnimationChannel *channel_a
         return order_a < order_b;
       }
     }
+  }
+  /* When A and B are mixed, sort IDs above non-IDs. */
+  if (channel_a->source_is_id()) {
+    return true;
+  }
+  if (channel_b->source_is_id()) {
+    return false;
   }
 
   /* Sort by RNA path, if those are available. */
