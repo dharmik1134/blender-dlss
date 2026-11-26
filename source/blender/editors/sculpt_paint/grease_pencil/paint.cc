@@ -2136,7 +2136,9 @@ void PaintOperation::on_stroke_done(const bContext &C)
       convert_stroke_type(
           drawing, active_curve, settings->conversion_threshold, settings->curve_type);
     }
-    if (use_fill && (settings->flag & GP_BRUSH_AUTO_BOOLEAN) != 0) {
+    if ((settings->flag & GP_BRUSH_AUTO_BOOLEAN) != 0 &&
+        (use_fill || (settings_->flag & GP_BRUSH_OUTLINE_STROKE) != 0))
+    {
       bool converted = false;
       auto_boolean_fill(drawing,
                         *object_,
