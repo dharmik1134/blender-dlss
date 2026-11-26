@@ -373,6 +373,54 @@ static const mf::MultiFunction *get_vector_fn(const int interpolation_type, cons
   return nullptr;
 }
 
+/** The functions of the float data type, which have a GPU implementation. */
+static const mf::MultiFunction *get_float_fn(const int interpolation_type, const bool clamp)
+{
+  switch (interpolation_type) {
+    case NODE_MAP_RANGE_LINEAR: {
+      if (clamp) {
+        static auto fn = build_float_linear<true>();
+        return &fn;
+      }
+      static auto fn = build_float_linear<false>();
+      return &fn;
+    }
+    case NODE_MAP_RANGE_STEPPED: {
+      if (clamp) {
+        static auto fn = build_float_stepped<true>();
+        return &fn;
+      }
+      static auto fn = build_float_stepped<false>();
+      return &fn;
+    }
+    case NODE_MAP_RANGE_SMOOTHSTEP: {
+      static auto fn = mf::build::SI5_SO<float, float, float, float, float, float>(
+          "Map Range Smoothstep",
+          [](float value, float from_min, float from_max, float to_min, float to_max) -> float {
+            float factor = safe_divide(value - from_min, from_max - from_min);
+            factor = std::clamp(factor, 0.0f, 1.0f);
+            factor = (3.0f - 2.0f * factor) * (factor * factor);
+            return to_min + factor * (to_max - to_min);
+          },
+          mf::build::exec_presets::SomeSpanOrSingle<0>());
+      return &fn;
+    }
+    case NODE_MAP_RANGE_SMOOTHERSTEP: {
+      static auto fn = mf::build::SI5_SO<float, float, float, float, float, float>(
+          "Map Range Smoothstep",
+          [](float value, float from_min, float from_max, float to_min, float to_max) -> float {
+            float factor = safe_divide(value - from_min, from_max - from_min);
+            factor = std::clamp(factor, 0.0f, 1.0f);
+            factor = factor * factor * factor * (factor * (factor * 6.0f - 15.0f) + 10.0f);
+            return to_min + factor * (to_max - to_min);
+          },
+          mf::build::exec_presets::SomeSpanOrSingle<0>());
+      return &fn;
+    }
+  }
+  return nullptr;
+}
+
 static void sh_node_map_range_build_multi_function(NodeMultiFunctionBuilder &builder)
 {
   const NodeMapRange &storage = node_storage(builder.node());
@@ -384,60 +432,7 @@ static void sh_node_map_range_build_multi_function(NodeMultiFunctionBuilder &bui
       builder.set_matching_fn(get_vector_fn(interpolation_type, clamp));
       break;
     case CD_PROP_FLOAT:
-      switch (interpolation_type) {
-        case NODE_MAP_RANGE_LINEAR: {
-          if (clamp) {
-            static auto fn = build_float_linear<true>();
-            builder.set_matching_fn(fn);
-          }
-          else {
-            static auto fn = build_float_linear<false>();
-            builder.set_matching_fn(fn);
-          }
-          break;
-        }
-        case NODE_MAP_RANGE_STEPPED: {
-          if (clamp) {
-            static auto fn = build_float_stepped<true>();
-            builder.set_matching_fn(fn);
-          }
-          else {
-            static auto fn = build_float_stepped<false>();
-            builder.set_matching_fn(fn);
-          }
-          break;
-        }
-        case NODE_MAP_RANGE_SMOOTHSTEP: {
-          static auto fn = mf::build::SI5_SO<float, float, float, float, float, float>(
-              "Map Range Smoothstep",
-              [](float value, float from_min, float from_max, float to_min, float to_max)
-                  -> float {
-                float factor = safe_divide(value - from_min, from_max - from_min);
-                factor = std::clamp(factor, 0.0f, 1.0f);
-                factor = (3.0f - 2.0f * factor) * (factor * factor);
-                return to_min + factor * (to_max - to_min);
-              },
-              mf::build::exec_presets::SomeSpanOrSingle<0>());
-          builder.set_matching_fn(fn);
-          break;
-        }
-        case NODE_MAP_RANGE_SMOOTHERSTEP: {
-          static auto fn = mf::build::SI5_SO<float, float, float, float, float, float>(
-              "Map Range Smoothstep",
-              [](float value, float from_min, float from_max, float to_min, float to_max)
-                  -> float {
-                float factor = safe_divide(value - from_min, from_max - from_min);
-                factor = std::clamp(factor, 0.0f, 1.0f);
-                factor = factor * factor * factor * (factor * (factor * 6.0f - 15.0f) + 10.0f);
-                return to_min + factor * (to_max - to_min);
-              },
-              mf::build::exec_presets::SomeSpanOrSingle<0>());
-          builder.set_matching_fn(fn);
-          break;
-        }
-        default:
-          break;
-      }
+      builder.set_matching_fn(get_float_fn(interpolation_type, clamp));
       break;
   }
 }
@@ -524,9 +519,8 @@ void nodes::gpu_field::add_map_range_gpu_functions(StaticFunctionsGPUBuilder &bu
   /* The shader functions take the float and vector inputs of the node, of which only the vector
    * ones are available, and the clamp option: `vector_map_range_linear(value, from_min, from_max,
    * to_min, to_max, steps, v_value, v_from_min, v_from_max, v_to_min, v_to_max, v_steps,
-   * use_clamp, result, v_result)`. The float data type is evaluated on the CPU, because its shader
-   * functions handle equal bounds and negative steps differently. */
-  const auto add = [&](const int interpolation_type, const bool clamp, const char *name) {
+   * use_clamp, result, v_result)`. */
+  const auto add_vector = [&](const int interpolation_type, const bool clamp, const char *name) {
     const bool stepped = interpolation_type == NODE_MAP_RANGE_STEPPED;
     Vector<Call::Input> inputs(6, Call::unused(GPU_FLOAT));
     for (const int i : IndexRange(5)) {
@@ -537,14 +531,231 @@ void nodes::gpu_field::add_map_range_gpu_functions(StaticFunctionsGPUBuilder &bu
     builder.add(*node_shader_map_range_cc::get_vector_fn(interpolation_type, clamp),
                 Call{name, inputs, {{GPU_FLOAT, -1}, {GPU_VEC3, 0}}});
   };
-  add(NODE_MAP_RANGE_LINEAR, false, "vector_map_range_linear");
-  add(NODE_MAP_RANGE_LINEAR, true, "vector_map_range_linear");
-  add(NODE_MAP_RANGE_STEPPED, false, "vector_map_range_stepped");
-  add(NODE_MAP_RANGE_STEPPED, true, "vector_map_range_stepped");
+  add_vector(NODE_MAP_RANGE_LINEAR, false, "vector_map_range_linear");
+  add_vector(NODE_MAP_RANGE_LINEAR, true, "vector_map_range_linear");
+  add_vector(NODE_MAP_RANGE_STEPPED, false, "vector_map_range_stepped");
+  add_vector(NODE_MAP_RANGE_STEPPED, true, "vector_map_range_stepped");
   /* The same function is used with and without the clamp option, which doesn't change the result.
    * Pass the default of the option. */
-  add(NODE_MAP_RANGE_SMOOTHSTEP, true, "vector_map_range_smoothstep");
-  add(NODE_MAP_RANGE_SMOOTHERSTEP, true, "vector_map_range_smootherstep");
+  add_vector(NODE_MAP_RANGE_SMOOTHSTEP, true, "vector_map_range_smoothstep");
+  add_vector(NODE_MAP_RANGE_SMOOTHERSTEP, true, "vector_map_range_smootherstep");
+
+  /* The float shader functions (`map_range_*`) handle equal bounds (`from_min == from_max`) and
+   * negative step counts differently from the CPU multi-functions (and are shared with EEVEE
+   * shader nodes). Compose the exact CPU formulas from the scalar math and clamp material library
+   * functions instead. */
+  const auto link_float_factor = [](GPUMaterial *material,
+                                    GPUNodeLink *value,
+                                    GPUNodeLink *from_min,
+                                    GPUNodeLink *from_max,
+                                    GPUNodeLink **r_factor) {
+    const float zero = 0.0f;
+    GPUNodeLink *numerator = nullptr;
+    GPUNodeLink *denominator = nullptr;
+    return GPU_link(material, "math_subtract", value, from_min, GPU_constant(&zero), &numerator) &&
+           GPU_link(
+               material, "math_subtract", from_max, from_min, GPU_constant(&zero), &denominator) &&
+           GPU_link(
+               material, "math_divide", numerator, denominator, GPU_constant(&zero), r_factor);
+  };
+
+  const auto link_float_lerp = [](GPUMaterial *material,
+                                  GPUNodeLink *factor,
+                                  GPUNodeLink *to_min,
+                                  GPUNodeLink *to_max,
+                                  const bool clamp,
+                                  GPUNodeLink **r_result) {
+    const float zero = 0.0f;
+    GPUNodeLink *range = nullptr;
+    GPUNodeLink *scaled = nullptr;
+    GPUNodeLink *result = nullptr;
+    if (!GPU_link(material, "math_subtract", to_max, to_min, GPU_constant(&zero), &range) ||
+        !GPU_link(material, "math_multiply", factor, range, GPU_constant(&zero), &scaled) ||
+        !GPU_link(material, "math_add", to_min, scaled, GPU_constant(&zero), &result))
+    {
+      return false;
+    }
+    if (clamp && !GPU_link(material, "clamp_range", result, to_min, to_max, &result)) {
+      return false;
+    }
+    *r_result = result;
+    return true;
+  };
+
+  const auto add_float_linear = [&](const bool clamp) {
+    builder.add(*node_shader_map_range_cc::get_float_fn(NODE_MAP_RANGE_LINEAR, clamp),
+                [link_float_factor, link_float_lerp, clamp](MultiFunctionGPULinkParams &params) {
+                  GPUNodeLink *factor = nullptr;
+                  return link_float_factor(params.material,
+                                           params.inputs[0],
+                                           params.inputs[1],
+                                           params.inputs[2],
+                                           &factor) &&
+                         link_float_lerp(params.material,
+                                         factor,
+                                         params.inputs[3],
+                                         params.inputs[4],
+                                         clamp,
+                                         &params.outputs[0]);
+                });
+  };
+  add_float_linear(false);
+  add_float_linear(true);
+
+  const auto add_float_stepped = [&](const bool clamp) {
+    builder.add(*node_shader_map_range_cc::get_float_fn(NODE_MAP_RANGE_STEPPED, clamp),
+                [link_float_factor, link_float_lerp, clamp](MultiFunctionGPULinkParams &params) {
+                  const float zero = 0.0f;
+                  const float one = 1.0f;
+                  GPUNodeLink *factor = nullptr;
+                  GPUNodeLink *steps_plus_one = nullptr;
+                  GPUNodeLink *scaled = nullptr;
+                  GPUNodeLink *floored = nullptr;
+                  if (!link_float_factor(params.material,
+                                         params.inputs[0],
+                                         params.inputs[1],
+                                         params.inputs[2],
+                                         &factor) ||
+                      !GPU_link(params.material,
+                                "math_add",
+                                params.inputs[5],
+                                GPU_constant(&one),
+                                GPU_constant(&zero),
+                                &steps_plus_one) ||
+                      !GPU_link(params.material,
+                                "math_multiply",
+                                factor,
+                                steps_plus_one,
+                                GPU_constant(&zero),
+                                &scaled) ||
+                      !GPU_link(params.material,
+                                "math_floor",
+                                scaled,
+                                GPU_constant(&zero),
+                                GPU_constant(&zero),
+                                &floored) ||
+                      !GPU_link(params.material,
+                                "math_divide",
+                                floored,
+                                params.inputs[5],
+                                GPU_constant(&zero),
+                                &factor))
+                  {
+                    return false;
+                  }
+                  return link_float_lerp(params.material,
+                                         factor,
+                                         params.inputs[3],
+                                         params.inputs[4],
+                                         clamp,
+                                         &params.outputs[0]);
+                });
+  };
+  add_float_stepped(false);
+  add_float_stepped(true);
+
+  builder.add(
+      *node_shader_map_range_cc::get_float_fn(NODE_MAP_RANGE_SMOOTHSTEP, true),
+      [link_float_factor, link_float_lerp](MultiFunctionGPULinkParams &params) {
+        const float zero = 0.0f;
+        const float one = 1.0f;
+        const float two = 2.0f;
+        const float three = 3.0f;
+        GPUNodeLink *factor = nullptr;
+        GPUNodeLink *two_f = nullptr;
+        GPUNodeLink *three_minus_two_f = nullptr;
+        GPUNodeLink *f2 = nullptr;
+        if (!link_float_factor(
+                params.material, params.inputs[0], params.inputs[1], params.inputs[2], &factor) ||
+            !GPU_link(params.material,
+                      "clamp_value",
+                      factor,
+                      GPU_constant(&zero),
+                      GPU_constant(&one),
+                      &factor) ||
+            !GPU_link(params.material,
+                      "math_multiply",
+                      GPU_constant(&two),
+                      factor,
+                      GPU_constant(&zero),
+                      &two_f) ||
+            !GPU_link(params.material,
+                      "math_subtract",
+                      GPU_constant(&three),
+                      two_f,
+                      GPU_constant(&zero),
+                      &three_minus_two_f) ||
+            !GPU_link(
+                params.material, "math_multiply", factor, factor, GPU_constant(&zero), &f2) ||
+            !GPU_link(params.material,
+                      "math_multiply",
+                      three_minus_two_f,
+                      f2,
+                      GPU_constant(&zero),
+                      &factor))
+        {
+          return false;
+        }
+        return link_float_lerp(params.material,
+                               factor,
+                               params.inputs[3],
+                               params.inputs[4],
+                               false,
+                               &params.outputs[0]);
+      });
+
+  builder.add(
+      *node_shader_map_range_cc::get_float_fn(NODE_MAP_RANGE_SMOOTHERSTEP, true),
+      [link_float_factor, link_float_lerp](MultiFunctionGPULinkParams &params) {
+        const float zero = 0.0f;
+        const float one = 1.0f;
+        const float six = 6.0f;
+        const float ten = 10.0f;
+        const float fifteen = 15.0f;
+        GPUNodeLink *factor = nullptr;
+        GPUNodeLink *f2 = nullptr;
+        GPUNodeLink *f3 = nullptr;
+        GPUNodeLink *t1 = nullptr;
+        GPUNodeLink *t2 = nullptr;
+        GPUNodeLink *t3 = nullptr;
+        GPUNodeLink *t4 = nullptr;
+        if (!link_float_factor(
+                params.material, params.inputs[0], params.inputs[1], params.inputs[2], &factor) ||
+            !GPU_link(params.material,
+                      "clamp_value",
+                      factor,
+                      GPU_constant(&zero),
+                      GPU_constant(&one),
+                      &factor) ||
+            !GPU_link(
+                params.material, "math_multiply", factor, factor, GPU_constant(&zero), &f2) ||
+            !GPU_link(params.material, "math_multiply", f2, factor, GPU_constant(&zero), &f3) ||
+            !GPU_link(params.material,
+                      "math_multiply",
+                      factor,
+                      GPU_constant(&six),
+                      GPU_constant(&zero),
+                      &t1) ||
+            !GPU_link(params.material,
+                      "math_subtract",
+                      t1,
+                      GPU_constant(&fifteen),
+                      GPU_constant(&zero),
+                      &t2) ||
+            !GPU_link(params.material, "math_multiply", factor, t2, GPU_constant(&zero), &t3) ||
+            !GPU_link(
+                params.material, "math_add", t3, GPU_constant(&ten), GPU_constant(&zero), &t4) ||
+            !GPU_link(params.material, "math_multiply", f3, t4, GPU_constant(&zero), &factor))
+        {
+          return false;
+        }
+        return link_float_lerp(params.material,
+                               factor,
+                               params.inputs[3],
+                               params.inputs[4],
+                               false,
+                               &params.outputs[0]);
+      });
 }
 
 void register_node_type_sh_map_range()
