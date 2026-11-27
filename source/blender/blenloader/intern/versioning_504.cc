@@ -305,11 +305,6 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 99)) {
-    /* Note: Fix subversion before merge. */
-    do_versions_idproperty_ui_data(bmain);
-  }
-
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 10)) {
     for (Object &object : bmain->objects) {
       for (ModifierData &md : object.modifiers) {
@@ -335,6 +330,10 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     for (WorkSpace &workspace : bmain->workspaces) {
       workspace.flags |= WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK;
     }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 12)) {
+    do_versions_idproperty_ui_data(bmain);
   }
 
   /**
