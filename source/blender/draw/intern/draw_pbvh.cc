@@ -596,7 +596,9 @@ static void update_vbo_subrange(gpu::VertBuf &dst,
   if (dst_range.is_empty()) {
     return;
   }
-  dst.copy_sub(scratch, uint(src_vertex), uint(dst_range.start()), uint(dst_range.size()));
+  const gpu::VertBufCopyRange range = {
+      uint(src_vertex), uint(dst_range.start()), uint(dst_range.size())};
+  dst.copy_sub(scratch, Span(&range, 1));
 }
 
 /**
@@ -1113,7 +1115,8 @@ void DrawCacheImpl::AttributeData::ensure_buffer_capacity(const uint64_t needed_
     new_vbo->upload();
     /* Preserve the data of the existing vertices by copying the used vertex data to the new
      * buffer. */
-    new_vbo->copy_sub(*vbo, 0, 0, vbo->vertex_len);
+    const gpu::VertBufCopyRange range = {0, 0, vbo->vertex_len};
+    new_vbo->copy_sub(*vbo, Span(&range, 1));
     vbo.swap(new_vbo);
   }
 }
