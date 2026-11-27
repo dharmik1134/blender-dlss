@@ -670,7 +670,12 @@ NODE_SHADER_MATERIALX_BEGIN
           {{"color", n_coat_affected_subsurface_color},
            {"roughness", diffuse_roughness},
            {"weight", val(1.0f)},
-           {"normal", normal}});
+           {"normal", normal}
+#  if !(MATERIALX_MAJOR_VERSION <= 1 && MATERIALX_MINOR_VERSION <= 38)
+           ,
+           {"energy_compensation", val(true)}
+#  endif
+          });
       NodeItem n_subsurface_thin_walled_transmission_bsdf = create_node(
           "translucent_bsdf",
           NodeItem::Type::BSDF,
@@ -704,7 +709,12 @@ NODE_SHADER_MATERIALX_BEGIN
                                             {{"color", base_color.max(val(0.0f)) ^ n_coat_gamma},
                                              {"roughness", diffuse_roughness},
                                              {"weight", val(1.0f)},
-                                             {"normal", normal}});
+                                             {"normal", normal}
+#  if !(MATERIALX_MAJOR_VERSION <= 1 && MATERIALX_MINOR_VERSION <= 38)
+                                             ,
+                                             {"energy_compensation", val(true)}
+#  endif
+                                            });
 
       NodeItem n_subsurface_mix = in["subsurface"].mix(n_diffuse_bsdf, n_subsurface_selector_mix);
 
