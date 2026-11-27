@@ -429,3 +429,45 @@ void node_geometry_field_compare_vector_direction_not_equal(
 {
   result = (abs(geometry_field_angle_v3v3(a, b) - angle) > epsilon);
 }
+
+[[node]]
+void node_geometry_field_switch_float(bool condition,
+                                      float false_value,
+                                      float true_value,
+                                      float &result)
+{
+  result = condition ? true_value : false_value;
+}
+
+[[node]]
+void node_geometry_field_switch_int(bool condition, int false_value, int true_value, int &result)
+{
+  result = condition ? true_value : false_value;
+}
+
+[[node]]
+void node_geometry_field_switch_float3(bool condition,
+                                       float3 false_value,
+                                       float3 true_value,
+                                       float3 &result)
+{
+  result = condition ? true_value : false_value;
+}
+
+[[node]]
+void node_geometry_field_switch_float4(bool condition,
+                                       float4 false_value,
+                                       float4 true_value,
+                                       float4 &result)
+{
+  result = condition ? true_value : false_value;
+}
+
+[[node]]
+void node_geometry_field_switch_bool(bool condition,
+                                     bool false_value,
+                                     bool true_value,
+                                     bool &result)
+{
+  result = condition ? true_value : false_value;
+}

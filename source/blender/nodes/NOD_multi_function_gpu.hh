@@ -146,6 +146,7 @@ void add_map_range_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_mix_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_compare_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_boolean_math_gpu_functions(StaticFunctionsGPUBuilder &builder);
+void add_switch_gpu_functions(StaticFunctionsGPUBuilder &builder);
 
 /** Whether the function has a GPU implementation. This doesn't need a GPU context. */
 bool has_gpu_implementation(const mf::MultiFunction &fn);

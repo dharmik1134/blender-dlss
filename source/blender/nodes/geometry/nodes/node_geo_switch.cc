@@ -10,6 +10,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_rna_define.hh"
 #include "NOD_socket.hh"
 #include "NOD_socket_search_link.hh"
@@ -120,6 +121,16 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
         },
         true_false_weights);
   }
+}
+
+template<typename T>
+static const MultiFunction &get_switch_multi_function_for_type()
+{
+  static auto switch_fn = mf::build::SI3_SO<bool, T, T, T>(
+      "Switch", [](const bool condition, const T &false_value, const T &true_value) {
+        return condition ? true_value : false_value;
+      });
+  return switch_fn;
 }
 
 class LazyFunctionForSwitchNode : public LazyFunction {
@@ -236,11 +247,7 @@ class LazyFunctionForSwitchNode : public LazyFunction {
                                math::Quaternion,
                                float4x4,
                                MenuValue>([&]<typename T>() {
-      static auto switch_fn = mf::build::SI3_SO<bool, T, T, T>(
-          "Switch", [](const bool condition, const T &false_value, const T &true_value) {
-            return condition ? true_value : false_value;
-          });
-      switch_multi_function = &switch_fn;
+      switch_multi_function = &get_switch_multi_function_for_type<T>();
     });
     BLI_assert(switch_multi_function != nullptr);
     return *switch_multi_function;
@@ -333,6 +340,34 @@ NOD_REGISTER_NODE(register_node)
 }  // namespace nodes::node_geo_switch_cc
 
 namespace nodes {
+
+namespace gpu_field {
+
+void add_switch_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using namespace node_geo_switch_cc;
+
+  const auto add = [&]<typename T>(const GPUType gpu_type, const char *shader_name) {
+    builder.add(get_switch_multi_function_for_type<T>(),
+                ShaderFunctionCall{
+                    shader_name,
+                    {
+                        ShaderFunctionCall::parameter(0, GPU_BOOL),
+                        ShaderFunctionCall::parameter(1, gpu_type),
+                        ShaderFunctionCall::parameter(2, gpu_type),
+                    },
+                    {{gpu_type, 0}},
+                });
+  };
+
+  add.template operator()<float>(GPU_FLOAT, "node_geometry_field_switch_float");
+  add.template operator()<int>(GPU_INT, "node_geometry_field_switch_int");
+  add.template operator()<float3>(GPU_VEC3, "node_geometry_field_switch_float3");
+  add.template operator()<ColorGeometry4f>(GPU_VEC4, "node_geometry_field_switch_float4");
+  add.template operator()<bool>(GPU_BOOL, "node_geometry_field_switch_bool");
+}
+
+}  // namespace gpu_field
 
 std::unique_ptr<LazyFunction> get_switch_node_lazy_function(const bNode &node)
 {
