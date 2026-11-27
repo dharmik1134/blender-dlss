@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'f0219159730a')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-26 10:44+0000\n"
+"POT-Creation-Date: 2026-11-23 08:41+0000\n"
 "PO-Revision-Date: 2025-07-23 15:13+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Basque <https://translate.blender.org/projects/blender-ui/ui/eu/>\n"
@@ -319,10 +319,6 @@ msgid "Material"
 msgstr "Materiala"
 
 
-msgid "Stroke"
-msgstr "Trazua"
-
-
 msgid "Curve"
 msgstr "Kurba"
 
@@ -553,10 +549,6 @@ msgid "Min Angle"
 msgstr "Angelu Minimoa"
 
 
-msgid "Relations"
-msgstr "Loturak"
-
-
 msgid "Import"
 msgstr "Inportatu"
 
@@ -567,6 +559,14 @@ msgstr "Erakutsi/Ezkutatu"
 
 msgid "UV"
 msgstr "UV"
+
+
+msgid "Stroke"
+msgstr "Trazua"
+
+
+msgid "Relations"
+msgstr "Loturak"
 
 
 msgid "Show/Hide Faces"

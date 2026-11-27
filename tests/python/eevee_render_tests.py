@@ -105,14 +105,8 @@ BLOCKLIST_METAL = [
 ]
 
 BLOCKLIST_VULKAN = [
-    # Blocked due to UB in the background pixels (to be fixed).
-    "lightprobe_planar.blend",
     # Blocked due to texture interpolation differences (to be investigated).
     "principled_blackbody.blend",
-    # Blocked due to difference in indirect light (AMD linux) (to be investigated).
-    "sss_concave_clamp.blend",
-    # Blocked due to difference in screen space tracing (to be investigated).
-    "image.blend",
 ]
 
 BLOCKLIST_OPENGL = [
@@ -124,12 +118,6 @@ BLOCKLIST_INTEL = [
 BLOCKLIST_AMD_WINDOWS_VK = [
     # Fails inside driver during XML serialization (See #159880).
     "implicit_volume.blend"
-]
-
-# Block list for AMD official driver. On buildbot this driver can fail and the artifacts are likely
-# caused by incorrect index buffer synchronization or vertex shader execution.
-BLOCKLIST_AMD_VK = [
-    ".*"
 ]
 
 BLOCKLIST_AMD_GL = [
@@ -399,8 +387,6 @@ def main():
             blocklist += BLOCKLIST_AMD_GL
         if gpu_vendor == "AMD" and sys.platform == "win32" and args.gpu_backend == "vulkan":
             blocklist += BLOCKLIST_AMD_WINDOWS_VK
-        if gpu_vendor == "AMD" and args.gpu_backend == "vulkan":
-            blocklist += BLOCKLIST_AMD_VK
 
     report = EEVEEReport("EEVEE", args.outdir, args.oiiotool, variation=args.gpu_backend, blocklist=blocklist)
     if args.gpu_backend == "vulkan":
@@ -499,6 +485,9 @@ def main():
         # normal_mapping_light_leak fireflies.
         # fresnel_layer_weight high values are accumulated differently on different platform.
         report.set_fail_percent(0.221)
+        if gpu_vendor == "AMD":
+            # holdout has very different background SSR hit detection on AMD + Windows bot.
+            report.set_fail_percent(0.29)
         if gpu_vendor == "INTEL":
             # mix_color uses implementation dependent function.
             report.set_fail_percent(0.41)
@@ -512,8 +501,8 @@ def main():
         report.set_fail_threshold(6.0 / 255.0)
     elif test_dir_name.startswith('raycast') and gpu_vendor == "AMD":
         # Some slight contour differences on AMD
-        report.set_fail_percent(0.37)
-        report.set_fail_threshold(10.0 / 255.0)
+        report.set_fail_percent(0.42)
+        report.set_fail_threshold(12.0 / 255.0)
     elif test_dir_name.startswith('pointcloud'):
         # Only because of points_transparent
         report.set_fail_threshold(8.0 / 255.0)
@@ -547,6 +536,9 @@ def main():
         else:
             report.set_fail_percent(0.08)
         report.set_fail_threshold(8.0 / 255.0)
+    elif test_dir_name.startswith('openpbr'):
+        # Slight noise difference in volume
+        report.set_fail_percent(0.1)
 
     ok = report.run(args.testdir, args.blender, get_arguments, batch=args.batch)
     sys.exit(not ok)

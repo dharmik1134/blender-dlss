@@ -275,7 +275,7 @@ static wmOperatorStatus project_new_exec(bContext *C, wmOperator *op)
   }
 
   /* Don't allow nesting inside or replacing a project. Nested does not have
-   * well defined semantices so is not supported for now. */
+   * well defined semantics so is not supported for now. */
   if (!BKE_is_path_inside_blender_project(root_path.c_str()).empty()) {
     BKE_report(op->reports, RPT_ERROR, "Folder already part of a project");
     return OPERATOR_CANCELLED;
@@ -312,26 +312,36 @@ static wmOperatorStatus project_new_invoke(bContext *C, wmOperator *op, const wm
 {
   Main *bmain = CTX_data_main(C);
 
-  if (new_project_use_existing_directory(bmain, op->ptr)) {
-    /* Saved file, use an existing parent directory. */
-    RNA_enum_set(op->ptr, "existing_directory", 0);
-    new_project_name_from_directory(op->ptr, new_project_suggested_directories(bmain)[0]);
-  }
-  else if (RNA_string_length(op->ptr, "directory") == 0) {
-    /* Not saved, suggest a default project name and path. */
-    const std::string projects_dir = new_project_default_parent();
-    const std::string base_name = new_project_name_get(op->ptr);
-    std::string name = base_name;
-    char directory[FILE_MAX];
-    BLI_path_join(directory, projects_dir.c_str(), name.c_str());
-    /* Make the name unique. */
-    for (int number = 2; BLI_exists(directory); number++) {
-      name = fmt::format("{} {}", base_name, number);
-      BLI_path_join(directory, projects_dir.c_str(), name.c_str());
-    }
+  if (RNA_string_length(op->ptr, "directory") == 0) {
+    if (BKE_main_blendfile_path(bmain)[0] != '\0') {
+      /* Saved file, use an existing parent directory. */
+      Vector<std::string> suggested_directories = new_project_suggested_directories(bmain);
+      if (suggested_directories.is_empty()) {
+        BKE_report(op->reports,
+                   RPT_ERROR,
+                   "Can not create project for a blend file in the home or root folder");
+        return OPERATOR_CANCELLED;
+      }
 
-    RNA_string_set(op->ptr, "name", name.c_str());
-    RNA_string_set(op->ptr, "directory", directory);
+      RNA_enum_set(op->ptr, "existing_directory", 0);
+      new_project_name_from_directory(op->ptr, suggested_directories[0]);
+    }
+    else {
+      /* Not saved, suggest a default project name and path. */
+      const std::string projects_dir = new_project_default_parent();
+      const std::string base_name = new_project_name_get(op->ptr);
+      std::string name = base_name;
+      char directory[FILE_MAX];
+      BLI_path_join(directory, projects_dir.c_str(), name.c_str());
+      /* Make the name unique. */
+      for (int number = 2; BLI_exists(directory); number++) {
+        name = fmt::format("{} {}", base_name, number);
+        BLI_path_join(directory, projects_dir.c_str(), name.c_str());
+      }
+
+      RNA_string_set(op->ptr, "name", name.c_str());
+      RNA_string_set(op->ptr, "directory", directory);
+    }
   }
 
   new_project_update_directory_from_name_set(op->ptr);
@@ -430,8 +440,7 @@ void PROJECT_OT_new(wmOperatorType *ot)
   ot->ui = project_new_ui;
 
   PropertyRNA *prop;
-  prop = RNA_def_string(
-      ot->srna, "name", "Untitled Project", MAX_NAME, "Name", "Name of the project");
+  prop = RNA_def_string(ot->srna, "name", "Untitled Project", 0, "Name", "Name of the project");
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
   RNA_def_property_update_runtime(prop, new_project_name_update);
 
@@ -654,8 +663,8 @@ void PROJECT_OT_config_save(wmOperatorType *ot)
 
 static wmOperatorStatus project_asset_library_add_exec(bContext *C, wmOperator *op)
 {
-  const bUserAssetLibraryAddType library_type = bUserAssetLibraryAddType(
-      RNA_enum_get(op->ptr, "type"));
+  const bUserAssetLibraryAddType library_type = RNA_enum_get<bUserAssetLibraryAddType>(op->ptr,
+                                                                                       "type");
 
   char name[sizeof(bUserAssetLibrary::name)] = "";
   PropertyRNA *prop = RNA_struct_find_property(op->ptr, "name");
@@ -694,8 +703,8 @@ static wmOperatorStatus project_asset_library_add_invoke(bContext *C,
                                                          wmOperator *op,
                                                          const wmEvent *event)
 {
-  const bUserAssetLibraryAddType library_type = bUserAssetLibraryAddType(
-      RNA_enum_get(op->ptr, "type"));
+  const bUserAssetLibraryAddType library_type = RNA_enum_get<bUserAssetLibraryAddType>(op->ptr,
+                                                                                       "type");
 
   if ((library_type == bUserAssetLibraryAddType::Local) &&
       !RNA_struct_property_is_set(op->ptr, "directory"))
@@ -715,8 +724,8 @@ static void project_asset_library_add_ui(bContext * /*C*/, wmOperator *op)
   layout->use_property_decorate_set(false);
 
   PointerRNA *ptr = op->ptr;
-  const bUserAssetLibraryAddType library_type = bUserAssetLibraryAddType(
-      RNA_enum_get(ptr, "type"));
+  const bUserAssetLibraryAddType library_type = RNA_enum_get<bUserAssetLibraryAddType>(ptr,
+                                                                                       "type");
   switch (library_type) {
     case bUserAssetLibraryAddType::Remote: {
       layout->prop(op->ptr, "remote_url", ui::ITEM_R_IMMEDIATE, std::nullopt, ICON_NONE);
@@ -907,7 +916,7 @@ static constexpr EnumPropertyItem project_variable_type_items[] = {
 
 static wmOperatorStatus project_variable_add_exec(bContext *C, wmOperator *op)
 {
-  const VariableType variable_type = VariableType(RNA_enum_get(op->ptr, "variable_type"));
+  const VariableType variable_type = RNA_enum_get<VariableType>(op->ptr, "variable_type");
   Main *bmain = CTX_data_main(C);
   BKE_blender_project_write_callback(bmain, [variable_type](bke::BlenderProject *project) {
     std::string variable_name;
@@ -1019,7 +1028,7 @@ static constexpr EnumPropertyItem project_variable_move_items[] = {
 };
 static wmOperatorStatus project_variable_move_exec(bContext *C, wmOperator *op)
 {
-  const DirectionType direction = DirectionType(RNA_enum_get(op->ptr, "direction"));
+  const DirectionType direction = RNA_enum_get<DirectionType>(op->ptr, "direction");
   Main *bmain = CTX_data_main(C);
   BKE_blender_project_write_callback(bmain, [direction](bke::BlenderProject *project) {
     int index = project->active_variable_index;

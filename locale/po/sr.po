@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'f0219159730a')\n"
+"Project-Id-Version: Blender 5.4.0 Alpha (b'6c6f527b5ffb')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-26 10:44+0000\n"
+"POT-Creation-Date: 2026-11-23 08:41+0000\n"
 "PO-Revision-Date: 2025-07-23 15:10+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Serbian <https://translate.blender.org/projects/blender-ui/ui/sr/>\n"
@@ -1051,10 +1051,6 @@ msgid "Window Managers"
 msgstr "Управљачи прозорима"
 
 
-msgid "Project"
-msgstr "Пројекција"
-
-
 msgid "Dirty"
 msgstr "Прљаво"
 
@@ -1556,18 +1552,6 @@ msgstr "Активни слој"
 
 msgid "Cyclic"
 msgstr "Кружно"
-
-
-msgid "Stroke"
-msgstr "Потез"
-
-
-msgid "Fill"
-msgstr "Испуна"
-
-
-msgid "Both"
-msgstr "Обе"
 
 
 msgid "Background Image"
@@ -2762,6 +2746,10 @@ msgstr "Удаљеност пројекције"
 
 msgid "Nearest Surface Point"
 msgstr "Најближа тачка на површи"
+
+
+msgid "Project"
+msgstr "Пројекција"
 
 
 msgid "Nearest Vertex"
@@ -4633,6 +4621,10 @@ msgid "Sound"
 msgstr "Звук"
 
 
+msgid "Dynamic"
+msgstr "Динамичко"
+
+
 msgid "Freestyle Line Set"
 msgstr "Збирка слободоручних линија"
 
@@ -4755,10 +4747,6 @@ msgstr "Радијално"
 
 msgid "Grid"
 msgstr "Мрежа"
-
-
-msgid "Dynamic"
-msgstr "Динамичко"
 
 
 msgid "Items"
@@ -8482,8 +8470,52 @@ msgid "Material slot name"
 msgstr "Назив слота материјала"
 
 
+msgid "Merge"
+msgstr "Сједини"
+
+
+msgid "Import"
+msgstr "Увоз"
+
+
+msgid "Show/Hide"
+msgstr "Прикажи/сакриј"
+
+
+msgid "Special Characters"
+msgstr "Специјални знаци"
+
+
+msgid "Metaball"
+msgstr "Мета лопта"
+
+
+msgid "Math"
+msgstr "Математика"
+
+
+msgid "UV"
+msgstr "UV"
+
+
+msgid "Names"
+msgstr "Имена"
+
+
+msgid "Bone Roll"
+msgstr "Ролна костију"
+
+
+msgid "Stroke"
+msgstr "Потез"
+
+
 msgid "Snap"
 msgstr "Лепљење"
+
+
+msgid "Linked"
+msgstr "Повезано"
 
 
 msgid "Mirror"
@@ -8506,16 +8538,16 @@ msgid "Align View"
 msgstr "Поравнај поглед"
 
 
-msgid "Math"
-msgstr "Математика"
+msgid "Keying"
+msgstr "Збирка тастера"
 
 
 msgid "Select Linked"
 msgstr "Изабери повезано"
 
 
-msgid "Metaball"
-msgstr "Мета лопта"
+msgid "Tracking"
+msgstr "Праћење"
 
 
 msgid "Light"
@@ -8524,10 +8556,6 @@ msgstr "Светлост"
 
 msgid "Relations"
 msgstr "Односи"
-
-
-msgid "Import"
-msgstr "Увоз"
 
 
 msgid "Rigid Body"
@@ -8546,14 +8574,6 @@ msgid "Quick Effects"
 msgstr "Брзи ефекти"
 
 
-msgid "Show/Hide"
-msgstr "Прикажи/сакриј"
-
-
-msgid "UV"
-msgstr "UV"
-
-
 msgid "Hooks"
 msgstr "Удице"
 
@@ -8570,10 +8590,6 @@ msgid "Propagate"
 msgstr "Пренеси"
 
 
-msgid "Names"
-msgstr "Имена"
-
-
 msgid "Toggle Bone Options"
 msgstr "Мање/више информација"
 
@@ -8588,30 +8604,6 @@ msgstr "Онемогући опције костију"
 
 msgid "Mesh Select Mode"
 msgstr "Мод избора мреже"
-
-
-msgid "Merge"
-msgstr "Сједини"
-
-
-msgid "Linked"
-msgstr "Повезано"
-
-
-msgid "Special Characters"
-msgstr "Специјални знаци"
-
-
-msgid "Bone Roll"
-msgstr "Ролна костију"
-
-
-msgid "Keying"
-msgstr "Збирка тастера"
-
-
-msgid "Tracking"
-msgstr "Праћење"
 
 
 msgid "Basic"
@@ -9477,6 +9469,10 @@ msgstr "Кашњење"
 
 msgid "Grow"
 msgstr "Раст"
+
+
+msgid "Fill"
+msgstr "Испуна"
 
 
 msgid "Hook Modifier"
@@ -10760,6 +10756,10 @@ msgstr "Троугао"
 
 msgid "Object Info"
 msgstr "Информације о објекту"
+
+
+msgid "Both"
+msgstr "Обе"
 
 
 msgid "Tangent Space"
@@ -19232,6 +19232,10 @@ msgid "Development"
 msgstr "Развој"
 
 
+msgid "Font Style"
+msgstr "Стил фонта"
+
+
 msgid "Walk"
 msgstr "Шетња"
 
@@ -21689,34 +21693,6 @@ msgid "Color of summary channel"
 msgstr "Боја канала резимеа"
 
 
-msgid "Font Style"
-msgstr "Стил фонта"
-
-
-msgid "Shadow Size"
-msgstr "Величина сенке"
-
-
-msgid "Shadow Alpha"
-msgstr "Провидност сенке"
-
-
-msgid "Shadow X Offset"
-msgstr "X одстојање сенке"
-
-
-msgid "Shadow offset in pixels"
-msgstr "Одстојање сенке у пикселима"
-
-
-msgid "Shadow Y Offset"
-msgstr "Y одстојање сенке"
-
-
-msgid "Shadow Brightness"
-msgstr "Светлина сенке"
-
-
 msgid "Theme Background Color"
 msgstr "Боја позадине теме"
 
@@ -21879,6 +21855,10 @@ msgstr "Тема корисничког окружења"
 
 msgid "Icon Alpha"
 msgstr "Провидност иконица"
+
+
+msgid "Shadow offset in pixels"
+msgstr "Одстојање сенке у пикселима"
 
 
 msgid "Menu Item Colors"
@@ -23316,11 +23296,6 @@ msgstr "Наставак"
 msgctxt "Operator"
 msgid "Select Pattern..."
 msgstr "Изабери мустру ..."
-
-
-msgctxt "Operator"
-msgid "Constraint Target"
-msgstr "Предмет ограничења"
 
 
 msgctxt "Operator"
@@ -24893,10 +24868,6 @@ msgstr "Препиши %s"
 
 msgid "UV Vertex"
 msgstr "UV теме"
-
-
-msgid "Error writing frame"
-msgstr "Грешка при упису кадра"
 
 
 msgid "No valid formats found"
