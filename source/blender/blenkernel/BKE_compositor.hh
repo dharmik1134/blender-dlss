@@ -24,6 +24,7 @@ namespace blender {
 struct Scene;
 struct View3D;
 struct RegionView3D;
+struct ScrArea;
 struct BlendWriter;
 struct BlendDataReader;
 struct Main;
