@@ -830,6 +830,9 @@ static bool but_equals_old(const Button *but, const Button *oldbut)
 
   /* various properties are being compared here, hopefully sufficient
    * to catch all cases, but it is simple to add more checks later */
+  if (but->enum_value != oldbut->enum_value) {
+    return false;
+  }
   if (!button_rna_equals(but, oldbut)) {
     return false;
   }
