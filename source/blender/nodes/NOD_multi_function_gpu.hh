@@ -148,6 +148,9 @@ void add_compare_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_boolean_math_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_switch_gpu_functions(StaticFunctionsGPUBuilder &builder);
 
+/** Return the static Switch multi-function for a GPU-supported type, or null if unsupported. */
+const mf::MultiFunction *get_switch_gpu_multi_function(const CPPType &type);
+
 /** Whether the function has a GPU implementation. This doesn't need a GPU context. */
 bool has_gpu_implementation(const mf::MultiFunction &fn);
 

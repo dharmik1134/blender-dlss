@@ -367,6 +367,27 @@ void add_switch_gpu_functions(StaticFunctionsGPUBuilder &builder)
   add.template operator()<bool>(GPU_BOOL, "node_geometry_field_switch_bool");
 }
 
+const mf::MultiFunction *get_switch_gpu_multi_function(const CPPType &type)
+{
+  using namespace node_geo_switch_cc;
+  if (type.is<float>()) {
+    return &get_switch_multi_function_for_type<float>();
+  }
+  if (type.is<int>()) {
+    return &get_switch_multi_function_for_type<int>();
+  }
+  if (type.is<float3>()) {
+    return &get_switch_multi_function_for_type<float3>();
+  }
+  if (type.is<ColorGeometry4f>()) {
+    return &get_switch_multi_function_for_type<ColorGeometry4f>();
+  }
+  if (type.is<bool>()) {
+    return &get_switch_multi_function_for_type<bool>();
+  }
+  return nullptr;
+}
+
 }  // namespace gpu_field
 
 std::unique_ptr<LazyFunction> get_switch_node_lazy_function(const bNode &node)

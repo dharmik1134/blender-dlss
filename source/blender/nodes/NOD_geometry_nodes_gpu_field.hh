@@ -45,10 +45,10 @@ bool is_forced();
 void free_gpu_resources();
 
 /**
- * Evaluate the fields on the GPU for all elements of the domain and add the results as attributes
- * with GPU storage. Returns whether each field was captured. The fields that weren't have to be
- * captured on the CPU. Only anonymous attributes on meshes, point clouds and curves are supported,
- * and the selection must be constant true.
+ * Evaluate the fields on the GPU for elements selected by \a selection and add the results as
+ * attributes with GPU storage. Returns whether each field was captured. The fields that weren't
+ * have to be captured on the CPU. Only non-builtin attributes without validators on meshes, point
+ * clouds and curves are supported.
  */
 Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
                                       Span<StringRef> names,

@@ -1194,9 +1194,6 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     CLOG_DEBUG(&LOG, "No storage buffer for the output on the GPU, evaluating on the CPU");
     return captured;
   }
-  if (selection.depends_on_input() || !fn::evaluate_constant_field(selection)) {
-    return captured;
-  }
   if (!get_attribute_storage(component)) {
     return captured;
   }
@@ -1212,47 +1209,92 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     return captured;
   }
 
+  const bool selection_is_constant = !selection.depends_on_input();
+  const bool selection_is_full = selection_is_constant && fn::evaluate_constant_field(selection);
+  const bool selection_is_empty = selection_is_constant && !selection_is_full;
+
   Vector<int> field_indices;
+  Array<std::optional<fn::GField>> effective_fields(fields.size());
   for (const int i : fields.index_range()) {
     if (names[i].is_empty() || attributes->is_builtin(names[i]) ||
         has_vertex_group(component, names[i]) || attributes->lookup_validator(names[i]))
     {
       continue;
     }
-    if (const auto *input = std::get_if<fn::GField::Input>(&fields[i].deref_field_ref().variant()))
-    {
-      if (const auto *attr_input = dynamic_cast<const bke::AttributeFieldInput *>(
-              input->node.get()))
-      {
-        if (find_plain_attribute(component,
-                                 attr_input->attribute_name(),
-                                 domain,
-                                 domain_size,
-                                 fields[i].cpp_type()))
-        {
-          /* Plain same-domain attributes can be shared directly by the CPU capture path without
-           * dispatching a copy shader. */
-          continue;
-        }
+    if (selection_is_empty) {
+      /* Constant false selection: leave an existing same-domain/type GPU-backed attribute
+       * untouched without triggering a GPU dispatch or CPU readback. */
+      const bke::GList::DataVariant *existing = find_plain_attribute(
+          component, names[i], domain, domain_size, fields[i].cpp_type());
+      if (existing && std::holds_alternative<bke::GList::GPUData>(*existing)) {
+        captured[i] = true;
       }
+      continue;
     }
     if (!get_gpu_type_info(fields[i].cpp_type())) {
       CLOG_DEBUG(&LOG, "Unsupported output type: %s", fields[i].cpp_type().name().c_str());
       continue;
     }
+
+    std::optional<fn::GField> effective_field;
+    if (selection_is_full) {
+      if (const auto *input = std::get_if<fn::GField::Input>(
+              &fields[i].deref_field_ref().variant()))
+      {
+        if (const auto *attr_input = dynamic_cast<const bke::AttributeFieldInput *>(
+                input->node.get()))
+        {
+          if (find_plain_attribute(component,
+                                   attr_input->attribute_name(),
+                                   domain,
+                                   domain_size,
+                                   fields[i].cpp_type()))
+          {
+            /* Plain same-domain attributes can be shared directly by the CPU capture path without
+             * dispatching a copy shader. */
+            continue;
+          }
+        }
+      }
+      effective_field = fields[i];
+    }
+    else {
+      const mf::MultiFunction *switch_fn = get_switch_gpu_multi_function(fields[i].cpp_type());
+      if (!switch_fn) {
+        continue;
+      }
+      fn::GField fallback_field = [&]() {
+        if (attributes->contains(names[i])) {
+          const bke::GList::DataVariant *plain = find_plain_attribute(
+              component, names[i], domain, domain_size, fields[i].cpp_type());
+          if (const auto *single_data = plain ? std::get_if<bke::GList::SingleData>(plain) :
+                                                nullptr)
+          {
+            return fn::GField::from_constant(fields[i].cpp_type(), single_data->value);
+          }
+          return bke::AttributeFieldInput::from(std::string(names[i]), fields[i].cpp_type());
+        }
+        return fn::GField::from_constant(fields[i].cpp_type(),
+                                         fields[i].cpp_type().default_value());
+      }();
+      effective_field = fn::GField(fn::FieldOperation::from(
+          *switch_fn, {selection, std::move(fallback_field), fields[i]}));
+    }
+
     Set<const void *> checked;
     Set<const fn::FieldInput *> attribute_inputs;
-    if (!FieldShaderBuilder::is_supported(fields[i], checked, attribute_inputs)) {
+    if (!FieldShaderBuilder::is_supported(*effective_field, checked, attribute_inputs)) {
       continue;
     }
-    if (!fields[i].depends_on_input()) {
+    if (!effective_field->depends_on_input()) {
       /* Constants are stored as single values on the CPU. */
       continue;
     }
-    if (!buffers_fit(domain_size, fields[i].cpp_type(), attribute_inputs)) {
+    if (!buffers_fit(domain_size, effective_field->cpp_type(), attribute_inputs)) {
       CLOG_DEBUG(&LOG, "Buffers are too large for the GPU, evaluating on the CPU");
       continue;
     }
+    effective_fields[i] = std::move(effective_field);
     field_indices.append(i);
   }
   if (field_indices.is_empty()) {
@@ -1267,8 +1309,9 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
       return;
     }
     for (const int i : field_indices) {
-      const GPUTypeInfo type_info = *get_gpu_type_info(fields[i].cpp_type());
-      results[i] = evaluate_field_on_gpu(component, domain, domain_size, fields[i], type_info);
+      const GPUTypeInfo type_info = *get_gpu_type_info(effective_fields[i]->cpp_type());
+      results[i] = evaluate_field_on_gpu(
+          component, domain, domain_size, *effective_fields[i], type_info);
     }
   });
 
