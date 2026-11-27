@@ -1159,12 +1159,20 @@ void add_compare_gpu_functions(StaticFunctionsGPUBuilder &builder)
       if (has_epsilon) {
         inputs.append(ShaderFunctionCall::parameter(2, GPU_FLOAT));
       }
+      const char *same_name = nullptr;
+      if (op == NODE_COMPARE_EQUAL) {
+        same_name = "node_geometry_field_compare_float_equal_same";
+      }
+      else if (op == NODE_COMPARE_NOT_EQUAL) {
+        same_name = "node_geometry_field_compare_float_not_equal_same";
+      }
       builder.add(
           *fn,
           ShaderFunctionCall{
               gpu_shader_get_name(SOCK_FLOAT, op, NODE_COMPARE_MODE_ELEMENT),
               std::move(inputs),
               {{GPU_BOOL, 0}},
+              same_name,
           });
     }
 
@@ -1213,7 +1221,26 @@ void add_compare_gpu_functions(StaticFunctionsGPUBuilder &builder)
       const char *shader_name = (mode == NODE_COMPARE_MODE_DIRECTION) ?
                                     compare_vector_direction_gpu_shader_name(op) :
                                     gpu_shader_get_name(SOCK_VECTOR, op, mode);
-      builder.add(*fn, ShaderFunctionCall{shader_name, std::move(inputs), {{GPU_BOOL, 0}}});
+      const char *same_name = nullptr;
+      if (has_epsilon) {
+        if (mode == NODE_COMPARE_MODE_ELEMENT) {
+          same_name = (op == NODE_COMPARE_EQUAL) ?
+                          "node_geometry_field_compare_vector_element_equal_same" :
+                          "node_geometry_field_compare_vector_element_not_equal_same";
+        }
+        else if (mode == NODE_COMPARE_MODE_LENGTH) {
+          same_name = (op == NODE_COMPARE_EQUAL) ?
+                          "node_geometry_field_compare_vector_length_equal_same" :
+                          "node_geometry_field_compare_vector_length_not_equal_same";
+        }
+        else if (mode == NODE_COMPARE_MODE_AVERAGE) {
+          same_name = (op == NODE_COMPARE_EQUAL) ?
+                          "node_geometry_field_compare_vector_average_equal_same" :
+                          "node_geometry_field_compare_vector_average_not_equal_same";
+        }
+      }
+      builder.add(
+          *fn, ShaderFunctionCall{shader_name, std::move(inputs), {{GPU_BOOL, 0}}, same_name});
     }
   }
 
@@ -1221,6 +1248,9 @@ void add_compare_gpu_functions(StaticFunctionsGPUBuilder &builder)
   for (const NodeCompareOperation op : {NODE_COMPARE_EQUAL, NODE_COMPARE_NOT_EQUAL}) {
     const mf::MultiFunction *fn = get_compare_multi_function(
         SOCK_RGBA, op, NODE_COMPARE_MODE_ELEMENT);
+    const char *same_name = (op == NODE_COMPARE_EQUAL) ?
+                                "node_geometry_field_compare_color_equal_same" :
+                                "node_geometry_field_compare_color_not_equal_same";
     builder.add(
         *fn,
         ShaderFunctionCall{
@@ -1231,6 +1261,7 @@ void add_compare_gpu_functions(StaticFunctionsGPUBuilder &builder)
                 ShaderFunctionCall::parameter(2, GPU_FLOAT),
             },
             {{GPU_BOOL, 0}},
+            same_name,
         });
   }
   for (const NodeCompareOperation op : {NODE_COMPARE_COLOR_BRIGHTER, NODE_COMPARE_COLOR_DARKER}) {

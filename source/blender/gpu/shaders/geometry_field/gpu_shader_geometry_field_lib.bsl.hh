@@ -471,3 +471,114 @@ void node_geometry_field_switch_bool(bool condition,
 {
   result = condition ? true_value : false_value;
 }
+
+/* Matches CPU `float3_to_bool` (`!math::is_zero(a)` where `is_zero` checks `abs(a[i]) > 0.0f`),
+ * so vectors with NaN and zero components convert to false just like on CPU. */
+[[node]]
+void node_geometry_field_float3_to_bool(float3 value, bool &output_value)
+{
+  output_value = (abs(value.x) > 0.0f) || (abs(value.y) > 0.0f) || (abs(value.z) > 0.0f);
+}
+
+/* Same-input compare helpers: shader compilers may simplify `a - a` to `0.0`, losing NaN/inf
+ * behavior of `abs(a - a) <= epsilon` / `abs(a - a) > epsilon` (see #162948). */
+bool geometry_field_is_finite(float x)
+{
+  return !isnan(x) && !isinf(x);
+}
+
+[[node]]
+void node_geometry_field_compare_float_equal_same(float a,
+                                                  float /*b*/,
+                                                  float epsilon,
+                                                  bool &result)
+{
+  result = geometry_field_is_finite(a) && (0.0f <= epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_float_not_equal_same(float a,
+                                                      float /*b*/,
+                                                      float epsilon,
+                                                      bool &result)
+{
+  result = geometry_field_is_finite(a) && (0.0f > epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_element_equal_same(float3 a,
+                                                           float3 /*b*/,
+                                                           float epsilon,
+                                                           bool &result)
+{
+  result = geometry_field_is_finite(a.x) && geometry_field_is_finite(a.y) &&
+           geometry_field_is_finite(a.z) && (0.0f <= epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_element_not_equal_same(float3 a,
+                                                               float3 /*b*/,
+                                                               float epsilon,
+                                                               bool &result)
+{
+  result = (geometry_field_is_finite(a.x) || geometry_field_is_finite(a.y) ||
+            geometry_field_is_finite(a.z)) &&
+           (0.0f > epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_length_equal_same(float3 a,
+                                                          float3 /*b*/,
+                                                          float epsilon,
+                                                          bool &result)
+{
+  result = geometry_field_is_finite(length(a)) && (0.0f <= epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_length_not_equal_same(float3 a,
+                                                              float3 /*b*/,
+                                                              float epsilon,
+                                                              bool &result)
+{
+  result = geometry_field_is_finite(length(a)) && (0.0f > epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_average_equal_same(float3 a,
+                                                           float3 /*b*/,
+                                                           float epsilon,
+                                                           bool &result)
+{
+  result = geometry_field_is_finite((a.x + a.y + a.z) * (1.0f / 3.0f)) && (0.0f <= epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_average_not_equal_same(float3 a,
+                                                               float3 /*b*/,
+                                                               float epsilon,
+                                                               bool &result)
+{
+  result = geometry_field_is_finite((a.x + a.y + a.z) * (1.0f / 3.0f)) && (0.0f > epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_color_equal_same(float4 a,
+                                                  float4 /*b*/,
+                                                  float epsilon,
+                                                  bool &result)
+{
+  result = geometry_field_is_finite(a.x) && geometry_field_is_finite(a.y) &&
+           geometry_field_is_finite(a.z) && (0.0f <= epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_color_not_equal_same(float4 a,
+                                                      float4 /*b*/,
+                                                      float epsilon,
+                                                      bool &result)
+{
+  result = (geometry_field_is_finite(a.x) || geometry_field_is_finite(a.y) ||
+            geometry_field_is_finite(a.z)) &&
+           (0.0f > epsilon);
+}

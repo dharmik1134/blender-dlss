@@ -209,7 +209,7 @@ static void add_conversion_gpu_functions(StaticFunctionsGPUBuilder &builder)
   add(CPPType::get<int>(), CPPType::get<bool>(), "int_to_bool");
   add(CPPType::get<float3>(), CPPType::get<float>(), "float3_to_float");
   add(CPPType::get<float3>(), CPPType::get<ColorGeometry4f>(), "float3_to_color");
-  add(CPPType::get<float3>(), CPPType::get<bool>(), "float3_to_bool");
+  add(CPPType::get<float3>(), CPPType::get<bool>(), "node_geometry_field_float3_to_bool");
   add(CPPType::get<ColorGeometry4f>(), CPPType::get<float3>(), "color_to_float3");
   add(CPPType::get<bool>(), CPPType::get<float>(), "bool_to_float");
   add(CPPType::get<bool>(), CPPType::get<int>(), "bool_to_int");
