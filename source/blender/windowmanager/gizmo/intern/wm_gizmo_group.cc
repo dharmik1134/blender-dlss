@@ -19,6 +19,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_context.hh"
@@ -87,7 +88,7 @@ void wm_gizmogroup_free(bContext *C, wmGizmoGroup *gzgroup)
 
   for (wmGizmo *gz = gzgroup->gizmos.first(), *gz_next; gz; gz = gz_next) {
     gz_next = gz->next;
-    if (gzmap->gzmap_context.select.len) {
+    if (!gzmap->gzmap_context.select.items.is_empty()) {
       WM_gizmo_select_unlink(gzmap, gz);
     }
     WM_gizmo_free(gz);
@@ -342,7 +343,7 @@ static wmOperatorStatus gizmo_select_invoke(bContext *C, wmOperator *op, const w
   /* Deselect all first. */
   if (extend == false && deselect == false && toggle == false) {
     wm_gizmomap_deselect_all(gzmap);
-    BLI_assert(msel->items == nullptr && msel->len == 0);
+    BLI_assert(msel->items.is_empty());
     UNUSED_VARS_NDEBUG(msel);
   }
 
@@ -667,7 +668,7 @@ wmKeyMap *wm_gizmogroup_tweak_modal_keymap(wmKeyConfig *keyconf)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  STRNCPY(name, "Generic Gizmo Tweak Modal Map");
+  STRNCPY_UTF8(name, "Generic Gizmo Tweak Modal Map");
   keymap = WM_modalkeymap_find(keyconf, name);
 
   /* This function is called for each space-type, only needs to add map once. */

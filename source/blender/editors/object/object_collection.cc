@@ -484,7 +484,13 @@ static bool collection_importer_add_poll(bContext *C)
 static bool collection_importer_remove_poll(bContext *C)
 {
   const Collection *collection = CTX_data_collection(C);
-  return collection && collection->importer != nullptr;
+  if (!collection || !collection->importer || ID_IS_LINKED(&collection->id) ||
+      ID_IS_OVERRIDE_LIBRARY(&collection->id))
+  {
+    return false;
+  }
+
+  return true;
 }
 
 static bool collection_importer_import_poll(bContext *C)
@@ -530,6 +536,14 @@ static Collection *collection_importer_add_ensure(bContext *C,
   }
   if (!fh) {
     BKE_reportf(op->reports, RPT_ERROR, "File handler '%s' not found", name.c_str());
+    return nullptr;
+  }
+
+  if (!fh->collection_import_enabled) {
+    BKE_reportf(op->reports,
+                RPT_ERROR,
+                "File handler '%s' does not support collection import",
+                name.c_str());
     return nullptr;
   }
 
@@ -734,9 +748,7 @@ static void COLLECTION_OT_importer_remove(wmOperatorType *ot)
 {
   /* identifiers */
   ot->name = "Remove Importer";
-  ot->description =
-      "Remove Collection Importer (does not delete any of the imported data in the collection, if "
-      "any)";
+  ot->description = "Remove Collection Importer and delete its imported data";
   ot->idname = "COLLECTION_OT_importer_remove";
 
   /* api callbacks */
@@ -759,6 +771,14 @@ static wmOperatorStatus collection_importer_import_exec(bContext *C, wmOperator 
   bke::FileHandlerType *fh = bke::file_handler_find(data->fh_idname);
   if (!fh) {
     BKE_reportf(op->reports, RPT_ERROR, "File handler '%s' not found", data->fh_idname);
+    return OPERATOR_CANCELLED;
+  }
+
+  if (!fh->collection_import_enabled) {
+    BKE_reportf(op->reports,
+                RPT_ERROR,
+                "File handler '%s' does not support collection import",
+                data->fh_idname);
     return OPERATOR_CANCELLED;
   }
 
@@ -952,7 +972,8 @@ static wmOperatorStatus collection_importer_clear_exec(bContext *C, wmOperator *
 
   Library *external_archive_lib = data->runtime->archive_library;
   if (!external_archive_lib) {
-    /* It is ok to clear a collection which hasn't been imported yet. */
+    /* It is ok to clear a collection which hasn't been imported yet (e.g. if executing the Reload
+     * operator on an empty collection). */
     return OPERATOR_FINISHED;
   }
 
@@ -992,20 +1013,16 @@ static wmOperatorStatus collection_importer_make_local_exec(bContext *C, wmOpera
   }
 
   Library *external_archive_lib = data->runtime->archive_library;
-  if (!external_archive_lib) {
-    /* It is ok to clear a collection which hasn't been imported yet (e.g. if executing the Reload
-     * operator on an empty collection). */
-    return OPERATOR_FINISHED;
-  }
+  if (external_archive_lib) {
+    /* Make local every ID associated with the external archive library */
+    BKE_library_make_local(bmain, external_archive_lib, nullptr, false, false, false);
 
-  /* Make local every ID associated with the external archive library */
-  BKE_library_make_local(bmain, external_archive_lib, nullptr, false, false, false);
-
-  /* Remove external archive library and the main external library too if it's now empty. */
-  Library *external_library = external_archive_lib->archive_parent_library;
-  BKE_id_delete(bmain, &external_archive_lib->id);
-  if (external_library->runtime->archived_libraries.is_empty()) {
-    BKE_id_delete(bmain, &external_library->id);
+    /* Remove external archive library and the main external library too if it's now empty. */
+    Library *external_library = external_archive_lib->archive_parent_library;
+    BKE_id_delete(bmain, &external_archive_lib->id);
+    if (external_library->runtime->archived_libraries.is_empty()) {
+      BKE_id_delete(bmain, &external_library->id);
+    }
   }
 
   BKE_collection_importer_free_data(data);
@@ -1217,8 +1234,7 @@ static wmOperatorStatus collection_exporter_export(bContext *C,
   char filepath[FILE_MAX];
   RNA_string_get(&properties, "filepath", filepath);
   if (!filepath[0]) {
-    BLI_path_join(
-        filepath, sizeof(filepath), "//", fh->get_default_filename(collection_name).c_str());
+    BLI_path_join(filepath, "//", fh->get_default_filename(collection_name).c_str());
   }
   else {
     const char *filename = BLI_path_basename(filepath);
@@ -1427,7 +1443,7 @@ static void collection_importer_menu_draw(const bContext * /*C*/, Menu *menu)
   /* Add all file handlers capable of being imported to the menu. */
   bool at_least_one = false;
   for (const auto &fh : bke::file_handlers()) {
-    if (STREQ(fh->idname, "IO_FH_usd") && WM_operatortype_find(fh->import_operator, true)) {
+    if (fh->collection_import_enabled && WM_operatortype_find(fh->import_operator, true)) {
       PointerRNA op_ptr = layout.op(
           "COLLECTION_OT_importer_add", fh->label_with_extensions(), ICON_NONE);
       RNA_string_set(&op_ptr, "name", fh->idname);
@@ -1443,10 +1459,10 @@ static void collection_importer_menu_draw(const bContext * /*C*/, Menu *menu)
 static void collection_importer_control_menu_draw(const bContext * /*C*/, Menu *menu)
 {
   ui::Layout &layout = *menu->layout;
-  layout.op("COLLECTION_OT_importer_make_local", "Apply and Make Local", ICON_CHECKMARK);
-  layout.op("COLLECTION_OT_importer_clear", "Delete Collection Content", ICON_NONE);
+  layout.op("COLLECTION_OT_importer_make_local", IFACE_("Apply and Make Local"), ICON_CHECKMARK);
+  layout.op("COLLECTION_OT_importer_clear", IFACE_("Delete Collection Content"), ICON_NONE);
   layout.separator();
-  layout.op("COLLECTION_OT_importer_remove", "Remove Importer", ICON_TRASH);
+  layout.op("COLLECTION_OT_importer_remove", IFACE_("Remove Importer"), ICON_TRASH);
 }
 
 static void collection_exporter_menu_draw(const bContext * /*C*/, Menu *menu)
@@ -1479,7 +1495,7 @@ void collection_importer_register()
 
   mt = MEM_new_zeroed<MenuType>(__func__);
   STRNCPY_UTF8(mt->idname, "COLLECTION_MT_importer_control");
-  STRNCPY_UTF8(mt->label, N_("Add Control"));
+  STRNCPY_UTF8(mt->label, N_("Importer Control"));
   mt->draw = collection_importer_control_menu_draw;
   WM_menutype_add(mt);
 
