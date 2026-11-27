@@ -42,7 +42,7 @@ struct Update {
   [[image(2, write, SFLOAT_32)]] image2D out_mip_2;
   [[image(3, write, SFLOAT_32)]] image2D out_mip_3;
   [[image(4, write, SFLOAT_32)]] image2D out_mip_4;
-  [[image(5, coherent, SFLOAT_32)]] image2D out_mip_5;
+  [[image(5, read_write_coherent, SFLOAT_32)]] image2D out_mip_5;
   [[image(6, write, SFLOAT_32)]] image2D out_mip_6;
 
   [[shared]] float local_depths[HIZ_GROUP_SIZE][HIZ_GROUP_SIZE];

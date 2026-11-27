@@ -643,8 +643,8 @@ enum class Qualifier {
   no_restrict = (1 << 0),
   read = (1 << 1),
   write = (1 << 2),
-  /** Coherent implies read_write for simplification.  */
-  coherent = (1 << 3) | read | write,
+  /** Coherent is paired with read_write for simplification.  */
+  read_write_coherent = (1 << 3) | read | write,
   /** Shorthand version of combined flags. */
   read_write = read | write,
   read_no_restrict = read | no_restrict,
