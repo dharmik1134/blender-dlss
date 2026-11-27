@@ -43,21 +43,22 @@ void TimeMarkers::add(TimeMarker *marker)
   BLI_addtail(&list, marker);
 }
 
-static bool remove_without_free(TimeMarkers *markers, TimeMarker *marker)
+static void remove_without_free(TimeMarkers *markers, TimeMarker *marker)
 {
-  return BLI_remlink_safe(&markers->list, marker);
+  BLI_remlink(&markers->list, marker);
 }
 
-bool TimeMarkers::remove(TimeMarker *marker)
+void TimeMarkers::remove(TimeMarker *marker)
 {
-  bool success = remove_without_free(this, marker);
+  BLI_assert_msg(find_index(marker) >= 0, "Removing a marker that is not in this list");
+
+  remove_without_free(this, marker);
   if (flag & TIME_MARKERS_SHALLOW_COPY) {
     MEM_delete(marker);
   }
   else {
     BKE_time_marker_free(*marker, true);
   }
-  return success;
 }
 
 void TimeMarkers::clear(const bool do_id_user)

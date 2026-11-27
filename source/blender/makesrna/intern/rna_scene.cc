@@ -2535,8 +2535,7 @@ static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
 static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *marker_ptr)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
-  int index = scene->time_markers.find_index(marker);
-  if (index < 0) {
+  if (scene->time_markers.find_index(marker) < 0) {
     BKE_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in scene '%s'",
@@ -2549,10 +2548,7 @@ static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *m
     DEG_id_tag_update(&scene->id, ID_RECALC_AUDIO_LISTENER);
   }
 
-  bool removed_successfully = scene->time_markers.remove(marker);
-  /* We just did a "contains" check above, so this one should not be able to fail. */
-  BLI_assert(removed_successfully);
-
+  scene->time_markers.remove(marker);
   marker_ptr->invalidate();
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);

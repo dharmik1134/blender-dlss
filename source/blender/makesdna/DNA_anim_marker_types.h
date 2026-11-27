@@ -27,7 +27,7 @@ struct TimeMarker {
 typedef enum TimeMarkerFlag : unsigned int {
   TIME_MARKER_SELECTED = (1 << 0),
 
-  /** Temporarily tag markers as elevated within draw functions. Flag is cleared afterwards. */
+  /** Temporarily tag markers as elevated within draw functions. */
   TIME_MARKER_ELEVATED_TEMP = (1 << 1),
 } TimeMarkerFlag;
 
@@ -107,8 +107,8 @@ struct TimeMarkers {
 
   /** Adds the given marker to the list, passing ownership to this TimeMarkers instance. */
   void add(TimeMarker *marker);
-  /** Removes a marker from the list and frees it. */
-  bool remove(TimeMarker *marker);
+  /** Removes a marker from the list, then frees it. Asserts that the marker is in this list. */
+  void remove(TimeMarker *marker);
   /** Clears and frees the list of markers. */
   void clear(bool do_id_user);
 

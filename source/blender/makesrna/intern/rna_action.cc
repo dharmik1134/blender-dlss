@@ -1034,7 +1034,7 @@ static void rna_Action_pose_markers_remove(bAction *act,
                                            PointerRNA *marker_ptr)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
-  if (!act->time_markers.remove(marker)) {
+  if (act->time_markers.find_index(marker) < 0) {
     BKE_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in action '%s'",
@@ -1042,6 +1042,8 @@ static void rna_Action_pose_markers_remove(bAction *act,
                 act->id.name + 2);
     return;
   }
+
+  act->time_markers.remove(marker);
   marker_ptr->invalidate();
 }
 
