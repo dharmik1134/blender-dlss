@@ -2898,7 +2898,7 @@ static bool lib_override_library_resync(Main *bmain,
    * whole resync process. */
   BKE_id_multi_tagged_delete(
       bmain,
-      {.prevent_liboverride_hierarchy_root_ensure = true, .prevent_invariants_update = true});
+      {.prevent_liboverride_revalidation = true, .prevent_invariants_update = true});
 
   /* At this point, `id_root` may have been resynced, therefore deleted. In that case we need to
    * update it to its new version.
@@ -3007,7 +3007,7 @@ static void lib_override_cleanup_after_resync(Main *bmain)
                parameters.num_local[INDEX_ID_NULL]);
   }
   /* Do ensure invariants after deletion here, as this is a final cleanup call. */
-  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_hierarchy_root_ensure = true});
+  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_revalidation = true});
 }
 
 bool BKE_lib_override_library_resync(Main *bmain,
@@ -3807,7 +3807,7 @@ static bool lib_override_library_main_resync_on_library_indirect_level(
    * whole resync process. */
   BKE_id_multi_tagged_delete(
       bmain,
-      {.prevent_liboverride_hierarchy_root_ensure = true, .prevent_invariants_update = true});
+      {.prevent_liboverride_revalidation = true, .prevent_invariants_update = true});
   BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
 
   for (LinkNodePair *pair : id_roots.values()) {
@@ -4185,7 +4185,7 @@ void BKE_lib_override_library_delete(Main *bmain, ID *id_root)
   FOREACH_MAIN_ID_END;
 
   /* Delete the override IDs. */
-  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_hierarchy_root_ensure = true});
+  BKE_id_multi_tagged_delete(bmain, {.prevent_liboverride_revalidation = true});
 
   /* Should not actually be needed here. */
   BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
