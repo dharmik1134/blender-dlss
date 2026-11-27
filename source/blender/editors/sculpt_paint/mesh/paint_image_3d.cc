@@ -812,12 +812,13 @@ static void push_undo_tiles(ImageData &image_data,
     PaintTileMap *undo_tiles = ED_image_paint_tile_map_get();
     const ImBuf *orig_buffer = ED_image_paint_tile_push(
         undo_tiles, image_data.image, &image_buffer, &tile_user, tile_x, tile_y, nullptr, nullptr);
-
-    const int2 tile_start = int2(tile_x, tile_y) << ED_IMAGE_UNDO_TILE_BITS;
-    const int2 size = math::min(int2(ED_IMAGE_UNDO_TILE_SIZE),
-                                int2(image_buffer.x, image_buffer.y) - tile_start);
-    stroke_tile_ensure(
-        stroke_tiles[tile_index], *orig_buffer, image_data.processors.lookup(tile_number), size);
+    if (image_data.limit_stroke_opacity) {
+      const int2 tile_start = int2(tile_x, tile_y) << ED_IMAGE_UNDO_TILE_BITS;
+      const int2 size = math::min(int2(ED_IMAGE_UNDO_TILE_SIZE),
+                                  int2(image_buffer.x, image_buffer.y) - tile_start);
+      stroke_tile_ensure(
+          stroke_tiles[tile_index], *orig_buffer, image_data.processors.lookup(tile_number), size);
+    }
     pushed.store(1, std::memory_order_release);
   }
 }
@@ -2271,7 +2272,6 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              Object &ob,
                              ImageData &image_data,
                              ImageData *mask_data,
-                             const bool limit_stroke_opacity,
                              const IndexMask &node_mask)
 {
   const float4 brush_color = brush_paint_color_get(
@@ -2286,7 +2286,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                                mask_data,
                                brush_color,
                                *color_mtex,
-                               limit_stroke_opacity,
+                               image_data.limit_stroke_opacity,
                                node_mask);
   }
   else {
@@ -2297,7 +2297,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                          image_data,
                          mask_data,
                          brush_color,
-                         limit_stroke_opacity,
+                         image_data.limit_stroke_opacity,
                          node_mask);
   }
 }
