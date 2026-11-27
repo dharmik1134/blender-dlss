@@ -619,11 +619,13 @@ void ShadowModule::init()
     do_full_update_ = true;
   }
 
-  const int rate_texel_size = GPU_shading_rate_texel_size();
-  if (enabled_ && rate_texel_size != 0 && rate_texel_size <= shadow_page_size_) {
-    rate_tx_.ensure_2d(gpu::TextureFormat::UINT_8,
-                       int2(SHADOW_TILEMAP_RES * shadow_page_size_ / rate_texel_size),
-                       GPU_TEXTURE_USAGE_SHADER_WRITE | GPU_TEXTURE_USAGE_SHADING_RATE);
+  /* The shading rate is set per page, so a rate texel must not cover more than one page. */
+  if (enabled_ && GPU_shading_rate_support() && GPU_shading_rate_texel_size() <= shadow_page_size_)
+  {
+    rate_tx_.ensure_2d(
+        gpu::TextureFormat::UINT_8,
+        int2(SHADOW_TILEMAP_RES * shadow_page_size_ / GPU_shading_rate_texel_size()),
+        GPU_TEXTURE_USAGE_SHADER_WRITE | GPU_TEXTURE_USAGE_SHADING_RATE);
   }
   else {
     rate_tx_.free();
