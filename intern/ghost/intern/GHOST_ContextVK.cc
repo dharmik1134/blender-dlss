@@ -745,10 +745,12 @@ struct GHOST_InstanceVK {
     VkPhysicalDeviceFragmentShadingRateFeaturesKHR fragment_shading_rate = {
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR,
         nullptr,
-        device.features_fragment_shading_rate.pipelineFragmentShadingRate,
-        device.features_fragment_shading_rate.primitiveFragmentShadingRate,
-        device.features_fragment_shading_rate.attachmentFragmentShadingRate};
-    if (device.extensions.is_enabled(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME)) {
+        /* pipelineFragmentShadingRate */ VK_FALSE,
+        /* primitiveFragmentShadingRate */ VK_FALSE,
+        /* attachmentFragmentShadingRate */ VK_TRUE};
+    if (device.extensions.is_enabled(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME) &&
+        device.features_fragment_shading_rate.attachmentFragmentShadingRate == VK_TRUE)
+    {
       feature_struct_ptr.push_back(&fragment_shading_rate);
     }
 
