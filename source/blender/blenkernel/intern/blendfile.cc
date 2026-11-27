@@ -827,7 +827,7 @@ static void reuse_bmain_data_invalid_local_usages_fix(ReuseOldBMainData *reuse_d
 
     /* Liboverrides who lost their reference should not be liboverrides anymore, but regular IDs.
      */
-    if (id_iter->override_library->reference == nullptr) {
+    if (id_iter->override_library && id_iter->override_library->reference == nullptr) {
       BKE_lib_override_library_free(&id_iter->override_library, true);
       id_iter->flag &= ~ID_FLAG_LIB_OVERRIDE_REAL;
     }
