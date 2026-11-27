@@ -347,7 +347,7 @@ struct VKGraphicsPipelineCreateInfoBuilder {
 
   void build_shading_rate(const VKGraphicsInfo::Shaders &shaders_info)
   {
-    if (!shaders_info.shading_rate) {
+    if (!shaders_info.has_shading_rate) {
       return;
     }
     vk_pipeline_fragment_shading_rate_state = {

@@ -55,11 +55,6 @@ struct VKExtensions {
   bool dynamic_rendering_unused_attachments = false;
 
   /**
-   * Does the device support VK_KHR_fragment_shading_rate.
-   */
-  bool fragment_shading_rate = false;
-
-  /**
    * Does the device support VK_EXT_external_memory_win32/VK_EXT_external_memory_fd
    */
   bool external_memory = false;

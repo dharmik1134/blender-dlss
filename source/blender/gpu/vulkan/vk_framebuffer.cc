@@ -790,7 +790,7 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
         VK_STRUCTURE_TYPE_RENDERING_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR,
         nullptr,
         vk_image_view,
-        VK_IMAGE_LAYOUT_GENERAL,
+        VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR,
         {texel_size, texel_size}};
   }
 

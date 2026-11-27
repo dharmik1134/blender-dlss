@@ -529,6 +529,7 @@ void VKBackend::detect_workarounds(VKDevice &device)
     extensions.provoking_vertex = false;
     extensions.spirv_1_4 = false;
     GCaps.ray_query_support = false;
+    GCaps.shading_rate_support = false;
     GCaps.stencil_export_support = false;
     GCaps.texture_pool_workaround = true;
     GCaps.vertex_pipeline_stores_and_atomics_support = false;
@@ -559,8 +560,6 @@ void VKBackend::detect_workarounds(VKDevice &device)
       VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
   extensions.dynamic_rendering_unused_attachments = device.supports_extension(
       VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME);
-  extensions.fragment_shading_rate = device.supports_extension(
-      VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
 
   extensions.maintenance4 = device.supports_extension(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);
   extensions.memory_priority = device.supports_extension(VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME);
@@ -881,8 +880,7 @@ void VKBackend::render_step(bool force_resource_release)
 
 static void shading_rate_capabilities_init(const VKDevice &device)
 {
-  const VKExtensions &extensions = device.extensions_get();
-  if (!extensions.fragment_shading_rate) {
+  if (!device.supports_extension(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME)) {
     return;
   }
 
@@ -922,6 +920,7 @@ static void shading_rate_capabilities_init(const VKDevice &device)
   if (coarsest_rate.width * coarsest_rate.height == 1) {
     return;
   }
+  GCaps.shading_rate_support = true;
   GCaps.shading_rate_texel_size = texel_size;
   GCaps.shading_rate_coarsest_value = bitscan_forward_uint(coarsest_rate.width) << 2 |
                                       bitscan_forward_uint(coarsest_rate.height);
@@ -985,8 +984,8 @@ void VKBackend::capabilities_init(VKDevice &device)
   GCaps.extensions_len = vk_extension_count;
   GCaps.extension_get = vk_extension_get;
 
-  detect_workarounds(device);
   shading_rate_capabilities_init(device);
+  detect_workarounds(device);
 }
 
 }  // namespace gpu

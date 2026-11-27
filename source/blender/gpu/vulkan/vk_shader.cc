@@ -1475,7 +1475,7 @@ VkPipeline VKShader::ensure_and_get_graphics_pipeline(
   graphics_info.shaders.has_depth = depth_attachment_format != VK_FORMAT_UNDEFINED;
   graphics_info.shaders.has_stencil = stencil_attachment_format != VK_FORMAT_UNDEFINED;
   graphics_info.shaders.max_input_attachment_index = max_input_attachment_index_;
-  graphics_info.shaders.shading_rate = framebuffer.has_shading_rate_attachment();
+  graphics_info.shaders.has_shading_rate = framebuffer.has_shading_rate_attachment();
   /* Cleanup state to increase cache hits. */
   if (!graphics_info.shaders.has_stencil || state_manager.state.stencil_test == GPU_STENCIL_NONE) {
     graphics_info.shaders.state.stencil_test = GPU_STENCIL_NONE;

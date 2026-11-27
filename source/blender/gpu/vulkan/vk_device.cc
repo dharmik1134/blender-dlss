@@ -68,7 +68,7 @@ void VKExtensions::log() const
              dynamic_rendering_unused_attachments ? 'X' : ' ',
              extended_dynamic_state ? 'X' : ' ',
              external_memory ? 'X' : ' ',
-             fragment_shading_rate ? 'X' : ' ',
+             GPU_shading_rate_support() ? 'X' : ' ',
              graphics_pipeline_library ? 'X' : ' ',
              host_image_copy ? 'X' : ' ',
              line_rasterization ? 'X' : ' ',

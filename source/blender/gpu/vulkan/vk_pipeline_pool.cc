@@ -212,7 +212,7 @@ static VkPipeline create_graphics_pipeline_libs(const VKGraphicsInfo &graphics_i
       0,
       vk_pipeline_base,
       0};
-  if (graphics_info.shaders.shading_rate) {
+  if (graphics_info.shaders.has_shading_rate) {
     linking_pipeline_create_info.flags |=
         VK_PIPELINE_CREATE_RENDERING_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR;
   }
