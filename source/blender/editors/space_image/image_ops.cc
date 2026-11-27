@@ -1361,6 +1361,10 @@ static void image_open_init(bContext *C, wmOperator *op)
   op->customdata = iod = MEM_new<ImageOpenData>(__func__);
   iod->iuser = static_cast<ImageUser *>(
       CTX_data_pointer_get_type(C, "image_user", RNA_ImageUser).data);
+  if (iod->iuser == nullptr) {
+    iod->iuser = static_cast<ImageUser *>(
+        CTX_data_pointer_get_type(C, "edit_image_user", RNA_ImageUser).data);
+  }
   ui::context_active_but_prop_get_templateID(C, &iod->pprop.ptr, &iod->pprop.prop);
 }
 
@@ -1517,6 +1521,13 @@ static wmOperatorStatus image_open_exec(bContext *C, wmOperator *op)
             break;
           }
         }
+      }
+    }
+
+    if (iuser == nullptr) {
+      Object *ob = static_cast<Object *>(CTX_data_pointer_get_type(C, "object", RNA_Object).data);
+      if (ob && ob->type == OB_EMPTY && ob->empty_drawtype == OB_EMPTY_IMAGE) {
+        iuser = &ob->iuser;
       }
     }
   }
@@ -1815,6 +1826,7 @@ void IMAGE_OT_file_browse(wmOperatorType *ot)
 
 static wmOperatorStatus image_match_len_exec(bContext *C, wmOperator * /*op*/)
 {
+  Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   Image *ima = image_from_context(C);
   ImageUser *iuser = image_user_from_context(C);
@@ -1828,15 +1840,45 @@ static wmOperatorStatus image_match_len_exec(bContext *C, wmOperator * /*op*/)
     }
   }
 
-  if (!ima || !iuser || !BKE_image_has_anim(ima)) {
+  if (!ima || !iuser || !BKE_image_is_animated(ima)) {
     return OPERATOR_CANCELLED;
   }
 
-  MovieReader *anim = (ima->anims.first())->anim;
-  if (!anim) {
-    return OPERATOR_CANCELLED;
+  if (ima->source == IMA_SRC_MOVIE) {
+    if (ima->anims.is_empty()) {
+      return OPERATOR_CANCELLED;
+    }
+    MovieReader *anim = (ima->anims.first())->anim;
+    if (!anim) {
+      return OPERATOR_CANCELLED;
+    }
+    iuser->frames = MOV_get_duration_frames(anim);
   }
-  iuser->frames = MOV_get_duration_frames(anim);
+  else if (ima->source == IMA_SRC_SEQUENCE) {
+    const int start_frame = BKE_image_sequence_guess_offset(ima);
+    char head[FILE_MAX], tail[FILE_MAX];
+    ushort numlen = 0;
+    BLI_path_sequence_decode(ima->filepath, head, tail, &numlen);
+    if (numlen == 0) {
+      iuser->frames = 1;
+    }
+    else {
+      int count = 0;
+      for (;; count++) {
+        char frame_filepath[FILE_MAX];
+        BLI_path_sequence_encode(
+            MutableCStr(frame_filepath, FILE_MAX), head, tail, numlen, start_frame + count);
+        BLI_path_abs(frame_filepath, ID_BLEND_PATH(bmain, &ima->id));
+        if (!BLI_exists(frame_filepath)) {
+          break;
+        }
+      }
+      if (count > 0) {
+        iuser->frames = count;
+      }
+    }
+  }
+
   BKE_image_user_frame_calc(ima, iuser, scene->r.cfra);
 
   return OPERATOR_FINISHED;
@@ -1846,7 +1888,7 @@ void IMAGE_OT_match_movie_length(wmOperatorType *ot)
 {
   /* identifiers */
   ot->name = "Match Movie Length";
-  ot->description = "Set the image's frame range to match the video's duration";
+  ot->description = "Set the image's frame range to match the video or sequence duration";
   ot->idname = "IMAGE_OT_match_movie_length";
 
   /* API callbacks. */
