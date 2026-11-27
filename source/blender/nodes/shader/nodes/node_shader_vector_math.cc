@@ -575,8 +575,9 @@ NODE_SHADER_MATERIALX_END
  * the node: `vector_math_add(a, b, c, scale, vector, value)`. The parameters of the multi-function
  * are the available sockets, see #node_shader_update_vector_math.
  *
- * Power is evaluated on the CPU, because its shader function handles some finite inputs
- * differently. Results of the other operations differ by rounding, because shaders are compiled
+ * Power uses a dedicated geometry-field BSL helper (`node_geometry_field_vector_math_power`) to
+ * match CPU `safe_powf` semantics for negative and zero bases without changing shared shader node
+ * behavior. Results of the other operations differ by rounding, because shaders are compiled
  * with fast math. Rounding a quotient (modulo, wrap and snap) or testing a dot product (refract,
  * face forward) can change the result by a whole step at the boundaries.
  */
@@ -591,7 +592,10 @@ static std::optional<gpu_field::ShaderFunctionCall> get_gpu_function_call(const 
   const Call::Input vector_1 = Call::parameter(1, GPU_VEC3);
   const Call::Input unused_vector = Call::unused(GPU_VEC3);
   const Call::Input unused_float = Call::unused(GPU_FLOAT);
-  Call call{info->shader_name.c_str()};
+  const char *shader_name = (operation == NODE_VECTOR_MATH_POWER) ?
+                                "node_geometry_field_vector_math_power" :
+                                info->shader_name.c_str();
+  Call call{shader_name};
   switch (operation) {
     case NODE_VECTOR_MATH_SINE:
     case NODE_VECTOR_MATH_COSINE:
@@ -619,6 +623,7 @@ static std::optional<gpu_field::ShaderFunctionCall> get_gpu_function_call(const 
     case NODE_VECTOR_MATH_MODULO:
     case NODE_VECTOR_MATH_MINIMUM:
     case NODE_VECTOR_MATH_MAXIMUM:
+    case NODE_VECTOR_MATH_POWER:
       call.inputs = {vector_0, vector_1, unused_vector, unused_float};
       break;
     case NODE_VECTOR_MATH_WRAP:

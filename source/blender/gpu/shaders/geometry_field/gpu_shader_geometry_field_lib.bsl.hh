@@ -17,6 +17,8 @@
 
 #include "gpu_shader_geometry_field_defines.hh"
 #include "gpu_shader_geometry_field_nodetree_type.bsl.hh"
+#include "gpu_shader_math_constants.bsl.hh"
+#include "gpu_shader_math_safe.bsl.hh"
 
 /**
  * The element the field is evaluated for and the result of the evaluation. The code generator
@@ -250,4 +252,116 @@ void node_geometry_field_store_int(int value, ShadingData &sd, int &out_value)
 {
   sd.value_int = value;
   out_value = value;
+}
+
+/* Geometry field math helpers matching CPU multi-function numerical semantics without altering
+ * shared shader node BSL functions. */
+
+float geometry_field_safe_pow(float base, float exponent)
+{
+  if (exponent == 0.0f) {
+    return 1.0f;
+  }
+  if (base == 0.0f) {
+    const bool base_neg_zero = (floatBitsToUint(base) & 0x80000000u) != 0u;
+    const bool is_odd_int = (floor(exponent) == exponent) &&
+                            (fract(abs(exponent) * 0.5f) != 0.0f);
+    if (exponent > 0.0f) {
+      return 0.0f;
+    }
+    return uintBitsToFloat((base_neg_zero && is_odd_int) ? 0xff800000u : 0x7f800000u);
+  }
+  if (base < 0.0f) {
+    if (floor(exponent) != exponent) {
+      return 0.0f;
+    }
+    const float magnitude = pow(-base, exponent);
+    return (fract(abs(exponent) * 0.5f) != 0.0f) ? -magnitude : magnitude;
+  }
+  return pow(base, exponent);
+}
+
+[[node]]
+void node_geometry_field_math_power(float a, float b, float /*c*/, float &result)
+{
+  result = geometry_field_safe_pow(a, b);
+}
+
+[[node]]
+void node_geometry_field_math_logarithm(float a, float b, float /*c*/, float &result)
+{
+  if (a <= 0.0f || b <= 0.0f || b == 1.0f) {
+    result = 0.0f;
+  }
+  else {
+    result = safe_divide(log(a), log(b));
+  }
+}
+
+[[node]]
+void node_geometry_field_math_inversesqrt(float a, float /*b*/, float /*c*/, float &result)
+{
+  result = (a > 0.0f) ? (1.0f / sqrt(a)) : 0.0f;
+}
+
+[[node]]
+void node_geometry_field_math_arcsine(float a, float /*b*/, float /*c*/, float &result)
+{
+  result = asin(clamp(a, -1.0f, 1.0f));
+}
+
+[[node]]
+void node_geometry_field_math_arccosine(float a, float /*b*/, float /*c*/, float &result)
+{
+  result = acos(clamp(a, -1.0f, 1.0f));
+}
+
+[[node]]
+void node_geometry_field_math_arctan2(float a, float b, float /*c*/, float &result)
+{
+  if (a == 0.0f) {
+    const bool a_neg = (floatBitsToUint(a) & 0x80000000u) != 0u;
+    const bool b_neg = (floatBitsToUint(b) & 0x80000000u) != 0u;
+    if (b < 0.0f || (b == 0.0f && b_neg)) {
+      result = a_neg ? -M_PI : M_PI;
+    }
+    else {
+      result = 0.0f;
+    }
+  }
+  else if (b == 0.0f) {
+    result = (a > 0.0f) ? M_PI_2 : -M_PI_2;
+  }
+  else {
+    result = atan(a, b);
+  }
+}
+
+[[node]]
+void node_geometry_field_math_tanh(float a, float /*b*/, float /*c*/, float &result)
+{
+  if (a >= 20.0f) {
+    result = 1.0f;
+  }
+  else if (a <= -20.0f) {
+    result = -1.0f;
+  }
+  else {
+    result = tanh(a);
+  }
+}
+
+[[node]]
+void node_geometry_field_math_compare(float a, float b, float c, float &result)
+{
+  result = ((a == b) || (abs(a - b) <= max(c, FLT_EPSILON))) ? 1.0f : 0.0f;
+}
+
+[[node]]
+void node_geometry_field_vector_math_power(
+    float3 a, float3 b, float3 /*c*/, float /*scale*/, float3 &outVector, float & /*outValue*/)
+{
+  outVector = float3(geometry_field_safe_pow(a.x, b.x),
+                     geometry_field_safe_pow(a.y, b.y),
+                     geometry_field_safe_pow(a.z, b.z));
 }

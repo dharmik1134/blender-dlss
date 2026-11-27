@@ -454,27 +454,36 @@ NODE_SHADER_MATERIALX_BEGIN
 NODE_SHADER_MATERIALX_END
 
 /**
- * The shader functions don't always behave like the multi-functions. Operations whose shader
- * function handles some finite inputs differently are evaluated on the CPU: inverse square root
- * and power with zero, logarithm with base one, arcsine and arccosine out of their domain and the
- * compare epsilon. Arctangent 2 with a negative zero and the hyperbolic tangent of large values
- * give wrong results with fast math.
+ * Operations whose shared shader node function handles some finite inputs differently from the CPU
+ * multi-functions (or loses edge-case semantics under fast math) use dedicated geometry-field BSL
+ * helpers in `gpu_shader_geometry_field_lib.bsl.hh`.
  *
  * Results of the other operations differ by rounding, because shaders are compiled with fast
  * math. Rounding a quotient (modulo, wrap, snap and ping-pong) can change the result by a whole
  * step at the boundaries. For non-finite inputs the results can differ completely.
  */
-static bool operation_supports_gpu(const int operation)
+static const char *get_gpu_shader_name(const int operation, const FloatMathOperationInfo &info)
 {
-  return !ELEM(operation,
-               NODE_MATH_POWER,
-               NODE_MATH_LOGARITHM,
-               NODE_MATH_INV_SQRT,
-               NODE_MATH_ARCSINE,
-               NODE_MATH_ARCCOSINE,
-               NODE_MATH_ARCTAN2,
-               NODE_MATH_TANH,
-               NODE_MATH_COMPARE);
+  switch (operation) {
+    case NODE_MATH_POWER:
+      return "node_geometry_field_math_power";
+    case NODE_MATH_LOGARITHM:
+      return "node_geometry_field_math_logarithm";
+    case NODE_MATH_INV_SQRT:
+      return "node_geometry_field_math_inversesqrt";
+    case NODE_MATH_ARCSINE:
+      return "node_geometry_field_math_arcsine";
+    case NODE_MATH_ARCCOSINE:
+      return "node_geometry_field_math_arccosine";
+    case NODE_MATH_ARCTAN2:
+      return "node_geometry_field_math_arctan2";
+    case NODE_MATH_TANH:
+      return "node_geometry_field_math_tanh";
+    case NODE_MATH_COMPARE:
+      return "node_geometry_field_math_compare";
+    default:
+      return info.shader_name.c_str();
+  }
 }
 
 }  // namespace nodes::node_shader_math_cc
@@ -484,7 +493,7 @@ void nodes::gpu_field::add_math_gpu_functions(StaticFunctionsGPUBuilder &builder
   for (const EnumPropertyItem *item = rna_enum_node_math_items; item->identifier != nullptr;
        item++)
   {
-    if (item->identifier[0] == '\0' || !node_shader_math_cc::operation_supports_gpu(item->value)) {
+    if (item->identifier[0] == '\0') {
       continue;
     }
     const FloatMathOperationInfo *info = get_float_math_operation_info(item->value);
@@ -500,7 +509,8 @@ void nodes::gpu_field::add_math_gpu_functions(StaticFunctionsGPUBuilder &builder
       inputs.append(i < inputs_num ? ShaderFunctionCall::parameter(i, GPU_FLOAT) :
                                      ShaderFunctionCall::unused(GPU_FLOAT));
     }
-    builder.add(fn, ShaderFunctionCall{info->shader_name.c_str(), inputs, {{GPU_FLOAT, 0}}});
+    const char *shader_name = node_shader_math_cc::get_gpu_shader_name(item->value, *info);
+    builder.add(fn, ShaderFunctionCall{shader_name, inputs, {{GPU_FLOAT, 0}}});
   }
 }
 
