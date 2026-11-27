@@ -1039,6 +1039,8 @@ static wmOperatorStatus pose_select_constraint_target_exec(bContext *C, wmOperat
     ED_pose_bone_select_tag_update(pose_object);
   }
 
+  ED_outliner_select_sync_from_pose_bone_tag(C);
+
   return OPERATOR_FINISHED;
 }
 
