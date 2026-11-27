@@ -248,7 +248,7 @@ class IDPropertyItem : public AbstractTreeViewItem {
     if (is_array && !is_color) {
       /* Use edit value operator to tweak array and python properties. */
       const IDPropertyView &view = static_cast<IDPropertyView &>(get_tree_view());
-      PointerRNA op_ptr = sub.op("WM_OT_properties_edit_value", "Edit value", ICON_NONE);
+      PointerRNA op_ptr = sub.op("WM_OT_properties_edit_value", "Edit Value", ICON_NONE);
       RNA_string_set(&op_ptr, "data_path", view.data_path_);
       RNA_string_set(&op_ptr, "property_name", idprop_->name);
     }

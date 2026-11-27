@@ -1803,6 +1803,11 @@ static void rna_IDProperty_type_set(PointerRNA *ptr, int value)
   IDProperty *prop = static_cast<IDProperty *>(ptr->data);
   char type = -1, subtype = 0;
 
+  if (idproperty_type_get(prop) == value) {
+    /* Exit early when type isn't changed. */
+    return;
+  }
+
   if (value == IDP_UI_DATA_PYTHON && !IDP_ui_data_supported(prop)) {
     return;
   }
@@ -3334,6 +3339,7 @@ static void rna_def_idproperty_ui(BlenderRNA *brna)
   prop = RNA_def_property(srna, "step", PROP_FLOAT, PROP_NONE);
   RNA_def_property_ui_text(prop, "Step", "Step size");
   RNA_def_property_float_default(prop, 0.1f);
+  RNA_def_property_range(prop, 0.001f, FLT_MAX);
 
   prop = RNA_def_property(srna, "precision", PROP_INT, PROP_NONE);
   RNA_def_property_int_sdna(prop, nullptr, "precision");
@@ -3394,6 +3400,7 @@ static void rna_def_idproperty_ui(BlenderRNA *brna)
   prop = RNA_def_property(srna, "step", PROP_INT, PROP_NONE);
   RNA_def_property_ui_text(prop, "Step", "Step size");
   RNA_def_property_int_default(prop, 1);
+  RNA_def_property_range(prop, 1, FLT_MAX);
 
   prop = RNA_def_property(srna, "default_array", PROP_INT, PROP_NONE);
   RNA_def_property_flag(prop, PROP_DYNAMIC);
