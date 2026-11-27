@@ -497,15 +497,15 @@ ccl_device_inline bool spatial_reservoir_is_empty(
   return reservoir_is_empty(&spatial_reservoir->reservoir);
 }
 
-ccl_device_inline void spatial_reservoir_add_reservoir(
+/* Reservoir overload. */
+ccl_device_inline bool spatial_reservoir_add_reservoir(
     ccl_private SpatialReservoir *spatial_reservoir,
     const ccl_private Reservoir &other,
     const float rand)
 {
-  reservoir_add_reservoir(&spatial_reservoir->reservoir, other, rand);
+  return reservoir_add_reservoir(&spatial_reservoir->reservoir, other, rand);
 }
 
-// TODO: Remove
 ccl_device_inline void spatial_reservoir_add_reservoir(
     ccl_private SpatialReservoir *spatial_reservoir,
     const ccl_private SpatialReservoir &other,

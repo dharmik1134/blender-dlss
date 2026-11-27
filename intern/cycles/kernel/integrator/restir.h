@@ -568,16 +568,169 @@ ccl_device_inline Reservoir restir_unpack_canonical_reservoir(KernelGlobals kg,
   return canonical;
 }
 
+// MARK: - DI Spatial
+
+/* Evaluates the selected sample at every valid neighbour. */
+ccl_device_noinline void streaming_di_balance_denominator(
+    KernelGlobals kg,
+    IntegratorState state,
+    const ccl_private SpatialResampling *resampling,
+    ccl_private SpatialReservoir *current,
+    const ccl_private RNGState *rng_state,
+    const int samples,
+    const uint32_t valid_mask,
+    const int selected,
+    const bool visibility,
+    ccl_global float *ccl_restrict render_buffer,
+    ccl_private float *pi,
+    ccl_private float *pi_sum)
+{
+  const int iter = INTEGRATOR_STATE(state, path, spatial_iteration);
+  const bool read_prev = iter % 2;
+
+  for (int i = 1; i < samples; i++) {
+    if (!(valid_mask & (1u << i))) {
+      continue;
+    }
+
+    /* Same random numbers as the resampling loop, so this is the same neighbour. */
+    const float3 rand = path_branched_rng_3D(kg, rng_state, iter * samples + i,
+        kernel_data.integrator.restir_spatial_iterations * samples, PRNG_SPATIAL_RESAMPLING);
+
+    SpatialReservoir neighbor;
+    spatial_reservoir_init(kg, &neighbor);
+    if (!restir_unpack_neighbor(kg, resampling, current, &neighbor, i, rand, render_buffer, read_prev)) {
+      continue;
+    }
+
+    shader_data_setup_from_restir(kg, state, &neighbor, render_buffer);
+
+    LightSample ls;
+    light_sample_from_reference(kg, &current->reservoir.reference, neighbor.sd.P, neighbor.sd.N,
+                                neighbor.sd.time, neighbor.sd.shader, neighbor.path_flag, &ls);
+
+    BsdfEval radiance;
+    radiance_eval(kg, state, &neighbor.sd, &ls, &radiance, nullptr, visibility);
+    const float p = compute_luminance(kg, radiance);
+
+    if (selected == i) {
+      *pi = p;
+    }
+    *pi_sum += p * (float)neighbor.reservoir.M;
+  }
+}
+
+// TODO(Tri): Empty neighbour reservoirs are left out of the domain, because their real M is not deserialised 
+/* Balance (non-pairwise) spatial resampling. Every candidate is resampled with an
+ * M-weighted target at the current pixel. */
+ccl_device_noinline bool streaming_di_samples_balance(
+    KernelGlobals kg,
+    IntegratorState state,
+    const ccl_private SpatialResampling *resampling,
+    ccl_private SpatialReservoir *current,
+    const ccl_private RNGState *rng_state,
+    const int samples,
+    const bool visibility,
+    ccl_global float *ccl_restrict render_buffer)
+{
+  PROFILING_INIT(kg, PROFILING_RESTIR_SPATIAL_RESAMPLING);
+
+  const int iter = INTEGRATOR_STATE(state, path, spatial_iteration);
+  const bool read_prev   = iter % 2;
+  const int num_branches = kernel_data.integrator.restir_spatial_iterations * samples;
+
+  Reservoir canonical = restir_unpack_canonical_reservoir(
+      kg, state, current, render_buffer, read_prev);
+
+  float canonical_M = 0.0f;
+  float total_M = 0.0f;
+
+  if (!reservoir_is_empty(&canonical)) {
+    canonical_M = (float)canonical.M;
+    total_M += canonical_M;
+
+    radiance_eval(kg, state, &current->sd, &canonical.light, &canonical.radiance, nullptr, visibility);
+    canonical.total_weight *= canonical_M;
+
+    /* Slot iter * samples is never used by a neighbour (i starts at 1). */
+    const float rand = path_branched_rng_3D(
+        kg, rng_state, iter * samples, num_branches, PRNG_SPATIAL_RESAMPLING).z;
+    reservoir_add_reservoir(&current->reservoir, canonical, rand);
+  }
+
+  int selected = -1; /* -1: canonical, otherwise the neighbour's loop index. */
+  uint32_t valid_mask = 0;
+
+  for (int i = 1; i < samples; i++) {
+    const float3 rand = path_branched_rng_3D(
+        kg, rng_state, iter * samples + i, num_branches, PRNG_SPATIAL_RESAMPLING);
+
+    SpatialReservoir neighbor;
+    spatial_reservoir_init(kg, &neighbor);
+    if (!restir_unpack_neighbor(kg, resampling, current, &neighbor, i, rand, render_buffer, read_prev)) {
+      continue;
+    }
+    if (spatial_reservoir_is_empty(&neighbor)) {
+      continue;
+    }
+
+    valid_mask |= (1u << i);
+    total_M += (float)neighbor.reservoir.M;
+
+    /* Direction-copy lights need the Jacobian at the neighbour's shading point. */
+    const bool copy_direction = sample_copy_direction(kg, neighbor.reservoir);
+    if (copy_direction) {
+      shader_data_setup_from_restir(kg, state, &neighbor, render_buffer);
+      light_sample_from_reference(kg, &neighbor.reservoir.reference, neighbor.sd.P, neighbor.sd.N,
+                                  neighbor.sd.time, neighbor.sd.shader, neighbor.path_flag,
+                                  &neighbor.reservoir.light);
+      neighbor.reservoir.total_weight *= neighbor.reservoir.light.jacobian_area_to_solid_angle();
+    }
+
+    light_sample_from_reference(kg, &neighbor.reservoir.reference, current->sd.P, current->sd.N,
+                                current->sd.time, current->sd.shader, current->path_flag,
+                                &neighbor.reservoir.light);
+    radiance_eval(kg, state, &current->sd, &neighbor.reservoir.light, &neighbor.reservoir.radiance,
+                  nullptr, visibility);
+
+    if (copy_direction) {
+      neighbor.reservoir.total_weight *= neighbor.reservoir.light.jacobian_solid_angle_to_area();
+    }
+    neighbor.reservoir.total_weight *= (float)neighbor.reservoir.M;
+
+    if (reservoir_add_reservoir(&current->reservoir, neighbor.reservoir, rand.z)) {
+      selected = i;
+    }
+  }
+
+  if (reservoir_is_empty(&current->reservoir)) {
+    return reservoir_finalize(&current->reservoir);
+  }
+
+  /* Target of the selected sample at the current pixel. */
+  const float target_at_current = current->reservoir.luminance;
+  float pi = (selected == -1) ? target_at_current : 0.0f;
+  float pi_sum = target_at_current * canonical_M;
+
+  streaming_di_balance_denominator(kg, state, resampling, current, rng_state, samples, valid_mask,
+                                   selected, visibility, render_buffer, &pi, &pi_sum);
+
+  current->reservoir.total_weight *= (pi_sum > 0.0f) ? pi / pi_sum : 0.0f;
+  current->reservoir.M = max(1, (int)total_M);
+
+  return reservoir_finalize(&current->reservoir);
+}
+
 // TODO(Tri): Implements only Falcor's kUsePairwiseMIS == true branch
 /* Add neighboring reservoirs to the current reservoir using pairewise MIS weight. */
-ccl_device_inline bool streaming_di_samples(KernelGlobals kg,
-                                            IntegratorState state,
-                                            const ccl_private SpatialResampling *resampling,
-                                            ccl_private SpatialReservoir *current,
-                                            const ccl_private RNGState *rng_state,
-                                            const int samples,
-                                            const bool visibility,
-                                            ccl_global float *ccl_restrict render_buffer)
+ccl_device_noinline bool streaming_di_samples(KernelGlobals kg,
+                                              IntegratorState state,
+                                              const ccl_private SpatialResampling *resampling,
+                                              ccl_private SpatialReservoir *current,
+                                              const ccl_private RNGState *rng_state,
+                                              const int samples,
+                                              const bool visibility,
+                                              ccl_global float *ccl_restrict render_buffer)
 {
   PROFILING_INIT(kg, PROFILING_RESTIR_SPATIAL_RESAMPLING);
 
@@ -743,6 +896,12 @@ ccl_debug_printf("PRE-CLEAR canonical: W=%f L=%f M=%d ref_valid=%d\n",
   int added_neighbors = 0;
 
   const bool balance = !kernel_data.integrator.restir_pairwise;
+  /* Balance: the selected sample's target at each domain, collected while merging. */
+  bool history_selected = false;
+  float history_M = 0.0f;
+  float history_at_current_sel   = 0.0f; /* History sample at the current pixel. */
+  float history_at_history_sel   = 0.0f; /* History sample at its own pixel. */
+  float canonical_at_history_sel = 0.0f; /* Canonical sample at the history pixel. */
 
 /* MARK: - Cross-frame neighbor: reprojected pixel from the previous frame */
 
@@ -825,6 +984,7 @@ ccl_debug_printf("streaming_temporal_resample() returned false early on is_valid
             }
             else {
               float current_at_history = 0.0f;
+
               if (!reservoir_is_empty(&canonical)) {
                 LightSample current_at_history_ls = canonical.light;
                 light_sample_from_reference(kg, &canonical.reference, history_sd.P, history_sd.N,
@@ -846,14 +1006,23 @@ ccl_debug_printf("streaming_temporal_resample() returned false early on is_valid
 
                 current_at_history = compute_luminance(kg, current_at_history_radiance);
 
-                canonical_mis_weight += (1.0f - reservoir_pairwise_mis_weight(
-                    current_at_history, canonical.luminance,
-                    /*N0=*/(float)history.M, /*N1=*/(float)canonical.M));
+                if (!balance) {
+                  canonical_mis_weight += (1.0f - reservoir_pairwise_mis_weight(
+                      current_at_history, canonical.luminance,
+                      (float)history.M, (float)canonical.M));
+                }
+
+                canonical_at_history_sel = current_at_history;
               }
 
-              const float history_mis_weight = reservoir_pairwise_mis_weight(
-                  history.luminance, history_at_current,
-                  /*N0=*/(float)history.M, /*N1=*/(float)canonical.M);
+              /* Pairwise weight, or the plain M-weighted target for Balance. */
+              const float history_mis_weight = balance ?
+                  (float)history.M :
+                  reservoir_pairwise_mis_weight(history.luminance, history_at_current,
+                                                (float)history.M, (float)canonical.M);
+              history_M = (float)history.M;
+              history_at_current_sel = history_at_current;
+              history_at_history_sel = history.luminance;
 
 ccl_debug_printf(
   "TEMPORAL_FRAME DEBUG pixel=(%d,%d): "
@@ -869,8 +1038,10 @@ ccl_debug_printf(
               history.total_weight *= history_mis_weight;
               // history.total_weight *= 1000.0f; // DEBUG ONLY
 
-              const float rand = path_state_rng_1D(kg, rng_state, PRNG_TEMPORAL_RESAMPLING);
-              spatial_reservoir_add_reservoir(current, history, rand);
+              const float rand = balance ?
+                  path_branched_rng_1D(kg, rng_state, 0, 2, PRNG_TEMPORAL_RESAMPLING) :
+                  path_state_rng_1D(kg, rng_state, PRNG_TEMPORAL_RESAMPLING);
+              history_selected = spatial_reservoir_add_reservoir(current, history, rand);
               current->reservoir.M += history.M;
               added_neighbors++;
 
@@ -886,24 +1057,45 @@ ccl_debug_printf(
   }
 
   /* Fold canonical back in *Once*, with its fully-accumulated MIS weight. */
-  if (!reservoir_is_empty(&canonical)) {
-    /* To populate the canonical.radiance.sum. */
-    radiance_eval(kg, state, &current->sd, &canonical.light, &canonical.radiance, nullptr, visibility);
+  const bool canonical_valid = !reservoir_is_empty(&canonical);
+  float canonical_at_current = 0.0f;
 
-    canonical.total_weight *= canonical_mis_weight;
-    const float rand = path_state_rng_1D(kg, rng_state, PRNG_TEMPORAL_RESAMPLING);
-    spatial_reservoir_add_reservoir(current, canonical, rand);
+  if (canonical_valid) {
+    /* To populate the canonical.radiance.sum. */
+    radiance_eval(
+        kg, state, &current->sd, &canonical.light, &canonical.radiance, nullptr, visibility);
+
+    canonical_at_current = compute_luminance(kg, canonical.radiance);
+
+    /* Balance weights each candidate by M when there is history, and by 1 otherwise. */
+    canonical.total_weight *= (balance && added_neighbors > 0) ? (float)canonical.M :
+                                                                  canonical_mis_weight;
+
+    const float rand = balance ?
+        path_branched_rng_1D(kg, rng_state, 1, 2, PRNG_TEMPORAL_RESAMPLING) :
+        path_state_rng_1D(kg, rng_state, PRNG_TEMPORAL_RESAMPLING);
+
+    if (reservoir_add_reservoir(&current->reservoir, canonical, rand)) {
+      history_selected = false;
+    }
     current->reservoir.M += canonical.M;
   }
 
-  /* Pairwise MIS with two domains (history + canonical).
-   * The weights are m_h for the history sample and 1 + m_c for the canonical one. For
-   * identical domains that sums to 2, so the accumulated reservoir weight is divided by 2.
-   * This has to happen after BOTH samples are merged, so selection still
-   * uses the unscaled weights and only the final W is rescaled. Without history, the canonical
-   * weight is 1 on its own and no division is needed.
-   * Balance is already normalised by `p_own / sum(M_j p_j)`, so it skips this. */
+  /* Balance normalisation, once, for the selected sample. */
+  if (balance && added_neighbors > 0) {
+    /* canonical_M will be 0 for an empty canonical reservoir. */
+    const float canonical_M = canonical_valid ? (float)canonical.M : 0.0f;
+    const float p_cur = history_selected ? history_at_current_sel : canonical_at_current;
+    const float p_prev = history_selected ? history_at_history_sel : canonical_at_history_sel;
+    const float denominator = canonical_M * p_cur + history_M * p_prev;
+
+    current->reservoir.total_weight *= (denominator > 0.0f) ?
+                                          (history_selected ? p_prev : p_cur) / denominator : 0.0f;
+  }
+
+  /* Pairwise MIS with two domains (history + canonical). */
   if (!balance && added_neighbors > 0) {
+    /* For identicla domains, the weights sum to 2; thus the accumulated reservoir w is halved.*/
     current->reservoir.total_weight *= 0.5f;
   }
 
@@ -1338,8 +1530,15 @@ ccl_device_noinline void integrator_restir_volume(KernelGlobals kg,
   RNGState rng_v;
   path_state_rng_load(state, &rng_v);
   const SpatialResampling sr_v(tile, kernel_data.integrator.restir_spatial_radius);
-  streaming_volume_samples(kg, state, &sr_v, &rng_v,
-                           kernel_data.integrator.restir_spatial_neighbors + 1, render_buffer);
+
+  if (kernel_data.integrator.restir_volume_talbot) {
+    streaming_volume_samples_talbot(kg, state, &sr_v, &rng_v,
+                                    kernel_data.integrator.restir_spatial_neighbors + 1, render_buffer);
+  }
+  else {
+    streaming_volume_samples(kg, state, &sr_v, &rng_v,
+                             kernel_data.integrator.restir_spatial_neighbors + 1, render_buffer);
+  }
 }
 
 ccl_device_noinline bool integrator_restir_surface(KernelGlobals kg,
@@ -1386,8 +1585,15 @@ ccl_device_noinline bool integrator_restir_surface(KernelGlobals kg,
   /* Uniformly sample neighboring reservoirs within a radius. There is probability to pick the same
    * reservoir twice, but the chance should be low if the radius is big enough and low descrepancy
    * samples are used. */
-  streaming_di_samples(
-      kg, state, &spatial_resampling, &current, &rng_state, samples, visibility, render_buffer);
+  if (kernel_data.integrator.restir_pairwise) {
+    streaming_di_samples(
+        kg, state, &spatial_resampling, &current, &rng_state, samples, visibility, render_buffer);
+  }
+  else {
+    streaming_di_samples_balance(
+        kg, state, &spatial_resampling, &current, &rng_state, samples, visibility, render_buffer);
+  }
+
 
   GlobalReservoir current_pt;
   global_reservoir_init(kg, &current_pt);
