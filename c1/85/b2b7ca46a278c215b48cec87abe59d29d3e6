@@ -3,3 +3,4 @@ Referenced by commit 44e87e6b544f9c7f7f974b34911c607a9ea05330, Fix: GPU: Shader 
 Referenced by commit 2f73599b2392147aa95eacdfe981f68639a6ddb8, Fix: GPU: Shader Tool: Brace default member initializers become zero
 Referenced by commit ede8907a79e3abf40a57c2497ace6cd806fe9fe0, Fix: GPU: Shader Tool: Invalid code for arrays of default initialized
 Referenced by commit 9a0437e592d1fc6436deab323f3f4a991d508191, Fix: GPU: Shader Tool: Static class member initializers dropped
+Referenced by commit 5b4f304220c1f053678cafc5d3c2d1301c36d7e7, Fix: GPU: Shader Tool: Default member values in unions are ignored
