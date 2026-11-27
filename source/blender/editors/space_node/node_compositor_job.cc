@@ -236,7 +236,7 @@ static compositor::SideEffectOutputTypes get_needed_side_effect_outputs(
         }
       }
       if (WM_window_get_active_scene(&window) == &scene) {
-        if (bke::compositor::is_compositor_render_result_visible(area, scene)) {
+        if (bke::compositor::should_compute_compositor_render_result(area, scene)) {
           needed_side_effect_outputs |= compositor::SideEffectOutputTypes::PreviewOutput;
         }
       }
