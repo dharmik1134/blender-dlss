@@ -80,34 +80,6 @@ bool is_forced()
 /** \name Supported Types
  * \{ */
 
-/** How values of a type are represented inside the GPU shader graph (including internal-only types
- * like `bool` that are not stored in GPU attribute buffers yet). */
-struct GPUValueTypeInfo {
-  GPUType gpu_type;
-  /** Material library function that passes a value of this type through. */
-  const char *set_function;
-};
-
-static std::optional<GPUValueTypeInfo> get_gpu_value_type_info(const CPPType &type)
-{
-  if (type.is<float>()) {
-    return GPUValueTypeInfo{GPU_FLOAT, "set_value"};
-  }
-  if (type.is<float3>()) {
-    return GPUValueTypeInfo{GPU_VEC3, "set_rgb"};
-  }
-  if (type.is<ColorGeometry4f>()) {
-    return GPUValueTypeInfo{GPU_VEC4, "set_rgba"};
-  }
-  if (type.is<int>()) {
-    return GPUValueTypeInfo{GPU_INT, "set_int"};
-  }
-  if (type.is<bool>()) {
-    return GPUValueTypeInfo{GPU_BOOL, "set_bool"};
-  }
-  return std::nullopt;
-}
-
 /** How values of a type are represented in the shader and in GPU buffers. */
 struct GPUTypeInfo {
   GPUType gpu_type;
@@ -166,7 +138,22 @@ static std::optional<GPUTypeInfo> get_gpu_type_info(const CPPType &type)
                        "int",
                        gpu::VertAttrType::SINT_32};
   }
+  if (type.is<bool>()) {
+    return GPUTypeInfo{GPU_BOOL,
+                       1,
+                       true,
+                       "set_bool",
+                       "node_geometry_field_store_bool",
+                       "geometry_field_input_bool",
+                       "bool",
+                       gpu::VertAttrType::SINT_32};
+  }
   return std::nullopt;
+}
+
+static int64_t gpu_element_size_in_bytes(const GPUTypeInfo &type_info)
+{
+  return int64_t(type_info.components) * int64_t(sizeof(int32_t));
 }
 
 /** \} */
@@ -281,9 +268,17 @@ static bool buffers_fit(const int domain_size,
                         const Set<const fn::FieldInput *> &attribute_inputs)
 {
   const int64_t max_size = std::min<int64_t>(GPU_max_storage_buffer_size(), int64_t(4) << 32);
-  int64_t type_size = output_type.size;
+  const std::optional<GPUTypeInfo> output_info = get_gpu_type_info(output_type);
+  if (!output_info) {
+    return false;
+  }
+  int64_t type_size = gpu_element_size_in_bytes(*output_info);
   for (const fn::FieldInput *input : attribute_inputs) {
-    type_size = std::max<int64_t>(type_size, input->cpp_type().size);
+    const std::optional<GPUTypeInfo> input_info = get_gpu_type_info(input->cpp_type());
+    if (!input_info) {
+      return false;
+    }
+    type_size = std::max<int64_t>(type_size, gpu_element_size_in_bytes(*input_info));
   }
   return int64_t(domain_size) * type_size <= max_size;
 }
@@ -338,7 +333,7 @@ class FieldShaderBuilder {
                            Set<const fn::FieldInput *> &attribute_inputs)
   {
     const fn::GField &field_ref = field.deref_field_ref();
-    if (!get_gpu_value_type_info(field_ref.cpp_type())) {
+    if (!get_gpu_type_info(field_ref.cpp_type())) {
       CLOG_DEBUG(&LOG, "Unsupported type: %s", field_ref.cpp_type().name().c_str());
       return false;
     }
@@ -351,11 +346,6 @@ class FieldShaderBuilder {
         return true;
       }
       if (dynamic_cast<const bke::AttributeFieldInput *>(&field_input)) {
-        if (!get_gpu_type_info(field_ref.cpp_type())) {
-          CLOG_DEBUG(
-              &LOG, "Unsupported attribute input type: %s", field_ref.cpp_type().name().c_str());
-          return false;
-        }
         attribute_inputs.add(&field_input);
         if (attribute_inputs.size() > max_inputs_num()) {
           CLOG_DEBUG(&LOG, "Too many attribute inputs for the storage buffers of the GPU");
@@ -506,15 +496,14 @@ class FieldShaderBuilder {
   GPUNodeLink *link_field(const fn::GField &field)
   {
     const fn::GField &field_ref = field.deref_field_ref();
-    const std::optional<GPUValueTypeInfo> value_type_info = get_gpu_value_type_info(
-        field_ref.cpp_type());
-    if (!value_type_info) {
+    const std::optional<GPUTypeInfo> type_info = get_gpu_type_info(field_ref.cpp_type());
+    if (!type_info) {
       return nullptr;
     }
     if (const void *value = field_ref.get_if_constant()) {
       /* Constants are uniforms, so that changing them doesn't need a new shader. */
       GPUNodeLink *uniform = nullptr;
-      switch (value_type_info->gpu_type) {
+      switch (type_info->gpu_type) {
         case GPU_INT:
           uniform = GPU_uniform(static_cast<const int *>(value));
           break;
@@ -526,14 +515,10 @@ class FieldShaderBuilder {
           break;
       }
       GPUNodeLink *link;
-      GPU_link(material_, value_type_info->set_function, uniform, &link);
+      GPU_link(material_, type_info->set_function, uniform, &link);
       return link;
     }
     if (const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant())) {
-      const std::optional<GPUTypeInfo> type_info = get_gpu_type_info(field_ref.cpp_type());
-      if (!type_info) {
-        return nullptr;
-      }
       return this->link_field_input(*input->node, *type_info);
     }
     if (const auto *multi_fn = std::get_if<fn::GField::MultiFn>(&field_ref.variant())) {
@@ -742,19 +727,37 @@ class FieldShaderBuilder {
  */
 static Mutex dispatch_mutex;
 
+/** Pack 1-byte CPU booleans into 32-bit integers matching the GPU `SINT_32` buffer layout. */
+static Array<int32_t> pack_bool_values_for_gpu(const Span<bool> values)
+{
+  Array<int32_t> packed(values.size(), NoInitialization());
+  for (const int64_t i : values.index_range()) {
+    packed[i] = values[i] ? 1 : 0;
+  }
+  return packed;
+}
+
 /** Create a device-only buffer with the values. Returns null on failure. */
 static std::shared_ptr<gpu::VertBuf> upload_values(const GSpan values,
                                                    const GPUTypeInfo &type_info)
 {
+  const int64_t buffer_size_in_bytes = values.size() * gpu_element_size_in_bytes(type_info);
   /* The subrange update uses 32-bit byte offsets and lengths. */
-  if (values.size_in_bytes() > UINT_MAX) {
+  if (buffer_size_in_bytes > UINT_MAX) {
     return nullptr;
   }
   const GPUVertFormat format = GPU_vertformat_from_attribute("value", type_info.vert_attr_type);
   gpu::VertBufPtr buffer(GPU_vertbuf_create_on_device(format, values.size()));
-  if (!GPU_vertbuf_use(buffer.get()) ||
-      !GPU_vertbuf_update_sub(buffer.get(), 0, values.size_in_bytes(), values.data()))
-  {
+  if (!GPU_vertbuf_use(buffer.get())) {
+    return nullptr;
+  }
+  if (values.type().is<bool>()) {
+    const Array<int32_t> packed = pack_bool_values_for_gpu(values.typed<bool>());
+    if (!GPU_vertbuf_update_sub(buffer.get(), 0, buffer_size_in_bytes, packed.data())) {
+      return nullptr;
+    }
+  }
+  else if (!GPU_vertbuf_update_sub(buffer.get(), 0, buffer_size_in_bytes, values.data())) {
     return nullptr;
   }
   return buffer;
@@ -796,6 +799,7 @@ class InputBufferCache {
     std::shared_ptr<gpu::VertBuf> buffer;
     XXH128_hash_t values_hash;
     uint64_t last_use;
+    int64_t buffer_size_in_bytes;
   };
 
   /** Larger arrays are uploaded every time they are used. */
@@ -815,7 +819,8 @@ class InputBufferCache {
                                                  const ImplicitSharingInfo &sharing_info,
                                                  const GPUTypeInfo &type_info)
   {
-    if (values.size_in_bytes() > max_size_in_bytes) {
+    const int64_t buffer_size_in_bytes = values.size() * gpu_element_size_in_bytes(type_info);
+    if (buffer_size_in_bytes > max_size_in_bytes) {
       return upload_values(values, type_info);
     }
     const Key key{&sharing_info, values.data(), &values.type(), values.size()};
@@ -841,8 +846,8 @@ class InputBufferCache {
     }
     GPU_flush();
     sharing_info.add_weak_user();
-    entries_.add_new(key, {buffer, values_hash, use_count_});
-    size_in_bytes_ += values.size_in_bytes();
+    entries_.add_new(key, {buffer, values_hash, use_count_, buffer_size_in_bytes});
+    size_in_bytes_ += buffer_size_in_bytes;
     /* Free unused buffers after allocating the new one, which lets the allocator reuse memory
      * blocks instead of releasing and allocating them again. */
     this->remove_expired();
@@ -864,8 +869,8 @@ class InputBufferCache {
  private:
   void remove(const Key &key)
   {
-    entries_.remove_as(key);
-    size_in_bytes_ -= key.size * key.type->size;
+    const Entry entry = entries_.pop(key);
+    size_in_bytes_ -= entry.buffer_size_in_bytes;
     key.sharing_info->remove_weak_user_and_delete_if_last();
   }
 
@@ -875,7 +880,7 @@ class InputBufferCache {
       if (!item.key.sharing_info->is_expired()) {
         return false;
       }
-      size_in_bytes_ -= item.key.size * item.key.type->size;
+      size_in_bytes_ -= item.value.buffer_size_in_bytes;
       item.key.sharing_info->remove_weak_user_and_delete_if_last();
       return true;
     });
@@ -1113,8 +1118,16 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
       }
       else {
         const GSpan values = input.cpu_values;
-        gpu::StorageBuf *buffer = GPU_storagebuf_create_ex(
-            values.size_in_bytes(), values.data(), GPU_USAGE_STATIC, __func__);
+        gpu::StorageBuf *buffer = nullptr;
+        if (values.type().is<bool>()) {
+          const Array<int32_t> packed = pack_bool_values_for_gpu(values.typed<bool>());
+          buffer = GPU_storagebuf_create_ex(
+              packed.as_span().size_in_bytes(), packed.data(), GPU_USAGE_STATIC, __func__);
+        }
+        else {
+          buffer = GPU_storagebuf_create_ex(
+              values.size_in_bytes(), values.data(), GPU_USAGE_STATIC, __func__);
+        }
         GPU_storagebuf_bind(buffer, 1 + i);
         uploaded_buffers.append(buffer);
         uploaded_values += values.size();

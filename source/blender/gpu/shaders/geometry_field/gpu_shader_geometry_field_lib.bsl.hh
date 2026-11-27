@@ -218,6 +218,13 @@ int geometry_field_input_int(const geometry_field::KernelGlobals &kg,
   return kg.inputs.load(input_index, index);
 }
 
+bool geometry_field_input_bool(const geometry_field::KernelGlobals &kg,
+                               const int input_index,
+                               const uint index)
+{
+  return kg.inputs.load(input_index, index) != 0;
+}
+
 [[node]]
 void node_geometry_field_index(const ShadingData &sd, int &index)
 {
@@ -252,6 +259,13 @@ void node_geometry_field_store_float4(float4 value, ShadingData &sd, float4 &out
 void node_geometry_field_store_int(int value, ShadingData &sd, int &out_value)
 {
   sd.value_int = value;
+  out_value = value;
+}
+
+[[node]]
+void node_geometry_field_store_bool(bool value, ShadingData &sd, bool &out_value)
+{
+  sd.value_int = value ? 1 : 0;
   out_value = value;
 }
 
