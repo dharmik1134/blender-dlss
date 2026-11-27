@@ -216,17 +216,6 @@ def has_mtlfx_gpu_devices(context):
     return context.preferences.addons[__package__].preferences.has_mtlfx_gpu_devices()
 
 
-def use_mnee(context):
-    # The MNEE kernel doesn't compile on macOS < 13.
-    if use_metal(context):
-        import platform
-        version, _, _ = platform.mac_ver()
-        major_version = version.split(".")[0]
-        if int(major_version) < 13:
-            return False
-    return True
-
-
 class CYCLES_RENDER_PT_sampling(CyclesButtonsPanel, Panel):
     bl_label = "Sampling"
 
@@ -310,7 +299,7 @@ class CYCLES_RENDER_PT_sampling_viewport_denoise(CyclesButtonsPanel, Panel):
             if has_mtlfx_gpu_devices(context):
                 col.prop(cscene, "preview_denoising_upscale_quality", text="Upscale Mode")
             else:
-                col.label(text="Requires M3 or newer with macOS 26 Tahoe or newer.")
+                col.label(text="Requires M3 or higher with macOS 26 Tahoe or higher.")
             return
 
         col.prop(cscene, "preview_denoising_input_passes", text="Passes")

@@ -263,7 +263,7 @@ private:
         normalColor.y = normal[1] * pixelScale;
         normalColor.z = normal[2] * pixelScale;
         
-        float3 normal_out = any(normalColor != 0.0f) ? normalize(normalColor) : float3(0.0f, 0.0f, 1.0f);
+        float3 normal_out = any(normalColor != 0.0f) ? normalize(normalColor) : float3(0.0f);
   
         normal_tex.write(float4(normal_out.x, normal_out.y, normal_out.z, 1.0f), flip_tid);
       }
@@ -289,11 +289,6 @@ private:
         albedo.y = diffuse[1] * pixelScale;
         albedo.z = diffuse[2] * pixelScale;
         albedo.w = 1.0f;
-        
-        // Tonemap from DLSS
-        albedo.x = clamp(albedo.x / (1.0f + albedo.x), 0.0f, 1.0f);
-        albedo.y = clamp(albedo.y / (1.0f + albedo.y), 0.0f, 1.0f);
-        albedo.z = clamp(albedo.z / (1.0f + albedo.z), 0.0f, 1.0f);
         
         diffuse_albedo_tex.write(albedo, flip_tid);
       }
