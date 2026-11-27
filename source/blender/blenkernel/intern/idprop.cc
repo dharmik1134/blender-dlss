@@ -2523,13 +2523,13 @@ static void init_values(IDProperty *src, Span<double> value, const int array_len
       return;
     }
     case IDP_INT:
-      IDP_int_set(src, convert_value<IDPType>(value[0]));
+      IDP_int_set(src, convert_value<int>(value[0]));
       return;
     case IDP_BOOLEAN:
-      IDP_bool_set(src, convert_value<IDPType>(value[0]));
+      IDP_bool_set(src, convert_value<int8_t>(value[0]));
       return;
     case IDP_FLOAT:
-      IDP_float_set(src, IDPType(value[0]));
+      IDP_float_set(src, float(value[0]));
       return;
     case IDP_DOUBLE:
       IDP_double_set(src, value[0]);
