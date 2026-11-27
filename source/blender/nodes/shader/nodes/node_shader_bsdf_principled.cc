@@ -595,10 +595,12 @@ NODE_SHADER_MATERIALX_BEGIN
 
       NodeItem thin_film_thickness = in["thin_film_thickness"];
       NodeItem thin_film_ior = in["thin_film_IOR"];
+#  if MATERIALX_MAJOR_VERSION <= 1 && MATERIALX_MINOR_VERSION <= 38
       NodeItem n_thin_film_bsdf = create_node(
           "thin_film_bsdf",
           NodeItem::Type::BSDF,
           {{"thickness", thin_film_thickness}, {"ior", thin_film_ior}});
+#  endif
 
       NodeItem n_artistic_ior = create_node(
           "artistic_ior",
@@ -623,7 +625,13 @@ NODE_SHADER_MATERIALX_BEGIN
                                            {"extinction", n_extinction_out},
                                            {"roughness", n_main_roughness},
                                            {"normal", normal},
-                                           {"tangent", n_main_tangent}});
+                                           {"tangent", n_main_tangent}
+#  if !(MATERIALX_MAJOR_VERSION <= 1 && MATERIALX_MINOR_VERSION <= 38)
+                                           ,
+                                           {"thinfilm_thickness", thin_film_thickness},
+                                           {"thinfilm_ior", thin_film_ior}
+#  endif
+                                          });
 
       NodeItem n_specular_bsdf = create_node("dielectric_bsdf",
                                              NodeItem::Type::BSDF,
@@ -633,7 +641,13 @@ NODE_SHADER_MATERIALX_BEGIN
                                               {"scatter_mode", val(std::string("R"))},
                                               {"roughness", n_main_roughness},
                                               {"normal", normal},
-                                              {"tangent", n_main_tangent}});
+                                              {"tangent", n_main_tangent}
+#  if !(MATERIALX_MAJOR_VERSION <= 1 && MATERIALX_MINOR_VERSION <= 38)
+                                              ,
+                                              {"thinfilm_thickness", thin_film_thickness},
+                                              {"thinfilm_ior", thin_film_ior}
+#  endif
+                                             });
 
       NodeItem n_coat_affected_transmission_roughness = n_coat_affect_roughness_multiply2.mix(
           (roughness + roughness).clamp(), val(1.0f));
@@ -718,8 +732,13 @@ NODE_SHADER_MATERIALX_BEGIN
 
       NodeItem n_metalness_mix = in["metallic"].mix(n_specular_layer, n_metal_bsdf);
 
+#  if MATERIALX_MAJOR_VERSION <= 1 && MATERIALX_MINOR_VERSION <= 38
       NodeItem n_thin_film_layer = create_node(
           "layer", NodeItem::Type::BSDF, {{"top", n_thin_film_bsdf}, {"base", n_metalness_mix}});
+#  else
+      /* MaterialX 1.39 changed thin film from a node to a BSDF parameter. */
+      NodeItem n_thin_film_layer = n_metalness_mix;
+#  endif
 
       NodeItem n_coat_attenuation = coat.mix(val(MaterialX::Color3(1.0f, 1.0f, 1.0f)),
                                              in["coat_tint"]);
