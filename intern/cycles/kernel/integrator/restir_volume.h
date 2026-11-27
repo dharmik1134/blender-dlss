@@ -282,6 +282,172 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
   film_overwrite_pass_float(w + 9, t_sel);
 }
 
+/* Upper bound of pixels combined by Talbot MIS (the domains live in a fixed-size array).
+ * The spatial neighbour count stays at or below RESTIR_TALBOT_MAX_DOMAINS.
+ * Matches the maximum of the `restir_spatial_neighbors`, 16 plus the canonical pixel. */
+#define RESTIR_MAX_SPATIAL_NEIGHBORS 16 // TODO(Tri): Falcor's regenerative approach for GPU; indexed local arrays would spill there...
+#define RESTIR_TALBOT_MAX_DOMAINS    (RESTIR_MAX_SPATIAL_NEIGHBORS + 1)
+
+/* What Talbot MIS needs to know about each pixel taking part in the combination. */
+struct RestirVolumeDomain {
+  const ccl_global float *record; /* Volume record of the pixel. */
+  uint32_t px;
+  float t;         /* Distance of the pixel's selected sample along its own ray. */
+  float M;         /* Confidence of the pixel's reservoir. */
+  float luminance; /* Target of the pixel's own sample at its own pixel (visibility included). */
+  float rand;      /* Random number for the selection step. */
+};
+
+/* Talbot MIS (balance heuristic over all domains): m_i = M_i p_i(y_i) / sum_j M_j p_j(y_i).
+ * Port of the kMISTalbot branch of Falcor's VolumetricReSTIR SpatialReuse.cs.slang.
+ * Costs O(k^2) target evaluations per pixel, so it is the opt-in alternative to pairwise. */
+ccl_device_noinline void streaming_volume_samples_talbot(
+    KernelGlobals kg,
+    IntegratorState state,
+    const ccl_private SpatialResampling *resampling,
+    const ccl_private RNGState *rng_state,
+    const int samples,
+    ccl_global float *ccl_restrict render_buffer)
+{
+  const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index);
+  const int iter = INTEGRATOR_STATE(state, path, spatial_iteration);
+  const bool read_prev = iter % 2;
+  const ccl_global float *rc = restir_volume_record(kg, px, render_buffer);
+
+  const int max_samples = min(samples, RESTIR_TALBOT_MAX_DOMAINS);
+
+  /* Domain 0 is the canonical pixel, followed by every valid neighbour. */
+  RestirVolumeDomain domains[RESTIR_TALBOT_MAX_DOMAINS];
+  int count = 0;
+
+  Reservoir canonical;
+  reservoir_init(kg, &canonical);
+  float t_c = 0.0f;
+  const bool canonical_ok = restir_volume_unpack(
+      kg, &canonical, &t_c, px, render_buffer, read_prev);
+
+  /* An empty canonical keeps its slot with M = 0, so it adds nothing to the denominators. */
+  domains[count].record = rc;
+  domains[count].px = px;
+  domains[count].t = t_c;
+  domains[count].M = canonical_ok ? (float)canonical.M : 0.0f;
+  domains[count].luminance = canonical_ok ? canonical.luminance : 0.0f;
+  domains[count].rand = path_branched_rng_3D(kg, rng_state, iter * samples,
+      kernel_data.integrator.restir_spatial_iterations * samples, PRNG_SPATIAL_RESAMPLING).z;
+  count++;
+
+  for (int i = 1; i < max_samples; i++) {
+    const float3 rand = path_branched_rng_3D(kg, rng_state, iter * samples + i,
+        kernel_data.integrator.restir_spatial_iterations * samples, PRNG_SPATIAL_RESAMPLING);
+    const uint3 npx = resampling->get_neighbor(float2(rand.x, rand.y) * 2.0f - 1.0f);
+    if (npx.z == (uint)-1) {
+      continue;
+    }
+
+    const ccl_global float *rn = restir_volume_record(kg, npx.z, render_buffer);
+    if (!rn || !restir_volume_compatible(rc, rn)) {
+      continue;
+    }
+
+    Reservoir nb;
+    reservoir_init(kg, &nb);
+    float t_n = 0.0f;
+    if (!restir_volume_unpack(kg, &nb, &t_n, npx.z, render_buffer, read_prev)) {
+      continue;
+    }
+
+    domains[count].record = rn;
+    domains[count].px = npx.z;
+    domains[count].t = t_n;
+    domains[count].M = (float)nb.M;
+    domains[count].luminance = nb.luminance;
+    domains[count].rand = rand.z;
+    count++;
+  }
+
+  Reservoir out;
+  reservoir_init(kg, &out);
+  float t_sel = t_c;
+
+  for (int i = 0; i < count; i++) {
+    Reservoir r;
+    float t_i = domains[i].t;
+
+    if (i == 0) {
+      if (!canonical_ok) {
+        continue;
+      }
+      r = canonical;
+    }
+    else {
+      reservoir_init(kg, &r);
+      restir_volume_unpack(kg, &r, &t_i, domains[i].px, render_buffer, read_prev);
+    }
+
+    /* Target of y_i at the canonical pixel. It is also the j == 0 term of the denominator. */
+    float p_center;
+    if (i == 0) {
+      p_center = r.luminance;
+      /* Own pixel: no ray, the stored luminance stays authoritative. */
+      restir_volume_eval_at(kg, state, rc, &r.reference, t_i, &r.light, &r.radiance, false);
+      restir_volume_match_stored_luminance(kg, &r.radiance, r.luminance);
+    }
+    else {
+      /* The light at its own pixel, only needed for the Jacobian. */
+      restir_volume_eval_at(
+          kg, state, domains[i].record, &r.reference, t_i, &r.light, &r.radiance, false);
+      const bool copy_direction = sample_copy_direction(kg, r);
+      if (copy_direction) {
+        r.total_weight *= r.light.jacobian_area_to_solid_angle();
+      }
+      p_center = restir_volume_eval_at(
+          kg, state, rc, &r.reference, t_i, &r.light, &r.radiance, true);
+      if (copy_direction) {
+        r.total_weight *= r.light.jacobian_solid_angle_to_area();
+      }
+    }
+
+    /* Denominator: the sample evaluated at every domain. */
+    float denominator = 0.0f;
+    for (int j = 0; j < count; j++) {
+      float p;
+      if (j == i) {
+        p = domains[i].luminance;
+      }
+      else if (j == 0) {
+        p = p_center;
+      }
+      else {
+        LightSample ls;
+        BsdfEval rad;
+        p = restir_volume_eval_at(
+            kg, state, domains[j].record, &r.reference, t_i, &ls, &rad, true);
+      }
+      denominator += domains[j].M * p;
+    }
+
+    const float mis_weight = (denominator > 0.0f) ?
+                                 (domains[i].M * domains[i].luminance) / denominator :
+                                 0.0f;
+    r.total_weight *= mis_weight;
+
+    if (reservoir_add_reservoir(&out, r, domains[i].rand)) {
+      t_sel = t_i;
+    }
+  }
+
+  /* No division by the neighbour count: the Talbot weights already sum to one. */
+  reservoir_finalize(&out);
+
+  const bool write_prev = (iter + 1) % 2;
+  ccl_global float *w = pixel_render_buffer(kg, px, render_buffer) +
+      (write_prev ? kernel_data.film.pass_restir_volume_previous_reservoir :
+                    kernel_data.film.pass_restir_volume_reservoir);
+
+  film_write_pass_reservoir_at(&out, w);
+  film_overwrite_pass_float(w + 9, t_sel);
+}
+
 /* TODO(Tri): static volumes only. velocity grids need the paper's `p - v` step... */
 /* Temporal reuse of the volume scatter reservoir. The history is the previous frame's last
  * sample, found by reprojecting the canonical scatter point with the previous camera. */
@@ -388,7 +554,9 @@ const bool debug = (px % 61) == 0; // DEBUG ONLY
   reservoir_init(kg, &out);
   out.M = 0;
   float t_sel = t_c;
-  float canonical_mis_weight = 1.0f;
+  /* Pairwise MIS starts the canonical weight at 1 (defensive term). Talbot is the plain balance
+   * heuristic over the two domains (history, canonical): m_h & m_c sum to one, so it starts at 0. */
+  float canonical_mis_weight = talbot ? 0.0f : 1.0f;
 
   if (canonical_ok) {
     /* Canonical at the history pixel. New point, so it needs visibility. */
@@ -428,11 +596,9 @@ const bool debug = (px % 61) == 0; // DEBUG ONLY
     out.M += canonical.M;
   }
 
-  /* Pairwise MIS with two domains (history + canonical): the weights are m_h & 1 + m_c,
-   * which sum to 2 for identical domains, so divide the accumulated weight by 2 once both
-   * are merged and the history is always merged at this point, thus no scaling is needed.
-   * Talbot is skipped. Its weights `m_h + m_c` already sum to 1. */
+  /* Pairwise MIS with two domains (history + canonical). */
   if (!talbot) {
+    /* For identical domains, the weights sum to 2; thus the accumulated reservoir w is halved. */
     out.total_weight *= 0.5f;
   }
 

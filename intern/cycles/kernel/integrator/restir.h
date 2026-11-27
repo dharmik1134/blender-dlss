@@ -1095,7 +1095,7 @@ ccl_debug_printf(
 
   /* Pairwise MIS with two domains (history + canonical). */
   if (!balance && added_neighbors > 0) {
-    /* For identicla domains, the weights sum to 2; thus the accumulated reservoir w is halved.*/
+    /* For identical domains, the weights sum to 2; thus the accumulated reservoir w is halved. */
     current->reservoir.total_weight *= 0.5f;
   }
 
