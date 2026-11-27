@@ -54,4 +54,29 @@ template<typename Set> void intersect_inplace(Set &a, const Set &b)
   a.remove_if([&](const auto &item) { return !b.contains(item); });
 }
 
+/**
+ * Add all keys from 'b' to 'a'.
+ *
+ * After the operation completes, 'a' contains the union of 'a' and 'b'.
+ */
+template<typename Set> void union_inplace(Set &a, const Set &b)
+{
+  for (const auto item : b) {
+    a.add(item);
+  }
+}
+
+/**
+ * Return the union of 'a' and 'b' as a new Set.
+ *
+ * \note This function cannot be named 'union' because that's a C++ keyword.
+ */
+template<typename Set> [[nodiscard]] Set union_new(const Set &a, const Set &b)
+{
+  Set the_union;
+  union_inplace(the_union, a);
+  union_inplace(the_union, b);
+  return the_union;
+}
+
 }  // namespace blender::set
