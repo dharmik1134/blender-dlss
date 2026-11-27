@@ -632,23 +632,20 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
                                                       eRNAOverrideStatus::DynOverridable);
 
       if (is_dynamic_overridable) {
-        wmOperatorType *ot;
         PointerRNA op_ptr;
         /* Override Operators */
         layout.separator();
 
         if (but->flag & BUT_DYNAMIC_OVERRIDDEN) {
-          ot = WM_operatortype_find("UI_OT_dynamic_override_remove_button", false);
           op_ptr = layout.op(
-              ot,
+              "UI_OT_dynamic_override_remove_button",
               CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Dynamic Override"),
               ICON_NONE,
               wm::OpCallContext::InvokeDefault,
               UI_ITEM_NONE);
         }
         else {
-          ot = WM_operatortype_find("UI_OT_dynamic_override_add_button", false);
-          op_ptr = layout.op(ot,
+          op_ptr = layout.op("UI_OT_dynamic_override_add_button",
                              CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Dynamic Override"),
                              ICON_NONE,
                              wm::OpCallContext::InvokeDefault,
@@ -930,22 +927,19 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
     }
 
     if (is_dynamic_overridable) {
-      wmOperatorType *ot;
       PointerRNA op_ptr;
       /* Override Operators */
       layout.separator();
 
       if (but->flag & BUT_DYNAMIC_OVERRIDDEN) {
-        ot = WM_operatortype_find("UI_OT_dynamic_override_remove_button", false);
-        op_ptr = layout.op(ot,
+        op_ptr = layout.op("UI_OT_dynamic_override_remove_button",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Remove Dynamic Override"),
                            ICON_NONE,
                            wm::OpCallContext::InvokeDefault,
                            UI_ITEM_NONE);
       }
       else {
-        ot = WM_operatortype_find("UI_OT_dynamic_override_add_button", false);
-        op_ptr = layout.op(ot,
+        op_ptr = layout.op("UI_OT_dynamic_override_add_button",
                            CTX_IFACE_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Add Dynamic Override"),
                            ICON_NONE,
                            wm::OpCallContext::InvokeDefault,

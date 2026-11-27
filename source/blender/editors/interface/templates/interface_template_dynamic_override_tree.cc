@@ -39,6 +39,10 @@ using namespace blender::bke::dynoverride;
 class RNAPathViewItem;
 
 class DynamicOverrideTreeView : public AbstractTreeView {
+  Layout &context_layout_;
+  DynamicOverride &dynoverride_;
+  bool is_simple_;
+
  public:
   explicit DynamicOverrideTreeView(Layout &context_layout,
                                    DynamicOverride &dynoverride,
@@ -58,10 +62,6 @@ class DynamicOverrideTreeView : public AbstractTreeView {
 
  private:
   void build_tree_rule(TreeViewOrItem &parent, DynamicOverrideRule &rule);
-
-  Layout &context_layout_;
-  DynamicOverride &dynoverride_;
-  bool is_simple_;
 };
 
 class DynamicOverrideDropTarget : public TreeViewItemDropTarget {
@@ -186,6 +186,15 @@ class DynamicOverrideItemDragController : public AbstractViewItemDragController 
  * Item representing one dynoverride rule.
  */
 class RuleViewItem : public AbstractTreeViewItem {
+  Layout &context_layout_;
+  DynamicOverride &dynoverride_;
+  DynamicOverrideRule &rule_;
+
+  bool is_simple_;
+
+  /* Map allowing to group all properties by the items in their RNA path. */
+  Map<const ParsedRNAPathRef, RNAPathViewItem *> rna_path_items_;
+
  public:
   RuleViewItem(Layout &context_layout,
                DynamicOverride &dynoverride,
@@ -241,15 +250,6 @@ class RuleViewItem : public AbstractTreeViewItem {
   void build_tree_rule_property(TreeViewOrItem &parent, DynamicOverrideRuleProperty &property);
 
  private:
-  Layout &context_layout_;
-  DynamicOverride &dynoverride_;
-  DynamicOverrideRule &rule_;
-
-  bool is_simple_;
-
-  /* Map allowing to group all properties by the items in their RNA path. */
-  Map<const ParsedRNAPathRef, RNAPathViewItem *> rna_path_items_;
-
   void build_rule_name(Layout &row)
   {
     uiItemL_ex(&row, rule_.name, ICON_NONE, false, false);
@@ -281,7 +281,7 @@ class RuleViewItem : public AbstractTreeViewItem {
                                                                          ICON_CHECKBOX_HLT);
 
     if (!is_simple_) {
-      PointerRNA op_data = sub_butts.op("UI_OT_dynoverride_remove_rule", "", ICON_X);
+      PointerRNA op_data = sub_butts.op("SCENE_OT_dynoverride_remove_rule", "", ICON_X);
       RNA_int_set(&op_data, "session_uid", int(dynoverride_.id.session_uid));
       RNA_string_set(&op_data, "rule_name", rule_.name);
     }
@@ -294,6 +294,14 @@ class RuleViewItem : public AbstractTreeViewItem {
  * Never a tree leaf.
  */
 class RNAPathViewItem : public AbstractTreeViewItem {
+  Layout &context_layout_;
+  DynamicOverride &dynoverride_;
+  DynamicOverrideRule &rule_;
+  const ParsedRNAPathRef rna_parsed_path_;
+  const std::string rna_path_;
+
+  bool is_simple_;
+
  public:
   RNAPathViewItem(Layout &context_layout,
                   DynamicOverride &dynoverride,
@@ -338,14 +346,6 @@ class RNAPathViewItem : public AbstractTreeViewItem {
   }
 
  private:
-  Layout &context_layout_;
-  DynamicOverride &dynoverride_;
-  DynamicOverrideRule &rule_;
-  const ParsedRNAPathRef rna_parsed_path_;
-  const std::string rna_path_;
-
-  bool is_simple_;
-
   void build_rnapath_item_name(Layout &row)
   {
     uiItemL_ex(&row, label_, ICON_NONE, false, false);
@@ -365,13 +365,13 @@ class RNAPathViewItem : public AbstractTreeViewItem {
           return bool(p->flag & DynamicOverrideRulePropertyFlag::IsMuted);
         });
     const int icon = is_all_muted ? ICON_CHECKBOX_DEHLT : ICON_CHECKBOX_HLT;
-    PointerRNA op_data = sub_butts.op("UI_OT_dynoverride_toggle_mute_rule_property", "", icon);
+    PointerRNA op_data = sub_butts.op("SCENE_OT_dynoverride_toggle_mute_rule_property", "", icon);
     RNA_int_set(&op_data, "session_uid", int(dynoverride_.id.session_uid));
     RNA_string_set(&op_data, "rule_name", rule_.name);
     RNA_string_set(&op_data, "property_rna_path", rna_path_.c_str());
 
     if (!is_simple_) {
-      op_data = sub_butts.op("UI_OT_dynoverride_remove_rule_property", "", ICON_X);
+      op_data = sub_butts.op("SCENE_OT_dynoverride_remove_rule_property", "", ICON_X);
       RNA_int_set(&op_data, "session_uid", int(dynoverride_.id.session_uid));
       RNA_string_set(&op_data, "rule_name", rule_.name);
       RNA_string_set(&op_data, "property_rna_path", rna_path_.c_str());
@@ -385,6 +385,14 @@ class RNAPathViewItem : public AbstractTreeViewItem {
  * Always a tree leaf currently.
  */
 class PropertyViewItem : public AbstractTreeViewItem {
+  Layout &context_layout_;
+  DynamicOverride &dynoverride_;
+  DynamicOverrideRule &rule_;
+  DynamicOverrideRuleProperty &property_;
+
+  bool is_simple_;
+  bool is_rna_path_invalid_;
+
  public:
   PropertyViewItem(Layout &context_layout,
                    DynamicOverride &dynoverride,
@@ -434,14 +442,6 @@ class PropertyViewItem : public AbstractTreeViewItem {
   }
 
  private:
-  Layout &context_layout_;
-  DynamicOverride &dynoverride_;
-  DynamicOverrideRule &rule_;
-  DynamicOverrideRuleProperty &property_;
-
-  bool is_simple_;
-  bool is_rna_path_invalid_;
-
   void build_property_name(Layout &row)
   {
     if (is_rna_path_invalid_) {
@@ -474,7 +474,7 @@ class PropertyViewItem : public AbstractTreeViewItem {
                        ICON_CHECKBOX_HLT);
 
     if (!is_simple_) {
-      PointerRNA op_data = sub_butts.op("UI_OT_dynoverride_remove_rule_property", "", ICON_X);
+      PointerRNA op_data = sub_butts.op("SCENE_OT_dynoverride_remove_rule_property", "", ICON_X);
       RNA_int_set(&op_data, "session_uid", int(dynoverride_.id.session_uid));
       RNA_string_set(&op_data, "rule_name", rule_.name);
       RNA_string_set(&op_data, "property_rna_path", property_.rna_path);
@@ -599,13 +599,13 @@ static void tree_view_buttons(Layout &layout, Layout &context_layout, DynamicOve
 
     DynamicOverrideRuleProperty &property = *rule_prop_ptr->data_as<DynamicOverrideRuleProperty>();
 
-    PointerRNA op_data = layout.op("UI_OT_dynoverride_remove_rule_property", "", ICON_REMOVE);
+    PointerRNA op_data = layout.op("SCENE_OT_dynoverride_remove_rule_property", "", ICON_REMOVE);
     RNA_int_set(&op_data, "session_uid", int(dynoverride.id.session_uid));
     RNA_string_set(&op_data, "rule_name", rule.name);
     RNA_string_set(&op_data, "property_rna_path", property.rna_path);
   }
   else {
-    PointerRNA op_data = layout.op("UI_OT_dynoverride_remove_rule", "", ICON_REMOVE);
+    PointerRNA op_data = layout.op("SCENE_OT_dynoverride_remove_rule", "", ICON_REMOVE);
     if (rule.type == DynamicOverrideRuleType::IDData &&
         rule.target_filter.type == DynamicOverrideRuleTargetFilterType::IDSingle)
     {

@@ -1,9 +1,9 @@
-/* SPDX-FileCopyrightText: 2004 Blender Authors
+/* SPDX-FileCopyrightText: 2026 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /** \file
- * \ingroup edundo
+ * \ingroup ed_dynoverride
  */
 
 #include "CLG_log.h"
@@ -61,13 +61,13 @@ static wmOperatorStatus dynoverride_remove_rule_exec(bContext *C, wmOperator *op
   return OPERATOR_FINISHED;
 }
 
-static void UI_OT_dynoverride_remove_rule(wmOperatorType *ot)
+static void SCENE_OT_dynoverride_remove_rule(wmOperatorType *ot)
 {
   PropertyRNA *prop;
 
   /* identifiers */
-  ot->name = "Remove DynamicOverride Rule";
-  ot->idname = "UI_OT_dynoverride_remove_rule";
+  ot->name = "Remove Dynamic Override Rule";
+  ot->idname = "SCENE_OT_dynoverride_remove_rule";
   ot->description = "Remove the given rule from the given Dynamic Override data-block";
 
   /* callbacks */
@@ -82,8 +82,8 @@ static void UI_OT_dynoverride_remove_rule(wmOperatorType *ot)
                      0,
                      INT32_MIN,
                      INT32_MAX,
-                     "Session UUID",
-                     "Session UUID of the dynamic override to remove the rule from",
+                     "Session UID",
+                     "Session UID of the dynamic override to remove the rule from",
                      INT32_MIN,
                      INT32_MAX);
   RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
@@ -136,13 +136,13 @@ static wmOperatorStatus dynoverride_remove_rule_property_exec(bContext *C, wmOpe
   return OPERATOR_FINISHED;
 }
 
-static void UI_OT_dynoverride_remove_rule_property(wmOperatorType *ot)
+static void SCENE_OT_dynoverride_remove_rule_property(wmOperatorType *ot)
 {
   PropertyRNA *prop;
 
   /* identifiers */
-  ot->name = "Remove DynamicOverride Rule Property";
-  ot->idname = "UI_OT_dynoverride_remove_rule_property";
+  ot->name = "Remove Dynamic Override Rule Property";
+  ot->idname = "SCENE_OT_dynoverride_remove_rule_property";
   ot->description =
       "Remove the given property (or all properties matching the partial given RNA path) from the "
       "given rule from the given Dynamic Override data-block";
@@ -159,8 +159,8 @@ static void UI_OT_dynoverride_remove_rule_property(wmOperatorType *ot)
                      0,
                      INT32_MIN,
                      INT32_MAX,
-                     "Session UUID",
-                     "Session UUID of the dynamic override to remove the rule from",
+                     "Session UID",
+                     "Session UID of the dynamic override to remove the rule from",
                      INT32_MIN,
                      INT32_MAX);
   RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
@@ -234,13 +234,13 @@ static wmOperatorStatus dynoverride_toggle_mute_rule_property_exec(bContext *C, 
   return OPERATOR_FINISHED;
 }
 
-static void UI_OT_dynoverride_toggle_mute_rule_property(wmOperatorType *ot)
+static void SCENE_OT_dynoverride_toggle_mute_rule_property(wmOperatorType *ot)
 {
   PropertyRNA *prop;
 
   /* identifiers */
-  ot->name = "(Un)mute DynamicOverride Rule Property";
-  ot->idname = "UI_OT_dynoverride_toggle_mute_rule_property";
+  ot->name = "(Un)mute Dynamic Override Rule Property";
+  ot->idname = "SCENE_OT_dynoverride_toggle_mute_rule_property";
   ot->description =
       "Mute or unmute the given property (or all properties matching the partial given RNA path) "
       "from the given rule from the given Dynamic Override data-block";
@@ -257,8 +257,8 @@ static void UI_OT_dynoverride_toggle_mute_rule_property(wmOperatorType *ot)
                      0,
                      INT32_MIN,
                      INT32_MAX,
-                     "Session UUID",
-                     "Session UUID of the dynamic override to mute the rule from",
+                     "Session UID",
+                     "Session UID of the dynamic override to mute the rule from",
                      INT32_MIN,
                      INT32_MAX);
   RNA_def_property_flag(prop, PROP_SKIP_SAVE | PROP_HIDDEN);
@@ -280,9 +280,9 @@ static void UI_OT_dynoverride_toggle_mute_rule_property(wmOperatorType *ot)
 
 void operatortypes_dynamic_override()
 {
-  WM_operatortype_append(UI_OT_dynoverride_remove_rule);
-  WM_operatortype_append(UI_OT_dynoverride_remove_rule_property);
-  WM_operatortype_append(UI_OT_dynoverride_toggle_mute_rule_property);
+  WM_operatortype_append(SCENE_OT_dynoverride_remove_rule);
+  WM_operatortype_append(SCENE_OT_dynoverride_remove_rule_property);
+  WM_operatortype_append(SCENE_OT_dynoverride_toggle_mute_rule_property);
 }
 
 }  // namespace ui

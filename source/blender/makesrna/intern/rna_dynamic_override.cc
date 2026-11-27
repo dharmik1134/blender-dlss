@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2023 Blender Authors
+/* SPDX-FileCopyrightText: 2026 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -487,7 +487,7 @@ static void rna_def_dynamic_override_rule_target_filter_single_id(BlenderRNA *br
   prop = RNA_def_property(srna, "id_type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_items(prop, rna_enum_id_type_items);
   RNA_def_property_ui_text(
-      prop, "ID Type", "Type of data-block that can be used as target by this rule");
+      prop, "Data-Block Type", "Type of data-block that can be used as target by this rule");
   RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_ID_ID);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   // RNA_def_property_enum_default(prop, ID_OB);
@@ -495,7 +495,8 @@ static void rna_def_dynamic_override_rule_target_filter_single_id(BlenderRNA *br
   //     prop, nullptr, "rna_DynamicOverrideRuleTargetFilterIDSingle_id_type__set", nullptr);
   // RNA_def_property_update(prop, 0, "rna_DynamicOverrideRuleTargetFilter_relations__update");
 
-  prop = RNA_def_pointer(srna, "target_id", "ID", "Target ID", "Data-block affected by this rule");
+  prop = RNA_def_pointer(
+      srna, "target_id", "ID", "Target Data-Block", "Data-block affected by this rule");
   RNA_def_property_pointer_funcs(prop,
                                  nullptr,
                                  "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__set",
@@ -767,7 +768,8 @@ static void rna_def_dynamic_override_rules(BlenderRNA *brna, PropertyRNA *cprop)
       "Newly created dynamic override rule for the given target ID, or the matching existing one");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
   RNA_def_function_return(func, parm);
-  parm = RNA_def_pointer(func, "target_id", "ID", "Target ID", "Data-block affected by the rule");
+  parm = RNA_def_pointer(
+      func, "target_id", "ID", "Target Data-Block", "Data-block affected by the rule");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 
   func = RNA_def_function(srna, "remove", "rna_DynamicOverride_rule_remove");
