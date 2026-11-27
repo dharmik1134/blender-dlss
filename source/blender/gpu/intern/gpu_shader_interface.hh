@@ -62,7 +62,7 @@ class ShaderInterface {
   static std::atomic<Key> next_uid_;
 
   /**
-   * Flat array. In this order: Attributes, Ubos, Uniforms, SSBOs, TLASes,
+   * Flat array. In this order: Attributes, UBOs, Uniforms, SSBOs, TLASes,
    * Buffer Descriptor Arrays, Constants.
    */
   ShaderInput *inputs_ = nullptr;
