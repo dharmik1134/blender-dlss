@@ -13,6 +13,7 @@
 #include "UI_resources.hh"
 
 #include "NOD_inverse_eval_params.hh"
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_socket_search_link.hh"
 #include "NOD_value_elem_eval.hh"
 
@@ -74,9 +75,10 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
   }
 }
 
-static const mf::MultiFunction *get_multi_function(const bNode &bnode)
+static const mf::MultiFunction *get_boolean_math_multi_function(
+    const NodeBooleanMathOperation operation)
 {
-  switch (bnode.custom1) {
+  switch (operation) {
     case NODE_BOOLEAN_MATH_AND:
       return &fn::multi_function::registry::lookup("bool && bool"_ustr);
     case NODE_BOOLEAN_MATH_OR:
@@ -99,6 +101,11 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
 
   BLI_assert_unreachable();
   return nullptr;
+}
+
+static const mf::MultiFunction *get_multi_function(const bNode &bnode)
+{
+  return get_boolean_math_multi_function(NodeBooleanMathOperation(bnode.custom1));
 }
 
 static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
@@ -230,3 +237,35 @@ static void node_register()
 NOD_REGISTER_NODE(node_register)
 
 }  // namespace blender::nodes::node_fn_boolean_math_cc
+
+namespace blender::nodes::gpu_field {
+
+void add_boolean_math_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using namespace node_fn_boolean_math_cc;
+
+  constexpr NodeBooleanMathOperation operations[] = {
+      NODE_BOOLEAN_MATH_AND,
+      NODE_BOOLEAN_MATH_OR,
+      NODE_BOOLEAN_MATH_NOT,
+      NODE_BOOLEAN_MATH_NAND,
+      NODE_BOOLEAN_MATH_NOR,
+      NODE_BOOLEAN_MATH_XNOR,
+      NODE_BOOLEAN_MATH_XOR,
+      NODE_BOOLEAN_MATH_IMPLY,
+      NODE_BOOLEAN_MATH_NIMPLY,
+  };
+
+  for (const NodeBooleanMathOperation op : operations) {
+    const mf::MultiFunction &fn = *get_boolean_math_multi_function(op);
+    Vector<ShaderFunctionCall::Input> inputs = {
+        ShaderFunctionCall::parameter(0, GPU_BOOL),
+    };
+    if (op != NODE_BOOLEAN_MATH_NOT) {
+      inputs.append(ShaderFunctionCall::parameter(1, GPU_BOOL));
+    }
+    builder.add(fn, ShaderFunctionCall{gpu_shader_get_name(op), std::move(inputs), {{GPU_BOOL, 0}}});
+  }
+}
+
+}  // namespace blender::nodes::gpu_field
