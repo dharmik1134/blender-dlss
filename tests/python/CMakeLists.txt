@@ -992,6 +992,7 @@ if((WITH_CYCLES OR WITH_GPU_RENDER_TESTS) AND TEST_SRC_DIR_EXISTS)
     sss
     texture
     transparency
+    openpbr
   )
 
   set(workbench_tests

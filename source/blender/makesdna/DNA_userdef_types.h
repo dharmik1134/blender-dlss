@@ -917,8 +917,10 @@ struct UserDef_Experimental {
    */
   char use_remote_asset_libraries = 1;
   /** Enable Dynamic Override handling. See also #132565. */
-  char use_dynamic_overrides = 1;
-  char _pad[3] = {};
+  char use_dynamic_overrides = 0;
+
+  char use_new_datablock_id_selector = 0;
+  char _pad[2] = {};
 };
 
 #define USER_EXPERIMENTAL_TEST(userdef, member) (((userdef)->experimental).member)

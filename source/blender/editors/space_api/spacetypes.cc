@@ -124,6 +124,7 @@ void ED_spacetypes_init()
 
   ui::ED_operatortypes_view2d();
   ui::operatortypes_ui();
+  ui::menutypes_ui();
 
   ui::operatortypes_dynamic_override();
 
