@@ -125,7 +125,6 @@ struct RenderEngineType {
                     struct Depsgraph *depsgraph);
   void (*view_pause)(struct RenderEngine *engine, const struct bContext *context);
   void (*view_resume)(struct RenderEngine *engine, const struct bContext *context);
-  /* view_use_backface_culling's engine argument is nullptr for internal engines */
   eRenderEngineUseBackfaceCulling (*view_use_backface_culling)(struct RenderEngine *engine,
                                                                Scene *scene);
 
