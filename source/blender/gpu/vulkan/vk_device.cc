@@ -88,10 +88,12 @@ void VKWorkarounds::log() const
              "Activated workarounds\n"
              " - [%c] Not 16/32 bit aligned image formats\n"
              " - [%c] Static viewport & scissor state\n"
-             " - [%c] No texture pool",
+             " - [%c] No texture pool\n"
+             " - [%c] Missing sRGB clear conversions",
              not_aligned_pixel_formats ? 'X' : ' ',
              static_viewport_scissor ? 'X' : ' ',
-             GCaps.texture_pool_workaround ? 'X' : ' ');
+             GCaps.texture_pool_workaround ? 'X' : ' ',
+             missing_srgb_clear_conversion ? 'X' : ' ');
 }
 
 void VKDevice::reinit()
@@ -180,7 +182,6 @@ void VKDevice::init(GHOST_IContext *ghost_context)
   debug::object_label(vk_handle(), "LogicalDevice");
   debug::object_label(vk_queue_, "GenericQueue");
 
-  resources.use_dynamic_rendering_local_read = extensions_.dynamic_rendering_local_read;
   orphaned_data.timeline_ = 0;
 
   init_submission_thread();

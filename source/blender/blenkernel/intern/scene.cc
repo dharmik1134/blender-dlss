@@ -866,6 +866,17 @@ static bool strip_foreach_member_id_cb(Strip *strip, void *user_data)
   return true;
 }
 
+static void scene_foreach_embedded_id(ID *id, IDTypeForeachEmbeddedIDFunctionCallback fn)
+{
+  Scene *scene = id_cast<Scene *>(id);
+  /* Only used in files. When there is a compositing node group, the node tree was written for
+   * forward compatibility only and is ignored, see #scene_blend_read_data. */
+  if (scene->compositing_node_group == nullptr) {
+    fn(reinterpret_cast<ID **>(&scene->nodetree), ID_NT, "node_tree");
+  }
+  fn(reinterpret_cast<ID **>(&scene->master_collection), ID_GR, "collection");
+}
+
 static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   Scene *scene = reinterpret_cast<Scene *>(id);
@@ -1076,6 +1087,7 @@ static void scene_blend_write_compositor_forward_compat(Scene &scene,
   temp_nodetree_copy->id.flag |= ID_FLAG_EMBEDDED_DATA;
   temp_nodetree_copy->owner_id = &scene.id;
   bke::id::id_lib_set(temp_nodetree_copy->id, scene.id.lib);
+  BKE_libblock_owner_bmain_set(temp_nodetree_copy->id, scene.id.owner_bmain_for_write(), false);
   /* Set deprecated chunksize for forward compatibility. */
   temp_nodetree_copy->chunksize = 256;
 
@@ -1363,6 +1375,13 @@ static void link_recurs_seq(BlendDataReader *reader, ListBaseT<Strip> *lb)
 static void scene_blend_read_data(BlendDataReader *reader, ID *id)
 {
   Scene *sce = id_cast<Scene *>(id);
+
+  if (sce->compositing_node_group) {
+    /* The blend file was created by a version that wrote the compositing node group as its own
+     * ID data-block. Since `scene->nodetree` was written for forward compatibility only, it was
+     * not read and can be ignored. */
+    sce->nodetree = nullptr;
+  }
 
   sce->depsgraph_hash = nullptr;
   sce->fps_info = nullptr;
@@ -1667,6 +1686,7 @@ IDTypeInfo IDType_ID_SCE = {
     .foreach_working_space_color = scene_foreach_working_space_color,
     .foreach_asset_weak_reference = scene_foreach_asset_weak_reference,
     .owner_pointer_get = nullptr,
+    .foreach_embedded_id = scene_foreach_embedded_id,
 
     .blend_write = scene_blend_write,
     .blend_read_data = scene_blend_read_data,
@@ -2728,7 +2748,7 @@ static void prepare_mesh_for_viewport_render(Main *bmain,
     {
       if (check_rendered_viewport_visible(bmain)) {
         Mesh *mesh = id_cast<Mesh *>(obedit->data);
-        BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
+        BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
         BMeshToMeshParams params{};
         params.calc_object_remap = true;
         params.update_shapekey_indices = true;
@@ -2737,31 +2757,26 @@ static void prepare_mesh_for_viewport_render(Main *bmain,
       }
     }
   }
-
-  /* Same for the dynamic topology sculpt BMesh. */
-  Object *ob_sculpt = BKE_view_layer_active_object_get(view_layer);
-  if (ob_sculpt && (ob_sculpt->mode & OB_MODE_SCULPT) && ob_sculpt->runtime->sculpt_session &&
-      ob_sculpt->runtime->sculpt_session->bm && (ob_sculpt->id.recalc & ID_RECALC_GEOMETRY))
-  {
-    if (check_rendered_viewport_visible(bmain)) {
-      BKE_sculptsession_bm_to_me(ob_sculpt);
-    }
-  }
 }
 
 void BKE_scene_update_sound(Depsgraph *depsgraph, Main *bmain)
 {
   Scene *scene = DEG_get_evaluated_scene(depsgraph);
   const int recalc = scene->id.recalc;
+  const bool volume_update_needed = (recalc & ID_RECALC_AUDIO_VOLUME) != 0 ||
+                                    scene->runtime->audio.volume_update_needed;
   BKE_sound_ensure_scene(scene);
+  BKE_sound_discard_outdated_audio_animation(bmain, depsgraph);
   if (recalc & ID_RECALC_FRAME_CHANGE) {
     BKE_sound_seek_scene(bmain, scene);
   }
   if (recalc & ID_RECALC_AUDIO_FPS) {
     BKE_sound_update_fps(bmain, scene);
   }
-  if (recalc & ID_RECALC_AUDIO_VOLUME) {
-    BKE_sound_set_scene_volume(scene, scene->audio.volume);
+  if (volume_update_needed) {
+    BKE_sound_set_scene_volume_at_frame(
+        scene, BKE_sound_scene_audio_frame(depsgraph, scene), scene->audio.volume);
+    scene->runtime->audio.volume_update_needed = false;
   }
   if (recalc & ID_RECALC_AUDIO_MUTE) {
     const bool is_mute = (DEG_get_mode(depsgraph) == DAG_EVAL_VIEWPORT) &&
@@ -2777,9 +2792,7 @@ void BKE_scene_update_sound(Depsgraph *depsgraph, Main *bmain)
 void BKE_scene_update_tag_audio_volume(Depsgraph * /*depsgraph*/, Scene *scene)
 {
   BLI_assert(DEG_is_evaluated(scene));
-  /* The volume is actually updated in BKE_scene_update_sound(), from either
-   * scene_graph_update_tagged() or from BKE_scene_graph_update_for_newframe(). */
-  scene->id.recalc |= ID_RECALC_AUDIO_VOLUME;
+  scene->runtime->audio.volume_update_needed = true;
 }
 
 /* TODO(sergey): This actually should become view_layer_graph or so.
