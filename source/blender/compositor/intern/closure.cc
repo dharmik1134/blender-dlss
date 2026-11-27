@@ -85,8 +85,8 @@ void Closure::delete_self()
     result->release();
     MEM_delete(result);
   }
-  if (owned_tree) {
-    BKE_id_free(nullptr, &owned_tree->id);
+  if (this->owned_tree) {
+    BKE_id_free(nullptr, &this->owned_tree->id);
   }
   MEM_delete(this);
 }
