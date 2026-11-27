@@ -1652,59 +1652,8 @@ static void std_node_socket_interface_draw(ID *id,
       col->prop(&ptr, "closure_type", DEFAULT_FLAGS, IFACE_("Subtype"), ICON_NONE);
       const bNodeSocketValueClosure &socket_data = *static_cast<bNodeSocketValueClosure *>(
           interface_socket->socket_data);
-      switch (ClosureSocketValueType(socket_data.type)) {
-        case ClosureSocketValueType::None: {
-          break;
-        }
-        case ClosureSocketValueType::FloatCurve: {
-          if (socket_data.curve_mapping) {
-            ui::Layout &col = layout->column(false);
-            ui::template_curve_mapping(&col,
-                                       &ptr,
-                                       "curve_mapping",
-                                       ui::CurveMappingLabels::None,
-                                       false,
-                                       false,
-                                       false,
-                                       false,
-                                       false);
-          }
-          break;
-        }
-        case ClosureSocketValueType::VectorCurves: {
-          if (socket_data.curve_mapping) {
-            ui::Layout &col = layout->column(false);
-            ui::template_curve_mapping(&col,
-                                       &ptr,
-                                       "curve_mapping",
-                                       ui::CurveMappingLabels::XYZ,
-                                       false,
-                                       false,
-                                       false,
-                                       false,
-                                       false);
-          }
-          break;
-        }
-        case ClosureSocketValueType::RGBCurves: {
-          ui::Layout &col = layout->column(false);
-          ui::template_curve_mapping(&col,
-                                     &ptr,
-                                     "curve_mapping",
-                                     ui::CurveMappingLabels::CRGB,
-                                     false,
-                                     false,
-                                     false,
-                                     false,
-                                     false);
-          break;
-        }
-        case ClosureSocketValueType::ColorRamp: {
-          ui::Layout &col = layout->column(false);
-          ui::template_color_ramp(&col, &ptr, "color_ramp", false);
-          break;
-        }
-      }
+      nodes::draw_builtin_closure_value(
+          layout->column(false), ptr, ClosureSocketValueType(socket_data.type), false, "");
       break;
     }
     case SOCK_SHADER:
