@@ -116,7 +116,9 @@ class GList {
   };
 
   /**
-   * Values stored in a GPU buffer, see #GPUArrayOwner for how they are stored.
+   * Values stored in a GPU buffer, see #GPUArrayOwner for how they are stored. Boolean lists use
+   * 32-bit integers (`SINT_32`, 0 or 1) in the GPU buffer and unpack to 1-byte `bool` on CPU
+   * readback.
    *
    * Copies of the list share the buffer, also when the #GList itself is mutable.
    *

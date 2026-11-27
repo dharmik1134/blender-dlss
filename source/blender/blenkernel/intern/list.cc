@@ -89,15 +89,27 @@ static bool gpu_buffer_matches_type(const gpu::VertBuf &buffer, const CPPType &t
     return false;
   }
   const GPUVertFormat &format = *GPU_vertbuf_get_format(&buffer);
-  if (!format.packed || format.deinterleaved || format.stride != type.size) {
+  if (!format.packed || format.deinterleaved) {
     return false;
   }
-  int64_t attributes_size = 0;
-  for (const int i : IndexRange(format.attr_len)) {
-    attributes_size += format.attrs[i].type.size();
+  if (type.is<bool>()) {
+    if (format.attr_len != 1 || format.stride != sizeof(int32_t) ||
+        format.attrs[0].type.format != gpu::VertAttrType::SINT_32)
+    {
+      return false;
+    }
   }
-  if (attributes_size != format.stride) {
-    return false;
+  else {
+    if (format.stride != type.size) {
+      return false;
+    }
+    int64_t attributes_size = 0;
+    for (const int i : IndexRange(format.attr_len)) {
+      attributes_size += format.attrs[i].type.size();
+    }
+    if (attributes_size != format.stride) {
+      return false;
+    }
   }
   const uint vertex_len = GPU_vertbuf_get_vertex_len(&buffer);
   return vertex_len > 0 && GPU_vertbuf_get_vertex_alloc(&buffer) == vertex_len;
@@ -168,7 +180,17 @@ static bool read_gpu_values(const gpu::VertBuf &buffer, const GMutableSpan r_val
     CLOG_FATAL(&LOG, "No GPU context available to read list values from the GPU");
     return false;
   }
-  if (!GPU_vertbuf_read(&buffer, r_values.data())) {
+  if (r_values.type().is<bool>()) {
+    Array<int32_t> gpu_values(r_values.size(), NoInitialization());
+    if (!GPU_vertbuf_read(&buffer, gpu_values.data())) {
+      return false;
+    }
+    MutableSpan<bool> dst = r_values.typed<bool>();
+    for (const int64_t i : dst.index_range()) {
+      dst[i] = gpu_values[i] != 0;
+    }
+  }
+  else if (!GPU_vertbuf_read(&buffer, r_values.data())) {
     return false;
   }
   CLOG_DEBUG(&LOG,
