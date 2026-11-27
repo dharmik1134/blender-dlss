@@ -52,6 +52,13 @@ class UnitsTesting(unittest.TestCase):
 
         ('METRIC', 'LENGTH', "", "~ + - 32m", ~+-32),
         ('METRIC', 'LENGTH', "", "- + ~ 32m", -+~32),
+
+        # Units that don't depend on the scene are supported without a unit system.
+        ('NONE', 'CAMERA', "", "3.5cm", 35.0),
+        ('NONE', 'WAVELENGTH', "", "0.5um", 500.0),
+        ('NONE', 'COLOR_TEMPERATURE', "", "6500K", 6500.0),
+        ('NONE', 'FREQUENCY', "", "1kHz", 1000.0),
+        ('NONE', 'WAVELENGTH_UM', "", "2um", 2.0),
     )
 
     # From 'internal' Blender value to user-friendly printing
@@ -81,6 +88,13 @@ class UnitsTesting(unittest.TestCase):
         ('METRIC', 'LENGTH', -7, True, False, 0, "0.000000 m"),
         ('METRIC', 'LENGTH', -3, False, False, 0.001004, "1.004 mm"),
         ('METRIC', 'LENGTH', -3, False, False, 0.0005, "0.500 mm"),
+
+        # Units that don't depend on the scene are supported without a unit system.
+        ('NONE', 'CAMERA', 3, False, False, 50.0, "50 mm"),
+        ('NONE', 'WAVELENGTH', 3, False, False, 500.0, "500 nm"),
+        ('NONE', 'COLOR_TEMPERATURE', 3, False, False, 6500.0, "6500 K"),
+        ('NONE', 'FREQUENCY', 3, False, False, 440.0, "440 Hz"),
+        ('NONE', 'WAVELENGTH_UM', 3, False, False, 1.5, "1.5 µm"),
     )
 
     def test_units_inputs(self):
