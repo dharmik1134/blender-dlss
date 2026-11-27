@@ -382,9 +382,6 @@ static bool blf_glyphslot_to_curves(const FT_GlyphSlot glyph,
                                     float *r_advance,
                                     rctf *r_bounds)
 {
-  std::scoped_lock lock(ft_lib_mutex);
-
-  FT_GlyphSlot glyph = blf_glyphslot_ensure_outline(font, unicode, use_fallback);
   if (!glyph) {
     *r_advance = 0.0f;
     *r_bounds = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -410,6 +407,8 @@ bool blf_character_to_curves(FontBLF *font,
                              float *r_advance,
                              rctf *r_bounds)
 {
+  std::scoped_lock lock(ft_lib_mutex);
+
   FT_GlyphSlot glyph = blf_glyphslot_ensure_outline(font, unicode, use_fallback);
   return blf_glyphslot_to_curves(glyph, nurbsbase, scale, r_advance, r_bounds);
 }
@@ -421,6 +420,8 @@ bool blf_glyph_to_curves(FontBLF *font,
                          float *r_advance,
                          rctf *r_bounds)
 {
+  std::scoped_lock lock(ft_lib_mutex);
+
   FT_GlyphSlot glyph = nullptr;
   if (glyph_index && blf_ensure_face(font)) {
     glyph = blf_glyph_render_outline(font, font, glyph_index, 0, 0);
