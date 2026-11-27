@@ -262,6 +262,9 @@ void draw_builtin_closure_value_panel(const bContext &C,
                                       const ClosureSocketValueType type,
                                       const StringRef label)
 {
+  if (type == ClosureSocketValueType::None) {
+    return;
+  }
   ui::PanelLayout panel = layout.panel_prop(&C, &ptr, expanded_prop);
   if (!panel.header) {
     return;
