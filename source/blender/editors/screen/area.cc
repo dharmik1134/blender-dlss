@@ -702,7 +702,9 @@ void ED_region_activate_rna_prop(bContext *C,
 
   if (region->flag & RGN_FLAG_HIDDEN) {
     ScrArea *area = CTX_wm_area(C);
-    ED_region_toggle_hidden(C, area, region);
+    if (area != nullptr) {
+      ED_region_toggle_hidden(C, area, region);
+    }
   }
   ED_region_tag_redraw(region);
 }
@@ -2595,9 +2597,7 @@ void ED_region_visibility_change_update(bContext *C, ScrArea *area, ARegion *reg
 
 void region_toggle_hidden(bContext *C, ScrArea *area, ARegion *region, const bool do_fade)
 {
-  if (area == nullptr) {
-    area = CTX_wm_area(C);
-  }
+  BLI_assert(area != nullptr);
 
   region->flag ^= RGN_FLAG_HIDDEN;
 

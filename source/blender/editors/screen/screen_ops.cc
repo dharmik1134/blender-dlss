@@ -6057,7 +6057,7 @@ static wmOperatorStatus region_toggle_exec(bContext *C, wmOperator *op)
     region = CTX_wm_region(C);
   }
 
-  if (region && (region->alignment != RGN_ALIGN_NONE)) {
+  if (region && (region->alignment != RGN_ALIGN_NONE) && area != nullptr) {
     ED_region_toggle_hidden(C, area, region);
   }
   ED_region_tag_redraw(region);
