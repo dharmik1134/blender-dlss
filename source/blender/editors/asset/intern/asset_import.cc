@@ -216,20 +216,6 @@ _result = hashlib.sha256(text.encode('utf-8')).hexdigest()
 #endif
 }
 
-struct IDKey {
-  ID_Type id_type;
-  std::string id_name;
-
-  IDKey(ID *id) : id_type(id->id_type()), id_name(id->name + 2) {}
-
-  auto operator<=>(const IDKey &) const = default;
-
-  uint64_t hash() const
-  {
-    return get_default_hash(id_type, id_name);
-  }
-};
-
 struct IDDependencyFiles {
   /** Simple file dependencies. */
   Set<std::string> files;
@@ -238,14 +224,13 @@ struct IDDependencyFiles {
   Map<std::string, Set<std::string>> expanded_files;
 };
 
-using BlenfileKey = std::string;
-using BlendfileIDDependencyMap = Map<IDKey, IDDependencyFiles>;
+using BlendfileIDDependencyMap = Map<ID *, IDDependencyFiles>;
 
-using BlendfileDependencyMap = Map<BlenfileKey, BlendfileIDDependencyMap>;
+using BlendlibDependencyMap = Map<Library *, BlendfileIDDependencyMap>;
 
-struct BlendfileDependencyMapCBData {
+struct BlendlibDependencyMapCBData {
   std::string library_root;
-  BlendfileDependencyMap *blendfile_dependency_map;
+  BlendlibDependencyMap *blendlib_dependency_map;
 };
 
 static bool foreach_id_path_gater_dependency_files_callback(BPathForeachPathData *bpath_data,
@@ -256,48 +241,34 @@ static bool foreach_id_path_gater_dependency_files_callback(BPathForeachPathData
     return false;
   }
 
-  auto &cb_data = *static_cast<BlendfileDependencyMapCBData *>(bpath_data->user_data);
+  auto &cb_data = *static_cast<BlendlibDependencyMapCBData *>(bpath_data->user_data);
 
   /* Dependency is located outside library files. */
   if (!BLI_path_contains(cb_data.library_root.c_str(), path_src)) {
     return false;
   }
 
-  BlendfileDependencyMap &blendfile_dependency_map = *cb_data.blendfile_dependency_map;
+  BlendlibDependencyMap &blendlib_dependency_map = *cb_data.blendlib_dependency_map;
 
   ID *owner_id = bpath_data->owner_id;
 
-  char relative_path[PATH_MAX];
-  STRNCPY(relative_path, ID_BLEND_PATH(bpath_data->bmain, owner_id));
-  BLI_path_rel(relative_path, cb_data.library_root.c_str());
+  BlendfileIDDependencyMap &blendlib_id_dependencies = blendlib_dependency_map.lookup_as(
+      owner_id->lib);
 
-  BlenfileKey blendfile_key = relative_path;
-
-  BlendfileIDDependencyMap &blendfile_id_dependencies = blendfile_dependency_map.lookup_as(
-      blendfile_key);
-
-  IDDependencyFiles &id_dependencies = blendfile_id_dependencies.lookup_or_add_default(
-      IDKey(owner_id));
-
-  STRNCPY(relative_path, path_src);
-  BLI_path_rel(relative_path, cb_data.library_root.c_str());
+  IDDependencyFiles &id_dependencies = blendlib_id_dependencies.lookup_or_add_default(owner_id);
 
   if (bpath_data->unexpanded_filepath.is_empty()) {
-    id_dependencies.files.add(relative_path);
+    id_dependencies.files.add(path_src);
   }
   else {
-    char unexpanded_filepath[PATH_MAX];
-    STRNCPY(unexpanded_filepath, bpath_data->unexpanded_filepath.data());
-    BLI_path_abs(unexpanded_filepath, ID_BLEND_PATH(bpath_data->bmain, owner_id));
-    BLI_path_rel(unexpanded_filepath, cb_data.library_root.c_str());
-    id_dependencies.expanded_files.lookup_or_add_default(unexpanded_filepath).add(relative_path);
+    id_dependencies.expanded_files.lookup_or_add_default(bpath_data->unexpanded_filepath)
+        .add(path_src);
   }
   return false;
 }
 
 struct LocalizePathCallbackData {
   StringRefNull library_root;
-  StringRefNull localized_library_root;
   Map<std::string, std::string> *file_mapping;
 };
 
@@ -311,34 +282,23 @@ static bool foreach_path_id_localize_path_callback(BPathForeachPathData *bpath_d
 
   auto &localize_data = *static_cast<LocalizePathCallbackData *>(bpath_data->user_data);
   auto &file_mapping = *localize_data.file_mapping;
-
-  char relpath[FILE_MAX];
-  STRNCPY(relpath, path_src);
-  if (BLI_path_contains(localize_data.library_root.c_str(), path_src)) {
-    BLI_path_rel(relpath, localize_data.library_root.c_str());
-  }
-  else if (BLI_path_contains(localize_data.localized_library_root.c_str(), path_src)) {
-    BLI_path_rel(relpath, localize_data.localized_library_root.c_str());
-  }
-  else {
+  if (!BLI_path_contains(localize_data.library_root.c_str(), path_src)) {
     return false;
   }
 
-  std::string *localized_path = file_mapping.lookup_ptr_as(relpath);
+  std::string *localized_path = file_mapping.lookup_ptr_as(path_src);
   if (!localized_path) {
     return false;
   }
   STRNCPY(path_dst, localized_path->c_str());
-  BLI_path_abs(path_dst.data(), localize_data.localized_library_root.c_str());
-  BLI_path_rel(path_dst.data(), BKE_main_blendfile_path(bpath_data->bmain));
   return true;
 }
 
-/** Returns the file dependency map of the `ids` set. Returned file paths in the
- * dependency map would be relative to library root.  */
-static BlendfileDependencyMap map_blendfile_dependency_files(StringRefNull library_root,
-                                                             Set<ID *> ids,
-                                                             Main &bmain)
+/** Returns the file dependency map of the `ids` set. Returned paths in the dependency map would be
+ * absolute.  */
+static BlendlibDependencyMap map_blendfile_dependency_files(StringRefNull library_root,
+                                                            Set<ID *> ids,
+                                                            Main &bmain)
 {
   BPathForeachPathData bpath_data{};
   bpath_data.bmain = &bmain;
@@ -348,38 +308,32 @@ static BlendfileDependencyMap map_blendfile_dependency_files(StringRefNull libra
 
   bpath_data.callback_function = foreach_id_path_gater_dependency_files_callback;
 
-  BlendfileDependencyMap blendfile_dependency_map;
-  BlendfileDependencyMapCBData cb_data;
+  BlendlibDependencyMap blendlib_dependency_map;
+  BlendlibDependencyMapCBData cb_data;
   cb_data.library_root = library_root;
-  cb_data.blendfile_dependency_map = &blendfile_dependency_map;
+  cb_data.blendlib_dependency_map = &blendlib_dependency_map;
   bpath_data.user_data = &cb_data;
 
   for (ID *id : ids) {
-    if (!id->lib) {
-      continue;
-    }
-    char lib_path[PATH_MAX];
-    STRNCPY(lib_path, BKE_main_blendfile_path_from_library(*id->lib));
-    BLI_path_rel(lib_path, library_root.c_str());
-    blendfile_dependency_map.lookup_or_add_default(lib_path);
+    blendlib_dependency_map.lookup_or_add_default(id->lib).add(id, {});
   }
 
   for (ID *id : ids) {
     BKE_bpath_foreach_path_id(&bpath_data, id);
   }
 
-  return blendfile_dependency_map;
+  return blendlib_dependency_map;
 }
 
-/** Returns the file dependency map required to import the asset. Returned file paths in the
- * dependency map would be relative to the owning asset library root.  */
-static BlendfileDependencyMap get_dependency_map_for_id(
+/** Returns the file dependency map required to import the asset. Returned paths in the dependency
+ * map would be absolute  */
+static BlendlibDependencyMap get_dependency_map_for_id(
     Main *bmain, ID *id, const asset_system::AssetRepresentation &asset)
 {
 
   Set<ID *> deps = find_id_dependencies(*bmain, id);
 
-  BlendfileDependencyMap vendfile_dep_map = map_blendfile_dependency_files(
+  BlendlibDependencyMap vendfile_dep_map = map_blendfile_dependency_files(
       asset.owner_asset_library().root_path(), deps, *bmain);
 
   return vendfile_dep_map;
@@ -393,24 +347,20 @@ static std::string localize_asset_files(StringRefNull working_directory,
   int fileflags = G.fileflags;
   G.fileflags |= G_FILE_NO_UI;
 
-  BlendfileDependencyMap blendfile_dep_map = [&]() {
-    Main bmain;
-    ReportList reports = {};
-    /* Link and read dependencies using a temporary Main. */
-    ID *id = WM_file_link_datablock(&bmain,
-                                    nullptr,
-                                    nullptr,
-                                    nullptr,
-                                    blend_path.c_str(),
-                                    asset.get_id_type(),
-                                    asset.get_name().c_str(),
-                                    FILE_LINK,
-                                    &reports);
+  Main import_main;
+  ReportList reports = {};
+  /* Link and read dependencies using a temporary Main. */
+  ID *id = WM_file_link_datablock(&import_main,
+                                  nullptr,
+                                  nullptr,
+                                  nullptr,
+                                  blend_path.c_str(),
+                                  asset.get_id_type(),
+                                  asset.get_name().c_str(),
+                                  FILE_LINK,
+                                  &reports);
 
-    BlendfileDependencyMap blendfile_dep_map = get_dependency_map_for_id(&bmain, id, asset);
-
-    return blendfile_dep_map;
-  }();
+  BlendlibDependencyMap blendlib_dep_map = get_dependency_map_for_id(&import_main, id, asset);
 
   char localized_library_root[PATH_MAX];
   const bUserAssetLibrary *user_asset_lib = asset.owner_asset_library().user_asset_library();
@@ -429,150 +379,96 @@ static std::string localize_asset_files(StringRefNull working_directory,
 
   std::string lib_root = asset.full_library_path();
 
-  const auto copy_localized_file = [&](StringRefNull path,
-                                       StringRefNull encoded_has) -> std::string {
+  const auto localize_path_name = [&](StringRefNull path,
+                                      StringRefNull encoded_hash) -> std::string {
     char localized_path[PATH_MAX];
 
     STRNCPY(localized_path, path.c_str());
     BLI_path_rel(localized_path, library_root.c_str());
     BLI_path_abs(localized_path, localized_library_root);
-    BLI_path_suffix(localized_path, encoded_has.c_str(), "__");
+    BLI_path_suffix(localized_path, encoded_hash.c_str(), "__");
     BLI_file_ensure_parent_dir_exists(localized_path);
-    if (!BLI_exists(localized_path) && BLI_exists(path.c_str())) {
-      BLI_copy(path.c_str(), localized_path);
-    }
     return localized_path;
   };
 
   Map<std::string, std::string> localized_names;
 
-  const auto path_abs_fn = [&](StringRefNull path, StringRefNull base) -> std::string {
-    char abs_path[PATH_MAX];
-    STRNCPY(abs_path, path.c_str());
-    BLI_path_abs(abs_path, base.c_str());
-    return abs_path;
-  };
-
-  const auto path_rel_fn = [&](StringRefNull path, StringRefNull base) -> std::string {
-    char rel_path[PATH_MAX];
-    STRNCPY(rel_path, path.c_str());
-    BLI_path_rel(rel_path, base.c_str());
-    return rel_path;
-  };
-
-  for (const auto &[blend_file, deps_map] : blendfile_dep_map.items()) {
+  for (const auto &[blendlib, deps_map] : blendlib_dep_map.items()) {
 
     /* Copy blender files with localized names into the localized library folder. */
     {
-      std::string blend_file_path = path_abs_fn(blend_file, library_root);
-      if (!BLI_exists(blend_file_path.c_str())) {
+      std::string blendlib_path = BKE_main_blendfile_path_from_library(*blendlib);
+      if (!BLI_exists(blendlib_path.c_str())) {
         continue;
       }
-      std::string blend_file_hash_str = encode_hash_str(
-          file_hash_service.get_hash(blend_file_path, "sha256"));
-      std::string localized_path = copy_localized_file(blend_file_path, blend_file_hash_str);
-      localized_names.add(blend_file, path_rel_fn(localized_path, localized_library_root));
+      std::string encoded_hash_str = encode_hash_str(
+          file_hash_service.get_hash(blendlib_path, "sha256"));
+      std::string localized_path = localize_path_name(blendlib_path, encoded_hash_str);
+
+      localized_names.add(blendlib_path, localized_path);
     }
 
     /* Copy files with localized names into the localized library folder. */
-    for (const auto &[id_dep_key, id_deps] : deps_map.items()) {
-      for (StringRefNull file : id_deps.files) {
-        std::string file_abs = path_abs_fn(file, library_root);
+    for (const auto &[id, id_deps] : deps_map.items()) {
+      for (StringRefNull path : id_deps.files) {
 
-        if (!BLI_exists(file_abs.c_str())) {
+        if (!BLI_exists(path.c_str())) {
           continue;
         }
+        std::string encoded_hash_str = encode_hash_str(file_hash_service.get_hash(path, "sha256"));
+        std::string localized_path = localize_path_name(path, encoded_hash_str);
+        if (!BLI_exists(localized_path.c_str())) {
+          BLI_copy(path.c_str(), localized_path.c_str());
+        }
 
-        std::string encoded_hash_str = encode_hash_str(
-            file_hash_service.get_hash(file_abs, "sha256"));
-        std::string localized_path = copy_localized_file(file_abs, encoded_hash_str);
-        localized_names.add(file, path_rel_fn(localized_path, localized_library_root));
+        localized_names.add(path, localized_path);
       }
 
       /* Copy Expanded paths groups into the localized library folder. Each groupd defines a single
        * localized hash name.  */
       for (const auto &[unexpanded_file, expanded_files] : id_deps.expanded_files.items()) {
-        Vector<std::string> expanded_files_vec;
+        Vector<std::string> expanded_paths_vec;
         for (StringRefNull file : expanded_files) {
-          expanded_files_vec.append(path_abs_fn(file, library_root));
+          expanded_paths_vec.append(file);
         }
 
         /* Skip if any expanded file does not existis. */
-        if (!std::ranges::all_of(expanded_files_vec,
+        if (!std::ranges::all_of(expanded_paths_vec,
                                  [](StringRefNull path) { return BLI_exists(path.c_str()); }))
         {
           continue;
         }
 
         /* Joing expanded files hashes into a single hash string. */
-        std::ranges::sort(expanded_files_vec);
+        std::ranges::sort(expanded_paths_vec);
         std::string group_hash;
-        for (StringRefNull file : expanded_files_vec) {
-          group_hash += file_hash_service.get_hash(file, "sha256");
+        for (StringRefNull path : expanded_paths_vec) {
+          group_hash += file_hash_service.get_hash(path, "sha256");
         }
         std::string encoded_hash_str = encode_hash_str(hash_str(group_hash));
 
-        for (StringRefNull file : expanded_files_vec) {
-          copy_localized_file(file, encoded_hash_str);
+        for (StringRefNull path : expanded_paths_vec) {
+          std::string localized_path = localize_path_name(path, encoded_hash_str);
+          if (!BLI_exists(localized_path.c_str()) && BLI_exists(path.c_str())) {
+            BLI_copy(path.c_str(), localized_path.c_str());
+          }
         }
 
         /* Only the unexpaded path must be rewriten in datablock references. */
-        std::string localized_path = copy_localized_file(
-            path_abs_fn(unexpanded_file, library_root), encoded_hash_str);
-        localized_names.add(unexpanded_file, path_rel_fn(localized_path, localized_library_root));
+        std::string localized_path = localize_path_name(unexpanded_file, encoded_hash_str);
+        localized_names.add(unexpanded_file, localized_path);
       }
     }
   }
-
-  /* Rewrite blender files with the localized paths. */
-  for (const auto &[blend_file, deps_map] : blendfile_dep_map.items()) {
-    const std::string localized_blend_file = path_abs_fn(localized_names.lookup_as(blend_file),
-                                                         localized_library_root);
-
-    if (!BLI_exists(localized_blend_file.c_str())) {
-      continue;
-    }
-    BlendFileReadParams params = {};
-    params.is_startup = false;
-    params.is_factory_settings = false;
-
-    BlendFileReadReport reports = {};
-
-    BlendFileData *localized_file = BKE_blendfile_read(
-        path_abs_fn(blend_file, library_root).c_str(), &params, &reports);
-
-    Main *main = localized_file->main;
-
-    for (Library &lib : main->libraries) {
-      const std::string lib_path = path_rel_fn(BKE_main_blendfile_path_from_library(lib),
-                                               localized_library_root);
-
-      /* Rewrite Blend Library paths. */
-      if (localized_names.contains_as(lib_path)) {
-        BPathForeachPathData bpath_data = {};
-        bpath_data.bmain = main;
-        LocalizePathCallbackData data = {};
-        bpath_data.flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE;
-        data.library_root = library_root;
-        data.localized_library_root = localized_library_root;
-
-        data.file_mapping = &localized_names;
-
-        bpath_data.callback_function = foreach_path_id_localize_path_callback;
-        bpath_data.user_data = &data;
-        BKE_bpath_foreach_path_id(&bpath_data, &lib.id);
-      }
-    }
-
-    for (const IDKey &id_key : deps_map.keys()) {
-      ID *id = BKE_libblock_find_name(main, id_key.id_type, id_key.id_name.c_str(), nullptr);
-
+  for (const auto &[blendlib, deps_map] : blendlib_dep_map.items()) {
+    /* Localize first ID dependencies before libraries, otherwise absolute paths would be invalid.
+     */
+    for (ID *id : deps_map.keys()) {
       BPathForeachPathData bpath_data = {};
-      bpath_data.bmain = main;
+      bpath_data.bmain = &import_main;
       LocalizePathCallbackData data = {};
       bpath_data.flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE;
       data.library_root = library_root;
-      data.localized_library_root = localized_library_root;
 
       data.file_mapping = &localized_names;
 
@@ -582,21 +478,72 @@ static std::string localize_asset_files(StringRefNull working_directory,
       BLI_path_split_dir_part(blend_path.c_str(), directory);
       BKE_bpath_foreach_path_id(&bpath_data, id);
     }
-    BlendFileWriteParams blend_file_write_params{};
-    ReportList bf_reports = {};
-    BLO_write_file(main,
-                   localized_blend_file.c_str(),
-                   localized_file->fileflags,
-                   &blend_file_write_params,
-                   &bf_reports);
 
-    BLO_blendfiledata_free(localized_file);
+    BPathForeachPathData bpath_data = {};
+    bpath_data.bmain = &import_main;
+    LocalizePathCallbackData data = {};
+    bpath_data.flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE;
+    data.library_root = library_root;
+    data.file_mapping = &localized_names;
+
+    bpath_data.callback_function = foreach_path_id_localize_path_callback;
+    bpath_data.user_data = &data;
+    BKE_bpath_foreach_path_id(&bpath_data, &blendlib->id);
+  }
+
+  /* Partially write the asset and its dependencies. */
+  for (const auto &[blendlib, deps_map] : blendlib_dep_map.items()) {
+    std::string blendlib_path = BKE_main_blendfile_path_from_library(*blendlib);
+
+    const std::string localized_blend_file = blendlib_path;
+    BlendFileReadParams params = {};
+    params.is_startup = false;
+    params.is_factory_settings = false;
+
+    BlendFileReadReport reports = {};
+
+    Main write_main;
+    /* Paths are already localized. #PartialWriteContext prevents from overriding the referenced
+     * blendlib, append "2" to the name of the dummy source main so its considered a different
+     * file. */
+    STRNCPY(write_main.filepath, (blendlib_path + "2").c_str());
+
+    using namespace bke::blendfile;
+    PartialWriteContext write_buffer = PartialWriteContext(write_main);
+
+    /* Copy already localized blender file IDs. */
+    if (BLI_exists(localized_blend_file.c_str())) {
+      BlendFileData *localized_file = BKE_blendfile_read(
+          localized_blend_file.c_str(), &params, &reports);
+
+      ID *id_iter;
+
+      FOREACH_MAIN_ID_BEGIN (localized_file->main, id_iter) {
+        write_buffer.id_add(id_iter,
+                            PartialWriteContext::IDAddOptions{
+                                (PartialWriteContext::IDAddOperations::SET_FAKE_USER |
+                                 PartialWriteContext::IDAddOperations::ADD_DEPENDENCIES)});
+      }
+      FOREACH_MAIN_ID_END;
+      if (localized_file) {
+        BLO_blendfiledata_free(localized_file);
+      }
+    }
+    /* Write new id to localize. */
+    for (ID *id : deps_map.keys()) {
+      write_buffer.id_add(id,
+                          PartialWriteContext::IDAddOptions{
+                              (PartialWriteContext::IDAddOperations::SET_FAKE_USER |
+                               PartialWriteContext::IDAddOperations::ADD_DEPENDENCIES)});
+    }
+    ReportList bf_reports = {};
+    write_buffer.write(
+        localized_blend_file.c_str(), 0, BLO_WRITE_PATH_REMAP_RELATIVE_ALL, bf_reports);
   }
 
   G.fileflags = fileflags;
 
-  return path_abs_fn(localized_names.lookup(path_rel_fn(blend_path, library_root)),
-                     localized_library_root);
+  return localized_names.lookup(blend_path);
 }
 
 ID *asset_local_id_ensure_imported(
@@ -630,7 +577,7 @@ ID *asset_local_id_ensure_imported(
   }();
 
 #ifdef WITH_PYTHON
-  if (ELEM(method, ASSET_IMPORT_APPEND, ASSET_IMPORT_APPEND_REUSE) &&
+  if (ELEM(method, ASSET_IMPORT_APPEND, ASSET_IMPORT_APPEND_REUSE, ASSET_IMPORT_LINK) &&
       (BKE_blender_project_get(&bmain) || bmain.filepath[0]))
   {
     char working_asset_directory[PATH_MAX];
