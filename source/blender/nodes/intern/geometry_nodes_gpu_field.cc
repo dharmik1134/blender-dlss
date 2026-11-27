@@ -80,6 +80,34 @@ bool is_forced()
 /** \name Supported Types
  * \{ */
 
+/** How values of a type are represented inside the GPU shader graph (including internal-only types
+ * like `bool` that are not stored in GPU attribute buffers yet). */
+struct GPUValueTypeInfo {
+  GPUType gpu_type;
+  /** Material library function that passes a value of this type through. */
+  const char *set_function;
+};
+
+static std::optional<GPUValueTypeInfo> get_gpu_value_type_info(const CPPType &type)
+{
+  if (type.is<float>()) {
+    return GPUValueTypeInfo{GPU_FLOAT, "set_value"};
+  }
+  if (type.is<float3>()) {
+    return GPUValueTypeInfo{GPU_VEC3, "set_rgb"};
+  }
+  if (type.is<ColorGeometry4f>()) {
+    return GPUValueTypeInfo{GPU_VEC4, "set_rgba"};
+  }
+  if (type.is<int>()) {
+    return GPUValueTypeInfo{GPU_INT, "set_int"};
+  }
+  if (type.is<bool>()) {
+    return GPUValueTypeInfo{GPU_BOOL, "set_bool"};
+  }
+  return std::nullopt;
+}
+
 /** How values of a type are represented in the shader and in GPU buffers. */
 struct GPUTypeInfo {
   GPUType gpu_type;
@@ -310,7 +338,7 @@ class FieldShaderBuilder {
                            Set<const fn::FieldInput *> &attribute_inputs)
   {
     const fn::GField &field_ref = field.deref_field_ref();
-    if (!get_gpu_type_info(field_ref.cpp_type())) {
+    if (!get_gpu_value_type_info(field_ref.cpp_type())) {
       CLOG_DEBUG(&LOG, "Unsupported type: %s", field_ref.cpp_type().name().c_str());
       return false;
     }
@@ -323,6 +351,11 @@ class FieldShaderBuilder {
         return true;
       }
       if (dynamic_cast<const bke::AttributeFieldInput *>(&field_input)) {
+        if (!get_gpu_type_info(field_ref.cpp_type())) {
+          CLOG_DEBUG(
+              &LOG, "Unsupported attribute input type: %s", field_ref.cpp_type().name().c_str());
+          return false;
+        }
         attribute_inputs.add(&field_input);
         if (attribute_inputs.size() > max_inputs_num()) {
           CLOG_DEBUG(&LOG, "Too many attribute inputs for the storage buffers of the GPU");
@@ -473,19 +506,34 @@ class FieldShaderBuilder {
   GPUNodeLink *link_field(const fn::GField &field)
   {
     const fn::GField &field_ref = field.deref_field_ref();
-    const std::optional<GPUTypeInfo> type_info = get_gpu_type_info(field_ref.cpp_type());
-    if (!type_info) {
+    const std::optional<GPUValueTypeInfo> value_type_info = get_gpu_value_type_info(
+        field_ref.cpp_type());
+    if (!value_type_info) {
       return nullptr;
     }
     if (const void *value = field_ref.get_if_constant()) {
       /* Constants are uniforms, so that changing them doesn't need a new shader. */
-      GPUNodeLink *uniform = type_info->is_int ? GPU_uniform(static_cast<const int *>(value)) :
-                                                 GPU_uniform(static_cast<const float *>(value));
+      GPUNodeLink *uniform = nullptr;
+      switch (value_type_info->gpu_type) {
+        case GPU_INT:
+          uniform = GPU_uniform(static_cast<const int *>(value));
+          break;
+        case GPU_BOOL:
+          uniform = GPU_uniform(static_cast<const bool *>(value));
+          break;
+        default:
+          uniform = GPU_uniform(static_cast<const float *>(value));
+          break;
+      }
       GPUNodeLink *link;
-      GPU_link(material_, type_info->set_function, uniform, &link);
+      GPU_link(material_, value_type_info->set_function, uniform, &link);
       return link;
     }
     if (const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant())) {
+      const std::optional<GPUTypeInfo> type_info = get_gpu_type_info(field_ref.cpp_type());
+      if (!type_info) {
+        return nullptr;
+      }
       return this->link_field_input(*input->node, *type_info);
     }
     if (const auto *multi_fn = std::get_if<fn::GField::MultiFn>(&field_ref.variant())) {
@@ -868,9 +916,14 @@ static void add_to_material_cache_key(const fn::GField &field,
   bytes.add(&type);
   if (const void *value = field_ref.get_if_constant()) {
     /* The exact bytes are stored in the uniforms, so -0 and 0 are different here. All types of
-     * GPU fields are trivial without padding. */
+     * GPU fields are trivial without padding. Canonicalize booleans to 0/1. */
     bytes.add(int8_t(0));
-    bytes.data.extend(Span(static_cast<const std::byte *>(value), type.size));
+    if (type.is<bool>()) {
+      bytes.add(int8_t(*static_cast<const bool *>(value) ? 1 : 0));
+    }
+    else {
+      bytes.data.extend(Span(static_cast<const std::byte *>(value), type.size));
+    }
     return;
   }
   const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant());
@@ -1169,6 +1222,10 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
           continue;
         }
       }
+    }
+    if (!get_gpu_type_info(fields[i].cpp_type())) {
+      CLOG_DEBUG(&LOG, "Unsupported output type: %s", fields[i].cpp_type().name().c_str());
+      continue;
     }
     Set<const void *> checked;
     Set<const fn::FieldInput *> attribute_inputs;

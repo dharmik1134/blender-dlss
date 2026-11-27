@@ -41,6 +41,9 @@ static GPUType gpu_type_from_data_type(const mf::DataType data_type)
   if (type.is<int>()) {
     return GPU_INT;
   }
+  if (type.is<bool>()) {
+    return GPU_BOOL;
+  }
   return GPU_NONE;
 }
 
@@ -56,6 +59,8 @@ static const char *set_function_for_gpu_type(const GPUType type)
       return "set_rgba";
     case GPU_INT:
       return "set_int";
+    case GPU_BOOL:
+      return "set_bool";
     default:
       return nullptr;
   }
@@ -197,14 +202,21 @@ static void add_conversion_gpu_functions(StaticFunctionsGPUBuilder &builder)
   };
   add(CPPType::get<float>(), CPPType::get<float3>(), "float_to_float3");
   add(CPPType::get<float>(), CPPType::get<ColorGeometry4f>(), "float_to_color");
+  add(CPPType::get<float>(), CPPType::get<bool>(), "float_to_bool");
   add(CPPType::get<int>(), CPPType::get<float>(), "int_to_float");
   add(CPPType::get<int>(), CPPType::get<float3>(), "int_to_float3");
   add(CPPType::get<int>(), CPPType::get<ColorGeometry4f>(), "int_to_color");
+  add(CPPType::get<int>(), CPPType::get<bool>(), "int_to_bool");
   add(CPPType::get<float3>(), CPPType::get<float>(), "float3_to_float");
   add(CPPType::get<float3>(), CPPType::get<ColorGeometry4f>(), "float3_to_color");
+  add(CPPType::get<float3>(), CPPType::get<bool>(), "float3_to_bool");
   add(CPPType::get<ColorGeometry4f>(), CPPType::get<float3>(), "color_to_float3");
+  add(CPPType::get<bool>(), CPPType::get<float>(), "bool_to_float");
+  add(CPPType::get<bool>(), CPPType::get<int>(), "bool_to_int");
+  add(CPPType::get<bool>(), CPPType::get<float3>(), "bool_to_float3");
+  add(CPPType::get<bool>(), CPPType::get<ColorGeometry4f>(), "bool_to_color");
 
-  /* The luminance coefficients of the CPU conversion depend on the working color space, so they
+  /* The luminance coefficients of the CPU conversions depend on the working color space, so they
    * are only known when linking. */
   builder.add(*conversions.get_conversion_multi_function(
                   mf::DataType::ForSingle<ColorGeometry4f>(), mf::DataType::ForSingle<float>()),
@@ -213,6 +225,17 @@ static void add_conversion_gpu_functions(StaticFunctionsGPUBuilder &builder)
                 IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
                 return GPU_link(params.material,
                                 "color_to_float",
+                                params.inputs[0],
+                                GPU_constant(luminance_coefficients),
+                                &params.outputs[0]);
+              });
+  builder.add(*conversions.get_conversion_multi_function(
+                  mf::DataType::ForSingle<ColorGeometry4f>(), mf::DataType::ForSingle<bool>()),
+              [](MultiFunctionGPULinkParams &params) {
+                float3 luminance_coefficients;
+                IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
+                return GPU_link(params.material,
+                                "color_to_bool",
                                 params.inputs[0],
                                 GPU_constant(luminance_coefficients),
                                 &params.outputs[0]);
