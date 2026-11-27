@@ -3568,7 +3568,8 @@ void DrawCacheImpl::IBOFamily::ensure_capacity()
   GPU_indexbuf_use(new_ibo.get());
   /* Copy over data from previous buffer. */
   if (ibo) {
-    new_ibo->copy_sub(*ibo, 0, 0, ibo->index_len_get());
+    const gpu::IndexBufCopyRange range = {0, 0, ibo->index_len_get()};
+    new_ibo->copy_sub(*ibo, Span<gpu::IndexBufCopyRange>(&range, 1));
     /* Rebuild all subranges. */
     for (gpu::IndexBufPtr &ibo_sub : ibos) {
       if (ibo_sub) {

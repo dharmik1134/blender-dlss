@@ -407,7 +407,8 @@ void GPU_indexbuf_update_sub(IndexBuf *elem, uint start, uint len, const void *d
 void GPU_indexbuf_copy_sub(
     IndexBuf *dst, IndexBuf *src, uint source_first_index, uint dest_first_index, uint index_len)
 {
-  dst->copy_sub(*src, source_first_index, dest_first_index, index_len);
+  const IndexBufCopyRange range = {source_first_index, dest_first_index, index_len};
+  dst->copy_sub(*src, Span<IndexBufCopyRange>(&range, 1));
 }
 
 /** \} */
