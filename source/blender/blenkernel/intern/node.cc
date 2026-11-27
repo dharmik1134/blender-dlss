@@ -1896,6 +1896,9 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_INT_VECTOR:
       case SOCK_DYNAMIC:
         BLI_assert_unreachable();
+        /* This should never happen in non-tampered-with .blend files but still handle it
+         * gracefully. */
+        sock->default_value = nullptr;
         break;
     }
   }
