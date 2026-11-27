@@ -63,6 +63,19 @@ static void project_mark_dirty(Main *bmain)
   });
 }
 
+/** Read the startup file, respecting `--factory-startup`. */
+static void project_read_homefile(bContext *C)
+{
+  wmOperatorType *ot = WM_operatortype_find("WM_OT_read_homefile", false);
+  PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
+  /* Otherwise the user's startup file is loaded, unlike on startup. */
+  if (G.factory_startup) {
+    RNA_boolean_set(&props_ptr, "use_factory_startup", true);
+  }
+  WM_operator_name_call_ptr(C, ot, wm::OpCallContext::ExecDefault, &props_ptr, nullptr);
+  WM_operator_properties_free(&props_ptr);
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -494,8 +507,7 @@ static wmOperatorStatus project_open_exec(bContext *C, wmOperator *op)
   const bool success = BKE_blender_project_init_from_root_path(CTX_data_main(C),
                                                                project_root_path);
 
-  WM_operator_name_call(
-      C, "WM_OT_read_homefile", wm::OpCallContext::ExecDefault, nullptr, nullptr);
+  project_read_homefile(C);
 
   if (!success) {
     BKE_reportf(
@@ -581,8 +593,7 @@ static wmOperatorStatus project_close_exec(bContext *C, wmOperator *op)
 {
   BKE_blender_project_config_autosave(CTX_data_main(C));
   BKE_blender_project_clear();
-  WM_operator_name_call(
-      C, "WM_OT_read_homefile", wm::OpCallContext::ExecDefault, nullptr, nullptr);
+  project_read_homefile(C);
 
   /* Force full redraw of all windows, and refresh their title. */
   WM_main_add_notifier(NC_WINDOW, nullptr);
