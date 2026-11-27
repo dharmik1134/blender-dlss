@@ -143,7 +143,7 @@ void VKDescriptorSetTracker::update_resource_access_info_binding_buffer_descript
   };
 
   track_buffer(buffer_descriptor_array->storage_buffer);
-  for (const BufferDescriptorArray::Buffer &buffer : buffer_descriptor_array->buffers) {
+  for (const BufferDescriptorArray::Buffer &buffer : buffer_descriptor_array->buffers()) {
     track_buffer(buffer);
   }
 }

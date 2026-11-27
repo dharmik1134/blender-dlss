@@ -18,7 +18,7 @@ namespace blender {
 namespace gpu {
 
 BufferDescriptorArray::BufferDescriptorArray(size_t size, const char *name)
-    : buffers(size), debug_name(name)
+    : buffers_(size), debug_name_(name)
 {
 }
 
@@ -26,24 +26,24 @@ BufferDescriptorArray::~BufferDescriptorArray() = default;
 
 void BufferDescriptorArray::resize(size_t new_size)
 {
-  buffers.resize(new_size);
+  buffers_.resize(new_size);
 
   needs_update_ = true;
 }
 
 void BufferDescriptorArray::set(size_t index, Buffer buffer)
 {
-  if (index >= size_t(buffers.size())) {
-    buffers.resize(std::max(index + 1, size_t(buffers.size()) * 2));
+  if (index >= size_t(buffers_.size())) {
+    buffers_.resize(std::max(index + 1, size_t(buffers_.size()) * 2));
   }
-  buffers[index] = buffer;
+  buffers_[index] = buffer;
 
   needs_update_ = true;
 }
 
 void BufferDescriptorArray::clear()
 {
-  buffers.fill({});
+  buffers_.fill({});
 
   needs_update_ = true;
 }

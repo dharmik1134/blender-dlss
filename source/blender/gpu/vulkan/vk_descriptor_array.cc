@@ -32,18 +32,18 @@ VKBufferDescriptorArray::~VKBufferDescriptorArray()
 void VKBufferDescriptorArray::bind(int slot)
 {
   if (needs_update_) {
-    if (bdas.size() != buffers.size()) {
-      bdas.resize(buffers.size());
+    if (bdas.size() != buffers_.size()) {
+      bdas.resize(buffers_.size());
     }
 
-    for (int64_t i : buffers.index_range()) {
-      bdas[i] = buffer_info_get(buffers[i]).device_address;
+    for (int64_t i : buffers_.index_range()) {
+      bdas[i] = buffer_info_get(buffers_[i]).device_address;
     }
 
     if (GPU_storagebuf_usage_size_get(storage_buffer) != bdas.as_span().size_in_bytes()) {
       GPU_storagebuf_free(storage_buffer);
       storage_buffer = GPU_storagebuf_create_ex(
-          bdas.size() * sizeof(uint64_t), bdas.data(), GPU_USAGE_DYNAMIC, debug_name);
+          bdas.size() * sizeof(uint64_t), bdas.data(), GPU_USAGE_DYNAMIC, debug_name_);
     }
     else {
       GPU_storagebuf_update(storage_buffer, bdas.data());

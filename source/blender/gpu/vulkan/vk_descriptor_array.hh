@@ -20,7 +20,7 @@ class VKBufferDescriptorArray : public BufferDescriptorArray {
   Vector<uint64_t> bdas;
 
   VKBufferDescriptorArray(size_t size, const char *name);
-  ~VKBufferDescriptorArray();
+  ~VKBufferDescriptorArray() override;
 
   void bind(int slot) override;
   void unbind() override;
@@ -30,6 +30,11 @@ class VKBufferDescriptorArray : public BufferDescriptorArray {
     VkDeviceAddress device_address = 0;
   };
   static BufferInfo buffer_info_get(const Buffer &buffer);
+
+  Span<Buffer> buffers() const
+  {
+    return buffers_.as_span();
+  }
 };
 
 }  // namespace blender::gpu

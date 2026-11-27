@@ -37,13 +37,18 @@ namespace gpu {
 class BufferDescriptorArray {
  public:
   using Buffer = std::variant<std::monostate, StorageBuf *, VertBuf *, IndexBuf *>;
-  Vector<Buffer> buffers;
-  const char *debug_name;
+
+ protected:
+  Vector<Buffer> buffers_;
+  const char *debug_name_;
   bool needs_update_ = false;
 
   BufferDescriptorArray(size_t size, const char *name);
-  virtual ~BufferDescriptorArray();
 
+  virtual ~BufferDescriptorArray();
+  friend void blender::GPU_buffer_descriptor_array_free(gpu::BufferDescriptorArray *&);
+
+ public:
   virtual void resize(size_t new_size);
   virtual void set(size_t index, Buffer buffer);
   virtual void clear();
