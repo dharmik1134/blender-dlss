@@ -969,7 +969,7 @@ class CyclesRenderSettings(bpy.types.PropertyGroup):
         "higher values will be scaled down to avoid too "
         "much noise and slow convergence at the cost of accuracy",
         min=0.0, max=1e8,
-        default=10.0,
+        default=100.0,
     )
 
     debug_bvh_type: EnumProperty(
