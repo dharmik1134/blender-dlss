@@ -71,21 +71,7 @@ struct ScratchTiles {
   }
 };
 
-struct StrokeTileData;
-
-/**
- * Pre-stroke pixels and stroke opacity of one undo tile. Used for brushes that don't accumulate
- * (see #BRUSH_ACCUMULATE).
- */
-struct StrokeTile {
-  /**
-   * Pre-stroke pixels, #ED_IMAGE_UNDO_TILE_SIZE wide, with the same pixel type as the image.
-   * Owned by the image undo system, which keeps a copy of every tile modified by the stroke.
-   */
-  const ImBuf *orig_buffer = nullptr;
-  /** Created on first use by brushes that don't accumulate, owned by #ImageData. */
-  StrokeTileData *data = nullptr;
-};
+struct StrokeTile;
 
 struct ImageData : NonCopyable {
   Image *image = nullptr;
@@ -100,7 +86,7 @@ struct ImageData : NonCopyable {
   /** Per undo tile, to quickly check if it was already pushed. */
   Map<bke::image::TileNumber, Array<uint32_t>> undo_tile_pushed = {};
   /** Per undo tile, set when it is pushed. */
-  Map<bke::image::TileNumber, Array<StrokeTile>> stroke_tiles = {};
+  Map<bke::image::TileNumber, Array<StrokeTile *>> stroke_tiles = {};
 
   /** Per seam tile modified state, to only do seam bleeding where needed. */
   Map<bke::image::TileNumber, Array<bool>> seam_tile_modified = {};
