@@ -22,6 +22,7 @@
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
 
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
 
@@ -295,18 +296,16 @@ static bool data_blocks_are_equal(const ID *a, const ID *b)
   return DEG_get_original(a) == DEG_get_original(b);
 }
 
-static const mf::MultiFunction *get_multi_function(const bNode &node)
+static const mf::MultiFunction *get_compare_multi_function(const eNodeSocketDatatype data_type,
+                                                           const NodeCompareOperation operation,
+                                                           const NodeCompareMode mode)
 {
-  const NodeFunctionCompare *data = (NodeFunctionCompare *)node.storage;
-  const eNodeSocketDatatype data_type = data->data_type;
-  const bNodeTree &ntree = node.owner_tree();
-
   static auto exec_preset_all = mf::build::exec_presets::AllSpanOrSingle();
   static auto exec_preset_first_two = mf::build::exec_presets::SomeSpanOrSingle<0, 1>();
 
   switch (data_type) {
     case SOCK_FLOAT:
-      switch (data->operation) {
+      switch (operation) {
         case NODE_COMPARE_LESS_THAN: {
           static auto fn = mf::build::SI2_SO<float, float, bool>(
               "Less Than", [](float a, float b) { return a < b; }, exec_preset_all);
@@ -347,7 +346,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
       }
       break;
     case SOCK_INT:
-      switch (data->operation) {
+      switch (operation) {
         case NODE_COMPARE_LESS_THAN: {
           static auto fn = mf::build::SI2_SO<int, int, bool>(
               "Less Than", [](int a, int b) { return a < b; }, exec_preset_all);
@@ -384,9 +383,9 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
       }
       break;
     case SOCK_VECTOR:
-      switch (data->operation) {
+      switch (operation) {
         case NODE_COMPARE_LESS_THAN:
-          switch (data->mode) {
+          switch (mode) {
             case NODE_COMPARE_MODE_AVERAGE: {
               static auto fn = mf::build::SI2_SO<float3, float3, bool>(
                   "Less Than - Average",
@@ -425,7 +424,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
           }
           break;
         case NODE_COMPARE_LESS_EQUAL:
-          switch (data->mode) {
+          switch (mode) {
             case NODE_COMPARE_MODE_AVERAGE: {
               static auto fn = mf::build::SI2_SO<float3, float3, bool>(
                   "Less Equal - Average",
@@ -464,7 +463,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
           }
           break;
         case NODE_COMPARE_GREATER_THAN:
-          switch (data->mode) {
+          switch (mode) {
             case NODE_COMPARE_MODE_AVERAGE: {
               static auto fn = mf::build::SI2_SO<float3, float3, bool>(
                   "Greater Than - Average",
@@ -503,7 +502,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
           }
           break;
         case NODE_COMPARE_GREATER_EQUAL:
-          switch (data->mode) {
+          switch (mode) {
             case NODE_COMPARE_MODE_AVERAGE: {
               static auto fn = mf::build::SI2_SO<float3, float3, bool>(
                   "Greater Equal - Average",
@@ -542,7 +541,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
           }
           break;
         case NODE_COMPARE_EQUAL:
-          switch (data->mode) {
+          switch (mode) {
             case NODE_COMPARE_MODE_AVERAGE: {
               static auto fn = mf::build::SI3_SO<float3, float3, float, bool>(
                   "Equal - Average",
@@ -592,7 +591,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
           }
           break;
         case NODE_COMPARE_NOT_EQUAL:
-          switch (data->mode) {
+          switch (mode) {
             case NODE_COMPARE_MODE_AVERAGE: {
               static auto fn = mf::build::SI3_SO<float3, float3, float, bool>(
                   "Not Equal - Average",
@@ -647,7 +646,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
       }
       break;
     case SOCK_RGBA:
-      switch (data->operation) {
+      switch (operation) {
         case NODE_COMPARE_EQUAL: {
           static auto fn = mf::build::SI3_SO<ColorGeometry4f, ColorGeometry4f, float, bool>(
               "Equal",
@@ -694,7 +693,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
       }
       break;
     case SOCK_STRING:
-      switch (data->operation) {
+      switch (operation) {
         case NODE_COMPARE_EQUAL: {
           static auto fn = mf::build::SI2_SO<std::string, std::string, bool>(
               "Equal", [](std::string a, std::string b) { return a == b; });
@@ -714,38 +713,51 @@ static const mf::MultiFunction *get_multi_function(const bNode &node)
           break;
       }
       break;
-    default: {
-      if (is_supported_data_block_type(&ntree, data_type)) {
-        return to_static_data_block_type(
-            data_type, [&]<typename T>() -> const mf::MultiFunction * {
-              switch (data->operation) {
-                case NODE_COMPARE_EQUAL: {
-                  static auto fn = mf::build::SI2_SO<T *, T *, bool>(
-                      "Equal",
-                      [](const T *a, const T *b) {
-                        return data_blocks_are_equal(id_cast<const ID *>(a),
-                                                     id_cast<const ID *>(b));
-                      },
-                      mf::build::exec_presets::Simple{});
-                  return &fn;
-                }
-                case NODE_COMPARE_NOT_EQUAL: {
-                  static auto fn = mf::build::SI2_SO<T *, T *, bool>(
-                      "Not Equal",
-                      [](const T *a, const T *b) {
-                        return !data_blocks_are_equal(id_cast<const ID *>(a),
-                                                      id_cast<const ID *>(b));
-                      },
-                      mf::build::exec_presets::Simple{});
-                  return &fn;
-                }
-                default: {
-                  return nullptr;
-                }
-              }
-            });
-      }
-    }
+    default:
+      break;
+  }
+  return nullptr;
+}
+
+static const mf::MultiFunction *get_multi_function(const bNode &node)
+{
+  const NodeFunctionCompare *data = (NodeFunctionCompare *)node.storage;
+  const eNodeSocketDatatype data_type = data->data_type;
+  if (const mf::MultiFunction *fn = get_compare_multi_function(
+          data_type, NodeCompareOperation(data->operation), NodeCompareMode(data->mode)))
+  {
+    return fn;
+  }
+  const bNodeTree &ntree = node.owner_tree();
+  if (is_supported_data_block_type(&ntree, data_type)) {
+    return to_static_data_block_type(
+        data_type, [&]<typename T>() -> const mf::MultiFunction * {
+          switch (data->operation) {
+            case NODE_COMPARE_EQUAL: {
+              static auto fn = mf::build::SI2_SO<T *, T *, bool>(
+                  "Equal",
+                  [](const T *a, const T *b) {
+                    return data_blocks_are_equal(id_cast<const ID *>(a),
+                                                 id_cast<const ID *>(b));
+                  },
+                  mf::build::exec_presets::Simple{});
+              return &fn;
+            }
+            case NODE_COMPARE_NOT_EQUAL: {
+              static auto fn = mf::build::SI2_SO<T *, T *, bool>(
+                  "Not Equal",
+                  [](const T *a, const T *b) {
+                    return !data_blocks_are_equal(id_cast<const ID *>(a),
+                                                  id_cast<const ID *>(b));
+                  },
+                  mf::build::exec_presets::Simple{});
+              return &fn;
+            }
+            default: {
+              return nullptr;
+            }
+          }
+        });
   }
   return nullptr;
 }
@@ -1097,3 +1109,145 @@ static void node_register()
 NOD_REGISTER_NODE(node_register)
 
 }  // namespace blender::nodes::node_fn_compare_cc
+
+namespace blender::nodes::gpu_field {
+
+static const char *compare_vector_direction_gpu_shader_name(const NodeCompareOperation operation)
+{
+  switch (operation) {
+    case NODE_COMPARE_LESS_THAN:
+      return "node_geometry_field_compare_vector_direction_less_than";
+    case NODE_COMPARE_LESS_EQUAL:
+      return "node_geometry_field_compare_vector_direction_less_equal";
+    case NODE_COMPARE_GREATER_THAN:
+      return "node_geometry_field_compare_vector_direction_greater_than";
+    case NODE_COMPARE_GREATER_EQUAL:
+      return "node_geometry_field_compare_vector_direction_greater_equal";
+    case NODE_COMPARE_EQUAL:
+      return "node_geometry_field_compare_vector_direction_equal";
+    case NODE_COMPARE_NOT_EQUAL:
+      return "node_geometry_field_compare_vector_direction_not_equal";
+    default:
+      return nullptr;
+  }
+}
+
+void add_compare_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using namespace node_fn_compare_cc;
+
+  constexpr NodeCompareOperation numeric_ops[] = {
+      NODE_COMPARE_LESS_THAN,
+      NODE_COMPARE_LESS_EQUAL,
+      NODE_COMPARE_GREATER_THAN,
+      NODE_COMPARE_GREATER_EQUAL,
+      NODE_COMPARE_EQUAL,
+      NODE_COMPARE_NOT_EQUAL,
+  };
+
+  for (const NodeCompareOperation op : numeric_ops) {
+    const bool has_epsilon = ELEM(op, NODE_COMPARE_EQUAL, NODE_COMPARE_NOT_EQUAL);
+
+    /* Float comparisons. */
+    if (const mf::MultiFunction *fn = get_compare_multi_function(
+            SOCK_FLOAT, op, NODE_COMPARE_MODE_ELEMENT))
+    {
+      Vector<ShaderFunctionCall::Input> inputs = {
+          ShaderFunctionCall::parameter(0, GPU_FLOAT),
+          ShaderFunctionCall::parameter(1, GPU_FLOAT),
+      };
+      if (has_epsilon) {
+        inputs.append(ShaderFunctionCall::parameter(2, GPU_FLOAT));
+      }
+      builder.add(
+          *fn,
+          ShaderFunctionCall{
+              gpu_shader_get_name(SOCK_FLOAT, op, NODE_COMPARE_MODE_ELEMENT),
+              std::move(inputs),
+              {{GPU_BOOL, 0}},
+          });
+    }
+
+    /* Integer comparisons. */
+    if (const mf::MultiFunction *fn = get_compare_multi_function(
+            SOCK_INT, op, NODE_COMPARE_MODE_ELEMENT))
+    {
+      builder.add(
+          *fn,
+          ShaderFunctionCall{
+              gpu_shader_get_name(SOCK_INT, op, NODE_COMPARE_MODE_ELEMENT),
+              {
+                  ShaderFunctionCall::parameter(0, GPU_INT),
+                  ShaderFunctionCall::parameter(1, GPU_INT),
+              },
+              {{GPU_BOOL, 0}},
+          });
+    }
+
+    /* Vector comparisons across all 5 modes. */
+    constexpr NodeCompareMode vector_modes[] = {
+        NODE_COMPARE_MODE_ELEMENT,
+        NODE_COMPARE_MODE_LENGTH,
+        NODE_COMPARE_MODE_AVERAGE,
+        NODE_COMPARE_MODE_DOT_PRODUCT,
+        NODE_COMPARE_MODE_DIRECTION,
+    };
+    for (const NodeCompareMode mode : vector_modes) {
+      const mf::MultiFunction *fn = get_compare_multi_function(SOCK_VECTOR, op, mode);
+      if (!fn) {
+        continue;
+      }
+      Vector<ShaderFunctionCall::Input> inputs = {
+          ShaderFunctionCall::parameter(0, GPU_VEC3),
+          ShaderFunctionCall::parameter(1, GPU_VEC3),
+      };
+      int next_param = 2;
+      if (ELEM(mode, NODE_COMPARE_MODE_DOT_PRODUCT, NODE_COMPARE_MODE_DIRECTION)) {
+        inputs.append(ShaderFunctionCall::parameter(next_param++, GPU_FLOAT));
+      }
+      if (has_epsilon) {
+        inputs.append(ShaderFunctionCall::parameter(next_param++, GPU_FLOAT));
+      }
+      /* Direction mode uses safe normalization matching CPU `angle_v3v3` for zero/degenerate
+       * vectors instead of the shared shader node `angle_normalized`. */
+      const char *shader_name = (mode == NODE_COMPARE_MODE_DIRECTION) ?
+                                    compare_vector_direction_gpu_shader_name(op) :
+                                    gpu_shader_get_name(SOCK_VECTOR, op, mode);
+      builder.add(*fn, ShaderFunctionCall{shader_name, std::move(inputs), {{GPU_BOOL, 0}}});
+    }
+  }
+
+  /* Color comparisons. */
+  for (const NodeCompareOperation op : {NODE_COMPARE_EQUAL, NODE_COMPARE_NOT_EQUAL}) {
+    const mf::MultiFunction *fn = get_compare_multi_function(
+        SOCK_RGBA, op, NODE_COMPARE_MODE_ELEMENT);
+    builder.add(
+        *fn,
+        ShaderFunctionCall{
+            gpu_shader_get_name(SOCK_RGBA, op, NODE_COMPARE_MODE_ELEMENT),
+            {
+                ShaderFunctionCall::parameter(0, GPU_VEC4),
+                ShaderFunctionCall::parameter(1, GPU_VEC4),
+                ShaderFunctionCall::parameter(2, GPU_FLOAT),
+            },
+            {{GPU_BOOL, 0}},
+        });
+  }
+  for (const NodeCompareOperation op : {NODE_COMPARE_COLOR_BRIGHTER, NODE_COMPARE_COLOR_DARKER}) {
+    const mf::MultiFunction *fn = get_compare_multi_function(
+        SOCK_RGBA, op, NODE_COMPARE_MODE_ELEMENT);
+    const char *shader_name = gpu_shader_get_name(SOCK_RGBA, op, NODE_COMPARE_MODE_ELEMENT);
+    builder.add(*fn, [shader_name](MultiFunctionGPULinkParams &params) {
+      float3 luminance_coefficients;
+      IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
+      return GPU_link(params.material,
+                      shader_name,
+                      params.inputs[0],
+                      params.inputs[1],
+                      GPU_constant(luminance_coefficients),
+                      &params.outputs[0]);
+    });
+  }
+}
+
+}  // namespace blender::nodes::gpu_field

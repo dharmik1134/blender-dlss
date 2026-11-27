@@ -291,6 +291,7 @@ static const Map<const mf::MultiFunction *, LinkGPUFn> &static_functions_gpu()
     add_clamp_gpu_functions(builder);
     add_map_range_gpu_functions(builder);
     add_mix_gpu_functions(builder);
+    add_compare_gpu_functions(builder);
     return std::move(builder.map);
   }();
   return map;

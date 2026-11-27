@@ -19,6 +19,7 @@
 #include "gpu_shader_geometry_field_nodetree_type.bsl.hh"
 #include "gpu_shader_math_constants.bsl.hh"
 #include "gpu_shader_math_safe.bsl.hh"
+#include "gpu_shader_math_vector.bsl.hh"
 
 /**
  * The element the field is evaluated for and the result of the evaluation. The code generator
@@ -364,4 +365,67 @@ void node_geometry_field_vector_math_power(
   outVector = float3(geometry_field_safe_pow(a.x, b.x),
                      geometry_field_safe_pow(a.y, b.y),
                      geometry_field_safe_pow(a.z, b.z));
+}
+
+/* Matches CPU `angle_v3v3`, which uses safe normalization (returning 0 for degenerate/NaN inputs)
+ * instead of GLSL `normalize` which produces NaN for zero-length vectors. */
+float geometry_field_angle_v3v3(float3 a, float3 b)
+{
+  float len_a, len_b;
+  const float3 v1 = normalize_and_get_length(a, len_a);
+  const float3 v2 = normalize_and_get_length(b, len_b);
+  if (dot(v1, v2) >= 0.0f) {
+    return 2.0f * asin(clamp(length(v2 - v1) / 2.0f, -1.0f, 1.0f));
+  }
+  return M_PI - 2.0f * asin(clamp(length(-v2 - v1) / 2.0f, -1.0f, 1.0f));
+}
+
+[[node]]
+void node_geometry_field_compare_vector_direction_less_than(float3 a,
+                                                            float3 b,
+                                                            float angle,
+                                                            bool &result)
+{
+  result = (geometry_field_angle_v3v3(a, b) < angle);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_direction_less_equal(float3 a,
+                                                             float3 b,
+                                                             float angle,
+                                                             bool &result)
+{
+  result = (geometry_field_angle_v3v3(a, b) <= angle);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_direction_greater_than(float3 a,
+                                                               float3 b,
+                                                               float angle,
+                                                               bool &result)
+{
+  result = (geometry_field_angle_v3v3(a, b) > angle);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_direction_greater_equal(float3 a,
+                                                                float3 b,
+                                                                float angle,
+                                                                bool &result)
+{
+  result = (geometry_field_angle_v3v3(a, b) >= angle);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_direction_equal(
+    float3 a, float3 b, float angle, float epsilon, bool &result)
+{
+  result = (abs(geometry_field_angle_v3v3(a, b) - angle) <= epsilon);
+}
+
+[[node]]
+void node_geometry_field_compare_vector_direction_not_equal(
+    float3 a, float3 b, float angle, float epsilon, bool &result)
+{
+  result = (abs(geometry_field_angle_v3v3(a, b) - angle) > epsilon);
 }
