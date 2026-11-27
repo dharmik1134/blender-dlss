@@ -1551,7 +1551,8 @@ static void std_node_socket_draw(
       toggle.alignment_set(ui::LayoutAlign::Left);
       toggle.emboss_set(ui::EmbossType::None);
       toggle.prop(ptr, "show_expanded", UI_ITEM_NONE, label, icon);
-      nodes::draw_builtin_closure_value(is_open ? col : header, *ptr, closure_type, !is_open);
+      nodes::draw_builtin_closure_value(
+          is_open ? col : header, *ptr, closure_type, !is_open, "show_expanded");
       break;
     }
     default:

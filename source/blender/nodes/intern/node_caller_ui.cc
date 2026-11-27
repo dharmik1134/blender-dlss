@@ -185,14 +185,29 @@ void draw_interface_panel_content(
   }
 }
 
+static std::function<void(bContext &)> toggle_expanded_fn(const PointerRNA &ptr,
+                                                          const StringRefNull expanded_prop)
+{
+  return [ptr = ptr, expanded_prop = std::string(expanded_prop)](bContext &C) mutable {
+    PropertyRNA *prop = RNA_struct_find_property(&ptr, expanded_prop.c_str());
+    if (!prop) {
+      return;
+    }
+    RNA_property_boolean_set(&ptr, prop, !RNA_property_boolean_get(&ptr, prop));
+    RNA_property_update(&C, &ptr, prop);
+  };
+}
+
 static void draw_curve_mapping(ui::Layout &layout,
                                PointerRNA &ptr,
                                const StringRefNull prop_name,
                                const ui::CurveMappingLabels labels,
-                               const bool preview)
+                               const bool preview,
+                               const StringRefNull expanded_prop)
 {
   if (preview) {
-    ui::template_curve_mapping_preview(&layout, &ptr, prop_name, labels);
+    ui::template_curve_mapping_preview(
+        &layout, &ptr, prop_name, labels, toggle_expanded_fn(ptr, expanded_prop));
   }
   else {
     ui::template_curve_mapping(
@@ -204,6 +219,7 @@ void draw_builtin_closure_value(ui::Layout &layout,
                                 PointerRNA &ptr,
                                 const ClosureSocketValueType type,
                                 const bool preview,
+                                const StringRefNull expanded_prop,
                                 const StringRefNull curve_mapping_name,
                                 const StringRefNull color_ramp_name)
 {
@@ -212,20 +228,24 @@ void draw_builtin_closure_value(ui::Layout &layout,
       break;
     }
     case ClosureSocketValueType::FloatCurve: {
-      draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::None, preview);
+      draw_curve_mapping(
+          layout, ptr, curve_mapping_name, ui::CurveMappingLabels::None, preview, expanded_prop);
       break;
     }
     case ClosureSocketValueType::VectorCurves: {
-      draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::XYZ, preview);
+      draw_curve_mapping(
+          layout, ptr, curve_mapping_name, ui::CurveMappingLabels::XYZ, preview, expanded_prop);
       break;
     }
     case ClosureSocketValueType::RGBCurves: {
-      draw_curve_mapping(layout, ptr, curve_mapping_name, ui::CurveMappingLabels::CRGB, preview);
+      draw_curve_mapping(
+          layout, ptr, curve_mapping_name, ui::CurveMappingLabels::CRGB, preview, expanded_prop);
       break;
     }
     case ClosureSocketValueType::ColorRamp: {
       if (preview) {
-        ui::template_color_ramp_preview(&layout, &ptr, color_ramp_name);
+        ui::template_color_ramp_preview(
+            &layout, &ptr, color_ramp_name, toggle_expanded_fn(ptr, expanded_prop));
       }
       else {
         ui::template_color_ramp(&layout, &ptr, color_ramp_name, false);
@@ -249,10 +269,10 @@ void draw_builtin_closure_value_panel(const bContext &C,
   ui::Layout &header = panel.header->split(0.4f, false);
   header.label(label, ICON_NONE);
   if (panel.body) {
-    draw_builtin_closure_value(*panel.body, ptr, type, false);
+    draw_builtin_closure_value(*panel.body, ptr, type, false, expanded_prop);
   }
   else {
-    draw_builtin_closure_value(header, ptr, type, true);
+    draw_builtin_closure_value(header, ptr, type, true, expanded_prop);
   }
 }
 

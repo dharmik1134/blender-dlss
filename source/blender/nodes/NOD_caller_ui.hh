@@ -58,6 +58,7 @@ void draw_builtin_closure_value(ui::Layout &layout,
                                 PointerRNA &ptr,
                                 ClosureSocketValueType type,
                                 bool preview,
+                                StringRefNull expanded_prop,
                                 StringRefNull curve_mapping_name = "curve_mapping",
                                 StringRefNull color_ramp_name = "color_ramp");
 

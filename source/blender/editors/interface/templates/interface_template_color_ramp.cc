@@ -431,7 +431,10 @@ void template_color_ramp(Layout *layout,
   block_lock_clear(block);
 }
 
-void template_color_ramp_preview(Layout *layout, PointerRNA *ptr, StringRefNull propname)
+void template_color_ramp_preview(Layout *layout,
+                                 PointerRNA *ptr,
+                                 StringRefNull propname,
+                                 std::function<void(bContext &)> on_click)
 {
   PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
   if (!prop || RNA_property_type(prop) != PROP_POINTER) {
@@ -455,6 +458,7 @@ void template_color_ramp_preview(Layout *layout, PointerRNA *ptr, StringRefNull 
   colorband_but->rnapoin = *ptr;
   colorband_but->rnaprop = prop;
   colorband_but->is_preview = true;
+  button_func_set(colorband_but, std::move(on_click));
 
   block_lock_clear(block);
 }

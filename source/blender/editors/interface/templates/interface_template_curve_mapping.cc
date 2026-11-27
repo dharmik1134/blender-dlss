@@ -914,7 +914,8 @@ void template_curve_mapping(Layout *layout,
 void template_curve_mapping_preview(Layout *layout,
                                     PointerRNA *ptr,
                                     StringRefNull propname,
-                                    const CurveMappingLabels labels)
+                                    const CurveMappingLabels labels,
+                                    std::function<void(bContext &)> on_click)
 {
   PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
   if (!prop) {
@@ -947,6 +948,7 @@ void template_curve_mapping_preview(Layout *layout,
   curve_but->preview_labels = labels;
   curve_but->rnapoin = *ptr;
   curve_but->rnaprop = prop;
+  button_func_set(curve_but, std::move(on_click));
 
   block_lock_clear(block);
 }

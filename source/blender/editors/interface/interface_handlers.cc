@@ -8164,6 +8164,19 @@ static int colorband_stop_at(const Block *block, const Button *but, const ColorB
   return cur;
 }
 
+static int handle_preview_button_click(bContext *C,
+                                       Button *but,
+                                       HandleButtonData *data,
+                                       const wmEvent *event)
+{
+  if (but->apply_func && event->type == LEFTMOUSE && event->val == KM_PRESS) {
+    but->apply_func(*C);
+    ED_region_tag_redraw(data->region);
+    return WM_UI_HANDLER_BREAK;
+  }
+  return WM_UI_HANDLER_CONTINUE;
+}
+
 static int do_but_COLORBAND(
     bContext *C, Block *block, Button *but, HandleButtonData *data, const wmEvent *event)
 {
@@ -8175,7 +8188,7 @@ static int do_but_COLORBAND(
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
     if (but_colorband->is_preview) {
-      return WM_UI_HANDLER_CONTINUE;
+      return handle_preview_button_click(C, but, data, event);
     }
     /* Show hints in the status bar. */
     if (!data->changed_wokspace_status) {
@@ -8400,7 +8413,7 @@ static int do_but_CURVE(
 
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
     if (but_cumap->is_preview) {
-      return WM_UI_HANDLER_CONTINUE;
+      return handle_preview_button_click(C, but, data, event);
     }
     if (event->type == LEFTMOUSE && event->val == KM_PRESS) {
       CurveMapping *cumap = reinterpret_cast<CurveMapping *>(but->poin);

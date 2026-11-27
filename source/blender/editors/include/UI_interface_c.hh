@@ -2710,7 +2710,10 @@ void template_preview(Layout *layout,
                       MTex *slot,
                       const char *preview_id);
 void template_color_ramp(Layout *layout, PointerRNA *ptr, StringRefNull propname, bool expand);
-void template_color_ramp_preview(Layout *layout, PointerRNA *ptr, StringRefNull propname);
+void template_color_ramp_preview(Layout *layout,
+                                 PointerRNA *ptr,
+                                 StringRefNull propname,
+                                 std::function<void(bContext &)> on_click = {});
 /**
  * \param icon_scale: Scale of the icon, 1x == button height.
  */
@@ -2752,7 +2755,8 @@ void template_curve_mapping(Layout *layout,
 void template_curve_mapping_preview(Layout *layout,
                                     PointerRNA *ptr,
                                     StringRefNull propname,
-                                    CurveMappingLabels labels);
+                                    CurveMappingLabels labels,
+                                    std::function<void(bContext &)> on_click = {});
 /**
  * Template for a path creation widget intended for custom bevel profiles.
  * This section is quite similar to #template_curve_mapping, but with reduced complexity.
