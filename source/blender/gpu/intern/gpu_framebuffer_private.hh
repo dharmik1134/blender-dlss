@@ -36,8 +36,10 @@ enum GPUAttachmentType : int {
   /* Keep in mind that GL max is GL_MAX_DRAW_BUFFERS and is at least 8, corresponding to
    * the maximum number of COLOR attachments specified by glDrawBuffers. */
   GPU_FB_MAX_ATTACHMENT,
-  /* It's a hack to track `FrameBuffer::shading_rate_tex_` in the texture frame-buffer references
-   * without touching non-Vulkan backends. */
+  /* Not an attachment slot. `Texture::fb_attachments_` stores a type per frame-buffer and passes
+   * it to `FrameBuffer::attachment_remove()` when the texture is freed. This value lets the
+   * shading rate texture reuse that back-reference. It is after `GPU_FB_MAX_ATTACHMENT` so that
+   * no array or loop over the attachments sees it without changes to other backends. */
   GPU_FB_SHADING_RATE_ATTACHMENT,
 
 };

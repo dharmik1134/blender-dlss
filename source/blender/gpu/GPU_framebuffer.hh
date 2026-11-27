@@ -418,6 +418,7 @@ void GPU_framebuffer_multi_viewports_set(gpu::FrameBuffer *gpu_fb,
  * Attach a texture controlling the shading rate of the rendered pixels, detach it when tex
  * is null.
  *
+ * \note Requires `GPU_shading_rate_support()`.
  * \note The texture needs GPU_TEXTURE_USAGE_SHADING_RATE.
  * \note Texel values are `GPU_shading_rate_coarsest_value()`.
  */

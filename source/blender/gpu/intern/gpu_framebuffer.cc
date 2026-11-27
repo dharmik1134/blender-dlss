@@ -152,6 +152,7 @@ void FrameBuffer::attachment_remove(GPUAttachmentType type)
     dirty_attachments_ = true;
     return;
   }
+  BLI_assert(type < GPU_FB_MAX_ATTACHMENT);
   attachments_[type] = GPU_ATTACHMENT_NONE;
   dirty_attachments_ = true;
   set_color_attachment_bit(type, false);
@@ -430,7 +431,7 @@ void GPU_framebuffer_multi_viewports_set(gpu::FrameBuffer *gpu_fb,
 
 void GPU_framebuffer_shading_rate_attach(gpu::FrameBuffer *gpu_fb, gpu::Texture *tex)
 {
-  BLI_assert(tex == nullptr || (GPU_shading_rate_texel_size() != 0 &&
+  BLI_assert(tex == nullptr || (GPU_shading_rate_support() &&
                                 (GPU_texture_usage(tex) & GPU_TEXTURE_USAGE_SHADING_RATE)));
   gpu_fb->shading_rate_set(tex);
 }
