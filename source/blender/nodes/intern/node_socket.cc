@@ -1438,21 +1438,18 @@ static nodes::ClosurePtr closure_socket_default_value(const bNodeSocketValueClos
       if (!value.curve_mapping) {
         return {};
       }
-      BKE_curvemapping_init(value.curve_mapping);
       return nodes::closure_from_float_curve_mapping(*value.curve_mapping);
     }
     case ClosureSocketValueType::VectorCurves: {
       if (!value.curve_mapping) {
         return {};
       }
-      BKE_curvemapping_init(value.curve_mapping);
       return nodes::closure_from_vector_curves_mapping(*value.curve_mapping);
     }
     case ClosureSocketValueType::RGBCurves: {
       if (!value.curve_mapping) {
         return {};
       }
-      BKE_curvemapping_init(value.curve_mapping);
       return nodes::closure_from_rgb_curves_mapping(*value.curve_mapping);
     }
     case ClosureSocketValueType::ColorRamp: {
@@ -1487,7 +1484,7 @@ static PropertyRNA *make_builtin_closure_value_prop(StructRNA &srna,
     RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     if (socket_value.curve_mapping) {
       std::shared_ptr<CurveMapping> default_curve_mapping(
-          BKE_curvemapping_copy(socket_value.curve_mapping), BKE_curvemapping_free);
+          BKE_curvemapping_copy(socket_value.curve_mapping), CurveMappingDeleter());
       RNA_def_property_pointer_struct_default_runtime(prop, [default_curve_mapping]() -> void * {
         return BKE_curvemapping_copy(default_curve_mapping.get());
       });
@@ -1500,8 +1497,7 @@ static PropertyRNA *make_builtin_closure_value_prop(StructRNA &srna,
     RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
     if (socket_value.color_ramp) {
       std::shared_ptr<ColorBand> default_color_ramp(
-          BKE_colorband_copy_or_null(socket_value.color_ramp),
-          [](ColorBand *color_ramp) { MEM_delete(color_ramp); });
+          BKE_colorband_copy_or_null(socket_value.color_ramp), ColorRampDeleter());
       RNA_def_property_pointer_struct_default_runtime(prop, [default_color_ramp]() -> void * {
         return BKE_colorband_copy_or_null(default_color_ramp.get());
       });
@@ -1546,7 +1542,9 @@ static bke::bNodeSocketType *make_socket_type_closure()
                                        "");
       RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
     }
-    make_builtin_closure_value_prop(srna, socket);
+    if (PropertyRNA *prop = make_builtin_closure_value_prop(srna, socket)) {
+      RNA_def_property_update_runtime(prop, nodes::geometry_nodes_property_update);
+    }
   };
   socktype->update_props_on_interface_change__geometry_nodes =
       [](const bke::UpdatePropsOnInterfaceChangeParams &p) {
