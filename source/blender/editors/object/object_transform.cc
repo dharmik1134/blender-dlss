@@ -1419,19 +1419,10 @@ static wmOperatorStatus object_origin_set_edit_mesh_exec(bContext *C,
 
     /* Move the geometry so the new center lies at the object origin. Shape-key layers are
      * translated too, so all shapes stay consistent when leaving edit-mode. */
-    {
-      const int shape_layers_num = CustomData_number_of_layers(&bm->vdata, CD_SHAPEKEY);
-      BMVert *eve;
-      BMIter iter;
-      BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
-        sub_v3_v3(eve->co, *cent);
-        for (int i = 0; i < shape_layers_num; i++) {
-          const int cd_offset = CustomData_get_n_offset(&bm->vdata, CD_SHAPEKEY, i);
-          float *co = static_cast<float *>(BM_ELEM_CD_GET_VOID_P(eve, cd_offset));
-          sub_v3_v3(co, *cent);
-        }
-      }
-    }
+    float offset[3];
+    negate_v3_v3(offset, *cent);
+    BMO_op_callf(
+        bm, BMO_FLAG_DEFAULTS, "translate vec=%v verts=%av use_shapekey=%b", offset, true);
 
     EDBMUpdate_Params params{};
     params.calc_looptris = true;
@@ -1526,36 +1517,15 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
     if (obedit->type == OB_MESH) {
       Mesh *mesh = id_cast<Mesh *>(obedit->data);
       BMesh *bm = BKE_editmesh_bmesh_ensure(mesh);
-      BMVert *eve;
-      BMIter iter;
 
-      if (centermode == ORIGIN_TO_CURSOR) {
-        copy_v3_v3(cent, cursor);
-        invert_m4_m4(obedit->runtime->world_to_object.ptr(), obedit->object_to_world().ptr());
-        mul_m4_v3(obedit->world_to_object().ptr(), cent);
-      }
-      else {
-        if (around == V3D_AROUND_CENTER_BOUNDS) {
-          float min[3], max[3];
-          INIT_MINMAX(min, max);
-          BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
-            minmax_v3v3_v3(min, max, eve->co);
-          }
-          mid_v3_v3v3(cent, min, max);
-        }
-        else { /* #V3D_AROUND_CENTER_MEDIAN. */
-          if (bm->totvert) {
-            const float total_div = 1.0f / float(bm->totvert);
-            BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
-              madd_v3_v3fl(cent, eve->co, total_div);
-            }
-          }
-        }
-      }
+      /* Only #GEOMETRY_TO_ORIGIN reaches this point in edit-mode. */
+      BLI_assert(centermode == GEOMETRY_TO_ORIGIN);
+      cent = edit_mesh_vertex_center(bm, false, around).value_or(float3(0.0f));
 
-      BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
-        sub_v3_v3(eve->co, cent);
-      }
+      float offset[3];
+      negate_v3_v3(offset, cent);
+      BMO_op_callf(
+          bm, BMO_FLAG_DEFAULTS, "translate vec=%v verts=%av use_shapekey=%b", offset, false);
 
       EDBM_mesh_normals_update(bm);
       tot_change++;
