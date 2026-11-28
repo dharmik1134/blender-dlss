@@ -4864,7 +4864,7 @@ static void rna_def_compressor_modifier(BlenderRNA *brna)
   RNA_def_struct_sdna(srna, "CompressorModifierData");
   RNA_def_struct_ui_text(srna, "CompressorModifier", "Compress the dynamic range of audio");
 
-  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "threshold", PROP_FLOAT, PROP_UNIT_AUDIO_LEVEL);
   RNA_def_property_float_sdna(prop, nullptr, "threshold");
   RNA_def_property_range(prop, -60.0, 0.0);
   RNA_def_property_ui_range(prop, -60.0f, 0.0f, 0.5f, 1);
@@ -4881,7 +4881,7 @@ static void rna_def_compressor_modifier(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
 
-  prop = RNA_def_property(srna, "knee", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "knee", PROP_FLOAT, PROP_UNIT_AUDIO_LEVEL);
   RNA_def_property_float_sdna(prop, nullptr, "knee");
   RNA_def_property_range(prop, 0.0, 30.0);
   RNA_def_property_ui_range(prop, 0.0f, 30.0f, 0.5f, 1);
@@ -4908,7 +4908,7 @@ static void rna_def_compressor_modifier(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, "rna_StripModifier_update");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
 
-  prop = RNA_def_property(srna, "makeup_gain", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "makeup_gain", PROP_FLOAT, PROP_UNIT_AUDIO_LEVEL);
   RNA_def_property_float_sdna(prop, nullptr, "makeup_gain");
   RNA_def_property_range(prop, 0.0, 30.0);
   RNA_def_property_ui_range(prop, 0.0f, 30.0f, 0.5f, 1);
