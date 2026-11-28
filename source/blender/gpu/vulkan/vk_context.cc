@@ -377,6 +377,11 @@ void VKContext::update_pipeline_data(VKShader &vk_shader,
 {
   r_pipeline_data.vk_pipeline_layout = vk_shader.vk_pipeline_layout;
   r_pipeline_data.vk_pipeline = vk_pipeline;
+  if (vk_pipeline == VK_NULL_HANDLE) {
+    r_pipeline_data.push_constants_range = IndexRange::from_begin_size(0, 0);
+    r_pipeline_data.vk_descriptor_set = VK_NULL_HANDLE;
+    return;
+  }
 
   /* Update push constants. */
   r_pipeline_data.push_constants_range = IndexRange::from_begin_size(0, 0);
