@@ -525,7 +525,7 @@ void curves_auto_boolean_fill(bke::greasepencil::Drawing &drawing,
       }
 
       /* Fill color must be the same. */
-      if (math::distance(float4(fill_color), float4(fill_colors[curve_i])) > 0.01f) {
+      if (math::distance(float4(fill_color), float4(fill_colors[curve_i])) > 0.05f) {
         return false;
       }
 
