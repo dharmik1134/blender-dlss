@@ -590,6 +590,80 @@ class TestImBufPlanes(unittest.TestCase):
                         ibuf_loaded.free()
 
 
+class TestImBufGrayAlpha(unittest.TestCase):
+    # Non-gray colors with varying alpha, packed as 0xRRGGBBAA.
+    PIXELS = (0xFF0000FF, 0x00FF00C0, 0x0000FF80, 0xAABBCC40)
+
+    @staticmethod
+    def _write_and_load(filepath, file_type, planes, pixels):
+        ibuf = imbuf.new((len(pixels), 1), planes=planes)
+        ibuf.file_type = file_type
+        with ibuf.with_buffer(write=True) as buf:
+            flat = buf.cast('B')
+            for i, value in enumerate(pixels):
+                flat[i * 4:i * 4 + 4] = bytes(rgba_bytes_from_packed_int(value))
+        imbuf.write(ibuf, filepath=filepath)
+        ibuf.free()
+
+        ibuf_loaded = imbuf.load(filepath)
+        with ibuf_loaded.with_buffer() as buf:
+            flat = buf.cast('B')
+            result = [tuple(flat[i * 4:i * 4 + 4]) for i in range(len(pixels))]
+        planes_loaded = ibuf_loaded.planes
+        ibuf_loaded.free()
+        return planes_loaded, result
+
+    def test_gray_alpha_matches_gray(self):
+        # Gray-scale + alpha stores the same gray as gray-scale and keeps alpha.
+        with tempfile.TemporaryDirectory() as tempdir:
+            for file_type in ("PNG", "TIFF", "IRIS"):
+                if file_type not in imbuf.file_types:
+                    continue
+                file_ext = imbuf.file_types[file_type].file_extensions[0]
+                with self.subTest(file_type=file_type):
+                    _, pixels_bw = self._write_and_load(
+                        os.path.join(tempdir, "bw" + file_ext), file_type, 8, self.PIXELS)
+                    planes, pixels_bw_a = self._write_and_load(
+                        os.path.join(tempdir, "bw_a" + file_ext), file_type, 16, self.PIXELS)
+                    self.assertEqual(planes, 16)
+                    for value, bw, bw_a in zip(self.PIXELS, pixels_bw, pixels_bw_a):
+                        self.assertEqual(bw_a[0], bw_a[1])
+                        self.assertEqual(bw_a[0], bw_a[2])
+                        self.assertEqual(bw_a[0], bw[0])
+                        self.assertEqual(bw_a[3], rgba_bytes_from_packed_int(value)[3])
+
+    @staticmethod
+    def tiff_tag_values(filepath):
+        # Short & long tag values from the first IFD of a little-endian TIFF.
+        with open(filepath, "rb") as fh:
+            data = fh.read()
+        assert data[:2] == b"II"
+        offset = struct.unpack_from("<I", data, 4)[0]
+        tags = {}
+        for i in range(struct.unpack_from("<H", data, offset)[0]):
+            entry_offset = offset + 2 + i * 12
+            tag, value_type, count = struct.unpack_from("<HHI", data, entry_offset)
+            if value_type not in {3, 4}:
+                continue
+            value_format = "<{:d}{:s}".format(count, "H" if value_type == 3 else "I")
+            value_offset = entry_offset + 8
+            if struct.calcsize(value_format) > 4:
+                value_offset = struct.unpack_from("<I", data, value_offset)[0]
+            tags[tag] = struct.unpack_from(value_format, data, value_offset)
+        return tags
+
+    def test_gray_alpha_tiff_marks_alpha(self):
+        if "TIFF" not in imbuf.file_types:
+            self.skipTest("TIFF not supported")
+        with tempfile.TemporaryDirectory() as tempdir:
+            filepath = os.path.join(tempdir, "bw_a.tif")
+            self._write_and_load(filepath, "TIFF", 16, self.PIXELS)
+            tags = self.tiff_tag_values(filepath)
+            # SamplesPerPixel & ExtraSamples (2: unassociated alpha).
+            self.assertEqual(tags.get(277), (2,))
+            self.assertEqual(tags.get(338), (2,))
+
+
 class TestImBufPixelsBytes(unittest.TestCase):
 
     def test_read_only_by_default(self):
