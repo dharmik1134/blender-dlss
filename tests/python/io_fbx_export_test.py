@@ -867,6 +867,97 @@ class FBXExportTest(unittest.TestCase):
             ((0, 5, 0), 33, cone, True), ((0, 5, 1), 33, cone, True),
         ])
 
+    def build_other_object_types(self):
+        link = bpy.context.scene.collection.objects.link
+        bevel = bpy.data.curves.new("BevelCurve", 'CURVE')
+        bevel.bevel_depth = 0.1
+        bevel.materials.append(bpy.data.materials.new("CurveMaterial"))
+        for name, curve in (("BevelCurve", bevel), ("WireCurve", bpy.data.curves.new("WireCurve", 'CURVE'))):
+            spline = curve.splines.new('POLY')
+            spline.points.add(1)
+            spline.points[1].co = (1, 0, 0, 1)
+            link(bpy.data.objects.new(name, curve))
+        link(bpy.data.objects.new("Text", bpy.data.curves.new("Text", 'FONT')))
+        bpy.ops.surface.primitive_nurbs_surface_sphere_add(location=(5, 0, 0))
+        bpy.context.object.name = "Surface"
+        # One meta-ball family, only the basis object "Ball" has a mesh.
+        for i, name in enumerate(("Ball", "Ball.001")):
+            bpy.ops.object.metaball_add(location=(0, 5, i))
+            bpy.context.object.name = name
+            bpy.context.object.data.name = name
+        link(bpy.data.objects.new("PointCloud", bpy.data.pointclouds.new("PointCloud")))
+
+        def node_group(name, build):
+            group = bpy.data.node_groups.new(name, 'GeometryNodeTree')
+            group.interface.new_socket(name="Geometry", in_out='INPUT', socket_type='NodeSocketGeometry')
+            group.interface.new_socket(name="Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
+            nodes = group.nodes
+            output = build(nodes, group.links, nodes.new('NodeGroupInput').outputs['Geometry'])
+            group.links.new(output, nodes.new('NodeGroupOutput').inputs['Geometry'])
+            return group
+
+        def curve_to_mesh(nodes, links, geometry):
+            node = nodes.new('GeometryNodeCurveToMesh')
+            links.new(geometry, node.inputs['Curve'])
+            links.new(nodes.new('GeometryNodeCurvePrimitiveCircle').outputs['Curve'], node.inputs['Profile Curve'])
+            return node.outputs['Mesh']
+
+        def instance_cubes(nodes, links, geometry):
+            node = nodes.new('GeometryNodeInstanceOnPoints')
+            links.new(nodes.new('GeometryNodePoints').outputs['Points'], node.inputs['Points'])
+            links.new(nodes.new('GeometryNodeMeshCube').outputs['Mesh'], node.inputs['Instance'])
+            return node.outputs['Instances']
+
+        hair = bpy.data.objects.new("Hair", bpy.data.hair_curves.new("Hair"))
+        hair.data.add_curves([2])
+        hair.data.position_data.foreach_set("vector", [0, 0, 0, 0, 0, 1])
+        hair.modifiers.new("CurveToMesh", 'NODES').node_group = node_group("CurveToMesh", curve_to_mesh)
+        link(hair)
+        scatter = bpy.data.objects.new("Scatter", bpy.data.pointclouds.new("Scatter"))
+        scatter.modifiers.new("Cubes", 'NODES').node_group = node_group("Cubes", instance_cubes)
+        link(scatter)
+
+        # Evaluated mesh vertex counts. Non-mesh objects expose their mesh as an instance of themselves.
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        return {instance.object.name: len(instance.object.data.vertices)
+                for instance in depsgraph.object_instances
+                if instance.object.name in {"BevelCurve", "Text", "Surface", "Ball", "Hair"} and
+                isinstance(instance.object.data, bpy.types.Mesh)}
+
+    def test_other_object_types(self):
+        vertex_counts = self.build_other_object_types()
+        model = r'Model: \d+, "Model::([^"]*)", "(\w*)"'
+        geometry = r'Geometry: \d+, "Geometry::([^"]*)", "Mesh" \{\s*Vertices: \*(\d+)'
+        for apply, loose_edges in ((True, False), (True, True), (False, False)):
+            with self.subTest(apply_modifiers=apply, export_loose_edges=loose_edges):
+                text = self.export(ascii=True, apply_modifiers=apply, export_loose_edges=loose_edges)
+                expected = {"BevelCurve": "Mesh", "Text": "Mesh", "Surface": "Mesh", "Ball": "Mesh"}
+                if apply:
+                    expected.update({"Hair": "Mesh", "Scatter": "Null", "Scatter-0-0": "Mesh"})
+                if loose_edges:
+                    expected["WireCurve"] = "Mesh"
+                self.assertEqual(dict(re.findall(model, text)), expected)
+                geometries = {name: int(n) // 3 for name, n in re.findall(geometry, text)}
+                self.assertEqual({name: geometries[name] for name in ("BevelCurve", "Text", "SurfSphere")},
+                                 {name: vertex_counts[obj] for name, obj in
+                                  (("BevelCurve", "BevelCurve"), ("Text", "Text"), ("SurfSphere", "Surface"))})
+                self.assertEqual(geometries["Ball"], vertex_counts["Ball"])
+                self.assertIn('"Material::CurveMaterial"', text)
+                if apply:
+                    self.assertEqual(geometries["Hair"], vertex_counts["Hair"])
+                    self.assertEqual(geometries["Mesh"], 8)
+                if loose_edges:
+                    self.assertEqual(geometries["WireCurve"], 2)
+                    self.assertRegex(text, r'Edges: \*1 \{\s*a: 0\s*\}')
+
+        self.export()
+        self.import_exported()
+        self.assertEqual({obj.name: len(obj.data.vertices) for obj in bpy.data.objects if obj.name in vertex_counts},
+                         vertex_counts)
+        self.assertEqual(bpy.data.objects["BevelCurve"].data.materials[0].name, "CurveMaterial")
+        self.assertEqual(bpy.data.objects["Scatter"].type, 'EMPTY')
+        self.assertEqual(len(bpy.data.objects["Scatter-0-0"].data.vertices), 8)
+
     def test_apply_modifiers_and_linked_meshes(self):
         mesh = bpy.data.meshes.new("Mesh")
         mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])

@@ -16,6 +16,8 @@
 #include "fbx_export_skin.hh"
 #include "fbx_export_transform.hh"
 
+#include "BKE_geometry_set.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_material.hh"
 #include "BKE_mesh.h"
 #include "BKE_mesh_types.hh"
@@ -99,6 +101,47 @@ FbxHierarchyIterator::~FbxHierarchyIterator()
   this->release_writers();
 }
 
+/* Object types other than meshes that are exported through their evaluated mesh. */
+static bool is_other_geometry_type(const Object &object)
+{
+  return ELEM(object.type,
+              OB_CURVES_LEGACY,
+              OB_SURF,
+              OB_FONT,
+              OB_MBALL,
+              OB_CURVES,
+              OB_POINTCLOUD,
+              OB_VOLUME,
+              OB_GREASE_PENCIL);
+}
+
+/* Whether an evaluated object of another geometry type has anything to export: a mesh, or
+ * instances that are exported as its children. */
+static bool other_geometry_has_export_data(const Object &object, const FBXExportParams &params)
+{
+  const bool apply_modifiers = params.apply_modifiers;
+  /* Without modifiers only legacy curves, surfaces, text and meta-balls convert to meshes. The
+   * evaluated mesh is checked for those too, e.g. meta-balls only have one on the basis object. */
+  if (!apply_modifiers && !ELEM(object.type, OB_CURVES_LEGACY, OB_SURF, OB_FONT, OB_MBALL)) {
+    return false;
+  }
+  const Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf(&object);
+  if (mesh && mesh->verts_num > 0) {
+    return true;
+  }
+  const bke::GeometrySet *geometry = object.runtime->geometry_set_eval;
+  if (!geometry) {
+    return false;
+  }
+  /* Curves without a bevel or extrusion are exported as edges. */
+  if (object.type == OB_CURVES_LEGACY && geometry->has_component<bke::CurveComponent>() &&
+      params.export_loose_edges)
+  {
+    return true;
+  }
+  return apply_modifiers && geometry->has_instances();
+}
+
 bool FbxHierarchyIterator::mark_as_weak_export(const Object *object) const
 {
   if (this->ctx.params.selected_objects_only && !(object->base_flag & BASE_SELECTED)) {
@@ -109,7 +152,11 @@ bool FbxHierarchyIterator::mark_as_weak_export(const Object *object) const
   {
     return true;
   }
-  return !ELEM(object->type, OB_MESH, OB_EMPTY, OB_CAMERA, OB_LAMP, OB_ARMATURE);
+  if (ELEM(object->type, OB_MESH, OB_EMPTY, OB_CAMERA, OB_LAMP, OB_ARMATURE)) {
+    return false;
+  }
+  return !is_other_geometry_type(*object) ||
+         !other_geometry_has_export_data(*object, this->ctx.params);
 }
 
 bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
@@ -124,6 +171,14 @@ bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
       (!this->ctx.params.apply_modifiers || dupli->ob_data->id_type() != ID_ME))
   {
     return false;
+  }
+  /* Objects of other types re-expose their own evaluated mesh as an instance of themselves, it is
+   * exported with the object instead. */
+  if (dupli->ob == duplicator && dupli->ob_data) {
+    const Mesh *own_mesh = BKE_object_get_evaluated_mesh_no_subsurf(duplicator);
+    if (own_mesh && dupli->ob_data == &own_mesh->id) {
+      return false;
+    }
   }
   HierarchyContext context{};
   context.object = dupli->ob;
@@ -239,14 +294,19 @@ static void export_mesh_data(FbxExportContext &ctx,
 
   /* Use Basis geometry when exporting blend shapes. The evaluated mesh already includes the
    * shape mix, so importing it with the exported shape weights would apply the shape keys twice.
-   */
-  const bool apply_modifiers = original_mesh ? apply_mesh_modifiers : ctx.params.apply_modifiers;
+   * Meta-balls have no modifiers, and only their evaluated object has a mesh. */
+  const bool apply_modifiers = original_mesh ? apply_mesh_modifiers :
+                                               ctx.params.apply_modifiers ||
+                                                   record.object->type == OB_MBALL;
   MeshCoerceForExport prepared;
   const Mesh *mesh = record.instance_mesh ? record.instance_mesh :
                                             mesh_coerce_for_export_setup(
                                                 prepared, ctx.depsgraph, &object, apply_modifiers);
-  if (!mesh && original_mesh && apply_modifiers) {
-    /* Objects in render-hidden collections may need their modifiers evaluated on demand. */
+  const bool is_wire_curve = record.object->type == OB_CURVES_LEGACY &&
+                             ctx.params.export_loose_edges;
+  if (!mesh && (original_mesh || is_wire_curve) && apply_modifiers) {
+    /* Objects in render-hidden collections may need their modifiers evaluated on demand, and
+     * curves without a bevel or extrusion only have a mesh when converted to one. */
     prepared.owned = BKE_mesh_new_from_object(ctx.depsgraph, &object, true, false, true);
     mesh = prepared.owned;
   }
@@ -258,10 +318,13 @@ static void export_mesh_data(FbxExportContext &ctx,
     mesh = DEG_get_evaluated(ctx.depsgraph, original_mesh);
   }
   if (!mesh) {
-    BKE_reportf(ctx.params.reports,
-                RPT_WARNING,
-                "FBX Export: No export mesh for '%s', exporting transform only",
-                record.name.c_str());
+    /* Other geometry types may only have instances. */
+    if (record.object->type == OB_MESH) {
+      BKE_reportf(ctx.params.reports,
+                  RPT_WARNING,
+                  "FBX Export: No export mesh for '%s', exporting transform only",
+                  record.name.c_str());
+    }
     return;
   }
   if (mesh->verts_num == 0) {
@@ -301,6 +364,10 @@ static void export_mesh_data(FbxExportContext &ctx,
     const Mesh *property_mesh = original_mesh ? DEG_get_evaluated(ctx.depsgraph, original_mesh) :
                                                 mesh;
     export_custom_properties(ctx, result.mesh.id, property_mesh->id);
+    if (!original_mesh && !record.instance_mesh && record.object->data) {
+      /* Converted meshes do not always keep the name of the data they come from. */
+      ufbxw_set_name(ctx.fbx, result.mesh.id, BKE_id_name(*id_cast<ID *>(record.object->data)));
+    }
     return result;
   };
 
@@ -363,7 +430,7 @@ void export_object_data(FbxExportContext &ctx)
       export_light(ctx, record, *object);
       continue;
     }
-    if (object->type == OB_MESH || record.instance_mesh) {
+    if (object->type == OB_MESH || record.instance_mesh || is_other_geometry_type(*object)) {
       export_mesh_data(ctx, record, *object, meshes, materials);
     }
   }
