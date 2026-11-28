@@ -13,6 +13,7 @@
 #include "FN_multi_function.hh"
 
 #include "NOD_multi_function.hh"
+#include "NOD_multi_function_gpu.hh"
 
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
@@ -79,7 +80,7 @@ static int gpu_shader_tex_white_noise(GPUMaterial *mat,
   return GPU_stack_link(mat, node, name, in, out);
 }
 
-class WhiteNoiseFunction : public mf::MultiFunction {
+class WhiteNoiseFunction : public gpu_field::MultiFunctionWithGPU {
  private:
   int dimensions_;
 
@@ -176,6 +177,20 @@ class WhiteNoiseFunction : public mf::MultiFunction {
     static constexpr int8_t id = 0;
     hash.add(&id);
     hash.add(dimensions_);
+  }
+
+  bool link_gpu(gpu_field::MultiFunctionGPULinkParams &params) const override
+  {
+    using Call = gpu_field::ShaderFunctionCall;
+    int param = 0;
+    const auto input = [&](const bool available, const GPUType type) {
+      return available ? Call::parameter(param++, type) : Call::unused(type);
+    };
+    Call call{gpu_shader_get_name(dimensions_)};
+    call.inputs.append(input(ELEM(dimensions_, 2, 3, 4), GPU_VEC3));
+    call.inputs.append(input(ELEM(dimensions_, 1, 4), GPU_FLOAT));
+    call.outputs = {{GPU_FLOAT, 0}, {GPU_VEC4, 1}};
+    return gpu_field::link_shader_function(call, params);
   }
 };
 
