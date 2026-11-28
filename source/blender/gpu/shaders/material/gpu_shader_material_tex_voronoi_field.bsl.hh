@@ -26,29 +26,29 @@ float voronoi_field_clamp(float x, float lo, float hi)
   return voronoi_field_is_nan(x) ? x : clamp(x, lo, hi);
 }
 
-/* Matches IEEE 754 `std::pow(base, exp)` for non-negative `base` (including `0^0 = 1`,
+/* Matches IEEE 754 `std::pow(base, exponent)` for non-negative `base` (including `0^0 = 1`,
  * `0^neg = +Inf`, `1^any = 1`, `±Inf`, and `NaN`), avoiding undefined GLSL `pow(0, <=0)`. */
-float voronoi_field_pow_nonneg(float base, float exp)
+float voronoi_field_pow_nonneg(float base, float exponent)
 {
-  if (exp == 0.0f || base == 1.0f) {
+  if (exponent == 0.0f || base == 1.0f) {
     return 1.0f;
   }
-  if (voronoi_field_is_nan(base) || voronoi_field_is_nan(exp)) {
+  if (voronoi_field_is_nan(base) || voronoi_field_is_nan(exponent)) {
     return uintBitsToFloat(0x7fc00000u);
   }
   if (base == 0.0f) {
-    return (exp > 0.0f) ? 0.0f : uintBitsToFloat(0x7f800000u);
+    return (exponent > 0.0f) ? 0.0f : uintBitsToFloat(0x7f800000u);
   }
-  if (voronoi_field_is_inf(exp)) {
-    if (exp > 0.0f) {
+  if (voronoi_field_is_inf(exponent)) {
+    if (exponent > 0.0f) {
       return (base > 1.0f) ? uintBitsToFloat(0x7f800000u) : 0.0f;
     }
     return (base > 1.0f) ? 0.0f : uintBitsToFloat(0x7f800000u);
   }
   if (voronoi_field_is_inf(base)) {
-    return (exp > 0.0f) ? uintBitsToFloat(0x7f800000u) : 0.0f;
+    return (exponent > 0.0f) ? uintBitsToFloat(0x7f800000u) : 0.0f;
   }
-  return pow(base, exp);
+  return pow(base, exponent);
 }
 
 float voronoi_field_minkowski_finalize(float sum, float exponent)
