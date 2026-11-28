@@ -13,14 +13,10 @@
 #include "GHOST_EventWheel.hh"
 #include "GHOST_TimerManager.hh"
 #include "GHOST_TimerTask.hh"
-#include "GHOST_WindowCocoa.hh"
 #include "GHOST_WindowManager.hh"
 
-#include "MEM_guardedalloc.h"
-
-#ifdef WITH_METAL_BACKEND
-#  include "GHOST_ContextMTL.hh"
-#endif
+#include "GHOST_ContextMTL.hh"
+#include "GHOST_WindowCocoa.hh"
 
 #ifdef WITH_VULKAN_BACKEND
 #  include "GHOST_ContextVK.hh"
@@ -29,6 +25,8 @@
 #ifdef WITH_INPUT_NDOF
 #  include "GHOST_NDOFManagerCocoa.hh"
 #endif
+
+#include "MEM_guardedalloc.h"
 
 /* For the currently not ported to Cocoa keyboard layout functions (64bit & 10.6 compatible) */
 #include <Carbon/Carbon.h>
@@ -788,7 +786,6 @@ GHOST_IContext *GHOST_SystemCocoa::createOffscreenContext(GHOST_GPUSettings gpu_
     }
 #endif
 
-#ifdef WITH_METAL_BACKEND
     case GHOST_kDrawingContextTypeMetal: {
       GHOST_Context *context = new GHOST_ContextMTL(context_params_offscreen, nullptr, nullptr);
       if (context->initializeDrawingContext()) {
@@ -797,7 +794,6 @@ GHOST_IContext *GHOST_SystemCocoa::createOffscreenContext(GHOST_GPUSettings gpu_
       delete context;
       return nullptr;
     }
-#endif
 
     default:
       /* Unsupported backend. */
