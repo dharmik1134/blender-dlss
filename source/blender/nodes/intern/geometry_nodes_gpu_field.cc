@@ -36,6 +36,7 @@
 #include "BKE_list.hh"
 #include "BKE_mesh.hh"
 #include "BKE_pointcloud.hh"
+#include "BKE_type_conversions.hh"
 
 #include "FN_field_evaluation.hh"
 
@@ -229,6 +230,29 @@ static const bke::GList::DataVariant *find_plain_attribute(const bke::GeometryCo
   return &attribute->data().data();
 }
 
+/**
+ * Whether #bke::IDAttributeFieldInput resolves to the `"id"` attribute instead of the element
+ * index on this component and domain.
+ */
+static bool has_id_attribute(const bke::GeometryComponent &component, const bke::AttrDomain domain)
+{
+  if (!ELEM(domain, bke::AttrDomain::Point, bke::AttrDomain::Instance)) {
+    return false;
+  }
+  const std::optional<bke::AttributeAccessor> attributes = component.attributes();
+  if (!attributes) {
+    return false;
+  }
+  const std::optional<bke::AttributeMetaData> meta_data = attributes->lookup_meta_data("id");
+  if (!meta_data) {
+    return false;
+  }
+  const CPPType &src_type = bke::attribute_type_to_cpp_type(meta_data->data_type);
+  const CPPType &dst_type = CPPType::get<int>();
+  return src_type == dst_type ||
+         bke::get_implicit_type_conversions().is_convertible(src_type, dst_type);
+}
+
 /** An attribute input of the shader, which is loaded from a buffer. */
 struct ShaderInput {
   const fn::FieldInput *field_input = nullptr;
@@ -298,6 +322,7 @@ class FieldShaderBuilder {
   const bke::GeometryComponent &component_;
   const bke::AttrDomain domain_;
   const int domain_size_;
+  const bool use_id_attribute_;
   const fn::GField &field_;
   const GPUTypeInfo output_type_;
 
@@ -314,11 +339,13 @@ class FieldShaderBuilder {
   FieldShaderBuilder(const bke::GeometryComponent &component,
                      const bke::AttrDomain domain,
                      const int domain_size,
+                     const bool use_id_attribute,
                      const fn::GField &field,
                      const GPUTypeInfo &output_type)
       : component_(component),
         domain_(domain),
         domain_size_(domain_size),
+        use_id_attribute_(use_id_attribute),
         field_(field),
         output_type_(output_type)
   {
@@ -329,6 +356,7 @@ class FieldShaderBuilder {
    * fields don't cost anything.
    */
   static bool is_supported(const fn::GField &field,
+                           const bool use_id_attribute,
                            Set<const void *> &checked,
                            Set<const fn::FieldInput *> &attribute_inputs)
   {
@@ -343,6 +371,17 @@ class FieldShaderBuilder {
     if (const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant())) {
       const fn::FieldInput &field_input = *input->node;
       if (dynamic_cast<const fn::IndexFieldInput *>(&field_input)) {
+        return true;
+      }
+      if (dynamic_cast<const bke::IDAttributeFieldInput *>(&field_input)) {
+        if (!use_id_attribute) {
+          return true;
+        }
+        attribute_inputs.add(&field_input);
+        if (attribute_inputs.size() > max_inputs_num()) {
+          CLOG_DEBUG(&LOG, "Too many attribute inputs for the storage buffers of the GPU");
+          return false;
+        }
         return true;
       }
       if (dynamic_cast<const bke::AttributeFieldInput *>(&field_input)) {
@@ -370,7 +409,7 @@ class FieldShaderBuilder {
       return false;
     }
     for (const fn::GField &input : operation.inputs()) {
-      if (!is_supported(input, checked, attribute_inputs)) {
+      if (!is_supported(input, use_id_attribute, checked, attribute_inputs)) {
         return false;
       }
     }
@@ -453,7 +492,9 @@ class FieldShaderBuilder {
     const fn::GField &field_ref = field.deref_field_ref();
     if (const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant())) {
       const fn::FieldInput &field_input = *input->node;
-      if (dynamic_cast<const fn::IndexFieldInput *>(&field_input)) {
+      if (dynamic_cast<const fn::IndexFieldInput *>(&field_input) ||
+          (!use_id_attribute_ && dynamic_cast<const bke::IDAttributeFieldInput *>(&field_input)))
+      {
         return true;
       }
       for (const std::unique_ptr<ShaderInput> &shader_input : inputs_) {
@@ -536,7 +577,9 @@ class FieldShaderBuilder {
     if (GPUNodeLink *const *link = input_links_.lookup_ptr(&field_input)) {
       return *link;
     }
-    if (dynamic_cast<const fn::IndexFieldInput *>(&field_input)) {
+    if (dynamic_cast<const fn::IndexFieldInput *>(&field_input) ||
+        (!use_id_attribute_ && dynamic_cast<const bke::IDAttributeFieldInput *>(&field_input)))
+    {
       GPUNodeLink *link;
       GPU_link(material_, "node_geometry_field_index", GPU_shading_data(), &link);
       input_links_.add(&field_input, link);
@@ -565,14 +608,18 @@ class FieldShaderBuilder {
     auto input = std::make_unique<ShaderInput>();
     input->field_input = &field_input;
     input->type_info = type_info;
+    std::optional<StringRef> attribute_name;
     if (const auto *attribute_input = dynamic_cast<const bke::AttributeFieldInput *>(&field_input))
     {
+      attribute_name = attribute_input->attribute_name();
+    }
+    else if (use_id_attribute_ && dynamic_cast<const bke::IDAttributeFieldInput *>(&field_input)) {
+      attribute_name = StringRef("id");
+    }
+    if (attribute_name) {
       input->attribute_name = "geometry_field_input_" + std::to_string(inputs_.size());
-      const bke::GList::DataVariant *data = find_plain_attribute(component_,
-                                                                 attribute_input->attribute_name(),
-                                                                 domain_,
-                                                                 domain_size_,
-                                                                 field_input.cpp_type());
+      const bke::GList::DataVariant *data = find_plain_attribute(
+          component_, *attribute_name, domain_, domain_size_, field_input.cpp_type());
       const auto *gpu_data = data ? std::get_if<bke::GList::GPUData>(data) : nullptr;
       const auto *array_data = data ? std::get_if<bke::GList::ArrayData>(data) : nullptr;
       if (gpu_data) {
@@ -912,6 +959,7 @@ static InputBufferCache &input_buffer_cache()
 }
 
 static void add_to_material_cache_key(const fn::GField &field,
+                                      const bool use_id_attribute,
                                       UniqueHashBytes &bytes,
                                       Map<const void *, int> &node_ids,
                                       fn::FieldHashDeep &deep_hash_cache)
@@ -949,13 +997,16 @@ static void add_to_material_cache_key(const fn::GField &field,
     bytes.add(int8_t(2));
     const int64_t start = bytes.data.size();
     input->node->hash_unique(bytes, deep_hash_cache);
+    if (dynamic_cast<const bke::IDAttributeFieldInput *>(input->node.get())) {
+      bytes.add(int8_t(use_id_attribute ? 1 : 0));
+    }
     bytes.add(bytes.data.size() - start);
     return;
   }
   bytes.add(int8_t(3));
   multi_fn->node->multi_function().hash_unique(bytes);
   for (const fn::GField &input_field : multi_fn->node->inputs()) {
-    add_to_material_cache_key(input_field, bytes, node_ids, deep_hash_cache);
+    add_to_material_cache_key(input_field, use_id_attribute, bytes, node_ids, deep_hash_cache);
   }
 }
 
@@ -964,12 +1015,12 @@ static void add_to_material_cache_key(const fn::GField &field,
  * the multi-functions (see #MultiFunctionWithGPU), the constants, the inputs, and which nodes are
  * shared, like in #FieldShaderBuilder.
  */
-static UniqueHash material_cache_key(const fn::GField &field)
+static UniqueHash material_cache_key(const fn::GField &field, const bool use_id_attribute)
 {
   UniqueHashBytes bytes;
   Map<const void *, int> node_ids;
   fn::FieldHashDeep deep_hash_cache;
-  add_to_material_cache_key(field, bytes, node_ids, deep_hash_cache);
+  add_to_material_cache_key(field, use_id_attribute, bytes, node_ids, deep_hash_cache);
   /* Read when linking the conversion of colors to floats. */
   float3 luminance_coefficients;
   IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
@@ -1051,11 +1102,12 @@ void free_gpu_resources()
 static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryComponent &component,
                                                        const bke::AttrDomain domain,
                                                        const int domain_size,
+                                                       const bool use_id_attribute,
                                                        const fn::GField &field,
                                                        const GPUTypeInfo &type_info)
 {
-  FieldShaderBuilder builder(component, domain, domain_size, field, type_info);
-  const UniqueHash material_key = material_cache_key(field);
+  FieldShaderBuilder builder(component, domain, domain_size, use_id_attribute, field, type_info);
+  const UniqueHash material_key = material_cache_key(field, use_id_attribute);
   const std::shared_ptr<GPUMaterial> cached_material = material_cache().lookup(material_key);
   if (cached_material) {
     if (!builder.use_material(cached_material)) {
@@ -1212,6 +1264,7 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
   const bool selection_is_constant = !selection.depends_on_input();
   const bool selection_is_full = selection_is_constant && fn::evaluate_constant_field(selection);
   const bool selection_is_empty = selection_is_constant && !selection_is_full;
+  const bool use_id_attribute = has_id_attribute(component, domain);
 
   Vector<int> field_indices;
   Array<std::optional<fn::GField>> effective_fields(fields.size());
@@ -1283,7 +1336,9 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
 
     Set<const void *> checked;
     Set<const fn::FieldInput *> attribute_inputs;
-    if (!FieldShaderBuilder::is_supported(*effective_field, checked, attribute_inputs)) {
+    if (!FieldShaderBuilder::is_supported(
+            *effective_field, use_id_attribute, checked, attribute_inputs))
+    {
       continue;
     }
     if (!effective_field->depends_on_input()) {
@@ -1311,7 +1366,7 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     for (const int i : field_indices) {
       const GPUTypeInfo type_info = *get_gpu_type_info(effective_fields[i]->cpp_type());
       results[i] = evaluate_field_on_gpu(
-          component, domain, domain_size, *effective_fields[i], type_info);
+          component, domain, domain_size, use_id_attribute, *effective_fields[i], type_info);
     }
   });
 
