@@ -1,1 +1,2 @@
 Referenced by issue #161229, Blender LTS: Maintenance Task 5.2
+Referenced by issue #167349, LTS: Crash during Blender shutdown after an uncaught exception in a script using BlendData.temp_data()
