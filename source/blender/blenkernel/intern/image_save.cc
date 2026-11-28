@@ -137,6 +137,11 @@ bool BKE_image_save_options_init(ImageSaveOptions *opts,
     {
       opts->im_format.color_mode = ImColorMode::RGBA;
     }
+    if ((opts->im_format.color_mode == ImColorMode::BW_A) &&
+        !(BKE_imtype_valid_channels(opts->im_format.imtype) & IMA_CHAN_FLAG_BW_A))
+    {
+      opts->im_format.color_mode = ImColorMode::RGBA;
+    }
 
     /* some formats don't use quality so fallback to scenes quality */
     if (opts->im_format.quality == 0) {

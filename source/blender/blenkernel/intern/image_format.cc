@@ -146,7 +146,9 @@ void BKE_image_format_set(ImageFormatData *imf, ID *owner_id, const char imtype)
     imf->color_mode = ImColorMode::RGBA;
   }
   if ((imf->color_mode == ImColorMode::BW_A) && !(chan_flag & IMA_CHAN_FLAG_BW_A)) {
-    imf->color_mode = (chan_flag & IMA_CHAN_FLAG_RGBA) ? ImColorMode::RGBA : ImColorMode::RGB;
+    imf->color_mode = (chan_flag & IMA_CHAN_FLAG_RGBA) ? ImColorMode::RGBA :
+                      (chan_flag & IMA_CHAN_FLAG_BW)   ? ImColorMode::BW :
+                                                         ImColorMode::RGB;
   }
   if ((imf->color_mode == ImColorMode::RGBA) && !(chan_flag & IMA_CHAN_FLAG_RGBA)) {
     imf->color_mode = ImColorMode::RGB;
