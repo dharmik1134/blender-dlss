@@ -41,6 +41,7 @@
 #include "DRW_engine.hh"
 
 #include "gpu_node_graph.hh"
+#include "gpu_uniform_buffer_private.hh"
 
 namespace blender {
 
@@ -72,6 +73,7 @@ struct GPUMaterial {
 
   /* UBOs for this material parameters. */
   gpu::UniformBuf *ubo = nullptr;
+  std::optional<GPUMaterialUniformLayout> uniform_layout;
   /* Some flags about the nodetree & the needed resources. */
   eGPUMaterialFlag flag = GPU_MATFLAG_UPDATED;
   /* The engine type this material is compiled for. */
@@ -261,8 +263,10 @@ GPUMaterial *GPU_material_from_callbacks(eGPUMaterialEngine engine,
                                      false);
 
   /* Determine whether we should generate an optimized variant of the graph.
-   * Heuristic is based on complexity of default material pass and shader node graph. */
-  if (GPU_pass_should_optimize(material->pass)) {
+   * Heuristic is based on complexity of default material pass and shader node graph.
+   * Geometry Nodes materials bind runtime uniform buffers across evaluations, so uniforms must
+   * not be baked into an optimized shader variant on Metal. */
+  if (engine != GPU_MAT_GEOMETRY_NODES && GPU_pass_should_optimize(material->pass)) {
     material->optimized_pass = GPU_generate_pass(material,
                                                  &material->graph,
                                                  __func__,
@@ -348,7 +352,7 @@ GPUMaterialStatus GPU_material_status(GPUMaterial *mat)
 
 eGPUMaterialOptimizationStatus GPU_material_optimization_status(GPUMaterial *mat)
 {
-  if (!GPU_pass_should_optimize(mat->pass)) {
+  if (mat->optimized_pass == nullptr || !GPU_pass_should_optimize(mat->pass)) {
     return GPU_MAT_OPTIMIZATION_SKIP;
   }
 
@@ -404,12 +408,26 @@ void GPU_material_flag_set(GPUMaterial *mat, eGPUMaterialFlag flag)
 
 void GPU_material_uniform_buffer_create(GPUMaterial *material, ListBaseT<LinkData> *inputs)
 {
+  if (material->engine == GPU_MAT_GEOMETRY_NODES) {
+    material->uniform_layout.emplace();
+    material->ubo = GPU_uniformbuf_create_from_list_with_layout(
+        inputs, material->name.c_str(), &material->uniform_layout.value());
+    if (material->ubo == nullptr) {
+      material->uniform_layout.reset();
+    }
+    return;
+  }
   material->ubo = GPU_uniformbuf_create_from_list(inputs, material->name.c_str());
 }
 
 gpu::UniformBuf *GPU_material_uniform_buffer_get(GPUMaterial *material)
 {
   return material->ubo;
+}
+
+const GPUMaterialUniformLayout *GPU_material_uniform_layout_get(const GPUMaterial *material)
+{
+  return material->uniform_layout ? &material->uniform_layout.value() : nullptr;
 }
 
 ListBaseT<GPUMaterialAttribute> GPU_material_attributes(const GPUMaterial *material)

@@ -98,6 +98,8 @@ struct GPUNodeLink {
 
   GPUNodeLinkType link_type = GPU_NODE_LINK_NONE;
   int users = 0; /* Refcount */
+  /** Optional caller-assigned index for runtime uniform slot tracking (-1 = untracked). */
+  int32_t uniform_index = -1;
 
   union {
     /* GPU_NODE_LINK_CONSTANT | GPU_NODE_LINK_UNIFORM */
@@ -174,6 +176,8 @@ struct GPUInput {
   bool is_zone_io = false;
   /* This variable is shared with other socket/s and doesn't need to be declared. */
   bool is_duplicate = false;
+  /** Optional caller-assigned index for runtime uniform slot tracking (-1 = untracked). */
+  int32_t uniform_index = -1;
 };
 
 struct GPUNodeGraphOutputLink {

@@ -262,6 +262,7 @@ static void gpu_node_input_link(GPUNode *node, GPUNodeLink *link, const GPUType 
       break;
     case GPU_NODE_LINK_UNIFORM:
       input->source = GPU_SOURCE_UNIFORM;
+      input->uniform_index = link->uniform_index;
       break;
     case GPU_NODE_LINK_DIFFERENTIATE_FLOAT_FN:
       input->source = GPU_SOURCE_FUNCTION_CALL;
@@ -345,6 +346,12 @@ GPUNodeLink *GPU_uniform(const bool *num)
   link->link_type = GPU_NODE_LINK_UNIFORM;
   link->data = num;
   return link;
+}
+
+void GPU_uniform_set_index(GPUNodeLink *link, const int32_t index)
+{
+  BLI_assert(link != nullptr && link->link_type == GPU_NODE_LINK_UNIFORM);
+  link->uniform_index = index;
 }
 
 GPUNodeLink *GPU_constant(const GPUNodeStack &stack)

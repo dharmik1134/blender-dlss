@@ -55,3 +55,12 @@ class UniformBuf {
 #undef DEBUG_NAME_LEN
 
 }  // namespace blender::gpu
+
+namespace blender {
+struct GPUMaterialUniformLayout;
+struct LinkData;
+template<typename T> struct ListBaseT;
+
+gpu::UniformBuf *GPU_uniformbuf_create_from_list_with_layout(
+    ListBaseT<LinkData> *inputs, const char *name, GPUMaterialUniformLayout *r_layout);
+}  // namespace blender

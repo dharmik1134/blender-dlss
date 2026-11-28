@@ -322,6 +322,36 @@ static bool buffers_fit(const int domain_size,
 /** \name Shader Building
  * \{ */
 
+struct ShaderConstant {
+  GPUTypeInfo type_info;
+  const void *value = nullptr;
+  size_t size = 0;
+};
+
+static size_t max_runtime_ubo_size()
+{
+  /* `vkCmdUpdateBuffer` (used by `VKUniformBuffer::update`) is capped at 64 KiB. */
+  constexpr size_t vk_update_buffer_max_size = 65536;
+  return std::min<size_t>(size_t(GPU_max_uniform_buffer_size()) & ~size_t(15),
+                          vk_update_buffer_max_size);
+}
+
+static size_t ubo_slot_byte_size(const GPUType type)
+{
+  switch (type) {
+    case GPU_FLOAT:
+    case GPU_INT:
+    case GPU_BOOL:
+      return 4;
+    case GPU_VEC3:
+      return 12;
+    case GPU_VEC4:
+      return 16;
+    default:
+      return 0;
+  }
+}
+
 /**
  * Builds the GPU material graph that evaluates a field, and generates the compute shader around
  * it. The structure is similar to the compositor's #ShaderOperation.
@@ -343,6 +373,7 @@ class FieldShaderBuilder {
   Map<const fn::FieldOperation *, Array<GPUNodeLink *>> operation_links_;
   Map<const fn::FieldInput *, GPUNodeLink *> input_links_;
   Vector<std::unique_ptr<ShaderInput>> inputs_;
+  Vector<ShaderConstant> constants_;
 
  public:
   FieldShaderBuilder(const bke::GeometryComponent &component,
@@ -445,8 +476,8 @@ class FieldShaderBuilder {
   }
 
   /**
-   * Use a material that was built for an equal field before, see #material_cache_key. Only the
-   * inputs have to be found, in the same order as when building the material.
+   * Use a material that was built for an equal field structure before, see #material_cache_key.
+   * Inputs and runtime constants are collected in the same order as when building the material.
    */
   bool use_material(std::shared_ptr<GPUMaterial> material)
   {
@@ -454,11 +485,62 @@ class FieldShaderBuilder {
     material_ = material_owner_.get();
     Set<const fn::FieldOperation *> visited;
     for (const fn::GField &field : fields_) {
-      if (!this->add_inputs(field, visited)) {
+      if (!this->collect_inputs_and_constants(field, visited)) {
         return false;
       }
     }
-    return this->has_all_inputs();
+    return this->has_all_inputs() && this->uniform_layout_matches();
+  }
+
+  bool uniform_layout_matches() const
+  {
+    const GPUMaterialUniformLayout *layout = GPU_material_uniform_layout_get(material_);
+    if (!layout) {
+      return constants_.is_empty();
+    }
+    if (layout->ubo_size > max_runtime_ubo_size()) {
+      return false;
+    }
+    for (const GPUMaterialUniformSlot &slot : layout->slots) {
+      if (slot.constant_index < 0 || slot.constant_index >= constants_.size()) {
+        return false;
+      }
+      const ShaderConstant &constant = constants_[slot.constant_index];
+      const size_t slot_bytes = ubo_slot_byte_size(slot.type);
+      if (slot.type != constant.type_info.gpu_type || slot_bytes == 0 ||
+          size_t(slot.offset) + slot_bytes > layout->ubo_size)
+      {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Populate `r_ubo_data` with this evaluation's constant values using the cached material's
+   * immutable UBO layout. Returns true if the bytes differ from the material's default UBO and a
+   * runtime UBO must be updated and bound.
+   */
+  bool build_runtime_ubo_data(Vector<std::byte, 256> &r_ubo_data) const
+  {
+    const GPUMaterialUniformLayout *layout = GPU_material_uniform_layout_get(material_);
+    if (!layout || layout->ubo_size == 0 || layout->slots.is_empty()) {
+      return false;
+    }
+    r_ubo_data.resize(layout->ubo_size);
+    memcpy(r_ubo_data.data(), layout->initial_data.data(), layout->ubo_size);
+    for (const GPUMaterialUniformSlot &slot : layout->slots) {
+      const ShaderConstant &constant = constants_[slot.constant_index];
+      std::byte *dst = r_ubo_data.data() + slot.offset;
+      if (slot.type == GPU_BOOL) {
+        const uint32_t value = *static_cast<const bool *>(constant.value) ? 1u : 0u;
+        memcpy(dst, &value, sizeof(value));
+      }
+      else {
+        memcpy(dst, constant.value, constant.size);
+      }
+    }
+    return memcmp(r_ubo_data.data(), layout->initial_data.data(), layout->ubo_size) != 0;
   }
 
   GPUMaterial *material() const
@@ -502,10 +584,19 @@ class FieldShaderBuilder {
     return true;
   }
 
-  /** Add the inputs of the field in the order in which #link_field adds them. */
-  bool add_inputs(const fn::GField &field, Set<const fn::FieldOperation *> &visited)
+  /** Collect the inputs and constants of the field in the order in which #link_field visits them. */
+  bool collect_inputs_and_constants(const fn::GField &field,
+                                    Set<const fn::FieldOperation *> &visited)
   {
     const fn::GField &field_ref = field.deref_field_ref();
+    if (const void *value = field_ref.get_if_constant()) {
+      const std::optional<GPUTypeInfo> type_info = get_gpu_type_info(field_ref.cpp_type());
+      if (!type_info) {
+        return false;
+      }
+      constants_.append({*type_info, value, size_t(field_ref.cpp_type().size)});
+      return true;
+    }
     if (const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant())) {
       const fn::FieldInput &field_input = *input->node;
       if (dynamic_cast<const fn::IndexFieldInput *>(&field_input) ||
@@ -526,7 +617,7 @@ class FieldShaderBuilder {
         return true;
       }
       for (const fn::GField &input : multi_fn->node->inputs()) {
-        if (!this->add_inputs(input, visited)) {
+        if (!this->collect_inputs_and_constants(input, visited)) {
           return false;
         }
       }
@@ -566,7 +657,9 @@ class FieldShaderBuilder {
       return nullptr;
     }
     if (const void *value = field_ref.get_if_constant()) {
-      /* Constants are uniforms, so that changing them doesn't need a new shader. */
+      /* Constants are uniforms, so that changing them reuses the cached material and shader. */
+      const int32_t constant_index = int32_t(constants_.size());
+      constants_.append({*type_info, value, size_t(field_ref.cpp_type().size)});
       GPUNodeLink *uniform = nullptr;
       switch (type_info->gpu_type) {
         case GPU_INT:
@@ -579,6 +672,7 @@ class FieldShaderBuilder {
           uniform = GPU_uniform(static_cast<const float *>(value));
           break;
       }
+      GPU_uniform_set_index(uniform, constant_index);
       GPUNodeLink *link;
       GPU_link(material_, type_info->set_function, uniform, &link);
       return link;
@@ -1004,16 +1098,10 @@ static void add_to_material_cache_key(const fn::GField &field,
   const fn::GField &field_ref = field.deref_field_ref();
   const CPPType &type = field_ref.cpp_type();
   bytes.add(&type);
-  if (const void *value = field_ref.get_if_constant()) {
-    /* The exact bytes are stored in the uniforms, so -0 and 0 are different here. All types of
-     * GPU fields are trivial without padding. Canonicalize booleans to 0/1. */
+  if (field_ref.get_if_constant() != nullptr) {
+    /* Constant values are supplied via runtime uniforms; only the type (hashed above) and slot
+     * position affect the generated shader and UBO layout. */
     bytes.add(int8_t(0));
-    if (type.is<bool>()) {
-      bytes.add(int8_t(*static_cast<const bool *>(value) ? 1 : 0));
-    }
-    else {
-      bytes.data.extend(Span(static_cast<const std::byte *>(value), type.size));
-    }
     return;
   }
   const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant());
@@ -1133,9 +1221,175 @@ static MaterialCache &material_cache()
   return cache;
 }
 
+/**
+ * Bounded per-context pool of reusable uniform buffers for runtime field constants.
+ * Keying by active `gpu::Context *` ensures concurrent worker threads never race on the same
+ * uniform buffer, while a small ring per power-of-2 size bucket avoids both per-evaluation VMA
+ * allocations and WAR pipeline stalls between consecutive dispatches on the same context.
+ */
+class RuntimeUBOPool {
+ private:
+  static constexpr int ring_size = 4;
+  static constexpr size_t min_bucket_size = 64;
+  static constexpr size_t max_total_bytes = size_t(4) << 20;
+
+  struct Key {
+    const GPUContext *context;
+    size_t bucket_size;
+
+    uint64_t hash() const
+    {
+      return get_default_hash(context, bucket_size);
+    }
+
+    friend bool operator==(const Key &a, const Key &b) = default;
+  };
+
+  struct Bucket {
+    Vector<gpu::UniformBuf *, ring_size> buffers;
+    int next_index = 0;
+    uint64_t last_use = 0;
+  };
+
+  Mutex mutex_;
+  Map<Key, Bucket> buckets_;
+  size_t total_bytes_ = 0;
+  uint64_t use_count_ = 0;
+  std::atomic<uint64_t> alloc_count_ = 0;
+  std::atomic<uint64_t> reuse_count_ = 0;
+
+ public:
+  gpu::UniformBuf *acquire_and_update(const GPUContext *context,
+                                      const Span<std::byte> data,
+                                      bool &r_allocated)
+  {
+    r_allocated = false;
+    const size_t max_size = max_runtime_ubo_size();
+    if (context == nullptr || data.is_empty() || size_t(data.size()) > max_size) {
+      return nullptr;
+    }
+    const size_t pow2_size = size_t(power_of_2_max_u(uint32_t(data.size())));
+    const size_t bucket_size = std::min(std::max(min_bucket_size, pow2_size), max_size);
+    BLI_assert(bucket_size >= size_t(data.size()) && (bucket_size % 16) == 0);
+
+    alignas(16) std::byte stack_buf[256];
+    Vector<std::byte> heap_buf;
+    const void *upload_ptr = nullptr;
+    if (bucket_size <= sizeof(stack_buf)) {
+      memcpy(stack_buf, data.data(), size_t(data.size()));
+      if (bucket_size > size_t(data.size())) {
+        memset(stack_buf + data.size(), 0, bucket_size - size_t(data.size()));
+      }
+      upload_ptr = stack_buf;
+    }
+    else {
+      heap_buf.resize(bucket_size, std::byte(0));
+      memcpy(heap_buf.data(), data.data(), size_t(data.size()));
+      upload_ptr = heap_buf.data();
+    }
+
+    const Key key{context, bucket_size};
+    gpu::UniformBuf *reused_ubo = nullptr;
+    {
+      std::scoped_lock lock(mutex_);
+      Bucket &bucket = buckets_.lookup_or_add_default(key);
+      bucket.last_use = ++use_count_;
+      if (bucket.buffers.size() >= ring_size) {
+        reused_ubo = bucket.buffers[bucket.next_index];
+        bucket.next_index = (bucket.next_index + 1) % ring_size;
+      }
+    }
+
+    if (reused_ubo != nullptr) {
+      GPU_uniformbuf_update(reused_ubo, upload_ptr);
+      reuse_count_.fetch_add(1, std::memory_order_relaxed);
+      return reused_ubo;
+    }
+
+    gpu::UniformBuf *new_ubo = GPU_uniformbuf_create_ex(
+        bucket_size, upload_ptr, "GeometryFieldRuntimeUBO");
+    if (new_ubo == nullptr) {
+      return nullptr;
+    }
+
+    Vector<gpu::UniformBuf *> evicted;
+    {
+      std::scoped_lock lock(mutex_);
+      Bucket &bucket = buckets_.lookup_or_add_default(key);
+      bucket.last_use = ++use_count_;
+      bucket.buffers.append(new_ubo);
+      total_bytes_ += bucket_size;
+      this->evict_lru_locked(key, evicted);
+    }
+    for (gpu::UniformBuf *ubo : evicted) {
+      GPU_uniformbuf_free(ubo);
+    }
+
+    r_allocated = true;
+    alloc_count_.fetch_add(1, std::memory_order_relaxed);
+    return new_ubo;
+  }
+
+  uint64_t alloc_count() const
+  {
+    return alloc_count_.load(std::memory_order_relaxed);
+  }
+
+  uint64_t reuse_count() const
+  {
+    return reuse_count_.load(std::memory_order_relaxed);
+  }
+
+  /** Free all pooled uniform buffers, while a GPU context is active. */
+  void clear()
+  {
+    Vector<gpu::UniformBuf *> to_free;
+    {
+      std::scoped_lock lock(mutex_);
+      for (Bucket &bucket : buckets_.values()) {
+        to_free.extend(bucket.buffers);
+      }
+      buckets_.clear();
+      total_bytes_ = 0;
+    }
+    for (gpu::UniformBuf *ubo : to_free) {
+      GPU_uniformbuf_free(ubo);
+    }
+  }
+
+ private:
+  void evict_lru_locked(const Key &key_to_keep, Vector<gpu::UniformBuf *> &r_evicted)
+  {
+    while (total_bytes_ > max_total_bytes) {
+      const Key *oldest = nullptr;
+      uint64_t oldest_use = UINT64_MAX;
+      for (const auto item : buckets_.items()) {
+        if (item.key != key_to_keep && item.value.last_use < oldest_use) {
+          oldest = &item.key;
+          oldest_use = item.value.last_use;
+        }
+      }
+      if (!oldest) {
+        break;
+      }
+      const Key oldest_key = *oldest;
+      Bucket bucket = buckets_.pop(oldest_key);
+      total_bytes_ -= oldest_key.bucket_size * size_t(bucket.buffers.size());
+      r_evicted.extend(bucket.buffers);
+    }
+  }
+};
+
+static RuntimeUBOPool &runtime_ubo_pool()
+{
+  static RuntimeUBOPool pool;
+  return pool;
+}
+
 void free_gpu_resources()
 {
   material_cache().clear();
+  runtime_ubo_pool().clear();
   input_buffer_cache().clear();
 }
 
@@ -1150,15 +1404,37 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
       component, domain, domain_size, use_id_attribute, fields, output_types);
   const UniqueHash material_key = material_cache_key(fields, use_id_attribute);
   const std::shared_ptr<GPUMaterial> cached_material = material_cache().lookup(material_key);
+  gpu::UniformBuf *runtime_ubo = nullptr;
   if (cached_material) {
     if (!builder.use_material(cached_material)) {
       CLOG_DEBUG(&LOG, "Inputs of the cached shader not found, evaluating on the CPU");
       return {};
     }
+    Vector<std::byte, 256> runtime_ubo_data;
+    if (builder.build_runtime_ubo_data(runtime_ubo_data)) {
+      bool ubo_allocated = false;
+      runtime_ubo = runtime_ubo_pool().acquire_and_update(
+          GPU_context_active_get(), runtime_ubo_data.as_span(), ubo_allocated);
+      if (!runtime_ubo) {
+        CLOG_DEBUG(&LOG, "Runtime UBO update failed, evaluating on the CPU");
+        return {};
+      }
+      CLOG_DEBUG(&LOG,
+                 "Material cache hit (runtime UBO %s, pool allocs=%llu, reuses=%llu)",
+                 ubo_allocated ? "alloc" : "reuse",
+                 static_cast<unsigned long long>(runtime_ubo_pool().alloc_count()),
+                 static_cast<unsigned long long>(runtime_ubo_pool().reuse_count()));
+    }
+    else {
+      CLOG_DEBUG(&LOG, "Material cache hit (shared UBO)");
+    }
   }
   else if (!builder.build()) {
     CLOG_DEBUG(&LOG, "Building the shader failed, evaluating on the CPU");
     return {};
+  }
+  else {
+    CLOG_DEBUG(&LOG, "Material cache miss (built material)");
   }
   GPUMaterial *material = builder.material();
   gpu::Shader *shader = GPU_material_get_shader(material);
@@ -1199,7 +1475,7 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
   {
     std::scoped_lock lock(dispatch_mutex);
     GPU_shader_bind(shader);
-    gpu::UniformBuf *ubo = GPU_material_uniform_buffer_get(material);
+    gpu::UniformBuf *ubo = runtime_ubo ? runtime_ubo : GPU_material_uniform_buffer_get(material);
     if (ubo) {
       GPU_uniformbuf_bind(ubo, GPU_shader_get_ubo_binding(shader, GPU_UBO_BLOCK_NAME));
     }
@@ -1253,7 +1529,7 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
    * after them. This is only needed when the scope reused an active context, ending the scope
    * does it otherwise. */
   GPU_flush();
-  if (!cached_material) {
+  if (!cached_material && builder.uniform_layout_matches()) {
     material_cache().add(material_key, builder.material_owner());
   }
 

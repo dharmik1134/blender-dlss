@@ -315,7 +315,9 @@ gpu::UniformBuf *GPU_uniformbuf_create_ex(size_t size, const void *data, const c
   return ubo;
 }
 
-gpu::UniformBuf *GPU_uniformbuf_create_from_list(ListBaseT<LinkData> *inputs, const char *name)
+gpu::UniformBuf *GPU_uniformbuf_create_from_list_with_layout(ListBaseT<LinkData> *inputs,
+                                                             const char *name,
+                                                             GPUMaterialUniformLayout *r_layout)
 {
   /* There is no point on creating an UBO if there is no arguments. */
   if (inputs->is_empty()) {
@@ -324,8 +326,26 @@ gpu::UniformBuf *GPU_uniformbuf_create_from_list(ListBaseT<LinkData> *inputs, co
 
   GPU_uniformbuf_inputs_sort(inputs);
   size_t buffer_size = buffer_size_from_list(inputs);
-  void *data = MEM_new_uninitialized(buffer_size, __func__);
+  void *data = MEM_new_zeroed(buffer_size, __func__);
   buffer_fill_from_list(data, inputs);
+
+  if (r_layout != nullptr) {
+    r_layout->ubo_size = buffer_size;
+    r_layout->initial_data.resize(buffer_size);
+    memcpy(r_layout->initial_data.data(), data, buffer_size);
+    r_layout->slots.clear();
+
+    uint32_t offset = 0;
+    for (LinkData &link : *inputs) {
+      const GPUInput *input = static_cast<const GPUInput *>(link.data);
+      if (input->source == GPU_SOURCE_UNIFORM && input->uniform_index >= 0) {
+        r_layout->slots.append(
+            GPUMaterialUniformSlot{offset, input->type, input->uniform_index});
+      }
+      const GPUType padded_type = get_padded_gpu_type(&link);
+      offset += uint32_t(gpu_type_element_count(padded_type) * GPU_UBO_ALIGNMENT);
+    }
+  }
 
   UniformBuf *ubo = nullptr;
   if (buffer_size <= GPU_max_uniform_buffer_size()) {
@@ -333,7 +353,15 @@ gpu::UniformBuf *GPU_uniformbuf_create_from_list(ListBaseT<LinkData> *inputs, co
     /* Defer data upload. */
     ubo->attach_data(data);
   }
+  else {
+    MEM_delete_void(data);
+  }
   return ubo;
+}
+
+gpu::UniformBuf *GPU_uniformbuf_create_from_list(ListBaseT<LinkData> *inputs, const char *name)
+{
+  return GPU_uniformbuf_create_from_list_with_layout(inputs, name, nullptr);
 }
 
 void GPU_uniformbuf_free(gpu::UniformBuf *ubo)

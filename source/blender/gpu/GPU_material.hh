@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <variant>
 
@@ -17,6 +19,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_set.hh"
+#include "BLI_vector.hh"
 
 #include "DNA_customdata_types.h" /* for eCustomDataType */
 #include "DNA_image_types.h"
@@ -258,6 +261,34 @@ enum GPUType {
   /* Vertex Attributes. */
   GPU_ATTR,
 };
+
+struct GPUMaterialUniformSlot {
+  uint32_t offset = 0;
+  GPUType type = GPU_NONE;
+  /** Caller-assigned index from #GPU_uniform_set_index, preserved across pruning/duplication. */
+  int32_t constant_index = -1;
+};
+
+/**
+ * Immutable UBO byte layout and default bytes for a compiled #GPUMaterial.
+ * Allows callers to populate reusable runtime uniform buffers for a cached material without
+ * mutating the shared material's UBO.
+ */
+struct GPUMaterialUniformLayout {
+  size_t ubo_size = 0;
+  Vector<std::byte> initial_data;
+  /** Slots for surviving indexed `GPU_SOURCE_UNIFORM` inputs in sorted UBO order. */
+  Vector<GPUMaterialUniformSlot> slots;
+};
+
+const GPUMaterialUniformLayout *GPU_material_uniform_layout_get(const GPUMaterial *material);
+
+/**
+ * Tag a uniform link created by #GPU_uniform with a caller-defined constant index so its byte
+ * offset in #GPUMaterialUniformLayout can be tracked even if constants are reordered, pruned, or
+ * duplicated during graph lowering.
+ */
+void GPU_uniform_set_index(GPUNodeLink *link, int32_t index);
 
 /* Element count of GPU_MAT4. */
 constexpr int GPU_MAX_CONSTANT_DATA = 16;
