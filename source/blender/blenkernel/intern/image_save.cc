@@ -363,7 +363,7 @@ static bool image_save_single(ReportList *reports,
   const ImageFormatData *imf = &opts->im_format;
 
   if (ima->type == IMA_TYPE_R_RESULT) {
-    /* enforce user setting for RGB or RGBA, but skip BW */
+    /* enforce user setting for RGB, RGBA or BW_A, but skip BW */
     if (opts->im_format.color_mode == ImColorMode::RGBA) {
       ibuf->color_mode = ImColorMode::RGBA;
     }

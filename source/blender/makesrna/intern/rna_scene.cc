@@ -6746,7 +6746,8 @@ static void rna_def_scene_image_format_data(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop,
       "Color Mode",
-      "Choose BW for saving grayscale images, RGB for saving red, green and blue channels, "
+      "Choose BW for saving grayscale images, BW+A for saving grayscale and alpha channels, "
+      "RGB for saving red, green and blue channels, "
       "and RGBA for saving red, green, blue and alpha channels");
   RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
 
