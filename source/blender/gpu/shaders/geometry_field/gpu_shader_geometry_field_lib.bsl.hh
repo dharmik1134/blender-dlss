@@ -596,3 +596,55 @@ void node_geometry_field_compare_color_not_equal_same(float4 a,
             geometry_field_is_finite(a.z)) &&
            (0.0f > epsilon);
 }
+
+/* Integer math helpers matching CPU multi-function semantics for INT_MIN and overflow edge cases
+ * without altering shared shader node BSL functions. */
+
+uint geometry_field_abs_u(int x)
+{
+  return (x < 0) ? (0u - uint(x)) : uint(x);
+}
+
+uint geometry_field_gcd_u(uint a, uint b)
+{
+  while (b != 0u) {
+    uint t = b;
+    b = a % b;
+    a = t;
+  }
+  return a;
+}
+
+[[node]]
+void node_geometry_field_integer_math_divide_round(int a, int b, int /*c*/, int &result)
+{
+  int abs_b = abs(b);
+  int denom = 2 * abs_b;
+  int sign_b = int(0 < b) - int(b < 0);
+  if (a >= 0) {
+    result = ((denom != 0) ? ((2 * a + abs_b) / denom) : 0) * sign_b;
+  }
+  else {
+    result = -((denom != 0) ? ((2 * -a + abs_b) / denom) : 0) * sign_b;
+  }
+}
+
+[[node]]
+void node_geometry_field_integer_math_gcd(int a, int b, int /*c*/, int &result)
+{
+  result = int(geometry_field_gcd_u(geometry_field_abs_u(a), geometry_field_abs_u(b)));
+}
+
+[[node]]
+void node_geometry_field_integer_math_lcm(int a, int b, int /*c*/, int &result)
+{
+  uint ua = geometry_field_abs_u(a);
+  uint ub = geometry_field_abs_u(b);
+  if (ua == 0u || ub == 0u) {
+    result = 0;
+  }
+  else {
+    uint g = geometry_field_gcd_u(ua, ub);
+    result = int((ua / g) * ub);
+  }
+}

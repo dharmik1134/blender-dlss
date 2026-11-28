@@ -146,6 +146,7 @@ void add_map_range_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_mix_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_compare_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_boolean_math_gpu_functions(StaticFunctionsGPUBuilder &builder);
+void add_integer_math_gpu_functions(StaticFunctionsGPUBuilder &builder);
 void add_switch_gpu_functions(StaticFunctionsGPUBuilder &builder);
 
 /** Return the static Switch multi-function for a GPU-supported type, or null if unsupported. */

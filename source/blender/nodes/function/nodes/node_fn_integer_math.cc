@@ -12,6 +12,7 @@
 #include "UI_resources.hh"
 
 #include "NOD_inverse_eval_params.hh"
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_rna_define.hh"
 #include "NOD_socket_search_link.hh"
 #include "NOD_value_elem_eval.hh"
@@ -143,9 +144,10 @@ static void node_label(const bNodeTree * /*ntree*/, const bNode *node, MutableCS
   STRNCPY(label, CTX_IFACE_(BLT_I18NCONTEXT_ID_NODETREE, name));
 }
 
-static const mf::MultiFunction *get_multi_function(const bNode &bnode)
+static const mf::MultiFunction *get_integer_math_multi_function(
+    const NodeIntegerMathOperation operation)
 {
-  switch (NodeIntegerMathOperation(bnode.custom1)) {
+  switch (operation) {
     case NODE_INTEGER_MATH_ADD:
       return &fn::multi_function::registry::lookup("int + int"_ustr);
     case NODE_INTEGER_MATH_SUBTRACT:
@@ -189,7 +191,8 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
 
 static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
 {
-  const mf::MultiFunction *fn = get_multi_function(builder.node());
+  const mf::MultiFunction *fn = get_integer_math_multi_function(
+      NodeIntegerMathOperation(builder.node().custom1));
   builder.set_matching_fn(fn);
 }
 
@@ -365,3 +368,66 @@ static void node_register()
 NOD_REGISTER_NODE(node_register)
 
 }  // namespace blender::nodes::node_fn_integer_math_cc
+
+namespace blender::nodes::gpu_field {
+
+void add_integer_math_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using namespace node_fn_integer_math_cc;
+
+  constexpr NodeIntegerMathOperation operations[] = {
+      NODE_INTEGER_MATH_ADD,
+      NODE_INTEGER_MATH_SUBTRACT,
+      NODE_INTEGER_MATH_MULTIPLY,
+      NODE_INTEGER_MATH_DIVIDE,
+      NODE_INTEGER_MATH_DIVIDE_FLOOR,
+      NODE_INTEGER_MATH_DIVIDE_CEIL,
+      NODE_INTEGER_MATH_DIVIDE_ROUND,
+      NODE_INTEGER_MATH_POWER,
+      NODE_INTEGER_MATH_MULTIPLY_ADD,
+      NODE_INTEGER_MATH_FLOORED_MODULO,
+      NODE_INTEGER_MATH_MODULO,
+      NODE_INTEGER_MATH_ABSOLUTE,
+      NODE_INTEGER_MATH_SIGN,
+      NODE_INTEGER_MATH_MINIMUM,
+      NODE_INTEGER_MATH_MAXIMUM,
+      NODE_INTEGER_MATH_GCD,
+      NODE_INTEGER_MATH_LCM,
+      NODE_INTEGER_MATH_NEGATE,
+  };
+
+  for (const NodeIntegerMathOperation op : operations) {
+    const mf::MultiFunction &fn = *get_integer_math_multi_function(op);
+    const bool one_input = ELEM(
+        op, NODE_INTEGER_MATH_ABSOLUTE, NODE_INTEGER_MATH_SIGN, NODE_INTEGER_MATH_NEGATE);
+    const bool three_inputs = (op == NODE_INTEGER_MATH_MULTIPLY_ADD);
+
+    Vector<ShaderFunctionCall::Input> inputs = {
+        ShaderFunctionCall::parameter(0, GPU_INT),
+        one_input ? ShaderFunctionCall::unused(GPU_INT) :
+                    ShaderFunctionCall::parameter(1, GPU_INT),
+        three_inputs ? ShaderFunctionCall::parameter(2, GPU_INT) :
+                       ShaderFunctionCall::unused(GPU_INT),
+    };
+
+    const char *shader_name = nullptr;
+    switch (op) {
+      case NODE_INTEGER_MATH_DIVIDE_ROUND:
+        shader_name = "node_geometry_field_integer_math_divide_round";
+        break;
+      case NODE_INTEGER_MATH_GCD:
+        shader_name = "node_geometry_field_integer_math_gcd";
+        break;
+      case NODE_INTEGER_MATH_LCM:
+        shader_name = "node_geometry_field_integer_math_lcm";
+        break;
+      default:
+        shader_name = gpu_shader_get_name(op);
+        break;
+    }
+
+    builder.add(fn, ShaderFunctionCall{shader_name, std::move(inputs), {{GPU_INT, 0}}});
+  }
+}
+
+}  // namespace blender::nodes::gpu_field
