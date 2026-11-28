@@ -7,7 +7,9 @@
  */
 
 #include <atomic>
+#include <condition_variable>
 #include <memory>
+#include <shared_mutex>
 #include <sstream>
 
 #include <xxhash.h>
@@ -37,6 +39,8 @@
 #include "BKE_mesh.hh"
 #include "BKE_pointcloud.hh"
 #include "BKE_type_conversions.hh"
+
+#include "DEG_depsgraph_eval_epoch.hh"
 
 #include "FN_field_evaluation.hh"
 
@@ -942,16 +946,62 @@ static std::shared_ptr<gpu::VertBuf> upload_values(const GSpan values,
 }
 
 /**
+ * Number of field evaluations currently executing on the GPU across worker threads. Used to avoid
+ * spawning nested parallel hash tasks when multiple objects are already evaluating concurrently.
+ */
+static std::atomic<int> active_gpu_evals = 0;
+
+/**
+ * Deterministic 128-bit content hash for input attribute buffers. Buffers >= 4 MiB use fixed 1 MiB
+ * chunks hashed into a combined digest so serial and parallel evaluation produce identical hashes,
+ * and parallelization is only enabled when a single GPU field evaluation is active.
+ */
+static XXH128_hash_t hash_input_values(const void *data, const size_t size_in_bytes)
+{
+  constexpr size_t parallel_threshold = size_t(4) << 20;
+  constexpr size_t chunk_size = size_t(1) << 20;
+  if (size_in_bytes < parallel_threshold) {
+    return XXH3_128bits(data, size_in_bytes);
+  }
+  const int64_t chunk_num = int64_t((size_in_bytes + chunk_size - 1) / chunk_size);
+  Array<XXH128_hash_t> chunk_hashes(chunk_num, NoInitialization());
+  const auto *bytes = static_cast<const std::byte *>(data);
+  auto hash_chunk = [&](const int64_t i) {
+    const size_t offset = size_t(i) * chunk_size;
+    const size_t len = std::min(chunk_size, size_in_bytes - offset);
+    chunk_hashes[i] = XXH3_128bits(bytes + offset, len);
+  };
+  if (active_gpu_evals.load(std::memory_order_relaxed) <= 1) {
+    threading::parallel_for(IndexRange(chunk_num), 1, [&](const IndexRange range) {
+      for (const int64_t i : range) {
+        hash_chunk(i);
+      }
+    });
+  }
+  else {
+    for (const int64_t i : IndexRange(chunk_num)) {
+      hash_chunk(i);
+    }
+  }
+  return XXH3_128bits(chunk_hashes.data(), chunk_hashes.as_span().size_in_bytes());
+}
+
+/**
  * GPU copies of attribute arrays that were uploaded as inputs, so that arrays that don't change
  * between evaluations (like the positions of a mesh that isn't deformed) are only uploaded once,
  * also when several objects use them.
  *
  * Arrays are identified by their implicit sharing info, which is kept alive with a weak user so
- * that it isn't reused for other data. A hash of the values tells whether they changed since they
- * were uploaded. The version of the sharing info isn't enough for that, because values can be
- * changed without requesting write access, e.g. through RNA pointers to mesh vertices that were
- * created before the array was shared with the evaluated mesh. Buffers of freed arrays are removed
- * with the next lookup, the least recently used ones when the cache gets too large.
+ * that it isn't reused for other data. A content hash verifies whether values changed across
+ * separate depsgraph evaluations (since legacy RNA pointers can mutate values in place without
+ * incrementing the sharing info version). Within a single active depsgraph evaluation epoch, an
+ * unchanged sharing info version guarantees immutable contents and avoids redundant rehashing
+ * across shared meshes and multi-stage modifiers. Private unshared arrays (`strong_users == 1`,
+ * e.g. per-frame deformed geometry) skip speculative hashing on initial upload.
+ *
+ * Buffers of freed arrays are removed on misses/insertions, and the least recently used ones when
+ * the cache gets too large. Uploads run outside the cache lock with per-key in-flight
+ * deduplication so distinct objects upload concurrently while shared inputs upload only once.
  *
  * The buffers are used by the contexts of all threads, so the upload is handed to the back-end
  * before a buffer is added. Commands of other contexts that use it are ordered after the upload
@@ -975,18 +1025,23 @@ class InputBufferCache {
 
   struct Entry {
     std::shared_ptr<gpu::VertBuf> buffer;
-    XXH128_hash_t values_hash;
-    uint64_t last_use;
-    int64_t buffer_size_in_bytes;
+    XXH128_hash_t values_hash = {};
+    bool has_hash = false;
+    int64_t sharing_version = -1;
+    std::atomic<uint64_t> verified_eval_epoch = 0;
+    std::atomic<uint64_t> last_use = 0;
+    int64_t buffer_size_in_bytes = 0;
   };
 
   /** Larger arrays are uploaded every time they are used. */
   static constexpr int64_t max_size_in_bytes = int64_t(512) << 20;
 
-  Mutex mutex_;
-  Map<Key, Entry> entries_;
+  std::shared_mutex mutex_;
+  std::condition_variable_any in_flight_cv_;
+  Set<Key> in_flight_;
+  Map<Key, std::unique_ptr<Entry>> entries_;
   int64_t size_in_bytes_ = 0;
-  uint64_t use_count_ = 0;
+  std::atomic<uint64_t> use_count_ = 0;
 
  public:
   /**
@@ -1002,41 +1057,145 @@ class InputBufferCache {
       return upload_values(values, type_info);
     }
     const Key key{&sharing_info, values.data(), &values.type(), values.size()};
-    /* The values don't change while they are evaluated. Hashing them is much faster than an
-     * upload. */
-    const XXH128_hash_t values_hash = XXH3_128bits(values.data(), values.size_in_bytes());
-    /* Uploading while the mutex is locked avoids uploading the same values on several threads. */
-    std::scoped_lock lock(mutex_);
-    use_count_++;
-    if (Entry *entry = entries_.lookup_ptr(key)) {
-      if (XXH128_isEqual(entry->values_hash, values_hash)) {
-        entry->last_use = use_count_;
-        CLOG_DEBUG(&LOG, "Reusing %d uploaded values", int(values.size()));
-        std::shared_ptr<gpu::VertBuf> buffer = entry->buffer;
-        this->remove_expired();
-        return buffer;
+    const uint64_t eval_epoch = DEG_active_eval_epoch();
+    const int64_t sharing_version = sharing_info.version();
+
+    bool have_values_hash = false;
+    XXH128_hash_t values_hash = {};
+
+    while (true) {
+      /* Phase 1: Fast read-only lookup under shared lock. */
+      bool key_exists = false;
+      bool entry_has_hash = false;
+      XXH128_hash_t entry_hash = {};
+      std::shared_ptr<gpu::VertBuf> candidate_buffer;
+      {
+        std::shared_lock lock(mutex_);
+        if (const std::unique_ptr<Entry> *entry_ptr = entries_.lookup_ptr(key)) {
+          Entry &entry = **entry_ptr;
+          if (eval_epoch != 0 &&
+              entry.verified_eval_epoch.load(std::memory_order_acquire) == eval_epoch &&
+              entry.sharing_version == sharing_version)
+          {
+            entry.last_use.store(use_count_.fetch_add(1, std::memory_order_relaxed) + 1,
+                                 std::memory_order_relaxed);
+            CLOG_DEBUG(&LOG, "Reusing %d uploaded values", int(values.size()));
+            return entry.buffer;
+          }
+          key_exists = true;
+          entry_has_hash = entry.has_hash;
+          entry_hash = entry.values_hash;
+          candidate_buffer = entry.buffer;
+        }
       }
-      this->remove(key);
+
+      /* Phase 2: Verify existing hashed entry outside the lock. */
+      if (key_exists && entry_has_hash) {
+        if (!have_values_hash) {
+          values_hash = hash_input_values(values.data(), size_t(values.size_in_bytes()));
+          have_values_hash = true;
+        }
+        if (XXH128_isEqual(entry_hash, values_hash)) {
+          std::shared_lock lock(mutex_);
+          if (const std::unique_ptr<Entry> *entry_ptr = entries_.lookup_ptr(key)) {
+            Entry &entry = **entry_ptr;
+            if (entry.buffer == candidate_buffer) {
+              if (eval_epoch != 0 && entry.sharing_version == sharing_version) {
+                entry.verified_eval_epoch.store(eval_epoch, std::memory_order_release);
+              }
+              entry.last_use.store(use_count_.fetch_add(1, std::memory_order_relaxed) + 1,
+                                   std::memory_order_relaxed);
+              CLOG_DEBUG(&LOG, "Reusing %d uploaded values", int(values.size()));
+              return entry.buffer;
+            }
+          }
+          continue;
+        }
+      }
+
+      /* Phase 3: Compute hash if needed for a new/updated entry, outside the lock. */
+      const bool need_hash_for_insert = key_exists || eval_epoch == 0 ||
+                                        sharing_info.strong_users() > 1;
+      if (need_hash_for_insert && !have_values_hash) {
+        values_hash = hash_input_values(values.data(), size_t(values.size_in_bytes()));
+        have_values_hash = true;
+      }
+
+      /* Claim exclusive upload ownership for this key so concurrent misses on the same key wait,
+       * while distinct keys upload in parallel. */
+      {
+        std::unique_lock lock(mutex_);
+        if (in_flight_.contains(key)) {
+          in_flight_cv_.wait(lock, [&]() { return !in_flight_.contains(key); });
+          continue;
+        }
+        if (const std::unique_ptr<Entry> *entry_ptr = entries_.lookup_ptr(key)) {
+          Entry &entry = **entry_ptr;
+          if (eval_epoch != 0 &&
+              entry.verified_eval_epoch.load(std::memory_order_acquire) == eval_epoch &&
+              entry.sharing_version == sharing_version)
+          {
+            entry.last_use.store(use_count_.fetch_add(1, std::memory_order_relaxed) + 1,
+                                 std::memory_order_relaxed);
+            CLOG_DEBUG(&LOG, "Reusing %d uploaded values", int(values.size()));
+            return entry.buffer;
+          }
+          if (entry.has_hash && have_values_hash && XXH128_isEqual(entry.values_hash, values_hash))
+          {
+            entry.sharing_version = sharing_version;
+            if (eval_epoch != 0) {
+              entry.verified_eval_epoch.store(eval_epoch, std::memory_order_release);
+            }
+            entry.last_use.store(use_count_.fetch_add(1, std::memory_order_relaxed) + 1,
+                                 std::memory_order_relaxed);
+            CLOG_DEBUG(&LOG, "Reusing %d uploaded values", int(values.size()));
+            return entry.buffer;
+          }
+        }
+        in_flight_.add_new(key);
+      }
+
+      /* Upload outside the lock so other worker contexts can read and upload concurrently. */
+      std::shared_ptr<gpu::VertBuf> buffer = upload_values(values, type_info);
+      if (buffer) {
+        GPU_flush();
+      }
+
+      {
+        std::unique_lock lock(mutex_);
+        in_flight_.remove(key);
+        in_flight_cv_.notify_all();
+        if (!buffer) {
+          return nullptr;
+        }
+        if (entries_.contains(key)) {
+          this->remove_locked(key);
+        }
+        sharing_info.add_weak_user();
+        auto entry = std::make_unique<Entry>();
+        entry->buffer = buffer;
+        entry->values_hash = values_hash;
+        entry->has_hash = have_values_hash;
+        entry->sharing_version = sharing_version;
+        entry->verified_eval_epoch.store(eval_epoch, std::memory_order_relaxed);
+        entry->last_use.store(use_count_.fetch_add(1, std::memory_order_relaxed) + 1,
+                              std::memory_order_relaxed);
+        entry->buffer_size_in_bytes = buffer_size_in_bytes;
+        entries_.add_new(key, std::move(entry));
+        size_in_bytes_ += buffer_size_in_bytes;
+        /* Free unused buffers after allocating the new one, which lets the allocator reuse memory
+         * blocks instead of releasing and allocating them again. */
+        this->remove_expired_locked();
+        this->remove_least_recently_used_locked(key);
+      }
+      return buffer;
     }
-    std::shared_ptr<gpu::VertBuf> buffer = upload_values(values, type_info);
-    if (!buffer) {
-      return nullptr;
-    }
-    GPU_flush();
-    sharing_info.add_weak_user();
-    entries_.add_new(key, {buffer, values_hash, use_count_, buffer_size_in_bytes});
-    size_in_bytes_ += buffer_size_in_bytes;
-    /* Free unused buffers after allocating the new one, which lets the allocator reuse memory
-     * blocks instead of releasing and allocating them again. */
-    this->remove_expired();
-    this->remove_least_recently_used(key);
-    return buffer;
   }
 
   /** Free all buffers, while a GPU context is active. */
   void clear()
   {
-    std::scoped_lock lock(mutex_);
+    std::unique_lock lock(mutex_);
     for (const Key &key : entries_.keys()) {
       key.sharing_info->remove_weak_user_and_delete_if_last();
     }
@@ -1045,40 +1204,41 @@ class InputBufferCache {
   }
 
  private:
-  void remove(const Key &key)
+  void remove_locked(const Key &key)
   {
-    const Entry entry = entries_.pop(key);
-    size_in_bytes_ -= entry.buffer_size_in_bytes;
+    const std::unique_ptr<Entry> entry = entries_.pop(key);
+    size_in_bytes_ -= entry->buffer_size_in_bytes;
     key.sharing_info->remove_weak_user_and_delete_if_last();
   }
 
-  void remove_expired()
+  void remove_expired_locked()
   {
     entries_.remove_if([&](const auto item) {
       if (!item.key.sharing_info->is_expired()) {
         return false;
       }
-      size_in_bytes_ -= item.value.buffer_size_in_bytes;
+      size_in_bytes_ -= item.value->buffer_size_in_bytes;
       item.key.sharing_info->remove_weak_user_and_delete_if_last();
       return true;
     });
   }
 
-  void remove_least_recently_used(const Key &key_to_keep)
+  void remove_least_recently_used_locked(const Key &key_to_keep)
   {
     while (size_in_bytes_ > max_size_in_bytes) {
       const Key *oldest = nullptr;
       uint64_t oldest_use = UINT64_MAX;
       for (const auto item : entries_.items()) {
-        if (item.key != key_to_keep && item.value.last_use < oldest_use) {
+        const uint64_t item_use = item.value->last_use.load(std::memory_order_relaxed);
+        if (item.key != key_to_keep && item_use < oldest_use) {
           oldest = &item.key;
-          oldest_use = item.value.last_use;
+          oldest_use = item_use;
         }
       }
       if (!oldest) {
         break;
       }
-      this->remove(Key(*oldest));
+      this->remove_locked(Key(*oldest));
     }
   }
 };
@@ -1737,6 +1897,17 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
   }
 
   Vector<std::optional<bke::GList>> results(fields.size());
+  struct ActiveEvalGuard {
+    ActiveEvalGuard()
+    {
+      active_gpu_evals.fetch_add(1, std::memory_order_relaxed);
+    }
+    ~ActiveEvalGuard()
+    {
+      active_gpu_evals.fetch_sub(1, std::memory_order_relaxed);
+    }
+  };
+  ActiveEvalGuard active_eval_guard;
   threading::isolate_task([&]() {
     gpu::ThreadContextScope context_scope;
     if (!context_scope.is_active()) {

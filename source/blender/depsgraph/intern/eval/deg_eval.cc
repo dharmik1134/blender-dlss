@@ -25,6 +25,7 @@
 #include "DNA_scene_types.h"
 
 #include "DEG_depsgraph.hh"
+#include "DEG_depsgraph_eval_epoch.hh"
 #include "DEG_depsgraph_query.hh"
 
 #ifdef WITH_PYTHON
@@ -414,6 +415,22 @@ TaskPool *deg_evaluate_task_pool_create(DepsgraphEvalState *state)
 
 }  // namespace
 
+}  // namespace blender::deg
+
+namespace blender {
+
+static std::atomic<uint64_t> g_deg_active_eval_epoch = 0;
+static std::atomic<int> g_deg_active_eval_depth = 0;
+
+uint64_t DEG_active_eval_epoch()
+{
+  return g_deg_active_eval_epoch.load(std::memory_order_acquire);
+}
+
+}  // namespace blender
+
+namespace blender::deg {
+
 void deg_evaluate_on_refresh(Depsgraph *graph)
 {
   /* Nothing to update, early out. */
@@ -431,6 +448,26 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
    * #135635). */
   static std::atomic<uint64_t> global_update_count = 0;
   graph->update_count = global_update_count.fetch_add(1) + 1;
+
+  struct ActiveEvalEpochGuard {
+    explicit ActiveEvalEpochGuard(const uint64_t update_count)
+    {
+      if (g_deg_active_eval_depth.fetch_add(1, std::memory_order_acq_rel) == 0) {
+        g_deg_active_eval_epoch.store(update_count, std::memory_order_release);
+      }
+      else {
+        g_deg_active_eval_epoch.store(0, std::memory_order_release);
+      }
+    }
+
+    ~ActiveEvalEpochGuard()
+    {
+      if (g_deg_active_eval_depth.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+        g_deg_active_eval_epoch.store(0, std::memory_order_release);
+      }
+    }
+  };
+  ActiveEvalEpochGuard eval_epoch_guard(graph->update_count);
 
   graph->debug.begin_graph_evaluation();
 
