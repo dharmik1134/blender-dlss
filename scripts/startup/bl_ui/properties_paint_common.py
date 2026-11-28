@@ -789,11 +789,7 @@ class ShapePanel(BrushPanel):
                 )
             layout.separator()
 
-        if supports_tip_angle(mode):
-            layout.prop(brush.tip_settings, "angle", text="Angle")
-
-        if supports_rake_controls(mode, brush):
-            brush_rake_settings(layout, brush)
+        brush_tip_orientation_settings(layout, mode, brush)
 
         layout.use_property_split = False
         col = layout.column(align=True)
@@ -920,11 +916,8 @@ def brush_settings(layout, context, brush, popover=False):
     brush_shared_settings(layout, context, brush, popover)
 
     # Modes without a shape panel have nowhere else to show tip settings, so expose them here.
-    if not supports_shape_panel(mode) and supports_tip_angle(mode):
-        layout.prop(brush.tip_settings, "angle", text="Angle")
-
-    if not supports_shape_panel(mode) and supports_rake_controls(mode, brush):
-        brush_rake_settings(layout, brush)
+    if not supports_shape_panel(mode):
+        brush_tip_orientation_settings(layout, mode, brush)
 
     # Sculpt Mode #
     if mode == 'SCULPT':
@@ -2201,13 +2194,24 @@ def supports_rake_controls(mode, brush):
             (mode == 'SCULPT' and brush.sculpt_capabilities.has_rake))
 
 
-def brush_rake_settings(layout, brush):
+def brush_tip_orientation_settings(layout, mode, brush):
+    """Draw the tip settings in the order they are applied."""
     tip_settings = brush.tip_settings
-    layout.prop(tip_settings, "use_rake", text="Rake")
-    layout.prop(tip_settings, "use_random", text="Random")
-    if tip_settings.use_random:
-        layout.prop(tip_settings, "random_angle", text="Random Angle")
-    layout.separator()
+    has_rake = supports_rake_controls(mode, brush)
+
+    if has_rake:
+        layout.prop(tip_settings, "use_rake", text="Rake")
+
+    if supports_tip_angle(mode):
+        layout.prop(tip_settings, "angle", text="Angle")
+
+    if has_rake:
+        row = layout.row(heading="Random Angle")
+        row.prop(tip_settings, "use_random", text="")
+        sub = row.row()
+        sub.active = tip_settings.use_random
+        sub.prop(tip_settings, "random_angle", text="", slider=True)
+        layout.separator()
 
 
 def supports_shape_panel(mode):
