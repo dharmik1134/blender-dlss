@@ -411,9 +411,12 @@ NODE_SHADER_MATERIALX_BEGIN
               res = range.if_else(NodeItem::CompareOp::NotEq, val(0.0f), if_branch, z);
               break;
             }
-            case NODE_MATH_COMPARE:
-              res = z.if_else(NodeItem::CompareOp::Less, (x - y).abs(), val(1.0f), val(0.0f));
+            case NODE_MATH_COMPARE: {
+              NodeItem epsilon = z.max(val(FLT_EPSILON));
+              res = (x - y).abs().if_else(
+                  NodeItem::CompareOp::LessEq, epsilon, val(1.0f), val(0.0f));
               break;
+            }
             case NODE_MATH_MULTIPLY_ADD:
               res = x * y + z;
               break;
