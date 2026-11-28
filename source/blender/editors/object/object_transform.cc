@@ -1276,6 +1276,7 @@ enum {
   ORIGIN_TO_CURSOR,
   ORIGIN_TO_CENTER_OF_MASS_SURFACE,
   ORIGIN_TO_CENTER_OF_MASS_VOLUME,
+  ORIGIN_TO_SELECTION,
 };
 
 static float3 arithmetic_mean(const Span<float3> values)
@@ -1285,6 +1286,160 @@ static float3 arithmetic_mean(const Span<float3> values)
   }
   /* TODO: Use a method that avoids overflow. */
   return std::accumulate(values.begin(), values.end(), float3(0)) / values.size();
+}
+
+/**
+ * Offset the location of \a ob so that its geometry, which has been translated by \a -cent
+ * (in object space), stays in the same place in world space.
+ */
+static void origin_set_offset_object_location(
+    Main *bmain, Depsgraph *depsgraph, Scene *scene, Object *ob, const float3 &cent)
+{
+  float obmat[4][4];
+  float3 centn;
+  /* Convert the offset to parent space, omitting the translation part. */
+  BKE_object_to_mat4(ob, obmat);
+  mul_v3_mat3_m4v3(centn, obmat, cent);
+  add_v3_v3(ob->loc, centn);
+
+  Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
+  BKE_object_transform_copy(ob_eval, ob);
+  BKE_object_where_is_calc(depsgraph, scene, ob_eval);
+
+  ignore_parent_tx(bmain, depsgraph, scene, ob);
+
+  DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM);
+}
+
+/**
+ * Edit-mode only: move the origin of each mesh object in edit mode to the center of its selected
+ * elements (a single selected vertex, the midpoint of an edge, the center of a face...).
+ * The center is calculated from the selected vertices, using either their median or the center of
+ * their bounds depending on \a around.
+ */
+static wmOperatorStatus object_origin_set_to_selection_exec(bContext *C,
+                                                            wmOperator *op,
+                                                            const int around)
+{
+  Main *bmain = CTX_data_main(C);
+  Scene *scene = CTX_data_scene(C);
+  ViewLayer *view_layer = CTX_data_view_layer(C);
+  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
+
+  const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
+      *bmain, scene, view_layer, CTX_wm_view3d(C));
+
+  int tot_change = 0, tot_lib_error = 0;
+  bool reported_unsupported = false;
+
+  for (Object *obedit : objects) {
+    if (obedit->type != OB_MESH) {
+      if (!reported_unsupported) {
+        reported_unsupported = true;
+        BKE_report(op->reports,
+                   RPT_INFO,
+                   "Origin to Selection is only supported for mesh objects in edit mode");
+      }
+      continue;
+    }
+    Mesh *mesh = id_cast<Mesh *>(obedit->data);
+    if (!ID_IS_EDITABLE(mesh) || ID_IS_OVERRIDE_LIBRARY(mesh)) {
+      tot_lib_error++;
+      continue;
+    }
+
+    EditMesh *em = BKE_editmesh_from_object(obedit);
+    BMesh *bm = em->bm;
+    if (bm->totvertsel == 0) {
+      continue;
+    }
+
+    /* Calculate the center of the selection in object space. */
+    float3 cent(0.0f);
+    {
+      BMVert *eve;
+      BMIter iter;
+      int tot = 0;
+      float3 min, max;
+      INIT_MINMAX(min, max);
+      BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
+        if (!BM_elem_flag_test(eve, BM_ELEM_SELECT) || BM_elem_flag_test(eve, BM_ELEM_HIDDEN)) {
+          continue;
+        }
+        if (around == V3D_AROUND_CENTER_BOUNDS) {
+          minmax_v3v3_v3(min, max, eve->co);
+        }
+        else {
+          cent += float3(eve->co);
+        }
+        tot++;
+      }
+      if (tot == 0) {
+        continue;
+      }
+      if (around == V3D_AROUND_CENTER_BOUNDS) {
+        cent = math::midpoint(min, max);
+      }
+      else {
+        cent /= float(tot);
+      }
+    }
+
+    if (math::is_zero(cent)) {
+      /* The origin is already at the selection. */
+      continue;
+    }
+
+    /* Move the geometry so the selection center lies at the object origin. Shape-key layers are
+     * translated too, so all shapes stay consistent when leaving edit-mode. */
+    {
+      const int shape_layers_num = CustomData_number_of_layers(&bm->vdata, CD_SHAPEKEY);
+      BMVert *eve;
+      BMIter iter;
+      BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
+        sub_v3_v3(eve->co, cent);
+        for (int i = 0; i < shape_layers_num; i++) {
+          const int cd_offset = CustomData_get_n_offset(&bm->vdata, CD_SHAPEKEY, i);
+          float *co = static_cast<float *>(BM_ELEM_CD_GET_VOID_P(eve, cd_offset));
+          sub_v3_v3(co, cent);
+        }
+      }
+    }
+
+    EDBMUpdate_Params params{};
+    params.calc_looptris = true;
+    params.calc_normals = false;
+    params.is_destructive = false;
+    EDBM_update(mesh, &params);
+
+    /* Compensate in the location of every object using this mesh, so the geometry doesn't move in
+     * world space. */
+    for (Object &ob : bmain->objects) {
+      if (ob.data != &mesh->id) {
+        continue;
+      }
+      if (&ob != obedit && BKE_view_layer_base_find(view_layer, &ob) == nullptr) {
+        continue;
+      }
+      origin_set_offset_object_location(bmain, depsgraph, scene, &ob, cent);
+    }
+    tot_change++;
+  }
+
+  if (tot_lib_error) {
+    BKE_reportf(
+        op->reports, RPT_WARNING, "%i linked library object(s) not changed", tot_lib_error);
+  }
+
+  if (tot_change == 0) {
+    if (tot_lib_error == 0 && !reported_unsupported) {
+      BKE_report(op->reports, RPT_WARNING, "No selected vertices to set the origin to");
+    }
+    return OPERATOR_CANCELLED;
+  }
+
+  WM_event_add_notifier(C, NC_OBJECT | ND_TRANSFORM, nullptr);
+  return OPERATOR_FINISHED;
 }
 
 static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
@@ -1301,7 +1456,13 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
   /* keep track of what is changed */
   int tot_change = 0, tot_lib_error = 0, tot_multiuser_arm_error = 0;
 
-  if (obedit && centermode != GEOMETRY_TO_ORIGIN) {
+  if (centermode == ORIGIN_TO_SELECTION) {
+    if (obedit == nullptr) {
+      BKE_report(op->reports, RPT_ERROR, "Origin to Selection is only available in edit mode");
+      return OPERATOR_CANCELLED;
+    }
+  }
+  else if (obedit && centermode != GEOMETRY_TO_ORIGIN) {
     BKE_report(op->reports, RPT_ERROR, "Operation cannot be performed in edit mode");
     return OPERATOR_CANCELLED;
   }
@@ -1321,6 +1482,10 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
       }
       RNA_property_enum_set(op->ptr, prop_center, around);
     }
+  }
+
+  if (centermode == ORIGIN_TO_SELECTION) {
+    return object_origin_set_to_selection_exec(C, op, around);
   }
 
   zero_v3(cent);
@@ -1867,39 +2032,75 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
+static const EnumPropertyItem prop_set_center_types[] = {
+    {GEOMETRY_TO_ORIGIN,
+     "GEOMETRY_ORIGIN",
+     0,
+     "Geometry to Origin",
+     "Move object geometry to object origin"},
+    {ORIGIN_TO_GEOMETRY,
+     "ORIGIN_GEOMETRY",
+     0,
+     "Origin to Geometry",
+     "Calculate the center of geometry based on the current pivot point (median, otherwise "
+     "bounding box)"},
+    {ORIGIN_TO_CURSOR,
+     "ORIGIN_CURSOR",
+     0,
+     "Origin to 3D Cursor",
+     "Move object origin to position of the 3D cursor"},
+    /* Intentional naming mismatch since some scripts refer to this. */
+    {ORIGIN_TO_CENTER_OF_MASS_SURFACE,
+     "ORIGIN_CENTER_OF_MASS",
+     0,
+     "Origin to Center of Mass (Surface)",
+     "Calculate the center of mass from the surface area"},
+    {ORIGIN_TO_CENTER_OF_MASS_VOLUME,
+     "ORIGIN_CENTER_OF_VOLUME",
+     0,
+     "Origin to Center of Mass (Volume)",
+     "Calculate the center of mass from the volume (must be manifold geometry with consistent "
+     "normals)"},
+    {ORIGIN_TO_SELECTION,
+     "ORIGIN_SELECTION",
+     0,
+     "Origin to Selection",
+     "Move object origin to the center of the selected elements (edit mode only)"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+static const EnumPropertyItem *object_origin_set_type_itemf(bContext *C,
+                                                            PointerRNA * /*ptr*/,
+                                                            PropertyRNA * /*prop*/,
+                                                            bool *r_free)
+{
+  if (C == nullptr) { /* Needed for docs. */
+    return prop_set_center_types;
+  }
+
+  EnumPropertyItem *items = nullptr;
+  int totitem = 0;
+
+  if (CTX_data_edit_object(C)) {
+    /* Only the modes supported in edit-mode. */
+    RNA_enum_items_add_value(&items, &totitem, prop_set_center_types, GEOMETRY_TO_ORIGIN);
+    RNA_enum_items_add_value(&items, &totitem, prop_set_center_types, ORIGIN_TO_SELECTION);
+  }
+  else {
+    for (const EnumPropertyItem *item = prop_set_center_types; item->identifier; item++) {
+      if (item->value != ORIGIN_TO_SELECTION) {
+        RNA_enum_item_add(&items, &totitem, item);
+      }
+    }
+  }
+
+  RNA_enum_item_end(&items, &totitem);
+  *r_free = true;
+  return items;
+}
+
 void OBJECT_OT_origin_set(wmOperatorType *ot)
 {
-  static const EnumPropertyItem prop_set_center_types[] = {
-      {GEOMETRY_TO_ORIGIN,
-       "GEOMETRY_ORIGIN",
-       0,
-       "Geometry to Origin",
-       "Move object geometry to object origin"},
-      {ORIGIN_TO_GEOMETRY,
-       "ORIGIN_GEOMETRY",
-       0,
-       "Origin to Geometry",
-       "Calculate the center of geometry based on the current pivot point (median, otherwise "
-       "bounding box)"},
-      {ORIGIN_TO_CURSOR,
-       "ORIGIN_CURSOR",
-       0,
-       "Origin to 3D Cursor",
-       "Move object origin to position of the 3D cursor"},
-      /* Intentional naming mismatch since some scripts refer to this. */
-      {ORIGIN_TO_CENTER_OF_MASS_SURFACE,
-       "ORIGIN_CENTER_OF_MASS",
-       0,
-       "Origin to Center of Mass (Surface)",
-       "Calculate the center of mass from the surface area"},
-      {ORIGIN_TO_CENTER_OF_MASS_VOLUME,
-       "ORIGIN_CENTER_OF_VOLUME",
-       0,
-       "Origin to Center of Mass (Volume)",
-       "Calculate the center of mass from the volume (must be manifold geometry with consistent "
-       "normals)"},
-      {0, nullptr, 0, nullptr, nullptr},
-  };
 
   static const EnumPropertyItem prop_set_bounds_types[] = {
       {V3D_AROUND_CENTER_MEDIAN, "MEDIAN", 0, "Median Center", ""},
@@ -1924,6 +2125,7 @@ void OBJECT_OT_origin_set(wmOperatorType *ot)
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
   ot->prop = RNA_def_enum(ot->srna, "type", prop_set_center_types, 0, "Type", "");
+  RNA_def_enum_funcs(ot->prop, object_origin_set_type_itemf);
   RNA_def_enum(ot->srna, "center", prop_set_bounds_types, V3D_AROUND_CENTER_MEDIAN, "Center", "");
 }
 

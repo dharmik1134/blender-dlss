@@ -4667,6 +4667,7 @@ class VIEW3D_MT_edit_mesh(Menu):
         with_bullet = bpy.app.build_options.bullet
 
         layout.menu("VIEW3D_MT_transform")
+        layout.operator_menu_enum("object.origin_set", text="Set Origin", property="type")
         layout.menu("VIEW3D_MT_mirror")
         layout.menu("VIEW3D_MT_snap")
 
