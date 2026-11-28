@@ -1377,46 +1377,80 @@ class MaterialCache {
 
   static constexpr int max_entries = 256;
 
-  Mutex mutex_;
+  std::mutex mutex_;
+  std::condition_variable in_flight_cv_;
+  Set<UniqueHash> in_flight_;
   Map<UniqueHash, Entry> entries_;
   uint64_t use_count_ = 0;
 
  public:
-  std::shared_ptr<GPUMaterial> lookup(const UniqueHash &key)
+  /**
+   * Look up a cached material for `key`. If another thread is currently compiling `key`, wait
+   * until it completes and retry the lookup. Otherwise claim exclusive build ownership for `key`
+   * (setting `r_claimed = true`) and return null; the caller must release the claim via
+   * #finish_claim.
+   */
+  std::shared_ptr<GPUMaterial> lookup_or_claim(const UniqueHash &key, bool &r_claimed)
   {
-    std::scoped_lock lock(mutex_);
-    Entry *entry = entries_.lookup_ptr(key);
-    if (!entry) {
+    r_claimed = false;
+    std::unique_lock lock(mutex_);
+    while (true) {
+      if (Entry *entry = entries_.lookup_ptr(key)) {
+        entry->last_use = ++use_count_;
+        return entry->material;
+      }
+      if (in_flight_.contains(key)) {
+        in_flight_cv_.wait(lock, [&]() { return !in_flight_.contains(key); });
+        continue;
+      }
+      in_flight_.add_new(key);
+      r_claimed = true;
       return nullptr;
     }
-    entry->last_use = ++use_count_;
-    return entry->material;
   }
 
-  void add(const UniqueHash &key, std::shared_ptr<GPUMaterial> material)
+  /**
+   * Release an in-flight build claim for `key`, optionally publishing `material` into the cache
+   * before waking any threads waiting on `key`.
+   */
+  void finish_claim(const UniqueHash &key, std::shared_ptr<GPUMaterial> material)
   {
-    std::scoped_lock lock(mutex_);
-    if (!entries_.add(key, {std::move(material), ++use_count_})) {
-      return;
-    }
-    if (entries_.size() > max_entries) {
-      const UniqueHash *oldest = nullptr;
-      uint64_t oldest_use = UINT64_MAX;
-      for (const auto item : entries_.items()) {
-        if (item.value.last_use < oldest_use) {
-          oldest = &item.key;
-          oldest_use = item.value.last_use;
+    std::shared_ptr<GPUMaterial> evicted;
+    {
+      std::unique_lock lock(mutex_);
+      if (material && entries_.add(key, {std::move(material), ++use_count_}) &&
+          entries_.size() > max_entries)
+      {
+        const UniqueHash *oldest = nullptr;
+        uint64_t oldest_use = UINT64_MAX;
+        for (const auto item : entries_.items()) {
+          if (item.value.last_use < oldest_use) {
+            oldest = &item.key;
+            oldest_use = item.value.last_use;
+          }
+        }
+        if (oldest) {
+          evicted = entries_.pop(*oldest).material;
         }
       }
-      entries_.remove(*oldest);
+      in_flight_.remove(key);
+      in_flight_cv_.notify_all();
     }
+    evicted.reset();
   }
 
   /** Free all materials, while a GPU context is active. */
   void clear()
   {
-    std::scoped_lock lock(mutex_);
-    entries_.clear();
+    Vector<std::shared_ptr<GPUMaterial>> to_free;
+    {
+      std::unique_lock lock(mutex_);
+      for (Entry &entry : entries_.values()) {
+        to_free.append(std::move(entry.material));
+      }
+      entries_.clear();
+    }
+    to_free.clear();
   }
 };
 
@@ -1606,7 +1640,29 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
   FieldShaderBuilder builder(
       component, domain, domain_size, use_id_attribute, fields, output_types);
   const UniqueHash material_key = material_cache_key(fields, use_id_attribute);
-  const std::shared_ptr<GPUMaterial> cached_material = material_cache().lookup(material_key);
+  bool claimed_material_build = false;
+  const std::shared_ptr<GPUMaterial> cached_material = material_cache().lookup_or_claim(
+      material_key, claimed_material_build);
+  struct MaterialClaimGuard {
+    const UniqueHash &key;
+    bool active;
+
+    void finish(std::shared_ptr<GPUMaterial> material)
+    {
+      if (active) {
+        material_cache().finish_claim(key, std::move(material));
+        active = false;
+      }
+    }
+
+    ~MaterialClaimGuard()
+    {
+      if (active) {
+        material_cache().finish_claim(key, nullptr);
+      }
+    }
+  };
+  MaterialClaimGuard material_claim_guard{material_key, claimed_material_build};
   std::shared_ptr<gpu::UniformBuf> runtime_ubo;
   if (cached_material) {
     if (!builder.use_material(cached_material)) {
@@ -1733,8 +1789,9 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
    * after them. This is only needed when the scope reused an active context, ending the scope
    * does it otherwise. */
   GPU_flush();
-  if (!cached_material && builder.uniform_layout_matches()) {
-    material_cache().add(material_key, builder.material_owner());
+  if (!cached_material) {
+    material_claim_guard.finish(builder.uniform_layout_matches() ? builder.material_owner() :
+                                                                   nullptr);
   }
 
   if (fields.size() == 1) {
