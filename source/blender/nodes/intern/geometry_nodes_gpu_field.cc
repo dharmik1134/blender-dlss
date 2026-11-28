@@ -274,13 +274,22 @@ struct ShaderInput {
 };
 
 /**
- * Number of attribute inputs that a field shader can read on the GPU. The inputs and the output
- * are the only storage buffers of the shader, see #geometry_field::KernelGlobals. Negative when
- * there is no storage buffer for the output either.
+ * Maximum number of field outputs evaluated in a single GPU dispatch.
+ */
+static int max_outputs_num()
+{
+  return std::min(GEOMETRY_FIELD_OUTPUT_LEN, GPU_max_compute_shader_storage_blocks());
+}
+
+/**
+ * Number of attribute inputs that a field shader can read on the GPU. Outputs use bindings
+ * `0..GEOMETRY_FIELD_OUTPUT_LEN - 1` and inputs start at `GEOMETRY_FIELD_OUTPUT_LEN`, see
+ * #geometry_field::KernelGlobals. Negative when there are not enough storage buffers.
  */
 static int max_inputs_num()
 {
-  return std::min(GEOMETRY_FIELD_INPUT_LEN, GPU_max_compute_shader_storage_blocks() - 1);
+  return std::min(GEOMETRY_FIELD_INPUT_LEN,
+                  GPU_max_compute_shader_storage_blocks() - GEOMETRY_FIELD_OUTPUT_LEN);
 }
 
 /**
@@ -323,8 +332,8 @@ class FieldShaderBuilder {
   const bke::AttrDomain domain_;
   const int domain_size_;
   const bool use_id_attribute_;
-  const fn::GField &field_;
-  const GPUTypeInfo output_type_;
+  const Span<fn::GField> fields_;
+  const Span<GPUTypeInfo> output_types_;
 
   GPUMaterial *material_ = nullptr;
   std::shared_ptr<GPUMaterial> material_owner_;
@@ -340,15 +349,17 @@ class FieldShaderBuilder {
                      const bke::AttrDomain domain,
                      const int domain_size,
                      const bool use_id_attribute,
-                     const fn::GField &field,
-                     const GPUTypeInfo &output_type)
+                     const Span<fn::GField> fields,
+                     const Span<GPUTypeInfo> output_types)
       : component_(component),
         domain_(domain),
         domain_size_(domain_size),
         use_id_attribute_(use_id_attribute),
-        field_(field),
-        output_type_(output_type)
+        fields_(fields),
+        output_types_(output_types)
   {
+    BLI_assert(fields_.size() == output_types_.size());
+    BLI_assert(!fields_.is_empty() && fields_.size() <= GEOMETRY_FIELD_OUTPUT_LEN);
   }
 
   /**
@@ -442,7 +453,12 @@ class FieldShaderBuilder {
     material_owner_ = std::move(material);
     material_ = material_owner_.get();
     Set<const fn::FieldOperation *> visited;
-    return this->add_inputs(field_, visited) && this->has_all_inputs();
+    for (const fn::GField &field : fields_) {
+      if (!this->add_inputs(field, visited)) {
+        return false;
+      }
+    }
+    return this->has_all_inputs();
   }
 
   GPUMaterial *material() const
@@ -522,16 +538,24 @@ class FieldShaderBuilder {
   {
     FieldShaderBuilder &builder = *static_cast<FieldShaderBuilder *>(thunk);
     builder.material_ = material;
-    GPUNodeLink *link = builder.link_field(builder.field_);
-    if (!link) {
-      builder.failed_ = true;
-      /* Still create a valid graph, it is just never used. */
-      static const float zero[4] = {0.0f};
-      link = GPU_constant(zero);
+    static const float output_indices[GEOMETRY_FIELD_OUTPUT_LEN] = {0.0f, 1.0f, 2.0f, 3.0f};
+    for (const int k : builder.fields_.index_range()) {
+      GPUNodeLink *link = builder.link_field(builder.fields_[k]);
+      if (!link) {
+        builder.failed_ = true;
+        /* Still create a valid graph, it is just never used. */
+        static const float zero[4] = {0.0f};
+        link = GPU_constant(zero);
+      }
+      GPUNodeLink *store_link;
+      GPU_link(material,
+               builder.output_types_[k].store_function,
+               link,
+               GPU_constant(&output_indices[k]),
+               GPU_shading_data(),
+               &store_link);
+      GPU_material_add_output_link_composite(material, store_link);
     }
-    GPUNodeLink *store_link;
-    GPU_link(material, builder.output_type_.store_function, link, GPU_shading_data(), &store_link);
-    GPU_material_add_output_link_composite(material, store_link);
   }
 
   GPUNodeLink *link_field(const fn::GField &field)
@@ -713,11 +737,24 @@ class FieldShaderBuilder {
     info.vertex_inputs_.clear();
     info.vertex_out_interfaces_.clear();
 
-    info.compilation_constant(Type::int_t,
-                              "output_type",
-                              output_type_.is_int ? GEOMETRY_FIELD_TYPE_INT :
-                                                    GEOMETRY_FIELD_TYPE_FLOAT);
-    info.compilation_constant(Type::int_t, "output_components", output_type_.components);
+    static constexpr const char *output_type_names[GEOMETRY_FIELD_OUTPUT_LEN] = {
+        "output_type_0", "output_type_1", "output_type_2", "output_type_3"};
+    static constexpr const char *output_component_names[GEOMETRY_FIELD_OUTPUT_LEN] = {
+        "output_components_0", "output_components_1", "output_components_2", "output_components_3"};
+    for (const int k : IndexRange(GEOMETRY_FIELD_OUTPUT_LEN)) {
+      if (k < output_types_.size()) {
+        const GPUTypeInfo &output_type = output_types_[k];
+        info.compilation_constant(Type::int_t,
+                                  output_type_names[k],
+                                  output_type.is_int ? GEOMETRY_FIELD_TYPE_INT :
+                                                       GEOMETRY_FIELD_TYPE_FLOAT);
+        info.compilation_constant(Type::int_t, output_component_names[k], output_type.components);
+      }
+      else {
+        info.compilation_constant(Type::int_t, output_type_names[k], GEOMETRY_FIELD_TYPE_NONE);
+        info.compilation_constant(Type::int_t, output_component_names[k], 0);
+      }
+    }
 
     /* The code generator refers to the attributes as members of `var_attrs`. */
     std::stringstream declare_attributes;
@@ -1011,16 +1048,19 @@ static void add_to_material_cache_key(const fn::GField &field,
 }
 
 /**
- * Identifies the GPU material of a supported field, which only depends on what is hashed here:
- * the multi-functions (see #MultiFunctionWithGPU), the constants, the inputs, and which nodes are
- * shared, like in #FieldShaderBuilder.
+ * Identifies the GPU material of a batch of supported fields, which only depends on what is hashed
+ * here: the output count and order, the multi-functions (see #MultiFunctionWithGPU), the
+ * constants, the inputs, and which nodes are shared across outputs, like in #FieldShaderBuilder.
  */
-static UniqueHash material_cache_key(const fn::GField &field, const bool use_id_attribute)
+static UniqueHash material_cache_key(const Span<fn::GField> fields, const bool use_id_attribute)
 {
   UniqueHashBytes bytes;
   Map<const void *, int> node_ids;
   fn::FieldHashDeep deep_hash_cache;
-  add_to_material_cache_key(field, use_id_attribute, bytes, node_ids, deep_hash_cache);
+  bytes.add(int(fields.size()));
+  for (const fn::GField &field : fields) {
+    add_to_material_cache_key(field, use_id_attribute, bytes, node_ids, deep_hash_cache);
+  }
   /* Read when linking the conversion of colors to floats. */
   float3 luminance_coefficients;
   IMB_colormanagement_get_luminance_coefficients(luminance_coefficients);
@@ -1099,34 +1139,41 @@ void free_gpu_resources()
   input_buffer_cache().clear();
 }
 
-static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryComponent &component,
-                                                       const bke::AttrDomain domain,
-                                                       const int domain_size,
-                                                       const bool use_id_attribute,
-                                                       const fn::GField &field,
-                                                       const GPUTypeInfo &type_info)
+static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &component,
+                                                 const bke::AttrDomain domain,
+                                                 const int domain_size,
+                                                 const bool use_id_attribute,
+                                                 const Span<fn::GField> fields,
+                                                 const Span<GPUTypeInfo> output_types)
 {
-  FieldShaderBuilder builder(component, domain, domain_size, use_id_attribute, field, type_info);
-  const UniqueHash material_key = material_cache_key(field, use_id_attribute);
+  FieldShaderBuilder builder(
+      component, domain, domain_size, use_id_attribute, fields, output_types);
+  const UniqueHash material_key = material_cache_key(fields, use_id_attribute);
   const std::shared_ptr<GPUMaterial> cached_material = material_cache().lookup(material_key);
   if (cached_material) {
     if (!builder.use_material(cached_material)) {
       CLOG_DEBUG(&LOG, "Inputs of the cached shader not found, evaluating on the CPU");
-      return std::nullopt;
+      return {};
     }
   }
   else if (!builder.build()) {
     CLOG_DEBUG(&LOG, "Building the shader failed, evaluating on the CPU");
-    return std::nullopt;
+    return {};
   }
   GPUMaterial *material = builder.material();
   gpu::Shader *shader = GPU_material_get_shader(material);
 
-  const GPUVertFormat format = GPU_vertformat_from_attribute("value", type_info.vert_attr_type);
-  gpu::VertBufPtr output(GPU_vertbuf_create_on_device(format, domain_size));
-  if (!GPU_vertbuf_use(output.get())) {
-    CLOG_DEBUG(&LOG, "Output allocation failed, evaluating on the CPU");
-    return std::nullopt;
+  Vector<gpu::VertBufPtr> outputs;
+  outputs.reserve(fields.size());
+  for (const int k : fields.index_range()) {
+    const GPUVertFormat format = GPU_vertformat_from_attribute("value",
+                                                               output_types[k].vert_attr_type);
+    gpu::VertBufPtr output(GPU_vertbuf_create_on_device(format, domain_size));
+    if (!GPU_vertbuf_use(output.get())) {
+      CLOG_DEBUG(&LOG, "Output allocation failed, evaluating on the CPU");
+      return {};
+    }
+    outputs.append(std::move(output));
   }
 
   const Vector<const ShaderInput *> buffer_inputs = builder.buffer_inputs();
@@ -1143,7 +1190,7 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
                              upload_values(input.cpu_values, input.type_info);
       if (!vulkan_inputs[i]) {
         CLOG_DEBUG(&LOG, "Input upload failed, evaluating on the CPU");
-        return std::nullopt;
+        return {};
       }
     }
   }
@@ -1156,16 +1203,19 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
     if (ubo) {
       GPU_uniformbuf_bind(ubo, GPU_shader_get_ubo_binding(shader, GPU_UBO_BLOCK_NAME));
     }
-    GPU_vertbuf_bind_as_ssbo(output.get(), 0);
+    for (const int k : outputs.index_range()) {
+      GPU_vertbuf_bind_as_ssbo(outputs[k].get(), k);
+    }
     for (const int i : buffer_inputs.index_range()) {
       const ShaderInput &input = *buffer_inputs[i];
+      const int binding = GEOMETRY_FIELD_OUTPUT_LEN + i;
       if (input.gpu_buffer) {
         /* Binding changes the buffer object (but not its values), which is why it only happens
          * while the mutex is locked. */
-        GPU_vertbuf_bind_as_ssbo(const_cast<gpu::VertBuf *>(input.gpu_buffer), 1 + i);
+        GPU_vertbuf_bind_as_ssbo(const_cast<gpu::VertBuf *>(input.gpu_buffer), binding);
       }
       else if (vulkan_inputs[i]) {
-        GPU_vertbuf_bind_as_ssbo(vulkan_inputs[i].get(), 1 + i);
+        GPU_vertbuf_bind_as_ssbo(vulkan_inputs[i].get(), binding);
         uploaded_values += input.cpu_values.size();
       }
       else {
@@ -1180,7 +1230,7 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
           buffer = GPU_storagebuf_create_ex(
               values.size_in_bytes(), values.data(), GPU_USAGE_STATIC, __func__);
         }
-        GPU_storagebuf_bind(buffer, 1 + i);
+        GPU_storagebuf_bind(buffer, binding);
         uploaded_buffers.append(buffer);
         uploaded_values += values.size();
       }
@@ -1207,20 +1257,38 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
     material_cache().add(material_key, builder.material_owner());
   }
 
-  CLOG_DEBUG(
-      &LOG,
-      "Evaluated %s field for %d elements on the GPU (%d input buffers, %d values uploaded, "
-      "%s thread)",
-      field.cpp_type().name().c_str(),
-      domain_size,
-      int(buffer_inputs.size()),
-      uploaded_values,
-      BLI_thread_is_main() ? "main" : "worker");
+  if (fields.size() == 1) {
+    CLOG_DEBUG(
+        &LOG,
+        "Evaluated %s field for %d elements on the GPU (%d input buffers, %d values uploaded, "
+        "%s thread)",
+        fields[0].cpp_type().name().c_str(),
+        domain_size,
+        int(buffer_inputs.size()),
+        uploaded_values,
+        BLI_thread_is_main() ? "main" : "worker");
+  }
+  else {
+    CLOG_DEBUG(
+        &LOG,
+        "Evaluated %d fields for %d elements on the GPU (%d input buffers, %d values uploaded, "
+        "%s thread)",
+        int(fields.size()),
+        domain_size,
+        int(buffer_inputs.size()),
+        uploaded_values,
+        BLI_thread_is_main() ? "main" : "worker");
+  }
 
-  const CPPType &type = field.cpp_type();
-  auto *owner = MEM_new<bke::GList::GPUArrayOwner>(__func__, std::move(output), type);
-  bke::GList::GPUData gpu_data{&owner->buffer(), ImplicitSharingPtr(owner)};
-  return bke::GList(type, std::move(gpu_data), domain_size);
+  Vector<bke::GList> results;
+  results.reserve(fields.size());
+  for (const int k : fields.index_range()) {
+    const CPPType &type = fields[k].cpp_type();
+    auto *owner = MEM_new<bke::GList::GPUArrayOwner>(__func__, std::move(outputs[k]), type);
+    bke::GList::GPUData gpu_data{&owner->buffer(), ImplicitSharingPtr(owner)};
+    results.append(bke::GList(type, std::move(gpu_data), domain_size));
+  }
+  return results;
 }
 
 Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
@@ -1241,7 +1309,7 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     CLOG_DEBUG(&LOG, "No GPU worker contexts, evaluating on the CPU");
     return captured;
   }
-  if (max_inputs_num() < 0) {
+  if (max_outputs_num() <= 0 || max_inputs_num() < 0) {
     /* Fields without attribute inputs, like the index, still need the output buffer. */
     CLOG_DEBUG(&LOG, "No storage buffer for the output on the GPU, evaluating on the CPU");
     return captured;
@@ -1268,6 +1336,7 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
 
   Vector<int> field_indices;
   Array<std::optional<fn::GField>> effective_fields(fields.size());
+  Array<Set<const fn::FieldInput *>> field_attribute_inputs(fields.size());
   for (const int i : fields.index_range()) {
     if (names[i].is_empty() || attributes->is_builtin(names[i]) ||
         has_vertex_group(component, names[i]) || attributes->lookup_validator(names[i]))
@@ -1350,10 +1419,46 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
       continue;
     }
     effective_fields[i] = std::move(effective_field);
+    field_attribute_inputs[i] = std::move(attribute_inputs);
     field_indices.append(i);
   }
   if (field_indices.is_empty()) {
     return captured;
+  }
+
+  /* Group supported fields into multi-output batches of up to #max_outputs_num() outputs whose
+   * combined attribute inputs fit within #max_inputs_num(). Shared operations across outputs in
+   * the same batch are evaluated once per element in a single GPU compute dispatch. */
+  const int batch_max_outputs = max_outputs_num();
+  const int batch_max_inputs = max_inputs_num();
+  Vector<Vector<int>> batches;
+  {
+    Vector<int> current_batch;
+    Set<const fn::FieldInput *> current_inputs;
+    for (const int i : field_indices) {
+      if (!current_batch.is_empty()) {
+        int new_inputs = 0;
+        for (const fn::FieldInput *input : field_attribute_inputs[i]) {
+          if (!current_inputs.contains(input)) {
+            new_inputs++;
+          }
+        }
+        if (current_batch.size() >= batch_max_outputs ||
+            current_inputs.size() + new_inputs > batch_max_inputs)
+        {
+          batches.append(std::move(current_batch));
+          current_batch.clear();
+          current_inputs.clear();
+        }
+      }
+      current_batch.append(i);
+      for (const fn::FieldInput *input : field_attribute_inputs[i]) {
+        current_inputs.add(input);
+      }
+    }
+    if (!current_batch.is_empty()) {
+      batches.append(std::move(current_batch));
+    }
   }
 
   Vector<std::optional<bke::GList>> results(fields.size());
@@ -1363,10 +1468,38 @@ Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
       CLOG_DEBUG(&LOG, "No GPU context available, evaluating on the CPU");
       return;
     }
-    for (const int i : field_indices) {
-      const GPUTypeInfo type_info = *get_gpu_type_info(effective_fields[i]->cpp_type());
-      results[i] = evaluate_field_on_gpu(
-          component, domain, domain_size, use_id_attribute, *effective_fields[i], type_info);
+    for (const Vector<int> &batch : batches) {
+      Vector<fn::GField> batch_fields;
+      Vector<GPUTypeInfo> batch_types;
+      batch_fields.reserve(batch.size());
+      batch_types.reserve(batch.size());
+      for (const int i : batch) {
+        batch_fields.append(*effective_fields[i]);
+        batch_types.append(*get_gpu_type_info(effective_fields[i]->cpp_type()));
+      }
+      Vector<bke::GList> batch_results = evaluate_fields_on_gpu(
+          component, domain, domain_size, use_id_attribute, batch_fields, batch_types);
+      if (batch_results.size() == batch.size()) {
+        for (const int k : batch.index_range()) {
+          results[batch[k]] = std::move(batch_results[k]);
+        }
+      }
+      else if (batch.size() > 1) {
+        /* If a multi-output batch fails (e.g. shader resource limit), fall back cleanly to
+         * evaluating each field individually. */
+        for (const int k : batch.index_range()) {
+          Vector<bke::GList> single_result = evaluate_fields_on_gpu(
+              component,
+              domain,
+              domain_size,
+              use_id_attribute,
+              Span<fn::GField>(&batch_fields[k], 1),
+              Span<GPUTypeInfo>(&batch_types[k], 1));
+          if (single_result.size() == 1) {
+            results[batch[k]] = std::move(single_result[0]);
+          }
+        }
+      }
     }
   });
 

@@ -14,5 +14,5 @@
  */
 void nodetree_field(geometry_field::KernelGlobals &kg, ShadingData &sd)
 {
-  sd.value_float = geometry_field_input_float(kg, 0, sd.index);
+  sd.value_float_0 = geometry_field_input_float(kg, 0, sd.index);
 }

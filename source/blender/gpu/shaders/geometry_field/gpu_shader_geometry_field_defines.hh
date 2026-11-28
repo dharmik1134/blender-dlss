@@ -16,7 +16,11 @@
 /** Number of attribute buffers that a field can read, see #geometry_field::Inputs. */
 [[maybe_unused]] static constexpr int GEOMETRY_FIELD_INPUT_LEN = 15;
 
-/* Type of the values in the output buffer, set as compilation constant. Vectors and colors are
+/** Maximum number of field outputs evaluated in a single GPU dispatch. */
+[[maybe_unused]] static constexpr int GEOMETRY_FIELD_OUTPUT_LEN = 4;
+
+/* Type of the values in an output buffer, set as compilation constant. Vectors and colors are
  * stored as consecutive floats. */
+[[maybe_unused]] static constexpr int GEOMETRY_FIELD_TYPE_NONE = 0;
 [[maybe_unused]] static constexpr int GEOMETRY_FIELD_TYPE_FLOAT = 1;
 [[maybe_unused]] static constexpr int GEOMETRY_FIELD_TYPE_INT = 2;

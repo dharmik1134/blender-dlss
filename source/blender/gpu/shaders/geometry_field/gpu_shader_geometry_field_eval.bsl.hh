@@ -26,23 +26,83 @@ void evaluate([[resource_table]] KernelGlobals &kg, [[global_invocation_id]] con
   sd.index = i;
   nodetree_field(kg, sd);
 
-  if (kg.field_output.output_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-    kg.field_output.output_int[i] = sd.value_int;
+  if (kg.field_output.output_type_0 == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
+    kg.field_output.output_int_0[i] = sd.value_int_0;
   }
-  else if (kg.field_output.output_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-    if (kg.field_output.output_components == 1) [[static_branch]] {
-      kg.field_output.output_float[i] = sd.value_float;
+  else if (kg.field_output.output_type_0 == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
+    if (kg.field_output.output_components_0 == 1) [[static_branch]] {
+      kg.field_output.output_float_0[i] = sd.value_float_0;
     }
-    else if (kg.field_output.output_components == 3) [[static_branch]] {
-      kg.field_output.output_float[i * 3u + 0u] = sd.value_float3.x;
-      kg.field_output.output_float[i * 3u + 1u] = sd.value_float3.y;
-      kg.field_output.output_float[i * 3u + 2u] = sd.value_float3.z;
+    else if (kg.field_output.output_components_0 == 3) [[static_branch]] {
+      kg.field_output.output_float_0[i * 3u + 0u] = sd.value_float3_0.x;
+      kg.field_output.output_float_0[i * 3u + 1u] = sd.value_float3_0.y;
+      kg.field_output.output_float_0[i * 3u + 2u] = sd.value_float3_0.z;
     }
-    else if (kg.field_output.output_components == 4) [[static_branch]] {
-      kg.field_output.output_float[i * 4u + 0u] = sd.value_float4.x;
-      kg.field_output.output_float[i * 4u + 1u] = sd.value_float4.y;
-      kg.field_output.output_float[i * 4u + 2u] = sd.value_float4.z;
-      kg.field_output.output_float[i * 4u + 3u] = sd.value_float4.w;
+    else if (kg.field_output.output_components_0 == 4) [[static_branch]] {
+      kg.field_output.output_float_0[i * 4u + 0u] = sd.value_float4_0.x;
+      kg.field_output.output_float_0[i * 4u + 1u] = sd.value_float4_0.y;
+      kg.field_output.output_float_0[i * 4u + 2u] = sd.value_float4_0.z;
+      kg.field_output.output_float_0[i * 4u + 3u] = sd.value_float4_0.w;
+    }
+  }
+
+  if (kg.field_output.output_type_1 == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
+    kg.field_output.output_int_1[i] = sd.value_int_1;
+  }
+  else if (kg.field_output.output_type_1 == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
+    if (kg.field_output.output_components_1 == 1) [[static_branch]] {
+      kg.field_output.output_float_1[i] = sd.value_float_1;
+    }
+    else if (kg.field_output.output_components_1 == 3) [[static_branch]] {
+      kg.field_output.output_float_1[i * 3u + 0u] = sd.value_float3_1.x;
+      kg.field_output.output_float_1[i * 3u + 1u] = sd.value_float3_1.y;
+      kg.field_output.output_float_1[i * 3u + 2u] = sd.value_float3_1.z;
+    }
+    else if (kg.field_output.output_components_1 == 4) [[static_branch]] {
+      kg.field_output.output_float_1[i * 4u + 0u] = sd.value_float4_1.x;
+      kg.field_output.output_float_1[i * 4u + 1u] = sd.value_float4_1.y;
+      kg.field_output.output_float_1[i * 4u + 2u] = sd.value_float4_1.z;
+      kg.field_output.output_float_1[i * 4u + 3u] = sd.value_float4_1.w;
+    }
+  }
+
+  if (kg.field_output.output_type_2 == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
+    kg.field_output.output_int_2[i] = sd.value_int_2;
+  }
+  else if (kg.field_output.output_type_2 == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
+    if (kg.field_output.output_components_2 == 1) [[static_branch]] {
+      kg.field_output.output_float_2[i] = sd.value_float_2;
+    }
+    else if (kg.field_output.output_components_2 == 3) [[static_branch]] {
+      kg.field_output.output_float_2[i * 3u + 0u] = sd.value_float3_2.x;
+      kg.field_output.output_float_2[i * 3u + 1u] = sd.value_float3_2.y;
+      kg.field_output.output_float_2[i * 3u + 2u] = sd.value_float3_2.z;
+    }
+    else if (kg.field_output.output_components_2 == 4) [[static_branch]] {
+      kg.field_output.output_float_2[i * 4u + 0u] = sd.value_float4_2.x;
+      kg.field_output.output_float_2[i * 4u + 1u] = sd.value_float4_2.y;
+      kg.field_output.output_float_2[i * 4u + 2u] = sd.value_float4_2.z;
+      kg.field_output.output_float_2[i * 4u + 3u] = sd.value_float4_2.w;
+    }
+  }
+
+  if (kg.field_output.output_type_3 == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
+    kg.field_output.output_int_3[i] = sd.value_int_3;
+  }
+  else if (kg.field_output.output_type_3 == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
+    if (kg.field_output.output_components_3 == 1) [[static_branch]] {
+      kg.field_output.output_float_3[i] = sd.value_float_3;
+    }
+    else if (kg.field_output.output_components_3 == 3) [[static_branch]] {
+      kg.field_output.output_float_3[i * 3u + 0u] = sd.value_float3_3.x;
+      kg.field_output.output_float_3[i * 3u + 1u] = sd.value_float3_3.y;
+      kg.field_output.output_float_3[i * 3u + 2u] = sd.value_float3_3.z;
+    }
+    else if (kg.field_output.output_components_3 == 4) [[static_branch]] {
+      kg.field_output.output_float_3[i * 4u + 0u] = sd.value_float4_3.x;
+      kg.field_output.output_float_3[i * 4u + 1u] = sd.value_float4_3.y;
+      kg.field_output.output_float_3[i * 4u + 2u] = sd.value_float4_3.z;
+      kg.field_output.output_float_3[i * 4u + 3u] = sd.value_float4_3.w;
     }
   }
 }

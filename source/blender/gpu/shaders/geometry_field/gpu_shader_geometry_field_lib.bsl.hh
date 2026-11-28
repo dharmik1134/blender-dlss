@@ -28,11 +28,23 @@
 struct ShadingData {
   /** Index of the element in the domain. */
   uint index;
-  /** The evaluated value, set by the store node of the output type. */
-  float value_float;
-  float3 value_float3;
-  float4 value_float4;
-  int value_int;
+  /** The evaluated values for up to #GEOMETRY_FIELD_OUTPUT_LEN outputs, set by store nodes. */
+  float value_float_0;
+  float value_float_1;
+  float value_float_2;
+  float value_float_3;
+  float3 value_float3_0;
+  float3 value_float3_1;
+  float3 value_float3_2;
+  float3 value_float3_3;
+  float4 value_float4_0;
+  float4 value_float4_1;
+  float4 value_float4_2;
+  float4 value_float4_3;
+  int value_int_0;
+  int value_int_1;
+  int value_int_2;
+  int value_int_3;
 };
 
 namespace geometry_field {
@@ -52,21 +64,21 @@ struct Inputs {
   /** Number of attribute buffers, only these are declared. */
   [[compilation_constant]] const int input_len;
 
-  [[storage(1, read), condition(input_len > 0)]] const int (&input_0)[];
-  [[storage(2, read), condition(input_len > 1)]] const int (&input_1)[];
-  [[storage(3, read), condition(input_len > 2)]] const int (&input_2)[];
-  [[storage(4, read), condition(input_len > 3)]] const int (&input_3)[];
-  [[storage(5, read), condition(input_len > 4)]] const int (&input_4)[];
-  [[storage(6, read), condition(input_len > 5)]] const int (&input_5)[];
-  [[storage(7, read), condition(input_len > 6)]] const int (&input_6)[];
-  [[storage(8, read), condition(input_len > 7)]] const int (&input_7)[];
-  [[storage(9, read), condition(input_len > 8)]] const int (&input_8)[];
-  [[storage(10, read), condition(input_len > 9)]] const int (&input_9)[];
-  [[storage(11, read), condition(input_len > 10)]] const int (&input_10)[];
-  [[storage(12, read), condition(input_len > 11)]] const int (&input_11)[];
-  [[storage(13, read), condition(input_len > 12)]] const int (&input_12)[];
-  [[storage(14, read), condition(input_len > 13)]] const int (&input_13)[];
-  [[storage(15, read), condition(input_len > 14)]] const int (&input_14)[];
+  [[storage(4, read), condition(input_len > 0)]] const int (&input_0)[];
+  [[storage(5, read), condition(input_len > 1)]] const int (&input_1)[];
+  [[storage(6, read), condition(input_len > 2)]] const int (&input_2)[];
+  [[storage(7, read), condition(input_len > 3)]] const int (&input_3)[];
+  [[storage(8, read), condition(input_len > 4)]] const int (&input_4)[];
+  [[storage(9, read), condition(input_len > 5)]] const int (&input_5)[];
+  [[storage(10, read), condition(input_len > 6)]] const int (&input_6)[];
+  [[storage(11, read), condition(input_len > 7)]] const int (&input_7)[];
+  [[storage(12, read), condition(input_len > 8)]] const int (&input_8)[];
+  [[storage(13, read), condition(input_len > 9)]] const int (&input_9)[];
+  [[storage(14, read), condition(input_len > 10)]] const int (&input_10)[];
+  [[storage(15, read), condition(input_len > 11)]] const int (&input_11)[];
+  [[storage(16, read), condition(input_len > 12)]] const int (&input_12)[];
+  [[storage(17, read), condition(input_len > 13)]] const int (&input_13)[];
+  [[storage(18, read), condition(input_len > 14)]] const int (&input_14)[];
 
   /** Value \a i of the buffer of the input at \a input_index, as it is stored. */
   int load(const int input_index, const uint i) const
@@ -159,15 +171,33 @@ struct Inputs {
   }
 };
 
-/** Buffer the evaluated values are written to. */
+/** Buffers the evaluated values are written to (up to #GEOMETRY_FIELD_OUTPUT_LEN outputs). */
 struct Output {
-  [[compilation_constant]] const int output_type;
-  /** Number of floats of each value. */
-  [[compilation_constant]] const int output_components;
+  [[compilation_constant]] const int output_type_0;
+  [[compilation_constant]] const int output_components_0;
+  [[compilation_constant]] const int output_type_1;
+  [[compilation_constant]] const int output_components_1;
+  [[compilation_constant]] const int output_type_2;
+  [[compilation_constant]] const int output_components_2;
+  [[compilation_constant]] const int output_type_3;
+  [[compilation_constant]] const int output_components_3;
 
   [[storage(0, write),
-    condition(output_type == GEOMETRY_FIELD_TYPE_FLOAT)]] float (&output_float)[];
-  [[storage(0, write), condition(output_type == GEOMETRY_FIELD_TYPE_INT)]] int (&output_int)[];
+    condition(output_type_0 == GEOMETRY_FIELD_TYPE_FLOAT)]] float (&output_float_0)[];
+  [[storage(0, write),
+    condition(output_type_0 == GEOMETRY_FIELD_TYPE_INT)]] int (&output_int_0)[];
+  [[storage(1, write),
+    condition(output_type_1 == GEOMETRY_FIELD_TYPE_FLOAT)]] float (&output_float_1)[];
+  [[storage(1, write),
+    condition(output_type_1 == GEOMETRY_FIELD_TYPE_INT)]] int (&output_int_1)[];
+  [[storage(2, write),
+    condition(output_type_2 == GEOMETRY_FIELD_TYPE_FLOAT)]] float (&output_float_2)[];
+  [[storage(2, write),
+    condition(output_type_2 == GEOMETRY_FIELD_TYPE_INT)]] int (&output_int_2)[];
+  [[storage(3, write),
+    condition(output_type_3 == GEOMETRY_FIELD_TYPE_FLOAT)]] float (&output_float_3)[];
+  [[storage(3, write),
+    condition(output_type_3 == GEOMETRY_FIELD_TYPE_INT)]] int (&output_int_3)[];
 };
 
 /** All resources of the field evaluation, passed explicitly to the generated #nodetree_field. */
@@ -235,37 +265,110 @@ void node_geometry_field_index(const ShadingData &sd, int &index)
  * material, so that the code generator only keeps the nodes that the result depends on. */
 
 [[node]]
-void node_geometry_field_store_float(float value, ShadingData &sd, float &out_value)
+void node_geometry_field_store_float(float value,
+                                     float output_index,
+                                     ShadingData &sd,
+                                     float &out_value)
 {
-  sd.value_float = value;
+  int idx = int(output_index);
+  if (idx == 0) {
+    sd.value_float_0 = value;
+  }
+  else if (idx == 1) {
+    sd.value_float_1 = value;
+  }
+  else if (idx == 2) {
+    sd.value_float_2 = value;
+  }
+  else {
+    sd.value_float_3 = value;
+  }
   out_value = value;
 }
 
 [[node]]
-void node_geometry_field_store_float3(float3 value, ShadingData &sd, float3 &out_value)
+void node_geometry_field_store_float3(float3 value,
+                                      float output_index,
+                                      ShadingData &sd,
+                                      float3 &out_value)
 {
-  sd.value_float3 = value;
+  int idx = int(output_index);
+  if (idx == 0) {
+    sd.value_float3_0 = value;
+  }
+  else if (idx == 1) {
+    sd.value_float3_1 = value;
+  }
+  else if (idx == 2) {
+    sd.value_float3_2 = value;
+  }
+  else {
+    sd.value_float3_3 = value;
+  }
   out_value = value;
 }
 
 [[node]]
-void node_geometry_field_store_float4(float4 value, ShadingData &sd, float4 &out_value)
+void node_geometry_field_store_float4(float4 value,
+                                      float output_index,
+                                      ShadingData &sd,
+                                      float4 &out_value)
 {
-  sd.value_float4 = value;
+  int idx = int(output_index);
+  if (idx == 0) {
+    sd.value_float4_0 = value;
+  }
+  else if (idx == 1) {
+    sd.value_float4_1 = value;
+  }
+  else if (idx == 2) {
+    sd.value_float4_2 = value;
+  }
+  else {
+    sd.value_float4_3 = value;
+  }
   out_value = value;
 }
 
 [[node]]
-void node_geometry_field_store_int(int value, ShadingData &sd, int &out_value)
+void node_geometry_field_store_int(int value, float output_index, ShadingData &sd, int &out_value)
 {
-  sd.value_int = value;
+  int idx = int(output_index);
+  if (idx == 0) {
+    sd.value_int_0 = value;
+  }
+  else if (idx == 1) {
+    sd.value_int_1 = value;
+  }
+  else if (idx == 2) {
+    sd.value_int_2 = value;
+  }
+  else {
+    sd.value_int_3 = value;
+  }
   out_value = value;
 }
 
 [[node]]
-void node_geometry_field_store_bool(bool value, ShadingData &sd, bool &out_value)
+void node_geometry_field_store_bool(bool value,
+                                    float output_index,
+                                    ShadingData &sd,
+                                    bool &out_value)
 {
-  sd.value_int = value ? 1 : 0;
+  int int_value = value ? 1 : 0;
+  int idx = int(output_index);
+  if (idx == 0) {
+    sd.value_int_0 = int_value;
+  }
+  else if (idx == 1) {
+    sd.value_int_1 = int_value;
+  }
+  else if (idx == 2) {
+    sd.value_int_2 = int_value;
+  }
+  else {
+    sd.value_int_3 = int_value;
+  }
   out_value = value;
 }
 
