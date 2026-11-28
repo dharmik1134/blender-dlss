@@ -133,8 +133,9 @@ static wmOperatorStatus screenshot_exec(bContext *C, wmOperator *op)
       {
         /* bw screenshot? - users will notice if it fails! */
         IMB_color_to_bw(ibuf);
-        /* Ensure the image format is correctly written.. */
-        ibuf->color_mode = scd->im_format.color_mode;
+        /* Ignore alpha (as with RGBA), the pixels read back don't contain the window's alpha
+         * (used by CSD for rounded corners). */
+        ibuf->color_mode = ImColorMode::BW;
       }
       if (BKE_imbuf_write(ibuf, filepath, &scd->im_format)) {
         ok = true;
