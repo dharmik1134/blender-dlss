@@ -15,6 +15,7 @@
 #include "BLI_noise.hh"
 
 #include "NOD_multi_function.hh"
+#include "NOD_multi_function_gpu.hh"
 
 #include "RNA_access.hh"
 
@@ -124,7 +125,7 @@ static int node_shader_gpu_tex_wave(GPUMaterial *mat,
                         GPU_constant(&wave_profile));
 }
 
-class WaveFunction : public mf::MultiFunction {
+class WaveFunction : public gpu_field::MultiFunctionWithGPU {
  private:
   int wave_type_;
   int bands_direction_;
@@ -254,6 +255,28 @@ class WaveFunction : public mf::MultiFunction {
     hash.add(bands_direction_);
     hash.add(rings_direction_);
     hash.add(wave_profile_);
+  }
+
+  bool link_gpu(gpu_field::MultiFunctionGPULinkParams &params) const override
+  {
+    using Call = gpu_field::ShaderFunctionCall;
+    return gpu_field::link_shader_function(
+        Call{"node_tex_wave",
+             {
+                 Call::parameter(0, GPU_VEC3),
+                 Call::parameter(1, GPU_FLOAT),
+                 Call::parameter(2, GPU_FLOAT),
+                 Call::parameter(3, GPU_FLOAT),
+                 Call::parameter(4, GPU_FLOAT),
+                 Call::parameter(5, GPU_FLOAT),
+                 Call::parameter(6, GPU_FLOAT),
+                 Call::constant(float(wave_type_)),
+                 Call::constant(float(bands_direction_)),
+                 Call::constant(float(rings_direction_)),
+                 Call::constant(float(wave_profile_)),
+             },
+             {{GPU_VEC4, 0}, {GPU_FLOAT, 1}}},
+        params);
   }
 };
 
