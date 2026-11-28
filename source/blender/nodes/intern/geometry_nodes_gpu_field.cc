@@ -1246,7 +1246,7 @@ class RuntimeUBOPool {
   };
 
   struct Bucket {
-    Vector<gpu::UniformBuf *, ring_size> buffers;
+    Vector<std::shared_ptr<gpu::UniformBuf>, ring_size> buffers;
     int next_index = 0;
     uint64_t last_use = 0;
   };
@@ -1259,9 +1259,9 @@ class RuntimeUBOPool {
   std::atomic<uint64_t> reuse_count_ = 0;
 
  public:
-  gpu::UniformBuf *acquire_and_update(const GPUContext *context,
-                                      const Span<std::byte> data,
-                                      bool &r_allocated)
+  std::shared_ptr<gpu::UniformBuf> acquire_and_update(const GPUContext *context,
+                                                      const Span<std::byte> data,
+                                                      bool &r_allocated)
   {
     r_allocated = false;
     const size_t max_size = max_runtime_ubo_size();
@@ -1289,7 +1289,7 @@ class RuntimeUBOPool {
     }
 
     const Key key{context, bucket_size};
-    gpu::UniformBuf *reused_ubo = nullptr;
+    std::shared_ptr<gpu::UniformBuf> reused_ubo;
     {
       std::scoped_lock lock(mutex_);
       Bucket &bucket = buckets_.lookup_or_add_default(key);
@@ -1301,18 +1301,19 @@ class RuntimeUBOPool {
     }
 
     if (reused_ubo != nullptr) {
-      GPU_uniformbuf_update(reused_ubo, upload_ptr);
+      GPU_uniformbuf_update(reused_ubo.get(), upload_ptr);
       reuse_count_.fetch_add(1, std::memory_order_relaxed);
       return reused_ubo;
     }
 
-    gpu::UniformBuf *new_ubo = GPU_uniformbuf_create_ex(
+    gpu::UniformBuf *raw_ubo = GPU_uniformbuf_create_ex(
         bucket_size, upload_ptr, "GeometryFieldRuntimeUBO");
-    if (new_ubo == nullptr) {
+    if (raw_ubo == nullptr) {
       return nullptr;
     }
+    std::shared_ptr<gpu::UniformBuf> new_ubo(raw_ubo, GPU_uniformbuf_free);
 
-    Vector<gpu::UniformBuf *> evicted;
+    Vector<std::shared_ptr<gpu::UniformBuf>> evicted;
     {
       std::scoped_lock lock(mutex_);
       Bucket &bucket = buckets_.lookup_or_add_default(key);
@@ -1321,9 +1322,7 @@ class RuntimeUBOPool {
       total_bytes_ += bucket_size;
       this->evict_lru_locked(key, evicted);
     }
-    for (gpu::UniformBuf *ubo : evicted) {
-      GPU_uniformbuf_free(ubo);
-    }
+    evicted.clear();
 
     r_allocated = true;
     alloc_count_.fetch_add(1, std::memory_order_relaxed);
@@ -1343,7 +1342,7 @@ class RuntimeUBOPool {
   /** Free all pooled uniform buffers, while a GPU context is active. */
   void clear()
   {
-    Vector<gpu::UniformBuf *> to_free;
+    Vector<std::shared_ptr<gpu::UniformBuf>> to_free;
     {
       std::scoped_lock lock(mutex_);
       for (Bucket &bucket : buckets_.values()) {
@@ -1352,13 +1351,12 @@ class RuntimeUBOPool {
       buckets_.clear();
       total_bytes_ = 0;
     }
-    for (gpu::UniformBuf *ubo : to_free) {
-      GPU_uniformbuf_free(ubo);
-    }
+    to_free.clear();
   }
 
  private:
-  void evict_lru_locked(const Key &key_to_keep, Vector<gpu::UniformBuf *> &r_evicted)
+  void evict_lru_locked(const Key &key_to_keep,
+                        Vector<std::shared_ptr<gpu::UniformBuf>> &r_evicted)
   {
     while (total_bytes_ > max_total_bytes) {
       const Key *oldest = nullptr;
@@ -1404,7 +1402,7 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
       component, domain, domain_size, use_id_attribute, fields, output_types);
   const UniqueHash material_key = material_cache_key(fields, use_id_attribute);
   const std::shared_ptr<GPUMaterial> cached_material = material_cache().lookup(material_key);
-  gpu::UniformBuf *runtime_ubo = nullptr;
+  std::shared_ptr<gpu::UniformBuf> runtime_ubo;
   if (cached_material) {
     if (!builder.use_material(cached_material)) {
       CLOG_DEBUG(&LOG, "Inputs of the cached shader not found, evaluating on the CPU");
@@ -1475,7 +1473,8 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
   {
     std::scoped_lock lock(dispatch_mutex);
     GPU_shader_bind(shader);
-    gpu::UniformBuf *ubo = runtime_ubo ? runtime_ubo : GPU_material_uniform_buffer_get(material);
+    gpu::UniformBuf *ubo = runtime_ubo ? runtime_ubo.get() :
+                                         GPU_material_uniform_buffer_get(material);
     if (ubo) {
       GPU_uniformbuf_bind(ubo, GPU_shader_get_ubo_binding(shader, GPU_UBO_BLOCK_NAME));
     }
