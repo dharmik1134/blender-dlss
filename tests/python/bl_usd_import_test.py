@@ -1663,6 +1663,38 @@ class USDImportTest(AbstractUSDTest):
         check_image("color_0C0C0C.exr", 1, 1, False)
         check_materials()
 
+    def test_import_udim_search_path(self):
+        """Test importing a UDIM texture whose relative path has no leading './'."""
+
+        # The tiles live next to the USD file, as written by other applications.
+        textures_dir = self.tempdir / "textures"
+        textures_dir.mkdir(parents=True, exist_ok=True)
+        for tile in ("1001", "1002"):
+            name = f"test_grid_{tile}.png"
+            (textures_dir / name).write_bytes((self.testdir / "textures" / name).read_bytes())
+
+        temp_usd_file = str(self.tempdir / "usd_udim_search_path.usda")
+        stage = Usd.Stage.CreateNew(temp_usd_file)
+        mesh = stage.DefinePrim("/mesh", "Mesh")
+        material = UsdShade.Material.Define(stage, "/mat")
+        surface = UsdShade.Shader.Define(stage, "/mat/previewshader")
+        surface.CreateIdAttr("UsdPreviewSurface")
+        material.CreateSurfaceOutput().ConnectToSource(surface.ConnectableAPI(), "surface")
+        texture = UsdShade.Shader.Define(stage, "/mat/diffuseTexture")
+        texture.CreateIdAttr("UsdUVTexture")
+        texture.CreateInput("file", Sdf.ValueTypeNames.Asset).Set("textures/test_grid_<UDIM>.png")
+        texture.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)
+        surface.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(
+            texture.ConnectableAPI(), "rgb")
+        UsdShade.MaterialBindingAPI.Apply(mesh).Bind(material)
+        stage.Save()
+
+        res = bpy.ops.wm.usd_import(filepath=temp_usd_file)
+        self.assertEqual({'FINISHED'}, res, f"Unable to import USD file {temp_usd_file}")
+
+        self.assertTrue("test_grid_<UDIM>.png" in bpy.data.images)
+        self.assertEqual(len(bpy.data.images["test_grid_<UDIM>.png"].tiles), 2)
+
     def test_get_prim_map_parent_xform_not_merged(self):
         bpy.utils.register_class(GetPrimMapUsdImportHook)
         bpy.ops.wm.usd_import(filepath=str(self.testdir / "usd_name_property_template.usda"), merge_parent_xform=False)
