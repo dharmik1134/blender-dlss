@@ -978,13 +978,14 @@ static void take_unused_disk_bake_frames(bake::NodeBakeCache &bake_cache,
 
 /** Keep a small window of disk-backed frames around the current evaluation time. */
 static void free_unused_disk_bake_frames(bake::ModifierCache &modifier_cache,
-                                         const SubFrame current_frame)
+                                         const SubFrame current_frame,
+                                         const bool use_simulation_cache)
 {
   Vector<bake::BakeValues> values_to_free;
   {
     std::lock_guard lock{modifier_cache.mutex};
     for (const auto &node_cache : modifier_cache.simulation_cache_by_id.values()) {
-      if (node_cache->cache_status == bake::CacheStatus::Baked) {
+      if (!use_simulation_cache && node_cache->cache_status == bake::CacheStatus::Baked) {
         take_unused_disk_bake_frames(node_cache->bake, current_frame, values_to_free);
       }
     }
@@ -1002,8 +1003,10 @@ static void free_unused_disk_bake_frames(bake::ModifierCache &modifier_cache,
       bake_cache.blob_sharing->free_unused();
     }
   };
-  for (const auto &node_cache : modifier_cache.simulation_cache_by_id.values()) {
-    free_buffers(node_cache->bake);
+  if (!use_simulation_cache) {
+    for (const auto &node_cache : modifier_cache.simulation_cache_by_id.values()) {
+      free_buffers(node_cache->bake);
+    }
   }
   for (const auto &node_cache : modifier_cache.bake_cache_by_id.values()) {
     free_buffers(node_cache->bake);
@@ -1875,7 +1878,10 @@ static void modifyGeometry(ModifierData *md,
       tree, properties_ptr, modifier_compute_context, call_data, std::move(geometry_set));
 
   if (nmd->runtime->cache) {
-    free_unused_disk_bake_frames(*nmd->runtime->cache, SubFrame{DEG_get_ctime(ctx->depsgraph)});
+    /* The simulation cache setting does not affect Bake nodes. */
+    free_unused_disk_bake_frames(*nmd->runtime->cache,
+                                 SubFrame{DEG_get_ctime(ctx->depsgraph)},
+                                 ctx->object->flag & OB_FLAG_USE_SIMULATION_CACHE);
   }
 
   if (logging_enabled(ctx)) {
