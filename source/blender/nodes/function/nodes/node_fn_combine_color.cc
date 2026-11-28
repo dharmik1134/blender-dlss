@@ -9,6 +9,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_rna_define.hh"
 
 #include "RNA_enum_types.hh"
@@ -86,10 +87,8 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   node->storage = data;
 }
 
-static const mf::MultiFunction *get_multi_function(const bNode &bnode)
+static const mf::MultiFunction *get_combine_color_multi_function(const NodeCombSepColorMode mode)
 {
-  const NodeCombSepColor &storage = node_storage(bnode);
-
   static auto rgba_fn = mf::build::SI4_SO<float, float, float, float, ColorGeometry4f>(
       "RGB", [](float r, float g, float b, float a) { return ColorGeometry4f(r, g, b, a); });
   static auto hsva_fn = mf::build::SI4_SO<float, float, float, float, ColorGeometry4f>(
@@ -107,7 +106,7 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
         return color;
       });
 
-  switch (storage.mode) {
+  switch (mode) {
     case NODE_COMBSEP_COLOR_RGB:
       return &rgba_fn;
     case NODE_COMBSEP_COLOR_HSV:
@@ -122,7 +121,9 @@ static const mf::MultiFunction *get_multi_function(const bNode &bnode)
 
 static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
 {
-  const mf::MultiFunction *fn = get_multi_function(builder.node());
+  const NodeCombSepColor &storage = node_storage(builder.node());
+  const mf::MultiFunction *fn = get_combine_color_multi_function(
+      NodeCombSepColorMode(storage.mode));
   builder.set_matching_fn(fn);
 }
 
@@ -160,3 +161,31 @@ static void node_register()
 NOD_REGISTER_NODE(node_register)
 
 }  // namespace blender::nodes::node_fn_combine_color_cc
+
+namespace blender::nodes::gpu_field {
+
+void add_combine_color_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using namespace node_fn_combine_color_cc;
+
+  const auto add = [&](const NodeCombSepColorMode mode, const char *shader_name) {
+    const mf::MultiFunction &fn = *get_combine_color_multi_function(mode);
+    builder.add(fn,
+                ShaderFunctionCall{
+                    shader_name,
+                    {
+                        ShaderFunctionCall::parameter(0, GPU_FLOAT),
+                        ShaderFunctionCall::parameter(1, GPU_FLOAT),
+                        ShaderFunctionCall::parameter(2, GPU_FLOAT),
+                        ShaderFunctionCall::parameter(3, GPU_FLOAT),
+                    },
+                    {{GPU_VEC4, 0}},
+                });
+  };
+
+  add(NODE_COMBSEP_COLOR_RGB, "node_geometry_field_combine_color_rgb");
+  add(NODE_COMBSEP_COLOR_HSV, "node_geometry_field_combine_color_hsv");
+  add(NODE_COMBSEP_COLOR_HSL, "node_geometry_field_combine_color_hsl");
+}
+
+}  // namespace blender::nodes::gpu_field

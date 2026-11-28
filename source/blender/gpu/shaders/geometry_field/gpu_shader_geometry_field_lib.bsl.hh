@@ -648,3 +648,115 @@ void node_geometry_field_integer_math_lcm(int a, int b, int /*c*/, int &result)
     result = int((ua / g) * ub);
   }
 }
+
+/* Separate and Combine Color helpers matching CPU BLI_math_color semantics (including alpha,
+ * HDR, negative, and out-of-range inputs) without altering shared shader node color utilities. */
+
+[[node]]
+void node_geometry_field_separate_color_rgb(
+    float4 color, float &r, float &g, float &b, float &a)
+{
+  r = color.r;
+  g = color.g;
+  b = color.b;
+  a = color.a;
+}
+
+[[node]]
+void node_geometry_field_separate_color_hsv(
+    float4 color, float &h, float &s, float &v, float &a)
+{
+  float r = color.r;
+  float g = color.g;
+  float b = color.b;
+  float k = 0.0f;
+
+  if (g < b) {
+    float tmp = g;
+    g = b;
+    b = tmp;
+    k = -1.0f;
+  }
+  float min_gb = b;
+  if (r < g) {
+    float tmp = r;
+    r = g;
+    g = tmp;
+    k = -2.0f / 6.0f - k;
+    min_gb = min(g, b);
+  }
+
+  float chroma = r - min_gb;
+  h = abs(k + (g - b) / (6.0f * chroma + 1e-20f));
+  s = chroma / (r + 1e-20f);
+  v = r;
+  a = color.a;
+}
+
+[[node]]
+void node_geometry_field_separate_color_hsl(
+    float4 color, float &h, float &s, float &l, float &a)
+{
+  float r = color.r;
+  float g = color.g;
+  float b = color.b;
+  float cmax = max(r, max(g, b));
+  float cmin = min(r, min(g, b));
+  l = min(1.0f, (cmax + cmin) * 0.5f);
+
+  if (cmax == cmin) {
+    h = 0.0f;
+    s = 0.0f;
+  }
+  else {
+    float d = cmax - cmin;
+    s = (l > 0.5f) ? (d / (2.0f - cmax - cmin)) : (d / (cmax + cmin));
+    if (cmax == r) {
+      h = (g - b) / d + ((g < b) ? 6.0f : 0.0f);
+    }
+    else if (cmax == g) {
+      h = (b - r) / d + 2.0f;
+    }
+    else {
+      h = (r - g) / d + 4.0f;
+    }
+  }
+  h /= 6.0f;
+  a = color.a;
+}
+
+[[node]]
+void node_geometry_field_combine_color_rgb(
+    float r, float g, float b, float a, float4 &color)
+{
+  color = float4(r, g, b, a);
+}
+
+[[node]]
+void node_geometry_field_combine_color_hsv(
+    float h, float s, float v, float a, float4 &color)
+{
+  float nr = clamp(abs(h * 6.0f - 3.0f) - 1.0f, 0.0f, 1.0f);
+  float ng = clamp(2.0f - abs(h * 6.0f - 2.0f), 0.0f, 1.0f);
+  float nb = clamp(2.0f - abs(h * 6.0f - 4.0f), 0.0f, 1.0f);
+
+  color = float4(((nr - 1.0f) * s + 1.0f) * v,
+                 ((ng - 1.0f) * s + 1.0f) * v,
+                 ((nb - 1.0f) * s + 1.0f) * v,
+                 a);
+}
+
+[[node]]
+void node_geometry_field_combine_color_hsl(
+    float h, float s, float l, float a, float4 &color)
+{
+  float nr = clamp(abs(h * 6.0f - 3.0f) - 1.0f, 0.0f, 1.0f);
+  float ng = clamp(2.0f - abs(h * 6.0f - 2.0f), 0.0f, 1.0f);
+  float nb = clamp(2.0f - abs(h * 6.0f - 4.0f), 0.0f, 1.0f);
+  float chroma = (1.0f - abs(2.0f * l - 1.0f)) * s;
+
+  color = float4((nr - 0.5f) * chroma + l,
+                 (ng - 0.5f) * chroma + l,
+                 (nb - 0.5f) * chroma + l,
+                 a);
+}

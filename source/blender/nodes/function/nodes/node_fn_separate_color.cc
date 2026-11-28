@@ -9,6 +9,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_rna_define.hh"
 
 #include "RNA_enum_types.hh"
@@ -198,31 +199,31 @@ class SeparateHSLAFunction : public mf::MultiFunction {
   }
 };
 
+static const mf::MultiFunction *get_separate_color_multi_function(const NodeCombSepColorMode mode)
+{
+  static const SeparateRGBAFunction rgba_fn;
+  static const SeparateHSVAFunction hsva_fn;
+  static const SeparateHSLAFunction hsla_fn;
+
+  switch (mode) {
+    case NODE_COMBSEP_COLOR_RGB:
+      return &rgba_fn;
+    case NODE_COMBSEP_COLOR_HSV:
+      return &hsva_fn;
+    case NODE_COMBSEP_COLOR_HSL:
+      return &hsla_fn;
+  }
+
+  BLI_assert_unreachable();
+  return nullptr;
+}
+
 static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
 {
   const NodeCombSepColor &storage = node_storage(builder.node());
-
-  switch (storage.mode) {
-    case NODE_COMBSEP_COLOR_RGB: {
-      static SeparateRGBAFunction fn;
-      builder.set_matching_fn(fn);
-      break;
-    }
-    case NODE_COMBSEP_COLOR_HSV: {
-      static SeparateHSVAFunction fn;
-      builder.set_matching_fn(fn);
-      break;
-    }
-    case NODE_COMBSEP_COLOR_HSL: {
-      static SeparateHSLAFunction fn;
-      builder.set_matching_fn(fn);
-      break;
-    }
-    default: {
-      BLI_assert_unreachable();
-      break;
-    }
-  }
+  const mf::MultiFunction *fn = get_separate_color_multi_function(
+      NodeCombSepColorMode(storage.mode));
+  builder.set_matching_fn(fn);
 }
 
 static void node_rna(StructRNA *srna)
@@ -258,3 +259,26 @@ static void node_register()
 NOD_REGISTER_NODE(node_register)
 
 }  // namespace blender::nodes::node_fn_separate_color_cc
+
+namespace blender::nodes::gpu_field {
+
+void add_separate_color_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using namespace node_fn_separate_color_cc;
+
+  const auto add = [&](const NodeCombSepColorMode mode, const char *shader_name) {
+    const mf::MultiFunction &fn = *get_separate_color_multi_function(mode);
+    builder.add(fn,
+                ShaderFunctionCall{
+                    shader_name,
+                    {ShaderFunctionCall::parameter(0, GPU_VEC4)},
+                    {{GPU_FLOAT, 0}, {GPU_FLOAT, 1}, {GPU_FLOAT, 2}, {GPU_FLOAT, 3}},
+                });
+  };
+
+  add(NODE_COMBSEP_COLOR_RGB, "node_geometry_field_separate_color_rgb");
+  add(NODE_COMBSEP_COLOR_HSV, "node_geometry_field_separate_color_hsv");
+  add(NODE_COMBSEP_COLOR_HSL, "node_geometry_field_separate_color_hsl");
+}
+
+}  // namespace blender::nodes::gpu_field
