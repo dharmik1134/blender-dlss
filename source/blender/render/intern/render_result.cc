@@ -1056,9 +1056,8 @@ ImBuf *RE_render_result_rect_to_ibuf(RenderResult *rr,
     }
   }
 
-  /* Color -> gray-scale.
-   * For BW_A, `IMB_color_to_bw` writes luminance into R/G/B and leaves alpha intact,
-   * so per-format writers that extract gray from channel 0 get luminance. */
+  /* Color -> gray-scale, in scene linear space before the view transform is applied.
+   * Otherwise writers compute luminance from display values (JPEG 2000 uses the first channel). */
   /* editing directly would alter the render view */
   if (ELEM(imf->color_mode, ImColorMode::BW, ImColorMode::BW_A) &&
       imf->imtype != R_IMF_IMTYPE_MULTILAYER &&
