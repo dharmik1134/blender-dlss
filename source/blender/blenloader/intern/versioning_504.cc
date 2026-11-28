@@ -229,7 +229,10 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       if (brush.mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
         tip_angle = brush.mtex.rot_legacy;
       }
-      if (tip_angle == 0.0f && brush.mask_mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
+      /* Only texture paint used the texture mask slot. */
+      if (tip_angle == 0.0f && brush.mask_mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL &&
+          brush.ob_mode & OB_MODE_TEXTURE_PAINT)
+      {
         tip_angle = brush.mask_mtex.rot_legacy;
       }
       brush.tip_settings.angle = tip_angle;
