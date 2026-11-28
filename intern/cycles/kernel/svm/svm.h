@@ -111,13 +111,6 @@ ccl_device void svm_eval_nodes(KernelGlobals kg,
   /* On Intel GPUs, for large structs in private memory, an alignment of 64 gives the best
    * performance. */
   ccl_align(64) float stack[SVM_STACK_SIZE];
-#elif defined(__KERNEL_CUDA__) && __CUDACC_VER_MAJOR__ >= 13
-  /* Workaround for CUDA 13 compiler bug (#166913). It keeps the stack base in a
-   * uniform register and reuses that register after the loop, while other threads
-   * in the warp may still be evaluating nodes. Offset by 0 or 1 using a value
-   * that is not provably uniform. */
-  float stack_storage[SVM_STACK_SIZE + 1];
-  ccl_private float *stack = stack_storage + (uint(sd->object) >> 31);
 #else
   float stack[SVM_STACK_SIZE];
 #endif
