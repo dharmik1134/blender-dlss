@@ -1467,7 +1467,7 @@ static void pressure_curve_ensure(CurveMapping *&curve,
   }
 }
 
-void pressure_curves_ensure(Brush &brush)
+void curves_ensure(Brush &brush)
 {
   /* The distance falloff curve is always enabled. */
   if (brush.curve_distance_falloff == nullptr) {

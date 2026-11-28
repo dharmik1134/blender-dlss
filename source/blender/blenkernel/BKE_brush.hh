@@ -104,7 +104,7 @@ void BKE_brush_randomize_texture_coords(Paint *paint, bool mask);
 void BKE_brush_curve_preset(Brush *b, eCurveMappingPreset preset);
 
 namespace bke::brush {
-void pressure_curves_ensure(Brush &brush);
+void curves_ensure(Brush &brush);
 void common_pressure_curves_init(Brush &brush);
 }  // namespace bke::brush
 
