@@ -622,6 +622,11 @@ if(TEST_SRC_DIR_EXISTS)
 endif()
 
 add_blender_test(
+  camera_focus_plane
+  --python ${CMAKE_CURRENT_LIST_DIR}/bl_camera_focus_plane.py
+)
+
+add_blender_test(
   geometry_attributes
   --python ${CMAKE_CURRENT_LIST_DIR}/bl_geometry_attributes.py
 )
@@ -955,6 +960,23 @@ endif()
 # ------------------------------------------------------------------------------
 # RENDER TESTS
 # ------------------------------------------------------------------------------
+
+if(WITH_CYCLES)
+  add_blender_test(
+    cycles_camera_focus_plane
+    --python ${CMAKE_CURRENT_LIST_DIR}/camera_focus_plane_render.py -- CYCLES
+  )
+endif()
+if(WITH_GPU_RENDER_TESTS)
+  add_blender_test(
+    eevee_camera_focus_plane
+    --python ${CMAKE_CURRENT_LIST_DIR}/camera_focus_plane_render.py -- BLENDER_EEVEE
+  )
+  add_blender_test(
+    workbench_camera_focus_plane
+    --python ${CMAKE_CURRENT_LIST_DIR}/camera_focus_plane_render.py -- BLENDER_WORKBENCH
+  )
+endif()
 
 if((WITH_CYCLES OR WITH_GPU_RENDER_TESTS) AND TEST_SRC_DIR_EXISTS)
   set(render_tests

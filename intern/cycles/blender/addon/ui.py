@@ -1231,20 +1231,8 @@ class CYCLES_CAMERA_PT_dof(CyclesButtonsPanel, Panel):
         dof = cam.dof
         layout.active = dof.use_dof
 
-        split = layout.split()
-
-        col = split.column()
-        col.prop(dof, "focus_object", text="Focus on Object")
-        if dof.focus_object and dof.focus_object.type == 'ARMATURE':
-            col.prop_search(dof, "focus_subtarget", dof.focus_object.data, "bones", text="Focus Bone")
-
-        sub = col.row()
-        sub.active = dof.focus_object is None
-        sub.prop(dof, "focus_distance", text="Focus Distance")
-        sub.operator(
-            "ui.eyedropper_depth",
-            icon='EYEDROPPER',
-            text="").prop_data_path = "scene.camera.data.dof.focus_distance"
+        from bl_ui.properties_data_camera import draw_camera_dof_focus
+        draw_camera_dof_focus(layout, cam)
 
 
 class CYCLES_CAMERA_PT_dof_aperture(CyclesButtonsPanel, Panel):

@@ -21,6 +21,8 @@
 
 #include "BKE_camera.h"
 #include "BKE_view3d_runtime.hh"
+#include "BLI_math_matrix_c.hh"
+#include "DEG_depsgraph_query.hh"
 
 #include "GPU_debug.hh"
 
@@ -117,12 +119,13 @@ void DofPass::init(const SceneState &scene_state, const DRWContext *draw_ctx)
   coc_halfres_tx_.ensure_mip_views();
   coc_halfres_tx_.filter_mode(true);
 
-  const Camera *camera = scene_state.camera;
+  const Object *camera_object = DEG_get_evaluated(draw_ctx->depsgraph, scene_state.camera_object);
+  const Camera *camera = &DRW_object_get_data_for_drawing<Camera>(*camera_object);
 
   /* Parameters */
   float fstop = camera->dof.aperture_fstop;
   float sensor = BKE_camera_sensor_size(camera->sensor_fit, camera->sensor_x, camera->sensor_y);
-  float focus_dist = BKE_camera_object_dof_distance(scene_state.camera_object);
+  float focus_dist = BKE_camera_object_dof_distance(camera_object);
   float focal_len = camera->lens;
 
   /* TODO(fclem): De-duplicate with EEVEE. */
@@ -136,6 +139,24 @@ void DofPass::init(const SceneState &scene_state, const DRWContext *draw_ctx)
     sensor_scaled *= rv3d->runtime->viewcamtexcofac[0];
   }
 
+  focus_plane_ = float4(0.0f);
+  float4 plane;
+  if (BKE_camera_dof_focus_plane(camera, plane)) {
+    /* The viewport may use an independent camera, a stereo eye or a rolled view. */
+    float4x4 camera_to_world;
+    normalize_m4_m4(camera_to_world.ptr(), camera_object->object_to_world().ptr());
+    const float4x4 view_to_camera = math::invert(camera_to_world) * View::default_get().viewinv();
+    plane = math::transpose(view_to_camera) * plane;
+    if (std::abs(plane.w) >= 1e-6f) {
+      if (plane.w < 0.0f) {
+        plane = -plane;
+      }
+      /* Calibrate at the optical-axis intersection, or the nearest point on an axial plane. */
+      focus_dist = plane.z > 1e-5f ? plane.w / plane.z : plane.w;
+      focus_dist = max_ff(focus_dist, focal_len_scaled + 1e-5f);
+      focus_plane_ = plane / plane.w;
+    }
+  }
   aperture_size_ = aperture * fabsf(focal_len_scaled / (focus_dist - focal_len_scaled));
   distance_ = -focus_dist;
   invsensor_size_ = scene_state.resolution.x / sensor_scaled;
@@ -171,6 +192,7 @@ void DofPass::sync(SceneResources &resources, const DRWContext *draw_ctx)
   down_ps_.bind_texture("scene_color_tx", &resources.color_tx);
   down_ps_.bind_texture("scene_depth_tx", &resources.depth_tx);
   down_ps_.push_constant("inverted_viewport_size", viewport_size_inv);
+  down_ps_.push_constant("focus_plane", focus_plane_);
   down_ps_.push_constant("dof_params", float3(aperture_size_, distance_, invsensor_size_));
   down_ps_.push_constant("near_far", float2(near_, far_));
   down_ps_.draw_procedural(GPU_PRIM_TRIS, 1, 3);
@@ -214,6 +236,7 @@ void DofPass::sync(SceneResources &resources, const DRWContext *draw_ctx)
   resolve_ps_.bind_texture("half_res_color_tx", &source_tx_, sampler_state);
   resolve_ps_.bind_texture("scene_depth_tx", &resources.depth_tx);
   resolve_ps_.push_constant("inverted_viewport_size", viewport_size_inv);
+  resolve_ps_.push_constant("focus_plane", focus_plane_);
   resolve_ps_.push_constant("dof_params", float3(aperture_size_, distance_, invsensor_size_));
   resolve_ps_.push_constant("near_far", float2(near_, far_));
   resolve_ps_.draw_procedural(GPU_PRIM_TRIS, 1, 3);

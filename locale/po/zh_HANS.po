@@ -168430,3 +168430,79 @@ msgstr "均匀缩放每条曲线到特定长度"
 msgid "Distance from the ground plane"
 msgstr "距地平面距离"
 
+
+msgid "Focal Plane Mode"
+msgstr "焦平面模式"
+
+
+msgid "How to place the focal plane"
+msgstr "选择焦平面的确定方式"
+
+
+msgid "Two Points"
+msgstr "两点焦平面"
+
+
+msgid "Three Points"
+msgstr "三点焦平面"
+
+
+msgid "Focus at a distance or on an object"
+msgstr "按距离或物体设定对焦位置"
+
+
+msgid "Rotate the focal plane about two picked surface points"
+msgstr "绕两个拾取的表面点之间的连线旋转焦平面"
+
+
+msgid "Focus on the plane through three surface points"
+msgstr "对焦于穿过三个表面点的平面"
+
+
+msgid "Plane Tilt"
+msgstr "焦平面倾角"
+
+
+msgid "Rotate about the line from the first point to the second; zero selects the plane closest to parallel with the sensor"
+msgstr "绕从第一点指向第二点的轴旋转，零度时焦平面与成像面的夹角最小"
+
+
+msgid "Pick points to set the focus plane"
+msgstr "请在视图中拾取表面点以设置焦平面"
+
+
+msgid "Click the first surface point (Esc to cancel)"
+msgstr "点击第一个物体表面点（Esc 取消）"
+
+
+msgid "Click the second surface point (Esc to cancel)"
+msgstr "点击第二个物体表面点（Esc 取消）"
+
+
+msgid "Click the third surface point (Esc to cancel)"
+msgstr "点击第三个物体表面点（Esc 取消）"
+
+
+msgid "Click an object surface in a 3D Viewport"
+msgstr "请在 3D 视图中点击物体表面"
+
+
+msgid "Camera transform has zero scale"
+msgstr "相机变换的缩放为零"
+
+
+msgid "Pick two distinct surface points"
+msgstr "请选择两个不同的表面点"
+
+
+msgid "Pick a point defining a plane away from the camera origin"
+msgstr "请选择能确定焦平面的点，焦平面不能经过相机原点"
+
+
+msgid "Click object surfaces in a 3D Viewport to place the camera focal plane"
+msgstr "在 3D 视图中点击物体表面，确定相机焦平面"
+
+
+msgctxt "Operator"
+msgid "Pick Focus Plane"
+msgstr "拾取焦平面"

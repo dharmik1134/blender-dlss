@@ -100,6 +100,16 @@ void DepthOfField::sync()
   data_.bokeh_anisotropic_scale = anisotropic_scale;
   data_.bokeh_rotation = camera_data->dof.aperture_rotation;
   focus_distance_ = BKE_camera_object_dof_distance(camera_object_eval);
+  focus_plane_ = float4(0.0f);
+  float plane[4];
+  if (BKE_camera_dof_focus_plane(camera_data, plane)) {
+    float4x4 object_camera_to_world;
+    normalize_m4_m4(object_camera_to_world.ptr(), camera_object_eval->object_to_world().ptr());
+    const float4x4 view_to_object_camera = math::invert(object_camera_to_world) *
+                                           camera.data_get().viewinv;
+    focus_plane_ = math::transpose(view_to_object_camera) * float4(plane);
+  }
+  data_.use_focus_plane = std::abs(focus_plane_.w) >= 1e-6f;
   data_.bokeh_anisotropic_scale_inv = 1.0f / data_.bokeh_anisotropic_scale;
 
   float fstop = max_ff(camera_data->dof.aperture_fstop, 1e-5f);
@@ -197,6 +207,25 @@ void DepthOfField::jitter_apply(float4x4 &winmat, float4x4 &viewmat)
   /* Sample in View Space. */
   float2 sample = float2(radius * cosf(theta), radius * sinf(theta));
   sample *= data_.bokeh_anisotropic_scale;
+  if (data_.use_focus_plane) {
+    /* Shift the eye by s. The shear I - s*n^T/(w+n.s) maps every point of
+     * the focus plane (n.P+w=0) back to its original projection. For an
+     * orthographic camera the aperture sample specifies an angular offset. */
+    const bool is_ortho = winmat[3][3] != 0.0f;
+    const float2 eye_shift = is_ortho ? sample * focus_plane_.w : sample;
+    const float offset = focus_plane_.w + math::dot(eye_shift, focus_plane_.xy());
+    if (std::abs(offset) < 1e-6f) {
+      return;
+    }
+    float4x4 shear = float4x4::identity();
+    for (int axis = 0; axis < 3; axis++) {
+      shear[axis][0] -= eye_shift.x * focus_plane_[axis] / offset;
+      shear[axis][1] -= eye_shift.y * focus_plane_[axis] / offset;
+    }
+    sub_v2_v2(viewmat[3], eye_shift);
+    winmat = winmat * shear;
+    return;
+  }
   /* Convert to NDC Space. */
   float3 jitter = float3(UNPACK2(sample), -focus_distance_);
   float3 center = float3(0.0f, 0.0f, -focus_distance_);
@@ -509,30 +538,42 @@ void DepthOfField::render(View &view,
   {
     const CameraData &cam_data = inst_.camera.data_get();
     data_.camera_type = cam_data.type;
-    /* OPTI(fclem) Could be optimized. */
-    float3 jitter = float3(fx_radius_, 0.0f, -focus_distance_);
-    float3 center = float3(0.0f, 0.0f, -focus_distance_);
-    mul_project_m4_v3(cam_data.winmat.ptr(), jitter);
-    mul_project_m4_v3(cam_data.winmat.ptr(), center);
-    /* Simplify CoC calculation to a simple MADD. */
-    if (inst_.camera.is_orthographic()) {
-      data_.coc_mul = (center[0] - jitter[0]) * 0.5f * extent_[0];
-      data_.coc_bias = focus_distance_ * data_.coc_mul;
+    if (data_.use_focus_plane) {
+      /* The circle of confusion is proportional to signed plane distance, divided by
+       * depth for perspective. The perspective divide already does this in NDC. */
+      const float4x4 ndc_to_main_view = cam_data.viewmat * view.viewinv() * view.wininv();
+      const float scale = -fx_radius_ * cam_data.winmat[0][0] * (0.5f * extent_[0]);
+      data_.coc_plane = math::transpose(ndc_to_main_view) * focus_plane_ *
+                        (inst_.camera.is_orthographic() ? scale : scale / focus_plane_.w);
+      /* Maximum absolute value of this linear function over the NDC cube. */
+      data_.coc_abs_max = math::min(math::reduce_add(math::abs(data_.coc_plane)), fx_max_coc_);
     }
     else {
-      data_.coc_bias = -(center[0] - jitter[0]) * 0.5f * extent_[0];
-      data_.coc_mul = focus_distance_ * data_.coc_bias;
-    }
+      /* OPTI(fclem) Could be optimized. */
+      float3 jitter = float3(fx_radius_, 0.0f, -focus_distance_);
+      float3 center = float3(0.0f, 0.0f, -focus_distance_);
+      mul_project_m4_v3(cam_data.winmat.ptr(), jitter);
+      mul_project_m4_v3(cam_data.winmat.ptr(), center);
+      /* Simplify CoC calculation to a simple MADD. */
+      if (inst_.camera.is_orthographic()) {
+        data_.coc_mul = (center[0] - jitter[0]) * 0.5f * extent_[0];
+        data_.coc_bias = focus_distance_ * data_.coc_mul;
+      }
+      else {
+        data_.coc_bias = -(center[0] - jitter[0]) * 0.5f * extent_[0];
+        data_.coc_mul = focus_distance_ * data_.coc_bias;
+      }
 
-    float min_fg_coc = coc_radius_from_camera_depth(data_, -cam_data.clip_near);
-    float max_bg_coc = coc_radius_from_camera_depth(data_, -cam_data.clip_far);
-    if (data_.camera_type != CAMERA_ORTHO) {
-      /* Background is at infinity so maximum CoC is the limit of coc_radius_from_camera_depth
-       * at -inf. We only do this for perspective camera since orthographic coc limit is inf. */
-      max_bg_coc = data_.coc_bias;
+      float min_fg_coc = coc_radius_from_camera_depth(data_, -cam_data.clip_near);
+      float max_bg_coc = coc_radius_from_camera_depth(data_, -cam_data.clip_far);
+      if (data_.camera_type != CAMERA_ORTHO) {
+        /* Background is at infinity so maximum CoC is the limit of coc_radius_from_camera_depth
+         * at -inf. We only do this for perspective camera since orthographic coc limit is inf. */
+        max_bg_coc = data_.coc_bias;
+      }
+      /* Clamp with user defined max. */
+      data_.coc_abs_max = min_ff(max_ff(fabsf(min_fg_coc), fabsf(max_bg_coc)), fx_max_coc_);
     }
-    /* Clamp with user defined max. */
-    data_.coc_abs_max = min_ff(max_ff(fabsf(min_fg_coc), fabsf(max_bg_coc)), fx_max_coc_);
     /* TODO(fclem): Make this dependent of the quality of the gather pass. */
     data_.scatter_coc_threshold = 4.0f;
 

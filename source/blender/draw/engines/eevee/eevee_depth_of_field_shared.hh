@@ -56,8 +56,10 @@ struct DepthOfFieldData {
   /** Max number of sprite in the scatter pass for each ground. */
   uint scatter_max_rect;
 
-  int _pad0;
+  bool32_t use_focus_plane;
   int _pad1;
+  /** Signed pixel CoC evaluated as a plane equation in normalized device coordinates. */
+  float4 coc_plane;
 };
 
 struct ScatterRect {

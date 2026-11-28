@@ -52,6 +52,7 @@ void VIEW3D_OT_view_center_lock(wmOperatorType *ot);
 void VIEW3D_OT_view_persportho(wmOperatorType *ot);
 void VIEW3D_OT_navigate(wmOperatorType *ot);
 void VIEW3D_OT_camera_background_image_add(wmOperatorType *ot);
+void VIEW3D_OT_pick_focus_plane(wmOperatorType *ot);
 void VIEW3D_OT_camera_background_image_remove(wmOperatorType *ot);
 void VIEW3D_OT_drop_world(wmOperatorType *ot);
 void VIEW3D_OT_clip_border(wmOperatorType *ot);

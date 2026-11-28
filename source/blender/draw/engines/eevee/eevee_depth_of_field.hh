@@ -157,6 +157,8 @@ class DepthOfField {
   float jitter_radius_ = 0.0f;
   /** Focus distance in view space. */
   float focus_distance_ = 0.0f;
+  /** Picked plane in the main view's coordinates. Zero for conventional focus. */
+  float4 focus_plane_ = float4(0.0f);
   /** Extent of the input buffer. */
   int2 extent_ = int2(0);
 

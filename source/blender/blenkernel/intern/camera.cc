@@ -300,11 +300,61 @@ Camera *BKE_camera_add(Main *bmain, const char *name)
   return cam;
 }
 
+bool BKE_camera_dof_focus_plane(const Camera *camera, float r_plane[4])
+{
+  const CameraDOFSettings &dof = camera->dof;
+  if (!ELEM(camera->type, CAM_PERSP, CAM_ORTHO) ||
+      !ELEM(dof.focus_plane_mode, CAM_DOF_FOCUS_TWO_POINTS, CAM_DOF_FOCUS_THREE_POINTS))
+  {
+    return false;
+  }
+
+  float axis[3], normal[3];
+  sub_v3_v3v3(axis, dof.focus_plane_point2, dof.focus_plane_point1);
+  if (normalize_v3(axis) == 0.0f) {
+    return false;
+  }
+  if (dof.focus_plane_mode == CAM_DOF_FOCUS_TWO_POINTS) {
+    /* The least tilted normal is the projection of the optical axis onto the plane
+     * perpendicular to the picked line. For an axial line use camera X as the reference. */
+    const float camera_z[3] = {0, 0, 1};
+    float reference[3];
+    project_plane_normalized_v3_v3v3(reference, camera_z, axis);
+    if (normalize_v3(reference) < 1e-6f) {
+      const float camera_x[3] = {1, 0, 0};
+      project_plane_normalized_v3_v3v3(reference, camera_x, axis);
+      normalize_v3(reference);
+    }
+    rotate_v3_v3v3fl(normal, reference, axis, dof.focus_plane_tilt);
+  }
+  else {
+    float other[3];
+    sub_v3_v3v3(other, dof.focus_plane_point3, dof.focus_plane_point1);
+    normalize_v3(other);
+    cross_v3_v3v3(normal, axis, other);
+    if (normalize_v3(normal) < 1e-6f) {
+      return false;
+    }
+  }
+  plane_from_point_normal_v3(r_plane, dof.focus_plane_point1, normal);
+  if (!is_finite_v4(r_plane) || fabsf(r_plane[3]) < 1e-6f) {
+    return false;
+  }
+  if (r_plane[3] < 0) {
+    negate_v4(r_plane);
+  }
+  return true;
+}
+
 float BKE_camera_object_dof_distance(const Object *ob)
 {
   const Camera *cam = id_cast<const Camera *>(ob->data);
   if (ob->type != OB_CAMERA) {
     return 0.0f;
+  }
+  float plane[4];
+  if (BKE_camera_dof_focus_plane(cam, plane) && plane[2] > 1e-6f) {
+    return plane[3] / plane[2];
   }
   if (cam->dof.focus_object) {
     float view_dir[3], dof_dir[3];

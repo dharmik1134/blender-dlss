@@ -78,13 +78,11 @@ ccl_device Spectrum camera_sample_perspective(KernelGlobals kg,
     /* sample point on aperture */
     const float2 lens_uv = camera_sample_aperture(&kernel_data.cam, rand_lens) * aperturesize;
 
-    /* compute point on plane of focus */
-    const float ft = kernel_data.cam.focaldistance / D.z;
-    const float3 Pfocus = D * ft;
-
-    /* update ray for effect of lens */
+    /* For P_focus = D / dot(plane, D), aim the aperture ray at P_focus.
+     * This homogeneous form remains finite for rays parallel to the plane
+     * and keeps forward-facing directions across the focus horizon. */
     P = make_float3(lens_uv);
-    D = normalize(Pfocus - P);
+    D = normalize(D - P * dot(float3(kernel_data.cam.focus_plane), D));
   }
 
   /* transform ray from camera to world */
@@ -192,13 +190,12 @@ ccl_device Spectrum camera_sample_orthographic(KernelGlobals kg,
     /* sample point on aperture */
     const float2 lens_uv = camera_sample_aperture(&kernel_data.cam, rand_lens) * aperturesize;
 
-    /* compute point on plane of focus */
-    const float3 Pfocus = D * kernel_data.cam.focaldistance;
-
-    /* Update ray for effect of lens */
-    const float3 lens_uvw = make_float3(lens_uv);
-
-    D = normalize(Pfocus - lens_uvw);
+    /* At camera-space point Q the aperture displacement is proportional to
+     * 1 - dot(plane, Q), and thus vanishes on the entire selected plane. */
+    const float3 plane = kernel_data.cam.focus_plane;
+    const float3 aperture = make_float3(lens_uv);
+    const float3 lens_uvw = aperture * (1.0f - dot(plane, Pcamera));
+    D = normalize(D - aperture * plane.z);
     /* Compute position the ray will be if it traveled until it intersected the near clip plane.
      * This allows for correct DOF while allowing near clipping. */
     P = Pcamera + lens_uvw + (D * (kernel_data.cam.nearclip / D.z));

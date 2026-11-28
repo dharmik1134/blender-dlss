@@ -6,6 +6,7 @@
  * \ingroup RNA
  */
 
+#include <algorithm>
 #include <cstdlib>
 
 #include "DNA_camera_types.h"
@@ -273,10 +274,18 @@ static bool rna_Camera_background_images_override_apply(
   return true;
 }
 
-static void rna_Camera_dof_update(Main *bmain, Scene *scene, PointerRNA * /*ptr*/)
+static void rna_Camera_dof_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
+  DEG_id_tag_update(ptr->owner_id, ID_RECALC_SYNC_TO_EVAL);
   seq::relations_invalidate_scene_strips(bmain, scene);
   WM_main_add_notifier(NC_SCENE | ND_SEQUENCER, scene);
+}
+
+static void rna_CameraDOFSettings_focus_plane_get(PointerRNA *ptr, float values[4])
+{
+  if (!BKE_camera_dof_focus_plane(id_cast<const Camera *>(ptr->owner_id), values)) {
+    std::fill_n(values, 4, 0.0f);
+  }
 }
 
 std::optional<std::string> rna_CameraDOFSettings_path(const PointerRNA *ptr)
@@ -593,6 +602,20 @@ static void rna_def_camera_stereo_data(BlenderRNA *brna)
 
 static void rna_def_camera_dof_settings_data(BlenderRNA *brna)
 {
+  static const EnumPropertyItem focus_plane_modes[] = {
+      {CAM_DOF_FOCUS_DISTANCE, "DISTANCE", 0, "Distance", "Focus at a distance or on an object"},
+      {CAM_DOF_FOCUS_TWO_POINTS,
+       "TWO_POINTS",
+       0,
+       "Two Points",
+       "Rotate the focal plane about two picked surface points"},
+      {CAM_DOF_FOCUS_THREE_POINTS,
+       "THREE_POINTS",
+       0,
+       "Three Points",
+       "Focus on the plane through three surface points"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
   StructRNA *srna;
   PropertyRNA *prop;
 
@@ -607,6 +630,38 @@ static void rna_def_camera_dof_settings_data(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", CAM_DOF_ENABLED);
   RNA_def_property_ui_text(prop, "Depth of Field", "Use Depth of Field");
   RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+
+  prop = RNA_def_property(srna, "focus_plane_mode", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, focus_plane_modes);
+  RNA_def_property_ui_text(prop, "Focal Plane Mode", "How to place the focal plane");
+  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+
+  prop = RNA_def_property(srna, "focus_plane_tilt", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_range(prop, -M_PI, M_PI);
+  RNA_def_property_ui_text(prop,
+                           "Plane Tilt",
+                           "Rotate about the line from the first point to the second; zero "
+                           "selects the plane closest to parallel with the sensor");
+  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+
+  prop = RNA_def_property(srna, "focus_plane_point1", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_ui_text(prop, "Focus Point 1", "First surface point in unscaled camera space");
+  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+  prop = RNA_def_property(srna, "focus_plane_point2", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_ui_text(prop, "Focus Point 2", "Second surface point in unscaled camera space");
+  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+  prop = RNA_def_property(srna, "focus_plane_point3", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_ui_text(prop, "Focus Point 3", "Third surface point in unscaled camera space");
+  RNA_def_property_update(prop, NC_OBJECT | ND_DRAW, "rna_Camera_dof_update");
+
+  prop = RNA_def_property(srna, "focus_plane_equation", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_array(prop, 4);
+  RNA_def_property_float_funcs(prop, "rna_CameraDOFSettings_focus_plane_get", nullptr, nullptr);
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_override_clear_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+  RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
+  RNA_def_property_ui_text(
+      prop, "Focus Plane", "Camera-space plane coefficients, or zero when unset");
 
   prop = RNA_def_property(srna, "focus_object", PROP_POINTER, PROP_NONE);
   RNA_def_property_struct_type(prop, "Object");

@@ -111,6 +111,9 @@ float dof_coc_from_depth(const draw::View &views,
 {
   const ViewMatrices view = views.get(0);
 
+  if (dof_data.use_focus_plane) {
+    return dot(dof_data.coc_plane, float4(view.screen_to_ndc(float3(uv, depth)), 1.0f));
+  }
   if (is_panoramic(dof_data.camera_type)) {
     /* Use radial depth. */
     depth = -length(view.point_screen_to_view(float3(uv, depth)));

@@ -34,6 +34,8 @@
 #include "BKE_screen.hh"
 #include "BKE_view3d_runtime.hh"
 
+#include "BLT_translation.hh"
+
 #include "DEG_depsgraph_query.hh"
 
 #include "WM_api.hh"
@@ -711,6 +713,187 @@ void VIEW3D_OT_navigate(wmOperatorType *ot)
   /* API callbacks. */
   ot->invoke = view3d_navigate_invoke;
   ot->poll = ED_operator_view3d_active;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Camera Focus Plane Picker
+ * \{ */
+
+struct FocusPlanePick {
+  uint32_t object_uid;
+  uint32_t camera_uid;
+  int required_points;
+  int count;
+  float points[3][3];
+};
+
+static Object *focus_plane_camera_object(bContext *C)
+{
+  const Camera *cam = static_cast<const Camera *>(
+      CTX_data_pointer_get_type(C, "camera", RNA_Camera).data);
+  Object *ob = static_cast<Object *>(CTX_data_pointer_get_type(C, "object", RNA_Object).data);
+  if (cam && ob && ob->type == OB_CAMERA && ob->data == &cam->id) {
+    return ob;
+  }
+  View3D *v3d = CTX_wm_view3d(C);
+  ob = v3d ? v3d->camera : CTX_data_scene(C)->camera;
+  return ob && ob->type == OB_CAMERA && (!cam || ob->data == &cam->id) ? ob : nullptr;
+}
+
+static bool focus_plane_pick_poll(bContext *C)
+{
+  Object *ob = focus_plane_camera_object(C);
+  if (!ob) {
+    return false;
+  }
+  Camera *cam = id_cast<Camera *>(ob->data);
+  return BKE_id_is_editable(CTX_data_main(C), &cam->id) && ELEM(cam->type, CAM_PERSP, CAM_ORTHO) &&
+         ELEM(cam->dof.focus_plane_mode, CAM_DOF_FOCUS_TWO_POINTS, CAM_DOF_FOCUS_THREE_POINTS);
+}
+
+static void focus_plane_pick_status(bContext *C, const int count)
+{
+  const char *status = count == 0 ? IFACE_("Click the first surface point (Esc to cancel)") :
+                       count == 1 ? IFACE_("Click the second surface point (Esc to cancel)") :
+                                    IFACE_("Click the third surface point (Esc to cancel)");
+  ED_workspace_status_text(C, status);
+}
+
+static wmOperatorStatus focus_plane_pick_invoke(bContext *C, wmOperator *op, const wmEvent *)
+{
+  Object *ob = focus_plane_camera_object(C);
+  Camera *cam = id_cast<Camera *>(ob->data);
+  FocusPlanePick *pick = MEM_new<FocusPlanePick>(__func__);
+  pick->object_uid = ob->id.session_uid;
+  pick->camera_uid = cam->id.session_uid;
+  pick->required_points = cam->dof.focus_plane_mode == CAM_DOF_FOCUS_TWO_POINTS ? 2 : 3;
+  pick->count = 0;
+  op->customdata = pick;
+  WM_cursor_modal_set(CTX_wm_window(C), WM_CURSOR_EYEDROPPER);
+  focus_plane_pick_status(C, 0);
+  WM_event_add_modal_handler(C, op);
+  return OPERATOR_RUNNING_MODAL;
+}
+
+static void focus_plane_pick_exit(bContext *C, wmOperator *op)
+{
+  WM_cursor_modal_restore(CTX_wm_window(C));
+  ED_workspace_status_text(C, nullptr);
+  MEM_delete(static_cast<FocusPlanePick *>(op->customdata));
+  op->customdata = nullptr;
+}
+
+static bool focus_plane_pick_surface(bContext *C, const int xy[2], float co[3])
+{
+  ScrArea *area = BKE_screen_find_area_xy(CTX_wm_screen(C), SPACE_VIEW3D, xy);
+  ARegion *region = area ? BKE_area_find_region_xy(area, RGN_TYPE_WINDOW, xy) : nullptr;
+  if (!region || !region->regiondata) {
+    return false;
+  }
+  const float mval[2] = {float(xy[0] - region->winrct.xmin), float(xy[1] - region->winrct.ymin)};
+  ed::transform::SnapObjectParams params{};
+  params.snap_target_select = SCE_SNAP_TARGET_ALL;
+  params.edit_mode_type = ed::transform::SNAP_GEOM_FINAL;
+  ed::transform::SnapObjectContext *snap = ed::transform::snap_object_context_create();
+  const bool hit = ed::transform::snap_object_project_view3d(
+                       snap,
+                       CTX_data_ensure_evaluated_depsgraph(C),
+                       region,
+                       area->spacedata.first_as<View3D>(),
+                       SCE_SNAP_TO_FACE,
+                       &params,
+                       nullptr,
+                       mval,
+                       nullptr,
+                       nullptr,
+                       co,
+                       nullptr) != SCE_SNAP_TO_NONE;
+  ed::transform::snap_object_context_destroy(snap);
+  return hit && is_finite_v3(co);
+}
+
+static wmOperatorStatus focus_plane_pick_modal(bContext *C, wmOperator *op, const wmEvent *event)
+{
+  if (ELEM(event->type, EVT_ESCKEY, RIGHTMOUSE)) {
+    focus_plane_pick_exit(C, op);
+    return OPERATOR_CANCELLED;
+  }
+  if (event->type != LEFTMOUSE || event->val != KM_PRESS) {
+    return OPERATOR_RUNNING_MODAL;
+  }
+  FocusPlanePick &pick = *static_cast<FocusPlanePick *>(op->customdata);
+  float *co = pick.points[pick.count];
+  if (!focus_plane_pick_surface(C, event->xy, co)) {
+    BKE_report(op->reports, RPT_INFO, "Click an object surface in a 3D Viewport");
+    return OPERATOR_RUNNING_MODAL;
+  }
+  Object *ob = id_cast<Object *>(
+      BKE_libblock_find_session_uid(CTX_data_main(C), ID_OB, pick.object_uid));
+  if (!ob || ob->type != OB_CAMERA || !ob->data || ob->data->session_uid != pick.camera_uid) {
+    focus_plane_pick_exit(C, op);
+    return OPERATOR_CANCELLED;
+  }
+  Camera *cam = id_cast<Camera *>(ob->data);
+  const eCamera_DOF_FocusPlaneMode mode = pick.required_points == 2 ? CAM_DOF_FOCUS_TWO_POINTS :
+                                                                      CAM_DOF_FOCUS_THREE_POINTS;
+  if (cam->dof.focus_plane_mode != mode || !ELEM(cam->type, CAM_PERSP, CAM_ORTHO) ||
+      !BKE_id_is_editable(CTX_data_main(C), &cam->id))
+  {
+    focus_plane_pick_exit(C, op);
+    return OPERATOR_CANCELLED;
+  }
+  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
+  const Object *ob_eval = DEG_get_evaluated(depsgraph, ob);
+  float camera_to_world[4][4], world_to_camera[4][4];
+  normalize_m4_m4(camera_to_world, ob_eval->object_to_world().ptr());
+  if (!invert_m4_m4(world_to_camera, camera_to_world)) {
+    BKE_report(op->reports, RPT_WARNING, "Camera transform has zero scale");
+    focus_plane_pick_exit(C, op);
+    return OPERATOR_CANCELLED;
+  }
+  mul_m4_v3(world_to_camera, co);
+  if (pick.count == 1 && len_squared_v3v3(co, pick.points[0]) < 1e-16f) {
+    BKE_report(op->reports, RPT_INFO, "Pick two distinct surface points");
+    return OPERATOR_RUNNING_MODAL;
+  }
+  if (++pick.count < pick.required_points) {
+    focus_plane_pick_status(C, pick.count);
+    return OPERATOR_RUNNING_MODAL;
+  }
+
+  CameraDOFSettings original = cam->dof;
+  copy_v3_v3(cam->dof.focus_plane_point1, pick.points[0]);
+  copy_v3_v3(cam->dof.focus_plane_point2, pick.points[1]);
+  if (pick.count == 3) {
+    copy_v3_v3(cam->dof.focus_plane_point3, pick.points[2]);
+  }
+  float plane[4];
+  if (!BKE_camera_dof_focus_plane(cam, plane)) {
+    cam->dof = original;
+    pick.count--;
+    BKE_report(op->reports, RPT_INFO, "Pick a point defining a plane away from the camera origin");
+    return OPERATOR_RUNNING_MODAL;
+  }
+  /* Run the same update as editing a focus point in RNA, including scene strip caches. */
+  PointerRNA dof_ptr = RNA_pointer_create_discrete(&cam->id, RNA_CameraDOFSettings, &cam->dof);
+  RNA_property_update(C, &dof_ptr, RNA_struct_find_property(&dof_ptr, "focus_plane_point1"));
+  WM_event_add_notifier(C, NC_CAMERA | ND_DRAW_RENDER_VIEWPORT, cam);
+  focus_plane_pick_exit(C, op);
+  return OPERATOR_FINISHED;
+}
+
+void VIEW3D_OT_pick_focus_plane(wmOperatorType *ot)
+{
+  ot->name = "Pick Focus Plane";
+  ot->idname = "VIEW3D_OT_pick_focus_plane";
+  ot->description = "Click object surfaces in a 3D Viewport to place the camera focal plane";
+  ot->poll = focus_plane_pick_poll;
+  ot->invoke = focus_plane_pick_invoke;
+  ot->modal = focus_plane_pick_modal;
+  ot->cancel = focus_plane_pick_exit;
+  ot->flag = OPTYPE_BLOCKING | OPTYPE_UNDO;
 }
 
 /** \} */

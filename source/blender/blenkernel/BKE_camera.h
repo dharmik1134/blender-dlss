@@ -35,6 +35,13 @@ struct Camera *BKE_camera_add(struct Main *bmain, const char *name);
  */
 float BKE_camera_object_dof_distance(const struct Object *ob);
 
+/**
+ * Compute the picked focal plane in unscaled camera space (-Z forward).
+ * Its equation is dot(normal, point) + offset = 0, with unit normal and positive offset.
+ * Returns false for conventional focus and degenerate or unsupported planes.
+ */
+bool BKE_camera_dof_focus_plane(const Camera *camera, float r_plane[4]);
+
 int BKE_camera_sensor_fit(int sensor_fit, float sizex, float sizey);
 float BKE_camera_sensor_size(int sensor_fit, float sensor_x, float sensor_y);
 

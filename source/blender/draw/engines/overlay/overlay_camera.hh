@@ -84,6 +84,7 @@ class Cameras : Overlay {
     CameraInstanceBuf volume_wire_buf = {selection_type_, "camera_volume_wire_buf"};
     CameraInstanceBuf sphere_solid_buf = {selection_type_, "camera_sphere_solid_buf"};
     LinePrimitiveBuf stereo_connect_lines = {selection_type_, "camera_dashed_lines_buf"};
+    LinePrimitiveBuf focus_plane = {selection_type_, "camera_focus_plane_buf"};
     LinePrimitiveBuf tracking_path = {selection_type_, "camera_tracking_path_buf"};
     Empties::CallBuffers empties{selection_type_};
   } call_buffers_;
@@ -117,6 +118,7 @@ class Cameras : Overlay {
       call_buffers_.volume_wire_buf.clear();
       call_buffers_.sphere_solid_buf.clear();
       call_buffers_.stereo_connect_lines.clear();
+      call_buffers_.focus_plane.clear();
       call_buffers_.tracking_path.clear();
       Empties::begin_sync(call_buffers_.empties);
     }
@@ -212,6 +214,7 @@ class Cameras : Overlay {
                          state.clipping_plane_count);
       sub_pass.shader_set(res.shaders->extra_wire.get());
       call_buffers_.stereo_connect_lines.end_sync(sub_pass);
+      call_buffers_.focus_plane.end_sync(sub_pass);
       call_buffers_.tracking_path.end_sync(sub_pass);
     }
 
@@ -394,7 +397,34 @@ class Cameras : Overlay {
       data.matrix.y_axis() *= cam.drawsize;
 
       data.dist_color_id = (is_active) ? 3 : 2;
-      data.focus = -BKE_camera_object_dof_distance(ob);
+      float4 plane;
+      if (BKE_camera_dof_focus_plane(&cam, plane)) {
+        const float3 a(cam.dof.focus_plane_point1);
+        const float3 b(cam.dof.focus_plane_point2);
+        auto edge = [&](const float3 &p, const float3 &q) {
+          call_buffers_.focus_plane.append(math::transform_point(mat, p),
+                                           math::transform_point(mat, q),
+                                           res.object_wire_color(ob_ref, state),
+                                           select_id);
+        };
+        if (cam.dof.focus_plane_mode == CAM_DOF_FOCUS_THREE_POINTS) {
+          const float3 c(cam.dof.focus_plane_point3);
+          edge(a, b);
+          edge(b, c);
+          edge(c, a);
+        }
+        else {
+          const float3 width = 0.25f * math::cross(plane.xyz(), b - a);
+          edge(a + width, b + width);
+          edge(b + width, b - width);
+          edge(b - width, a - width);
+          edge(a - width, a + width);
+        }
+        data.focus = 1.0f; /* Hide the conventional focus cross. */
+      }
+      else {
+        data.focus = -BKE_camera_object_dof_distance(ob);
+      }
       data.clip_start = cam.clip_start;
       data.clip_end = cam.clip_end;
       call_buffers_.distances_buf.append(data, select_id);

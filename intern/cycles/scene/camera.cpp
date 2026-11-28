@@ -69,6 +69,7 @@ NODE_DEFINE(Camera)
 
   SOCKET_FLOAT(aperturesize, "Aperture Size", 0.0f);
   SOCKET_FLOAT(focaldistance, "Focal Distance", 10.0f);
+  SOCKET_VECTOR(focus_plane, "Focus Plane", zero_float3());
   SOCKET_UINT(blades, "Blades", 0);
   SOCKET_FLOAT(bladesrotation, "Blades Rotation", 0.0f);
 
@@ -453,6 +454,8 @@ void Camera::update(Scene *scene)
   /* depth of field */
   kcam->aperturesize = aperturesize;
   kcam->focaldistance = max(focaldistance, 1e-5f);
+  kcam->focus_plane = is_zero(focus_plane) ? make_float3(0.0f, 0.0f, 1.0f / kcam->focaldistance) :
+                                            focus_plane;
   kcam->blades = (blades < 3) ? 0.0f : blades;
   kcam->bladesrotation = bladesrotation;
 
@@ -713,6 +716,23 @@ BoundBox Camera::viewplane_bounds_get()
       bounds.grow(
           make_float3(cameratoworld.x.w, cameratoworld.y.w - half_eye_distance, cameratoworld.z.w),
           extend);
+    }
+  }
+  else if (!is_zero(focus_plane) && max_aperture_size > 0.0f) {
+    /* Bound origins at the near clip plane even when the focus horizon crosses the image. */
+    for (const float x : {0.0f, float(full_width)}) {
+      for (const float y : {0.0f, float(full_height)}) {
+        const float3 p = transform_perspective(&full_rastertocamera, make_float3(x, y, 0.0f));
+        if (camera_type == CAMERA_ORTHOGRAPHIC) {
+          const float3 near_point = p + make_float3(0.0f, 0.0f, nearclip);
+          const float radius = max_aperture_size * fabsf(1.0f - dot(focus_plane, near_point));
+          bounds.grow(transform_point(&cameratoworld, near_point), radius);
+        }
+        else {
+          const float radius = max_aperture_size + nearclip / normalize(p).z;
+          bounds.grow(transform_get_column(&cameratoworld, 3), radius);
+        }
+      }
     }
   }
   else {

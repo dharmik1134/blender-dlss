@@ -1220,9 +1220,8 @@ struct KernelCamera {
   float shuttertime;
   int num_motion_steps, have_perspective_motion;
 
-  int pad1;
-  int pad2;
-  int pad3;
+  /* Camera-local plane: dot(focus_plane, P) == 1 at focus. */
+  packed_float3 focus_plane;
 
   /* panorama */
   int panorama_type;

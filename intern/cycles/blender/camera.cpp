@@ -56,6 +56,8 @@ class BlenderCamera {
   uint apertureblades = 0;
   float aperturerotation = 0.0f;
   float focaldistance = 10.0f;
+  float4 focus_plane = zero_float4();
+  Transform world_to_object_camera = transform_identity();
 
   float2 shift = zero_float2();
   float2 offset = zero_float2();
@@ -226,6 +228,8 @@ static void blender_camera_from_object(BlenderCamera *bcam,
                                        bool skip_panorama = false)
 {
   bcam->motion_steps = object_motion_steps(b_ob, b_ob);
+  /* A separate dicing camera reuses this temporary camera. */
+  bcam->focus_plane = zero_float4();
 
   /* A blender local camera can be an Empty even, which has no object data. */
   blender::ID *b_ob_data = static_cast<blender::ID *>(b_ob.data);
@@ -305,6 +309,12 @@ static void blender_camera_from_object(BlenderCamera *bcam,
       bcam->apertureblades = b_camera.dof.aperture_blades;
       bcam->aperturerotation = b_camera.dof.aperture_rotation;
       bcam->focaldistance = blender_camera_focal_distance(b_engine, b_ob, b_camera, bcam);
+      float plane[4];
+      if (BKE_camera_dof_focus_plane(&b_camera, plane)) {
+        bcam->focus_plane = make_float4(plane[0], plane[1], plane[2], plane[3]);
+        bcam->world_to_object_camera = transform_inverse(
+            transform_clear_scale(get_transform(b_ob.object_to_world())));
+      }
       bcam->aperture_ratio = b_camera.dof.aperture_ratio;
     }
     else {
@@ -705,6 +715,19 @@ static void blender_camera_sync(Camera *cam,
 
   /* transform */
   cam->set_matrix(blender_camera_matrix(bcam->matrix, bcam->type, bcam->panorama_type));
+  float3 focus_plane = zero_float3();
+  if (bcam->focus_plane.w != 0.0f) {
+    /* Convert the picked camera-local plane into the actual eye/view coordinate system.
+     * Kernel representation: dot(focus_plane, point_on_plane) == 1. */
+    const Transform eye_to_object_camera = bcam->world_to_object_camera * cam->get_matrix();
+    const float3 normal = make_float3(bcam->focus_plane);
+    const float offset = bcam->focus_plane.w +
+                         dot(normal, transform_get_column(&eye_to_object_camera, 3));
+    if (fabsf(offset) >= 1e-6f) {
+      focus_plane = -transform_direction_transposed(&eye_to_object_camera, normal) / offset;
+    }
+  }
+  cam->set_focus_plane(focus_plane);
 
   array<Transform> motion = cam->get_motion();
   motion.resize(bcam->motion_steps, cam->get_matrix());

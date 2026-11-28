@@ -73,6 +73,7 @@ class Camera : public Node {
 
   /* depth of field */
   NODE_SOCKET_API(float, focaldistance)
+  NODE_SOCKET_API(float3, focus_plane)
   NODE_SOCKET_API(float, aperturesize)
   NODE_SOCKET_API(uint, blades)
   NODE_SOCKET_API(float, bladesrotation)

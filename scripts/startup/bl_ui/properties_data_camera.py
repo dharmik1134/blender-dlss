@@ -25,6 +25,33 @@ def camera_dof_panorama_unsupported(context, cam):
     return context.engine == 'BLENDER_EEVEE' and cam.type == 'PANO'
 
 
+def draw_camera_dof_focus(layout, cam):
+    dof = cam.dof
+    col = layout.column()
+    if cam.type in {'PERSP', 'ORTHO'}:
+        col.prop(dof, "focus_plane_mode")
+        if dof.focus_plane_mode != 'DISTANCE':
+            if dof.focus_plane_mode == 'TWO_POINTS':
+                col.prop(dof, "focus_plane_tilt")
+            col.operator("view3d.pick_focus_plane", icon='EYEDROPPER')
+            if not any(dof.focus_plane_equation):
+                col.label(text="Pick points to set the focus plane", icon='INFO')
+            return
+
+    col.prop(dof, "focus_object", text="Focus on Object")
+    if dof.focus_object and dof.focus_object.type == 'ARMATURE':
+        col.prop_search(dof, "focus_subtarget", dof.focus_object.data, "bones", text="Focus on Bone")
+
+    row = col.row(align=True)
+    row.active = dof.focus_object is None
+    row.prop(dof, "focus_distance", text="Focus Distance")
+    row.operator(
+        "ui.eyedropper_depth",
+        icon='EYEDROPPER',
+        text="",
+    ).prop_data_path = "scene.camera.data.dof.focus_distance"
+
+
 class CAMERA_PT_presets(PresetPanel, Panel):
     bl_label = "Camera Presets"
     preset_subdir = "camera"
@@ -280,20 +307,7 @@ class DATA_PT_camera_dof(CameraButtonsPanel, Panel):
 
         layout.active = dof.use_dof and not dof_unsupported
 
-        col = layout.column()
-        col.prop(dof, "focus_object", text="Focus on Object")
-        if dof.focus_object and dof.focus_object.type == 'ARMATURE':
-            col.prop_search(dof, "focus_subtarget", dof.focus_object.data, "bones", text="Focus on Bone")
-
-        sub = col.column()
-        sub.active = (dof.focus_object is None)
-        row = sub.row(align=True)
-        row.prop(dof, "focus_distance", text="Focus Distance")
-        row.operator(
-            "ui.eyedropper_depth",
-            icon='EYEDROPPER',
-            text="",
-        ).prop_data_path = "scene.camera.data.dof.focus_distance"
+        draw_camera_dof_focus(layout, cam)
 
 
 class DATA_PT_camera_dof_aperture(CameraButtonsPanel, Panel):

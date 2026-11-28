@@ -145,6 +145,12 @@ enum eCamera_DOF_Flag : short {
 };
 ENUM_OPERATORS(eCamera_DOF_Flag)
 
+enum eCamera_DOF_FocusPlaneMode : short {
+  CAM_DOF_FOCUS_DISTANCE = 0,
+  CAM_DOF_FOCUS_TWO_POINTS = 1,
+  CAM_DOF_FOCUS_THREE_POINTS = 2,
+};
+
 /* ------------------------------------------- */
 /* Stereo Settings */
 struct CameraStereoSettings {
@@ -185,7 +191,12 @@ struct CameraDOFSettings {
   float aperture_ratio = 1.0f;
   int aperture_blades = 0;
   eCamera_DOF_Flag flag = {};
-  char _pad[2] = {};
+  eCamera_DOF_FocusPlaneMode focus_plane_mode = CAM_DOF_FOCUS_DISTANCE;
+  float focus_plane_tilt = 0;
+  /** Points in camera space, ignoring camera object scale as in the renderer. */
+  float focus_plane_point1[3] = {};
+  float focus_plane_point2[3] = {};
+  float focus_plane_point3[3] = {};
 };
 
 struct Camera_Runtime {

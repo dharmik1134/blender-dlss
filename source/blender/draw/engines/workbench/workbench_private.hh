@@ -562,6 +562,7 @@ class DofPass {
   PassSimple blur2_ps_ = {"Workbench.DoF.Blur2"};
   PassSimple resolve_ps_ = {"Workbench.DoF.Resolve"};
 
+  float4 focus_plane_ = {};
   float aperture_size_ = 0;
   float distance_ = 0;
   float invsensor_size_ = 0;

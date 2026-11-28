@@ -48,20 +48,23 @@ struct DepthOfField {
   [[push_constant]] float2 inverted_viewport_size;
   [[push_constant]] float2 near_far;
   [[push_constant]] float3 dof_params;
+  [[push_constant]] float4 focus_plane;
   [[push_constant]] float noise_offset;
 
-  /* divide by sensor size to get the normalized size */
-  template<typename T> T calculate_coc(T z_depth)
+  float calculate_coc(ViewMatrices view, float2 uv, float depth)
   {
-    float aperture_size = dof_params.x;
-    float distance = dof_params.y;
-    float invsensor_size = dof_params.z;
-    return aperture_size * (distance / z_depth - 1.0f) * invsensor_size;
+    float scale = dof_params.x * dof_params.z;
+    if (focus_plane.w == 0.0f) {
+      return scale * (dof_params.y / view.depth_screen_to_view(depth) - 1.0f);
+    }
+
+    float3 p = view.point_screen_to_view(float3(uv, depth));
+    /* Orthographic magnification is constant, while perspective magnification
+     * varies inversely with depth. Both radii vanish on the selected plane. */
+    float residual = dot(focus_plane.xyz, p) + 1.0f;
+    return scale * residual * (view.is_perspective() ? dof_params.y / p.z : 1.0f);
   }
 };
-
-template float DepthOfField::calculate_coc<float>(float);
-template float4 DepthOfField::calculate_coc<float4>(float4);
 
 /*
  * NOTE: Keep the sampler bind points consistent between the steps.
@@ -110,11 +113,11 @@ struct PrepareOut {
 
   ViewMatrices view = views.get(0);
 
-  float4 zdepths = float4(view.depth_screen_to_view(depths.x),
-                          view.depth_screen_to_view(depths.y),
-                          view.depth_screen_to_view(depths.z),
-                          view.depth_screen_to_view(depths.w));
-  float4 cocs_near = dof.calculate_coc(zdepths);
+  float4 uv = (float4(texel) + 0.5f) * dof.inverted_viewport_size.xyxy;
+  float4 cocs_near = float4(dof.calculate_coc(view, uv.xy, depths.x),
+                            dof.calculate_coc(view, uv.zw, depths.y),
+                            dof.calculate_coc(view, uv.zy, depths.z),
+                            dof.calculate_coc(view, uv.xw, depths.w));
   float4 cocs_far = -cocs_near;
 
   float coc_near = max(reduce_max(cocs_near), 0.0f);
@@ -391,8 +394,7 @@ struct ResolveOut {
 
   /* TODO: MAKE SURE TO ALIGN SAMPLE POSITION TO AVOID OFFSET IN THE BOKEH. */
   float depth = texelFetch(srt.scene_depth_tx, int2(frag_co.xy), 0).r;
-  float zdepth = view.depth_screen_to_view(depth);
-  float coc = dof.calculate_coc(zdepth);
+  float coc = dof.calculate_coc(view, frag_co.xy * dof.inverted_viewport_size, depth);
 
   float blend = smoothstep(1.0f, 3.0f, abs(coc));
   out.color_add = texture(srt.half_res_color_tx, uv) * blend;
