@@ -616,7 +616,7 @@ class TestImBufGrayAlpha(unittest.TestCase):
     def test_gray_alpha_matches_gray(self):
         # Gray-scale + alpha stores the same gray as gray-scale and keeps alpha.
         with tempfile.TemporaryDirectory() as tempdir:
-            for file_type in ("PNG", "TIFF", "IRIS"):
+            for file_type in ("PNG", "TGA", "TIFF", "IRIS"):
                 if file_type not in imbuf.file_types:
                     continue
                 file_ext = imbuf.file_types[file_type].file_extensions[0]

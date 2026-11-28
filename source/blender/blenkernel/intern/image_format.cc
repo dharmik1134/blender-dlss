@@ -393,6 +393,8 @@ char BKE_imtype_valid_channels(const char imtype)
   /* BW + Alpha. */
   switch (imtype) {
     case R_IMF_IMTYPE_PNG:
+    case R_IMF_IMTYPE_TARGA:
+    case R_IMF_IMTYPE_RAWTGA:
     case R_IMF_IMTYPE_TIFF:
     case R_IMF_IMTYPE_IRIS:
     case R_IMF_IMTYPE_JP2:
