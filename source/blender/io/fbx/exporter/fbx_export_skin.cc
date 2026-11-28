@@ -52,7 +52,7 @@ void find_skin_armatures(FbxExportContext &ctx)
 
   for (const auto item : ctx.node_indices.items()) {
     FbxExportNode &record = ctx.nodes[item.value];
-    if (!record.export_data || record.object->type != OB_MESH) {
+    if (!record.export_data || record.object->type != OB_MESH || record.instance_mesh) {
       continue;
     }
     for (const ModifierData &modifier : record.object->modifiers) {

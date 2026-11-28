@@ -38,6 +38,8 @@ struct FbxExportBone {
 
 struct FbxExportNode {
   Object *object = nullptr; /* Original object, also for instances. */
+  /* Evaluated mesh shown by a geometry instance instead of the object's own data. */
+  const Mesh *instance_mesh = nullptr;
   std::string name;
   int64_t parent_index = -1; /* Index into FbxExportContext::nodes, or -1 for roots. */
   bool export_data = false;

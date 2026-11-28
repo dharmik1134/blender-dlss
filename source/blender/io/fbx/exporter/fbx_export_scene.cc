@@ -118,6 +118,13 @@ bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
   if (!AbstractHierarchyIterator::should_visit_dupli_object(dupli, duplicator)) {
     return false;
   }
+  /* Geometry instances carry their own data. Only meshes are supported, and they only exist when
+   * modifiers are applied. */
+  if (dupli->ob_data && dupli->ob_data != dupli->ob->data &&
+      (!this->ctx.params.apply_modifiers || dupli->ob_data->id_type() != ID_ME))
+  {
+    return false;
+  }
   HierarchyContext context{};
   context.object = dupli->ob;
   context.duplicator = const_cast<Object *>(duplicator);
@@ -148,6 +155,9 @@ void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
     index = this->ctx.nodes.size();
     FbxExportNode record;
     record.object = DEG_get_original(context.object);
+    if (context.instance_data) {
+      record.instance_mesh = id_cast<const Mesh *>(context.instance_data);
+    }
     record.name = context.export_name;
     record.parent_index = parent_index;
     record.export_data = !context.weak_export;
@@ -214,7 +224,7 @@ static void export_mesh_data(FbxExportContext &ctx,
                              Map<const ID *, FbxExportMesh> &meshes,
                              Map<const Material *, ufbxw_material> &materials)
 {
-  const Mesh *original_mesh = record.object->type == OB_MESH ?
+  const Mesh *original_mesh = !record.instance_mesh && record.object->type == OB_MESH ?
                                   id_cast<const Mesh *>(record.object->data) :
                                   nullptr;
   const Key *shape_keys = original_mesh ? original_mesh->key : nullptr;
@@ -232,8 +242,9 @@ static void export_mesh_data(FbxExportContext &ctx,
    */
   const bool apply_modifiers = original_mesh ? apply_mesh_modifiers : ctx.params.apply_modifiers;
   MeshCoerceForExport prepared;
-  const Mesh *mesh = mesh_coerce_for_export_setup(
-      prepared, ctx.depsgraph, &object, apply_modifiers);
+  const Mesh *mesh = record.instance_mesh ? record.instance_mesh :
+                                            mesh_coerce_for_export_setup(
+                                                prepared, ctx.depsgraph, &object, apply_modifiers);
   if (!mesh && original_mesh && apply_modifiers) {
     /* Objects in render-hidden collections may need their modifiers evaluated on demand. */
     prepared.owned = BKE_mesh_new_from_object(ctx.depsgraph, &object, true, false, true);
@@ -253,12 +264,22 @@ static void export_mesh_data(FbxExportContext &ctx,
                 record.name.c_str());
     return;
   }
+  if (mesh->verts_num == 0) {
+    /* Export as transform only, e.g. Geometry Nodes instancers whose result is only instances. */
+    return;
+  }
 
-  /* Linked meshes can share geometry when modifiers are ignored or absent.
-   * Modified meshes share only between instances of one source object. */
-  const ID *geometry_key = !apply_modifiers || record.object->modifiers.is_empty() ?
-                               record.object->data :
-                               &record.object->id;
+  /* Share geometry between objects that export the same mesh. Evaluated meshes are shared by
+   * linked unmodified objects, by instances of one object and by geometry nodes instances of
+   * one geometry. Without modifiers, share by the original mesh data. Meshes converted on
+   * demand are freed after export, so their pointers can not be used as keys. */
+  const ID *geometry_key = nullptr;
+  if (!apply_modifiers) {
+    geometry_key = record.object->data;
+  }
+  else if (!prepared.owned) {
+    geometry_key = &mesh->id;
+  }
   const auto create_mesh = [&]() {
     const Key *evaluated_keys = shape_keys ? DEG_get_evaluated(ctx.depsgraph, shape_keys) :
                                              nullptr;
@@ -284,8 +305,9 @@ static void export_mesh_data(FbxExportContext &ctx,
   };
 
   /* Skin deformers belong to the geometry and reference this instance's bones and bind pose. */
-  const FbxExportMesh fmesh = skinned ? create_mesh() :
-                                        meshes.lookup_or_add_cb(geometry_key, create_mesh);
+  const FbxExportMesh fmesh = skinned || !geometry_key ?
+                                  create_mesh() :
+                                  meshes.lookup_or_add_cb(geometry_key, create_mesh);
   ufbxw_mesh_add_instance(ctx.fbx, fmesh.mesh, record.fnode);
   if (skinned || fmesh.has_shapes) {
     const ufbxw_bind_pose pose = ufbxw_create_bind_pose(ctx.fbx);
@@ -341,7 +363,7 @@ void export_object_data(FbxExportContext &ctx)
       export_light(ctx, record, *object);
       continue;
     }
-    if (object->type == OB_MESH) {
+    if (object->type == OB_MESH || record.instance_mesh) {
       export_mesh_data(ctx, record, *object, meshes, materials);
     }
   }

@@ -826,6 +826,47 @@ class FBXExportTest(unittest.TestCase):
         positions = sorted(tuple(round(v, 4) for v in obj.matrix_world.translation) for obj in meshes)
         self.assertEqual(positions, [(1, 2, 3), (5, 2, 3)])
 
+    def test_geometry_nodes_instances(self):
+        obj = self.mesh_object("Scatter", mesh=bpy.data.meshes.new("ScatterMesh"))
+        cone_material = bpy.data.materials.new("ConeMaterial")
+        group = bpy.data.node_groups.new("Scatter", 'GeometryNodeTree')
+        group.interface.new_socket(name="Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
+        nodes, links = group.nodes, group.links
+        join = nodes.new('GeometryNodeJoinGeometry')
+        links.new(join.outputs['Geometry'], nodes.new('NodeGroupOutput').inputs['Geometry'])
+        cone = nodes.new('GeometryNodeSetMaterial')
+        cone.inputs['Material'].default_value = cone_material
+        links.new(nodes.new('GeometryNodeMeshCone').outputs['Mesh'], cone.inputs['Geometry'])
+        for count, y, instance in ((3, 0, nodes.new('GeometryNodeMeshCube').outputs['Mesh']),
+                                   (2, 5, cone.outputs['Geometry'])):
+            points = nodes.new('GeometryNodeMeshLine')
+            points.inputs['Count'].default_value = count
+            points.inputs['Start Location'].default_value = (0, y, 0)
+            instance_on_points = nodes.new('GeometryNodeInstanceOnPoints')
+            links.new(points.outputs['Mesh'], instance_on_points.inputs['Points'])
+            links.new(instance, instance_on_points.inputs['Instance'])
+            links.new(instance_on_points.outputs['Instances'], join.inputs['Geometry'])
+        obj.modifiers.new("Scatter", 'NODES').node_group = group
+
+        text = self.export(ascii=True)
+        # One geometry per instanced mesh, none for the instancer which has only instances.
+        self.assertEqual(
+            sorted(int(n) // 3 for n in re.findall(
+                r'Geometry: \d+, "Geometry::[^"]*", "Mesh" \{\s*Vertices: \*(\d+)', text)),
+            [8, 33])
+        self.import_exported()
+        self.assertEqual(bpy.data.objects["Scatter"].type, 'EMPTY')
+        instances = sorted(
+            (tuple(round(v, 4) for v in obj.matrix_world.translation), len(obj.data.vertices),
+             obj.data.name, 'ConeMaterial' in obj.data.materials)
+            for obj in bpy.data.objects if obj.type == 'MESH')
+        cube, cone = instances[0][2], instances[3][2]
+        self.assertNotEqual(cube, cone)
+        self.assertEqual(instances, [
+            ((0, 0, 0), 8, cube, False), ((0, 0, 1), 8, cube, False), ((0, 0, 2), 8, cube, False),
+            ((0, 5, 0), 33, cone, True), ((0, 5, 1), 33, cone, True),
+        ])
+
     def test_apply_modifiers_and_linked_meshes(self):
         mesh = bpy.data.meshes.new("Mesh")
         mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])

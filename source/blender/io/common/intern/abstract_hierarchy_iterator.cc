@@ -472,6 +472,9 @@ void AbstractHierarchyIterator::visit_dupli_object(const DupliObject *dupli_obje
   context->object = dupli_object->ob;
   context->is_object_data_context = false;
   context->duplicator = duplicator;
+  if (dupli_object->ob_data && dupli_object->ob_data != dupli_object->ob->data) {
+    context->instance_data = dupli_object->ob_data;
+  }
   context->persistent_id = PersistentID(dupli_object);
   context->weak_export = false;
   context->export_path = "";

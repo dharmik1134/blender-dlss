@@ -55,6 +55,10 @@ struct HierarchyContext {
   Object *object; /* Evaluated object. */
   Object *export_parent;
   Object *duplicator;
+  /* Evaluated data shown by a geometry instance (e.g. a Geometry Nodes "Instance on Points" of a
+   * mesh) when it differs from the object's own data, or null. Such instances reuse the
+   * instancer as their object. Valid until the depsgraph is evaluated again. */
+  ID *instance_data = nullptr;
   PersistentID persistent_id;
   float4x4 matrix_world;
   std::string export_name;
