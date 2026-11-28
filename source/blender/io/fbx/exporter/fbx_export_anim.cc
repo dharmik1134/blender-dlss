@@ -373,7 +373,7 @@ static bool bake_animation(FbxExportContext &ctx,
     if (const auto *bones = ctx.armature_bones.lookup_ptr(i)) {
       const bPose *pose = ctx.get_evaluated_object(i)->pose;
       for (const FbxExportBone &bone : bones->values()) {
-        const float4x4 bone_local = export_bone_local_matrix(*bone.bone, pose);
+        const float4x4 bone_local = export_bone_local_matrix(ctx, *bone.bone, pose);
         tracks.append({i, bone.node, bone.bone, decompose_transform(bone_local), {}});
       }
     }
@@ -412,6 +412,7 @@ static bool bake_animation(FbxExportContext &ctx,
     iterator.collect(true);
     for (TransformTrack &track : tracks) {
       const float4x4 local = track.bone ? export_bone_local_matrix(
+                                              ctx,
                                               *track.bone,
                                               ctx.get_evaluated_object(track.object_index)->pose) :
                                           export_local_matrix(ctx, ctx.nodes[track.object_index]);
@@ -423,7 +424,8 @@ static bool bake_animation(FbxExportContext &ctx,
       const Object &object = *ctx.get_evaluated_object(track.object_index);
       const Camera &camera = *id_cast<const Camera *>(object.data);
       track.focal_lengths.append(camera.lens);
-      track.focus_distances.append(BKE_camera_object_dof_distance(&object));
+      track.focus_distances.append(BKE_camera_object_dof_distance(&object) *
+                                   ctx.params.global_scale);
     }
     for (const auto &[key, channels] : shape_tracks) {
       sample_shape_channels(*DEG_get_evaluated(ctx.depsgraph, key), channels, shape_weights);

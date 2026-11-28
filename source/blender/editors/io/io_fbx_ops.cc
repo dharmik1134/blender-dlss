@@ -328,6 +328,10 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.selected_objects_only = RNA_boolean_get(op->ptr, "selected_objects_only");
   params.visible_objects_only = RNA_boolean_get(op->ptr, "visible_objects_only");
   params.export_custom_properties = RNA_boolean_get(op->ptr, "export_custom_properties");
+  params.forward_axis = RNA_enum_get<eIOAxis>(op->ptr, "forward_axis");
+  params.up_axis = RNA_enum_get<eIOAxis>(op->ptr, "up_axis");
+  params.global_scale = RNA_float_get(op->ptr, "global_scale");
+  params.bake_axis_conversion = RNA_boolean_get(op->ptr, "bake_axis_conversion");
   params.export_animation = RNA_boolean_get(op->ptr, "export_animation");
   params.animation_mode = eFBXAnimationMode(RNA_enum_get(op->ptr, "animation_mode"));
   params.animation_slide_to_zero = RNA_boolean_get(op->ptr, "animation_slide_to_zero");
@@ -370,6 +374,13 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     }
     sub->prop(ptr, "export_custom_properties", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "evaluation_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+  if (ui::Layout *panel = layout->panel(C, "FBX_export_transform", false, IFACE_("Transform"))) {
+    ui::Layout *col = &panel->column(false);
+    col->prop(ptr, "global_scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    col->prop(ptr, "forward_axis", UI_ITEM_NONE, IFACE_("Forward Axis"), ICON_NONE);
+    col->prop(ptr, "up_axis", UI_ITEM_NONE, IFACE_("Up Axis"), ICON_NONE);
+    col->prop(ptr, "bake_axis_conversion", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   if (ui::Layout *panel = layout->panel(C, "FBX_export_geometry", false, IFACE_("Geometry"))) {
     ui::Layout *col = &panel->column(false);
@@ -467,6 +478,27 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                "Evaluation",
                "Determines visibility of objects, modifier settings, and other areas where there "
                "are different settings for viewport and rendering");
+  PropertyRNA *axis_prop = RNA_def_enum(
+      ot->srna, "forward_axis", io_transform_axis, IO_AXIS_NEGATIVE_Z, "Forward Axis", "");
+  RNA_def_property_update_runtime(axis_prop, io_ui_forward_axis_update);
+  axis_prop = RNA_def_enum(ot->srna, "up_axis", io_transform_axis, IO_AXIS_Y, "Up Axis", "");
+  RNA_def_property_update_runtime(axis_prop, io_ui_up_axis_update);
+  RNA_def_float(
+      ot->srna,
+      "global_scale",
+      1.0f,
+      0.0001f,
+      10000.0f,
+      "Scale",
+      "Value by which to enlarge or shrink the objects with respect to the world's origin",
+      0.0001f,
+      10000.0f);
+  RNA_def_boolean(ot->srna,
+                  "bake_axis_conversion",
+                  false,
+                  "Bake Axis Conversion",
+                  "Bake the axis conversion and scale into object transforms and data, instead of "
+                  "applying them to the root objects");
   RNA_def_enum(ot->srna,
                "export_colors",
                fbx_vertex_colors_mode,

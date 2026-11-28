@@ -70,12 +70,15 @@ static Mesh *triangulate_mesh(const Mesh &mesh)
   return result;
 }
 
-static ufbxw_vec3_buffer float3_span_to_vec3_buffer(ufbxw_scene *fscene, const Span<float3> input)
+static ufbxw_vec3_buffer float3_span_to_vec3_buffer(ufbxw_scene *fscene,
+                                                    const Span<float3> input,
+                                                    const float3x3 *matrix = nullptr)
 {
   ufbxw_vec3_buffer buffer = ufbxw_create_vec3_buffer(fscene, input.size());
   ufbxw_vec3_list dst = ufbxw_edit_vec3_buffer(fscene, buffer);
   for (int64_t i : input.index_range()) {
-    dst.data[i] = {input[i].x, input[i].y, input[i].z};
+    const float3 value = matrix ? *matrix * input[i] : input[i];
+    dst.data[i] = {value.x, value.y, value.z};
   }
   return buffer;
 }
@@ -146,7 +149,8 @@ static UVIndexedBuffer uv_span_to_buffer(ufbxw_scene *fscene,
 static void export_normals(ufbxw_scene *fscene,
                            ufbxw_mesh fmesh,
                            const Mesh &mesh,
-                           const Span<int> loose_vertices)
+                           const Span<int> loose_vertices,
+                           const float3x3 *transform)
 {
   /* Note: only use point or corner normals; not many other software understands
    * "by polygon" normals mapping (#117470). */
@@ -175,13 +179,13 @@ static void export_normals(ufbxw_scene *fscene,
     for (const int64_t i : normals.index_range()) {
       dst.data[i] = int(unique_normals.index_of_or_add(normals[i]));
     }
-    values = float3_span_to_vec3_buffer(fscene, unique_normals.as_span());
+    values = float3_span_to_vec3_buffer(fscene, unique_normals.as_span(), transform);
   }
   else {
     for (const int64_t i : normals.index_range()) {
       dst.data[i] = int(i);
     }
-    values = float3_span_to_vec3_buffer(fscene, normals);
+    values = float3_span_to_vec3_buffer(fscene, normals, transform);
   }
   ufbxw_mesh_set_normals_indexed(fscene, fmesh, values, indices, mapping);
 }
@@ -291,7 +295,8 @@ static void export_tangents(ufbxw_scene *fscene,
                             const Mesh &mesh,
                             const Span<VArraySpan<float2>> uv_maps,
                             const Span<StringRefNull> uv_names,
-                            const int loose_corners)
+                            const int loose_corners,
+                            const float3x3 *transform)
 {
   if (uv_maps.is_empty() || mesh.corner_tris().is_empty()) {
     return;
@@ -322,8 +327,12 @@ static void export_tangents(ufbxw_scene *fscene,
     const ufbxw_vec3_list binormal_dst = ufbxw_edit_vec3_buffer(fscene, binormal_buffer);
     for (const int corner : normals.index_range()) {
       const float4 tangent = tangents[set][corner];
-      const float3 t(tangent.x, tangent.y, tangent.z);
-      const float3 b = math::cross(normals[corner], t) * tangent.w;
+      float3 t(tangent.x, tangent.y, tangent.z);
+      float3 b = math::cross(normals[corner], t) * tangent.w;
+      if (transform) {
+        t = *transform * t;
+        b = *transform * b;
+      }
       tangent_dst.data[corner] = {t.x, t.y, t.z};
       binormal_dst.data[corner] = {b.x, b.y, b.z};
     }
@@ -393,7 +402,8 @@ static bool export_shape_keys(ufbxw_scene *fscene,
                               const Mesh &mesh,
                               const Object &object,
                               const Key &key,
-                              Vector<FbxExportShape> *shape_channels)
+                              Vector<FbxExportShape> *shape_channels,
+                              const FbxGeometryTransform *transform)
 {
   if (mesh.verts_num == 0 || !key.refkey) {
     return false;
@@ -470,11 +480,15 @@ static bool export_shape_keys(ufbxw_scene *fscene,
     }
     const ufbxw_blend_shape shape = ufbxw_create_blend_shape(fscene);
     ufbxw_set_name(fscene, shape.id, block.name);
-    ufbxw_blend_shape_set_offsets(fscene,
-                                  shape,
-                                  ufbxw_copy_int_array(fscene, indices.data(), indices.size()),
-                                  float3_span_to_vec3_buffer(fscene, offsets));
-    ufbxw_blend_shape_set_normals(fscene, shape, float3_span_to_vec3_buffer(fscene, normals));
+    ufbxw_blend_shape_set_offsets(
+        fscene,
+        shape,
+        ufbxw_copy_int_array(fscene, indices.data(), indices.size()),
+        float3_span_to_vec3_buffer(fscene, offsets, transform ? &transform->points : nullptr));
+    ufbxw_blend_shape_set_normals(
+        fscene,
+        shape,
+        float3_span_to_vec3_buffer(fscene, normals, transform ? &transform->directions : nullptr));
 
     const ufbxw_blend_channel channel = ufbxw_create_blend_channel(fscene, deformer);
     ufbxw_set_name(fscene, channel.id, block.name);
@@ -512,8 +526,11 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
                           const FBXExportParams &params,
                           const Object &object,
                           const Key *shape_keys,
-                          Vector<FbxExportShape> *shape_channels)
+                          Vector<FbxExportShape> *shape_channels,
+                          const FbxGeometryTransform *transform)
 {
+  const float3x3 *points_transform = transform ? &transform->points : nullptr;
+  const float3x3 *directions_transform = transform ? &transform->directions : nullptr;
   ufbxw_mesh fmesh = ufbxw_create_mesh(fscene);
   ufbxw_set_name(fscene, fmesh.id, BKE_id_name(mesh->id));
 
@@ -552,10 +569,11 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
     face_offsets = expanded_offsets;
   }
 
-  ufbxw_vec3_buffer vertex_buffer = float3_span_to_vec3_buffer(fscene, positions);
+  ufbxw_vec3_buffer vertex_buffer = float3_span_to_vec3_buffer(
+      fscene, positions, points_transform);
   ufbxw_mesh_set_vertices(fscene, fmesh, vertex_buffer);
 
-  export_normals(fscene, fmesh, *mesh, loose_vertices);
+  export_normals(fscene, fmesh, *mesh, loose_vertices, directions_transform);
 
   ufbxw_int_buffer indices_buf = ufbxw_view_int_array(fscene, corners.data(), corners.size());
   ufbxw_int_buffer offsets_buf = ufbxw_view_int_array(
@@ -661,14 +679,15 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
     ufbxw_mesh_set_attribute_name(fscene, fmesh, UFBXW_MESH_ATTRIBUTE_UV, i, uv_names[i].c_str());
   }
   if (params.export_tangents) {
-    export_tangents(fscene, fmesh, *mesh, uv_maps, uv_names, loose_vertices.size());
+    export_tangents(
+        fscene, fmesh, *mesh, uv_maps, uv_names, loose_vertices.size(), directions_transform);
   }
 
   export_material_indices(fscene, fmesh, *mesh, loose_edges.size());
 
-  const bool has_shapes = shape_keys &&
-                          export_shape_keys(
-                              fscene, fmesh, *mesh, object, *shape_keys, shape_channels);
+  const bool has_shapes =
+      shape_keys &&
+      export_shape_keys(fscene, fmesh, *mesh, object, *shape_keys, shape_channels, transform);
 
   if (triangulated) {
     BKE_id_free(nullptr, triangulated);

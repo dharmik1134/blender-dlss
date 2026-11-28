@@ -31,7 +31,8 @@ ufbxw_camera export_camera(FbxExportContext &ctx,
   const ufbxw_id id = fcamera.id;
   ufbxw_set_name(ctx.fbx, id, BKE_id_name(camera.id));
 
-  const float4x4 matrix = export_node_matrix(record);
+  const float4x4 matrix = export_world_matrix(ctx, record);
+  const double scale = ctx.params.global_scale;
   const float3 position = matrix.location();
   const float3 up = math::normalize(matrix.y_axis());
   const float3 interest = position + math::normalize(matrix.x_axis());
@@ -60,18 +61,18 @@ ufbxw_camera export_camera(FbxExportContext &ctx,
   ufbxw_set_real(ctx.fbx, id, "FieldOfViewY", angle_y);
   ufbxw_set_real(ctx.fbx, id, "FocalLength", camera.lens);
   ufbxw_set_bool(ctx.fbx, id, "UseDepthOfField", camera.dof.flag & CAM_DOF_ENABLED);
-  ufbxw_set_real(ctx.fbx, id, "FocusDistance", BKE_camera_object_dof_distance(&object));
+  ufbxw_set_real(ctx.fbx, id, "FocusDistance", BKE_camera_object_dof_distance(&object) * scale);
   ufbxw_set_int(ctx.fbx, id, "CameraProjectionType", camera.type == CAM_ORTHO ? 1 : 0);
-  ufbxw_set_real(ctx.fbx, id, "OrthoZoom", camera.ortho_scale);
-  ufbxw_set_real(ctx.fbx, id, "NearPlane", camera.clip_start);
-  ufbxw_set_real(ctx.fbx, id, "FarPlane", camera.clip_end);
+  ufbxw_set_real(ctx.fbx, id, "OrthoZoom", camera.ortho_scale * scale);
+  ufbxw_set_real(ctx.fbx, id, "NearPlane", camera.clip_start * scale);
+  ufbxw_set_real(ctx.fbx, id, "FarPlane", camera.clip_end * scale);
 
   /* Properties below were exported by Python exporter as well, so do the same. */
   ufbxw_set_vec3(ctx.fbx, id, "BackgroundColor", {0, 0, 0});
   ufbxw_set_bool(ctx.fbx, id, "DisplayTurnTableIcon", true);
   ufbxw_set_real(ctx.fbx, id, "SafeAreaAspectRatio", double(render.xsch) / render.ysch);
   ufbxw_set_int(ctx.fbx, id, "BackPlaneDistanceMode", 1); /* Relative to camera. */
-  ufbxw_set_real(ctx.fbx, id, "BackPlaneDistance", camera.clip_end);
+  ufbxw_set_real(ctx.fbx, id, "BackPlaneDistance", camera.clip_end * scale);
 
   /* TODO: Panorama projection, aperture shape/f-stop, background images and stereo settings
    * need ufbx mapping and importer support. */

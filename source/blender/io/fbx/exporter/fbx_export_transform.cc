@@ -12,25 +12,71 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector.hh"
 #include "DNA_action_types.h"
 #include "DNA_armature_types.h"
 #include "DNA_object_types.h"
 
 namespace blender::io::fbx {
 
+static float3 axis_vector(const eIOAxis axis)
+{
+  float3 vector(0.0f);
+  vector[axis % 3] = axis < IO_AXIS_NEGATIVE_X ? 1.0f : -1.0f;
+  return vector;
+}
+
+bool export_axes_valid(const FBXExportParams &params)
+{
+  return params.forward_axis % 3 != params.up_axis % 3;
+}
+
+float3x3 export_axis_rotation(const FBXExportParams &params)
+{
+  if (!export_axes_valid(params)) {
+    return float3x3::identity();
+  }
+  /* Blender's forward (+Y) and up (+Z) axes map to the chosen axes. */
+  const float3 forward = axis_vector(params.forward_axis);
+  const float3 up = axis_vector(params.up_axis);
+  float3x3 rotation;
+  rotation.x_axis() = math::cross(forward, up);
+  rotation.y_axis() = forward;
+  rotation.z_axis() = up;
+  return rotation;
+}
+
+/* Camera and light nodes are oriented to match the FBX conventions of their attributes. */
+static bool has_attribute_frame(const FbxExportNode &record)
+{
+  return record.export_data && ELEM(record.object->type, OB_CAMERA, OB_LAMP);
+}
+
 float4x4 export_node_matrix(const FbxExportNode &record)
 {
   float4x4 matrix = record.matrix_world;
-  if (record.export_data) {
+  if (has_attribute_frame(record)) {
     /* Blender cameras and lights face -Z; FBX cameras face +X and lights face -Y. */
     if (record.object->type == OB_CAMERA) {
       rotate_m4(matrix.ptr(), 'Y', M_PI_2);
     }
-    else if (record.object->type == OB_LAMP) {
+    else {
       rotate_m4(matrix.ptr(), 'X', M_PI_2);
     }
   }
   return matrix;
+}
+
+float4x4 export_world_matrix(const FbxExportContext &ctx, const FbxExportNode &record)
+{
+  const float4x4 &frame = has_attribute_frame(record) ? ctx.attribute_frame : ctx.node_frame;
+  return ctx.axis_conversion * export_node_matrix(record) * frame;
+}
+
+/* Convert a bone local matrix from Blender space to exported space. */
+static float4x4 convert_bone_local(const FbxExportContext &ctx, const float4x4 &local)
+{
+  return ctx.node_frame_inv * local * ctx.node_frame;
 }
 
 FbxNodeTransform decompose_transform(const float4x4 &local, const float3 *previous_rotation)
@@ -64,25 +110,31 @@ static float4x4 bone_pose_matrix(const Bone &bone, const bPose *pose)
   return float4x4(pchan ? pchan->pose_mat : bone.arm_mat);
 }
 
-float4x4 export_bone_local_matrix(const Bone &bone, const bPose *pose)
+float4x4 export_bone_local_matrix(const FbxExportContext &ctx, const Bone &bone, const bPose *pose)
 {
   const float4x4 matrix = bone_pose_matrix(bone, pose);
   if (!bone.parent) {
-    return matrix;
+    return convert_bone_local(ctx, matrix);
   }
   const float4x4 parent_matrix = bone_pose_matrix(*bone.parent, pose);
   float4x4 parent_inverse;
   invert_m4_m4_safe(parent_inverse.ptr(), parent_matrix.ptr());
-  return parent_inverse * matrix;
+  return convert_bone_local(ctx, parent_inverse * matrix);
 }
 
-static void export_bones(ufbxw_scene *fbx,
+float4x4 export_bone_rest_matrix(const FbxExportContext &ctx, const Bone &bone)
+{
+  return convert_bone_local(ctx, float4x4(bone.arm_mat));
+}
+
+static void export_bones(const FbxExportContext &ctx,
                          const ListBaseT<Bone> &bones,
                          const bPose *pose,
                          ufbxw_node parent,
                          const float4x4 &parent_matrix,
                          Map<StringRef, FbxExportBone> &bone_nodes)
 {
+  ufbxw_scene *fbx = ctx.fbx;
   float4x4 parent_inverse;
   invert_m4_m4_safe(parent_inverse.ptr(), parent_matrix.ptr());
   for (const Bone &bone : bones) {
@@ -94,9 +146,9 @@ static void export_bones(ufbxw_scene *fbx,
     ufbxw_set_name(fbx, attribute.id, bone.name);
 
     const float4x4 pose_matrix = bone_pose_matrix(bone, pose);
-    set_local_transform(fbx, node, parent_inverse * pose_matrix);
+    set_local_transform(fbx, node, convert_bone_local(ctx, parent_inverse * pose_matrix));
     bone_nodes.add_new(bone.name, {&bone, node});
-    export_bones(fbx, bone.childbase, pose, node, pose_matrix, bone_nodes);
+    export_bones(ctx, bone.childbase, pose, node, pose_matrix, bone_nodes);
   }
 }
 
@@ -111,7 +163,7 @@ float4x4 export_local_matrix(const FbxExportContext &ctx,
   if (record.parent_index >= 0 && !record.skin_armatures.contains(record.parent_index)) {
     const FbxExportNode &parent_record = ctx.nodes[record.parent_index];
     parent = parent_record.fnode;
-    parent_world = export_node_matrix(parent_record);
+    parent_world = export_world_matrix(ctx, parent_record);
     if ((record.object->partype & PARTYPE) == PARBONE &&
         record.object->parent == parent_record.object)
     {
@@ -120,7 +172,8 @@ float4x4 export_local_matrix(const FbxExportContext &ctx,
           parent = bone->node;
           /* FBX children are relative to the bone head. */
           const bPose *pose = ctx.get_evaluated_object(record.parent_index)->pose;
-          parent_world = parent_world * bone_pose_matrix(*bone->bone, pose);
+          parent_world = ctx.axis_conversion * export_node_matrix(parent_record) *
+                         bone_pose_matrix(*bone->bone, pose) * ctx.node_frame;
         }
       }
     }
@@ -130,7 +183,7 @@ float4x4 export_local_matrix(const FbxExportContext &ctx,
   }
   float4x4 parent_inverse;
   invert_m4_m4_safe(parent_inverse.ptr(), parent_world.ptr());
-  return parent_inverse * export_node_matrix(record);
+  return parent_inverse * export_world_matrix(ctx, record);
 }
 
 void export_transforms(FbxExportContext &ctx)
@@ -139,7 +192,7 @@ void export_transforms(FbxExportContext &ctx)
     const FbxExportNode &record = ctx.nodes[i];
     if (record.export_data && record.object->type == OB_ARMATURE) {
       const bArmature *armature = id_cast<const bArmature *>(record.object->data);
-      export_bones(ctx.fbx,
+      export_bones(ctx,
                    armature->bonebase,
                    ctx.get_evaluated_object(i)->pose,
                    record.fnode,

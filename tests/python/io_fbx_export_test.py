@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 
 class FBXExportTest(unittest.TestCase):
@@ -622,6 +622,154 @@ class FBXExportTest(unittest.TestCase):
                 self.assertEqual(len(actual), len(positions))
                 for actual_pos, expected_pos in zip(actual, positions):
                     self.assertAlmostEqual((actual_pos - expected_pos).length, 0, places=4)
+
+    def build_transform_scene(self):
+        scene = bpy.context.scene
+        scene.frame_end = 3
+        parent = self.empty("Parent")
+        parent.rotation_euler = (0.3, 0.2, 0.1)
+        child = self.mesh_object("Child")
+        child.parent = parent
+        child.location = (0, 1, 0)
+        child.rotation_euler = (0.5, 0, 0.2)
+        child.shape_key_add(name="Basis")
+        child.shape_key_add(name="Up").data[1].co.z += 1
+        child.data.shape_keys.key_blocks["Up"].value = 0.5
+
+        armature = bpy.data.armatures.new("Rig")
+        rig = bpy.data.objects.new("Rig", armature)
+        scene.collection.objects.link(rig)
+        rig.location = (-2, 0, 1)
+        rig.rotation_euler.z = 0.4
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        root = armature.edit_bones.new("Root")
+        root.tail = (0, 1, 0)
+        tip = armature.edit_bones.new("Tip")
+        tip.parent = root
+        tip.head = root.tail
+        tip.tail = (0.5, 2, 0)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        skin = self.mesh_object("Skin")
+        skin.parent = rig
+        skin.vertex_groups.new(name="Root").add([0], 1, 'REPLACE')
+        skin.vertex_groups.new(name="Tip").add([1, 2], 1, 'REPLACE')
+        skin.modifiers.new(name="Armature", type='ARMATURE').object = rig
+        attachment = self.mesh_object("Attachment")
+        attachment.parent = rig
+        attachment.parent_type = 'BONE'
+        attachment.parent_bone = "Tip"
+        attachment.location = (0.25, -0.5, 0.1)
+
+        camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+        scene.collection.objects.link(camera)
+        camera.location = (3, -4, 2)
+        camera.rotation_euler = (1.1, 0.1, 0.6)
+        light = bpy.data.objects.new("Light", bpy.data.lights.new("Light", 'SPOT'))
+        scene.collection.objects.link(light)
+        light.parent = parent
+        light.location = (1, 0, 2)
+        light.rotation_euler = (0.4, 0.3, 0)
+
+        tip_pose = rig.pose.bones["Tip"]
+        tip_pose.rotation_mode = 'XYZ'
+        for frame, x, angle in ((1, 1, 0.0), (3, 4, 0.8)):
+            parent.location.x = x
+            tip_pose.rotation_euler.x = angle
+            parent.keyframe_insert("location", frame=frame)
+            tip_pose.keyframe_insert("rotation_euler", frame=frame)
+
+    def transform_scene_state(self):
+        def world_positions(name):
+            obj = bpy.data.objects[name]
+            evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            return [evaluated.matrix_world @ vertex.co for vertex in evaluated.data.vertices]
+
+        def world_axes(name):
+            matrix = bpy.data.objects[name].matrix_world
+            return (matrix.translation.copy(),
+                    (matrix.to_3x3() @ Vector((0, 0, -1))).normalized(),
+                    (matrix.to_3x3() @ Vector((0, 1, 0))).normalized())
+
+        state = {}
+        for frame in (1, 2, 3):
+            bpy.context.scene.frame_set(frame)
+            state[frame] = {
+                "positions": {name: world_positions(name) for name in ("Child", "Skin", "Attachment")},
+                "axes": {name: world_axes(name) for name in ("Camera", "Light")},
+            }
+        return state
+
+    def test_axis_conversion_and_scale(self):
+        for bake, scale, forward, up in ((True, 2.0, 'NEGATIVE_Z', 'Y'),
+                                         (False, 2.0, 'X', 'NEGATIVE_Y'),
+                                         (True, 0.5, 'X', 'Z'),
+                                         (True, 1.0, 'Y', 'Z')):
+            with self.subTest(bake_axis_conversion=bake, scale=scale, forward=forward, up=up):
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                self.build_transform_scene()
+                expected = self.transform_scene_state()
+                clip_end = bpy.data.cameras["Camera"].clip_end
+                bpy.context.scene.frame_set(2)
+                self.export(bake_axis_conversion=bake, global_scale=scale,
+                            forward_axis=forward, up_axis=up)
+                self.import_exported(anim_offset=0)
+                self.assertAlmostEqual(bpy.data.cameras["Camera"].clip_end, clip_end * scale, places=3)
+                actual = self.transform_scene_state()
+                for frame, state in expected.items():
+                    for name, positions in state["positions"].items():
+                        for actual_pos, expected_pos in zip(actual[frame]["positions"][name], positions):
+                            self.assertAlmostEqual((actual_pos - expected_pos * scale).length, 0,
+                                                   places=4, msg=f"{name} at frame {frame}")
+                    for name, (location, direction, up_dir) in state["axes"].items():
+                        actual_location, actual_direction, actual_up = actual[frame]["axes"][name]
+                        self.assertAlmostEqual((actual_location - location * scale).length, 0,
+                                               places=4, msg=f"{name} at frame {frame}")
+                        self.assertAlmostEqual((actual_direction - direction).length, 0,
+                                               places=4, msg=f"{name} at frame {frame}")
+                        if name == "Camera":
+                            self.assertAlmostEqual((actual_up - up_dir).length, 0,
+                                                   places=4, msg=f"{name} at frame {frame}")
+
+    def test_axis_conversion_header_and_roots(self):
+        def model_rotation(text, name):
+            block = re.search(r'Model: \d+, "Model::' + name + r'".*?\n\t}', text, re.S).group(0)
+            match = re.search(r'"Lcl Rotation", "Lcl Rotation", "", "A\+?",([^\n]+)', block)
+            return [float(v) for v in match.group(1).split(',')] if match else [0, 0, 0]
+
+        def header_axes(text):
+            return {name: int(re.search(r'"' + name + r'", "int", "Integer", "",(-?\d+)', text).group(1))
+                    for name in ("UpAxis", "UpAxisSign", "FrontAxis", "FrontAxisSign",
+                                 "CoordAxis", "CoordAxisSign")}
+
+        self.empty("Root").rotation_euler.z = math.radians(30)
+        # Same values as the Python exporter's RIGHT_HAND_AXES table.
+        text = self.export(ascii=True)
+        self.assertEqual(header_axes(text), {"UpAxis": 1, "UpAxisSign": 1, "FrontAxis": 2,
+                                             "FrontAxisSign": 1, "CoordAxis": 0, "CoordAxisSign": 1})
+        for value, expected in zip(model_rotation(text, "Root"), (-90, 30, 0)):
+            self.assertAlmostEqual(value, expected, places=4)
+        text = self.export(ascii=True, forward_axis='Y', up_axis='Z')
+        self.assertEqual(header_axes(text), {"UpAxis": 2, "UpAxisSign": 1, "FrontAxis": 1,
+                                             "FrontAxisSign": -1, "CoordAxis": 0, "CoordAxisSign": 1})
+        # Baked: rotation around Blender's up axis becomes rotation around the FBX up axis.
+        text = self.export(ascii=True, bake_axis_conversion=True)
+        for value, expected in zip(model_rotation(text, "Root"), (0, 30, 0)):
+            self.assertAlmostEqual(value, expected, places=4)
+
+    def test_attributeless_nodes_are_null_models(self):
+        # Python's FBX importer only uses "Null" or "Root" models as armature objects.
+        armature = bpy.data.armatures.new("Rig")
+        rig = bpy.data.objects.new("Rig", armature)
+        bpy.context.scene.collection.objects.link(rig)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        armature.edit_bones.new("Bone").tail = (0, 1, 0)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        self.empty("Empty")
+        text = self.export(ascii=True)
+        models = dict(re.findall(r'Model: \d+, "Model::(\w+)", "(\w*)"', text))
+        self.assertEqual(models, {"Rig": "Null", "Empty": "Null", "Bone": "LimbNode"})
 
     def test_mesh_skinned_to_two_armatures(self):
         obj = self.mesh_object("Skin")

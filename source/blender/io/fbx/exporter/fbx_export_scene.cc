@@ -14,6 +14,7 @@
 #include "fbx_export_material.hh"
 #include "fbx_export_mesh.hh"
 #include "fbx_export_skin.hh"
+#include "fbx_export_transform.hh"
 
 #include "BKE_material.hh"
 #include "BKE_mesh.h"
@@ -22,6 +23,7 @@
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 #include "BLI_listbase.hh"
+#include "BLI_math_matrix.hh"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 #include "DNA_key_types.h"
@@ -38,6 +40,15 @@ FbxExportContext::FbxExportContext(Main *bmain,
                                    const FBXExportParams &params)
     : bmain(bmain), depsgraph(depsgraph), params(params)
 {
+  this->axis_rotation = export_axis_rotation(params);
+  const float scale = params.global_scale;
+  this->axis_conversion = math::from_scale<float4x4>(float3(scale)) *
+                          float4x4(this->axis_rotation);
+  if (params.bake_axis_conversion) {
+    this->node_frame = math::invert(this->axis_conversion);
+    this->node_frame_inv = this->axis_conversion;
+    this->attribute_frame = math::from_scale<float4x4>(float3(1.0f / scale));
+  }
   ufbxw_scene_opts options = {};
   options.no_default_anim_stack = !params.export_animation ||
                                   params.animation_mode == eFBXAnimationMode::Actions;
@@ -255,8 +266,17 @@ static void export_mesh_data(FbxExportContext &ctx,
                                                  &ctx.shape_channels.lookup_or_add_default(
                                                      shape_keys) :
                                                  nullptr;
+
+    const FbxGeometryTransform geometry_transform = {ctx.params.global_scale * ctx.axis_rotation,
+                                                     ctx.axis_rotation};
     const FbxExportMesh result = export_mesh(
-        ctx.fbx, mesh, ctx.params, object, evaluated_keys, shape_channels);
+        ctx.fbx,
+        mesh,
+        ctx.params,
+        object,
+        evaluated_keys,
+        shape_channels,
+        ctx.params.bake_axis_conversion ? &geometry_transform : nullptr);
     const Mesh *property_mesh = original_mesh ? DEG_get_evaluated(ctx.depsgraph, original_mesh) :
                                                 mesh;
     export_custom_properties(ctx, result.mesh.id, property_mesh->id);

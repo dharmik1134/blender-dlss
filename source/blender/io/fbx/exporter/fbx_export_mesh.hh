@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "BLI_math_matrix_types.hh"
 #include "BLI_vector.hh"
 #include "ufbx_write.h"
 
@@ -30,12 +31,20 @@ struct FbxExportMesh {
   bool has_shapes;
 };
 
+/* Transform baked into exported geometry. Positions and offsets use the rotation+scale;
+ * directions only the rotation. */
+struct FbxGeometryTransform {
+  float3x3 points;
+  float3x3 directions;
+};
+
 FbxExportMesh export_mesh(ufbxw_scene *fscene,
                           const Mesh *mesh,
                           const FBXExportParams &params,
                           const Object &object,
                           const Key *shape_keys,
-                          Vector<FbxExportShape> *shape_channels);
+                          Vector<FbxExportShape> *shape_channels,
+                          const FbxGeometryTransform *transform);
 
 }  // namespace io::fbx
 }  // namespace blender

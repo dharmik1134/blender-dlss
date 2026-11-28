@@ -7,6 +7,7 @@
  */
 
 #include "fbx_export_skin.hh"
+#include "fbx_export_transform.hh"
 
 #include <algorithm>
 
@@ -179,7 +180,8 @@ void export_skin(const FbxExportContext &ctx,
       ufbxw_set_name(ctx.fbx, cluster.id, bone.bone->name);
 
       /* Bone nodes store the current pose, skinning binds to the rest pose. */
-      const double4x4 bone_bind = armature_matrix * double4x4(float4x4(bone.bone->arm_mat));
+      const double4x4 bone_bind = armature_matrix *
+                                  double4x4(export_bone_rest_matrix(ctx, *bone.bone));
       const ufbxw_matrix link_transform = to_fbx_matrix(bone_bind);
       ufbxw_bind_pose_add_node(ctx.fbx, pose, bone.node, link_transform);
       ufbxw_skin_cluster_set_link_transform(ctx.fbx, cluster, link_transform);

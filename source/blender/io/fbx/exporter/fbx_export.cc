@@ -20,6 +20,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
+#include "BLI_math_vector.hh"
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
 #include "DNA_collection_types.h"
@@ -75,8 +76,19 @@ struct ObjectModeRestore {
   }
 };
 
+/* FBX coordinate axis for a unit axis vector. */
+static ufbxw_coordinate_axis fbx_coordinate_axis(const float3 &axis)
+{
+  const int index = math::dominant_axis(axis);
+  return ufbxw_coordinate_axis(index * 2 + (axis[index] < 0.0f ? 1 : 0));
+}
+
 void exporter_main(bContext *C, const FBXExportParams &params)
 {
+  if (!export_axes_valid(params)) {
+    BKE_report(params.reports, RPT_ERROR, "FBX Export: Forward and Up axes must be different");
+    return;
+  }
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   using DepsgraphPtr = std::unique_ptr<Depsgraph, decltype(&DEG_graph_free)>;
@@ -100,11 +112,12 @@ void exporter_main(bContext *C, const FBXExportParams &params)
     BKE_report(params.reports, RPT_ERROR, "FBX Export: Could not allocate the FBX scene");
     return;
   }
-  /* Geometry is in Blender coordinates. FBX expresses units in centimeters. */
+  /* Blender's right (+X), up (+Z) and front (-Y) axes, in exported space. */
   ufbxw_scene_set_coordinate_axes(ctx.fbx,
-                                  {UFBXW_COORDINATE_AXIS_POSITIVE_X,
-                                   UFBXW_COORDINATE_AXIS_POSITIVE_Z,
-                                   UFBXW_COORDINATE_AXIS_NEGATIVE_Y});
+                                  {fbx_coordinate_axis(ctx.axis_rotation.x_axis()),
+                                   fbx_coordinate_axis(ctx.axis_rotation.z_axis()),
+                                   fbx_coordinate_axis(-ctx.axis_rotation.y_axis())});
+  /* FBX expresses units in centimeters. */
   ufbxw_scene_set_unit_scale_factor(ctx.fbx, 100.0 * scene->unit.scale_length);
 
   FbxHierarchyIterator iterator(ctx);

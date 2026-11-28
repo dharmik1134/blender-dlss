@@ -16,7 +16,15 @@ struct bPose;
 
 namespace blender::io::fbx {
 
+/* Whether the forward and up axes are different, so that they define a coordinate system. */
+bool export_axes_valid(const FBXExportParams &params);
+/* Rotation from Blender space to the chosen forward and up axes. */
+float3x3 export_axis_rotation(const FBXExportParams &params);
+
+/* World matrix of a node in Blender space, oriented for FBX camera and light conventions. */
 float4x4 export_node_matrix(const FbxExportNode &record);
+/* World matrix of a node in exported space. */
+float4x4 export_world_matrix(const FbxExportContext &ctx, const FbxExportNode &record);
 
 struct FbxNodeTransform {
   float3 translation;
@@ -27,7 +35,11 @@ struct FbxNodeTransform {
 float4x4 export_local_matrix(const FbxExportContext &ctx,
                              const FbxExportNode &record,
                              ufbxw_node *r_parent = nullptr);
-float4x4 export_bone_local_matrix(const Bone &bone, const bPose *pose);
+float4x4 export_bone_local_matrix(const FbxExportContext &ctx,
+                                  const Bone &bone,
+                                  const bPose *pose);
+/* Rest matrix of a bone relative to its armature, in exported space. */
+float4x4 export_bone_rest_matrix(const FbxExportContext &ctx, const Bone &bone);
 FbxNodeTransform decompose_transform(const float4x4 &local,
                                      const float3 *previous_rotation = nullptr);
 

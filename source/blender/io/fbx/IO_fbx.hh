@@ -82,6 +82,12 @@ struct FBXExportParams {
   bool selected_objects_only = false;
   bool visible_objects_only = true;
   bool export_custom_properties = true;
+
+  eIOAxis forward_axis = IO_AXIS_NEGATIVE_Z;
+  eIOAxis up_axis = IO_AXIS_Y;
+  float global_scale = 1.0f;
+  bool bake_axis_conversion = false;
+
   bool export_animation = true;
   eFBXAnimationMode animation_mode = eFBXAnimationMode::Scene;
   bool animation_slide_to_zero = true; /* Actions mode only. */
@@ -108,6 +114,11 @@ struct FBXExportParams {
                   Visible Only      ON      Note: USD/Alembic has removed it in 7c75651b, should we keep it?
                   Custom Properties ON      Matches USD and Alembic
     Evaluation    [Render, *Viewport*]      Defaults to Viewport since Python exporter was always viewport
+  Transform: [expanded]
+    Scale         1.00
+    Forward       -Z
+    Up            Y
+                  Bake Axis Conversion OFF
   Geometry: [expanded]
     Smoothing     Normals Only [Face, Edge, Smoothing Groups]
                   Apply Modifiers   ON
