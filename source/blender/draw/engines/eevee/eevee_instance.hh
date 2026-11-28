@@ -195,7 +195,7 @@ class Instance : public DrawEngine {
 
   /** Debug mode from debug value. */
   eDebugMode debug_mode = eDebugMode::DEBUG_NONE;
-  /** Pick lights per pixel. Debug only for now. */
+  /** Shade only the lights picked by light sampling. Debug only for now. */
   bool use_light_sampling = false;
 
  public:

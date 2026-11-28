@@ -251,7 +251,6 @@ void Instance::init(const int2 &output_res,
 
   /* `debug_mode` isn't set for final render. */
   use_light_sampling = G.debug_value == int(eDebugMode::DEBUG_LIGHT_SAMPLES);
-  /* Shaders of the deferred light evaluation. */
   const ShaderGroups light_shaders = DEFERRED_LIGHTING_SHADERS |
                                      (use_light_sampling ? DEFERRED_LIGHTING_SAMPLED_SHADERS :
                                                            ShaderGroups::NONE);

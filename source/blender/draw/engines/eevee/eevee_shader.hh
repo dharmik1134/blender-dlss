@@ -205,7 +205,6 @@ enum ShaderGroups : uint32_t {
   WORLD_SHADERS = 1 << 19,
   MATERIAL_SHADERS = 1 << 20,
   VOLUME_PROBE_SHADERS = 1 << 21,
-  /* Debug only for now. */
   DEFERRED_LIGHTING_SAMPLED_SHADERS = 1 << 22,
 };
 ENUM_OPERATORS(ShaderGroups)

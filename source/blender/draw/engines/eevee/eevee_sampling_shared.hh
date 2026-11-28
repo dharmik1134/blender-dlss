@@ -52,7 +52,6 @@ enum eSamplingDimension : uint32_t {
   SAMPLING_FILM_U = 32u,
   SAMPLING_PANORAMIC_U = 33u,
   SAMPLING_PANORAMIC_V = 34u,
-  SAMPLING_LIGHT_SELECT = 35u,
 };
 
 /**

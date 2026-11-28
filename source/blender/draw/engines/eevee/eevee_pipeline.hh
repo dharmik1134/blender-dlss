@@ -396,7 +396,6 @@ class DeferredLayer : DeferredLayerBase {
   RayTraceResult indirect_result_;
 
   bool use_split_radiance_ = true;
-  /* Debug only for now. */
   bool use_light_sampling_ = false;
   /* Output radiance from the combine shader instead of copy. Allow passing unclamped result. */
   bool use_feedback_output_ = false;

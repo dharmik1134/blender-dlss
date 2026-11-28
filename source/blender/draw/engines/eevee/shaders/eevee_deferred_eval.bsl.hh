@@ -176,8 +176,7 @@ void light_eval_frag([[resource_table]] LightEval &srt,
 
   light::LightSampleList light_samples = {};
   if (srt.use_light_sampling) [[static_branch]] {
-    float noise = util_tx.fetch(frag_co.xy, UTIL_BLUE_NOISE_LAYER).a;
-    float rand = fract(noise + sampling.rng_1D_get(SAMPLING_LIGHT_SELECT));
+    float rand = random::pcg(float3(frag_co.xy, sampling.rng_1D_get(SAMPLING_LENS_U)));
     /* Transmission overwrites stack.cl[0] reflected light, except for SSS which adds both. */
     const bool use_reflection_0 = !srt.use_transmission ||
                                   gbuf.layer[0].type == CLOSURE_BSSRDF_BURLEY_ID;
