@@ -89,7 +89,6 @@ set(SRC
   DEG_depsgraph.hh
   DEG_depsgraph_build.hh
   DEG_depsgraph_debug.hh
-  DEG_depsgraph_eval_epoch.hh
   DEG_depsgraph_light_linking.hh
   DEG_depsgraph_physics.hh
   DEG_depsgraph_query.hh

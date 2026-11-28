@@ -40,7 +40,7 @@
 #include "BKE_pointcloud.hh"
 #include "BKE_type_conversions.hh"
 
-#include "DEG_depsgraph_eval_epoch.hh"
+#include "DEG_depsgraph.hh"
 
 #include "FN_field_evaluation.hh"
 
@@ -1057,7 +1057,7 @@ class InputBufferCache {
       return upload_values(values, type_info);
     }
     const Key key{&sharing_info, values.data(), &values.type(), values.size()};
-    const uint64_t eval_epoch = DEG_active_eval_epoch();
+    const uint64_t eval_epoch = DEG_get_active_eval_epoch();
     const int64_t sharing_version = sharing_info.version();
 
     bool have_values_hash = false;
@@ -1100,7 +1100,9 @@ class InputBufferCache {
           if (const std::unique_ptr<Entry> *entry_ptr = entries_.lookup_ptr(key)) {
             Entry &entry = **entry_ptr;
             if (entry.buffer == candidate_buffer) {
-              if (eval_epoch != 0 && entry.sharing_version == sharing_version) {
+              if (eval_epoch != 0 && entry.sharing_version == sharing_version &&
+                  DEG_get_active_eval_epoch() == eval_epoch)
+              {
                 entry.verified_eval_epoch.store(eval_epoch, std::memory_order_release);
               }
               entry.last_use.store(use_count_.fetch_add(1, std::memory_order_relaxed) + 1,
@@ -1113,16 +1115,9 @@ class InputBufferCache {
         }
       }
 
-      /* Phase 3: Compute hash if needed for a new/updated entry, outside the lock. */
-      const bool need_hash_for_insert = key_exists || eval_epoch == 0 ||
-                                        sharing_info.strong_users() > 1;
-      if (need_hash_for_insert && !have_values_hash) {
-        values_hash = hash_input_values(values.data(), size_t(values.size_in_bytes()));
-        have_values_hash = true;
-      }
-
-      /* Claim exclusive upload ownership for this key so concurrent misses on the same key wait,
-       * while distinct keys upload in parallel. */
+      /* Phase 3: Claim exclusive upload ownership for this key before hashing on a cold miss, so
+       * concurrent misses on the same key wait and reuse the result while distinct keys upload in
+       * parallel. */
       {
         std::unique_lock lock(mutex_);
         if (in_flight_.contains(key)) {
@@ -1143,7 +1138,7 @@ class InputBufferCache {
           if (entry.has_hash && have_values_hash && XXH128_isEqual(entry.values_hash, values_hash))
           {
             entry.sharing_version = sharing_version;
-            if (eval_epoch != 0) {
+            if (eval_epoch != 0 && DEG_get_active_eval_epoch() == eval_epoch) {
               entry.verified_eval_epoch.store(eval_epoch, std::memory_order_release);
             }
             entry.last_use.store(use_count_.fetch_add(1, std::memory_order_relaxed) + 1,
@@ -1151,25 +1146,62 @@ class InputBufferCache {
             CLOG_DEBUG(&LOG, "Reusing %d uploaded values", int(values.size()));
             return entry.buffer;
           }
+          key_exists = true;
+        }
+        else {
+          key_exists = false;
         }
         in_flight_.add_new(key);
       }
 
-      /* Upload outside the lock so other worker contexts can read and upload concurrently. */
+      struct InFlightGuard {
+        InputBufferCache &cache;
+        const Key &key;
+        bool active = true;
+
+        void release_locked()
+        {
+          if (active) {
+            cache.in_flight_.remove(key);
+            cache.in_flight_cv_.notify_all();
+            active = false;
+          }
+        }
+
+        ~InFlightGuard()
+        {
+          if (active) {
+            std::unique_lock lock(cache.mutex_);
+            cache.in_flight_.remove(key);
+            cache.in_flight_cv_.notify_all();
+          }
+        }
+      };
+      InFlightGuard in_flight_guard{*this, key};
+
+      /* Hash (if needed) and upload outside the lock so other worker contexts can read and upload
+       * concurrently. */
+      const bool need_hash_for_insert = key_exists || eval_epoch == 0 ||
+                                        sharing_info.strong_users() > 1;
+      if (need_hash_for_insert && !have_values_hash) {
+        values_hash = hash_input_values(values.data(), size_t(values.size_in_bytes()));
+        have_values_hash = true;
+      }
+
       std::shared_ptr<gpu::VertBuf> buffer = upload_values(values, type_info);
       if (buffer) {
         GPU_flush();
       }
 
+      Vector<std::shared_ptr<gpu::VertBuf>> evicted;
       {
         std::unique_lock lock(mutex_);
-        in_flight_.remove(key);
-        in_flight_cv_.notify_all();
+        in_flight_guard.release_locked();
         if (!buffer) {
           return nullptr;
         }
         if (entries_.contains(key)) {
-          this->remove_locked(key);
+          this->remove_locked(key, evicted);
         }
         sharing_info.add_weak_user();
         auto entry = std::make_unique<Entry>();
@@ -1177,7 +1209,11 @@ class InputBufferCache {
         entry->values_hash = values_hash;
         entry->has_hash = have_values_hash;
         entry->sharing_version = sharing_version;
-        entry->verified_eval_epoch.store(eval_epoch, std::memory_order_relaxed);
+        const uint64_t stamped_epoch = (eval_epoch != 0 &&
+                                        DEG_get_active_eval_epoch() == eval_epoch) ?
+                                           eval_epoch :
+                                           0;
+        entry->verified_eval_epoch.store(stamped_epoch, std::memory_order_relaxed);
         entry->last_use.store(use_count_.fetch_add(1, std::memory_order_relaxed) + 1,
                               std::memory_order_relaxed);
         entry->buffer_size_in_bytes = buffer_size_in_bytes;
@@ -1185,9 +1221,10 @@ class InputBufferCache {
         size_in_bytes_ += buffer_size_in_bytes;
         /* Free unused buffers after allocating the new one, which lets the allocator reuse memory
          * blocks instead of releasing and allocating them again. */
-        this->remove_expired_locked();
-        this->remove_least_recently_used_locked(key);
+        this->remove_expired_locked(evicted);
+        this->remove_least_recently_used_locked(key, evicted);
       }
+      evicted.clear();
       return buffer;
     }
   }
@@ -1195,35 +1232,43 @@ class InputBufferCache {
   /** Free all buffers, while a GPU context is active. */
   void clear()
   {
-    std::unique_lock lock(mutex_);
-    for (const Key &key : entries_.keys()) {
-      key.sharing_info->remove_weak_user_and_delete_if_last();
+    Vector<std::shared_ptr<gpu::VertBuf>> to_free;
+    {
+      std::unique_lock lock(mutex_);
+      for (const auto item : entries_.items()) {
+        item.key.sharing_info->remove_weak_user_and_delete_if_last();
+        to_free.append(std::move(item.value->buffer));
+      }
+      entries_.clear();
+      size_in_bytes_ = 0;
     }
-    entries_.clear();
-    size_in_bytes_ = 0;
+    to_free.clear();
   }
 
  private:
-  void remove_locked(const Key &key)
+  void remove_locked(const Key &key, Vector<std::shared_ptr<gpu::VertBuf>> &r_evicted)
   {
     const std::unique_ptr<Entry> entry = entries_.pop(key);
     size_in_bytes_ -= entry->buffer_size_in_bytes;
+    r_evicted.append(std::move(entry->buffer));
     key.sharing_info->remove_weak_user_and_delete_if_last();
   }
 
-  void remove_expired_locked()
+  void remove_expired_locked(Vector<std::shared_ptr<gpu::VertBuf>> &r_evicted)
   {
     entries_.remove_if([&](const auto item) {
       if (!item.key.sharing_info->is_expired()) {
         return false;
       }
       size_in_bytes_ -= item.value->buffer_size_in_bytes;
+      r_evicted.append(std::move(item.value->buffer));
       item.key.sharing_info->remove_weak_user_and_delete_if_last();
       return true;
     });
   }
 
-  void remove_least_recently_used_locked(const Key &key_to_keep)
+  void remove_least_recently_used_locked(const Key &key_to_keep,
+                                         Vector<std::shared_ptr<gpu::VertBuf>> &r_evicted)
   {
     while (size_in_bytes_ > max_size_in_bytes) {
       const Key *oldest = nullptr;
@@ -1238,7 +1283,7 @@ class InputBufferCache {
       if (!oldest) {
         break;
       }
-      this->remove_locked(Key(*oldest));
+      this->remove_locked(Key(*oldest), r_evicted);
     }
   }
 };

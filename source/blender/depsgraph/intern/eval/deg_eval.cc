@@ -15,6 +15,7 @@
 
 #include "BLI_function_ref.hh"
 #include "BLI_gsqueue.hh"
+#include "BLI_mutex.hh"
 #include "BLI_task_c.hh"
 #include "BLI_time.hh"
 
@@ -25,7 +26,6 @@
 #include "DNA_scene_types.h"
 
 #include "DEG_depsgraph.hh"
-#include "DEG_depsgraph_eval_epoch.hh"
 #include "DEG_depsgraph_query.hh"
 
 #ifdef WITH_PYTHON
@@ -419,10 +419,11 @@ TaskPool *deg_evaluate_task_pool_create(DepsgraphEvalState *state)
 
 namespace blender {
 
+static Mutex g_deg_active_eval_mutex;
+static int g_deg_active_eval_depth = 0;
 static std::atomic<uint64_t> g_deg_active_eval_epoch = 0;
-static std::atomic<int> g_deg_active_eval_depth = 0;
 
-uint64_t DEG_active_eval_epoch()
+uint64_t DEG_get_active_eval_epoch()
 {
   return g_deg_active_eval_epoch.load(std::memory_order_acquire);
 }
@@ -452,7 +453,8 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
   struct ActiveEvalEpochGuard {
     explicit ActiveEvalEpochGuard(const uint64_t update_count)
     {
-      if (g_deg_active_eval_depth.fetch_add(1, std::memory_order_acq_rel) == 0) {
+      std::scoped_lock lock(g_deg_active_eval_mutex);
+      if (++g_deg_active_eval_depth == 1) {
         g_deg_active_eval_epoch.store(update_count, std::memory_order_release);
       }
       else {
@@ -462,7 +464,8 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
 
     ~ActiveEvalEpochGuard()
     {
-      if (g_deg_active_eval_depth.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+      std::scoped_lock lock(g_deg_active_eval_mutex);
+      if (--g_deg_active_eval_depth == 0) {
         g_deg_active_eval_epoch.store(0, std::memory_order_release);
       }
     }

@@ -240,6 +240,12 @@ void DEG_make_inactive(Depsgraph *depsgraph);
 uint64_t DEG_get_update_count(const Depsgraph *depsgraph);
 
 /**
+ * Returns the unique monotonic evaluation epoch while a single top-level depsgraph evaluation is
+ * active, or 0 outside depsgraph evaluation (or when evaluations are nested/concurrent).
+ */
+uint64_t DEG_get_active_eval_epoch();
+
+/**
  * Disable the visibility optimization making it so IDs which affect hidden objects or disabled
  * modifiers are still evaluated.
  *
