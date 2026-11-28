@@ -294,6 +294,7 @@ static const Map<const mf::MultiFunction *, LinkGPUFn> &static_functions_gpu()
     add_compare_gpu_functions(builder);
     add_boolean_math_gpu_functions(builder);
     add_integer_math_gpu_functions(builder);
+    add_random_value_gpu_functions(builder);
     add_separate_color_gpu_functions(builder);
     add_combine_color_gpu_functions(builder);
     add_switch_gpu_functions(builder);

@@ -8,6 +8,7 @@
 #include "node_function_util.hh"
 #include "node_shader_util.hh"
 
+#include "NOD_multi_function_gpu.hh"
 #include "NOD_socket_search_link.hh"
 
 #include "UI_interface_layout.hh"
@@ -131,11 +132,8 @@ static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
   }
 }
 
-static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
+static const mf::MultiFunction *get_random_value_multi_function(const eCustomDataType data_type)
 {
-  const NodeRandomValue &storage = node_storage(builder.node());
-  const eCustomDataType data_type = eCustomDataType(storage.data_type);
-
   switch (data_type) {
     case CD_PROP_FLOAT3: {
       static auto fn = mf::build::SI4_SO<float3, float3, int, int, float3>(
@@ -147,8 +145,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
             return float3(x, y, z) * (max_value - min_value) + min_value;
           },
           mf::build::exec_presets::SomeSpanOrSingle<2>());
-      builder.set_matching_fn(fn);
-      break;
+      return &fn;
     }
     case CD_PROP_FLOAT: {
       static auto fn = mf::build::SI4_SO<float, float, int, int, float>(
@@ -158,8 +155,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
             return value * (max_value - min_value) + min_value;
           },
           mf::build::exec_presets::SomeSpanOrSingle<2>());
-      builder.set_matching_fn(fn);
-      break;
+      return &fn;
     }
     case CD_PROP_INT32: {
       static auto fn = mf::build::SI4_SO<int, int, int, int, int>(
@@ -180,8 +176,7 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
             return int(uint32_t(min_value) + modulo_result);
           },
           mf::build::exec_presets::SomeSpanOrSingle<2>());
-      builder.set_matching_fn(fn);
-      break;
+      return &fn;
     }
     case CD_PROP_BOOL: {
       static auto fn = mf::build::SI3_SO<float, int, int, bool>(
@@ -190,13 +185,22 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
             return noise::hash_to_float(id, seed) <= probability;
           },
           mf::build::exec_presets::SomeSpanOrSingle<1>());
-      builder.set_matching_fn(fn);
-      break;
+      return &fn;
     }
     default: {
       BLI_assert_unreachable();
-      break;
+      return nullptr;
     }
+  }
+}
+
+static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
+{
+  const NodeRandomValue &storage = node_storage(builder.node());
+  const mf::MultiFunction *fn = get_random_value_multi_function(
+      eCustomDataType(storage.data_type));
+  if (fn != nullptr) {
+    builder.set_matching_fn(fn);
   }
 }
 
@@ -257,3 +261,48 @@ static void node_register()
 NOD_REGISTER_NODE(node_register)
 
 }  // namespace blender::nodes::node_fn_random_value_cc
+
+namespace blender::nodes::gpu_field {
+
+void add_random_value_gpu_functions(StaticFunctionsGPUBuilder &builder)
+{
+  using namespace node_fn_random_value_cc;
+
+  builder.add(*get_random_value_multi_function(CD_PROP_FLOAT3),
+              ShaderFunctionCall{"random_value_vector",
+                                 {
+                                     ShaderFunctionCall::parameter(0, GPU_VEC3),
+                                     ShaderFunctionCall::parameter(1, GPU_VEC3),
+                                     ShaderFunctionCall::parameter(2, GPU_INT),
+                                     ShaderFunctionCall::parameter(3, GPU_INT),
+                                 },
+                                 {{GPU_VEC3, 0}}});
+  builder.add(*get_random_value_multi_function(CD_PROP_FLOAT),
+              ShaderFunctionCall{"random_value_float",
+                                 {
+                                     ShaderFunctionCall::parameter(0, GPU_FLOAT),
+                                     ShaderFunctionCall::parameter(1, GPU_FLOAT),
+                                     ShaderFunctionCall::parameter(2, GPU_INT),
+                                     ShaderFunctionCall::parameter(3, GPU_INT),
+                                 },
+                                 {{GPU_FLOAT, 0}}});
+  builder.add(*get_random_value_multi_function(CD_PROP_INT32),
+              ShaderFunctionCall{"random_value_int",
+                                 {
+                                     ShaderFunctionCall::parameter(0, GPU_INT),
+                                     ShaderFunctionCall::parameter(1, GPU_INT),
+                                     ShaderFunctionCall::parameter(2, GPU_INT),
+                                     ShaderFunctionCall::parameter(3, GPU_INT),
+                                 },
+                                 {{GPU_INT, 0}}});
+  builder.add(*get_random_value_multi_function(CD_PROP_BOOL),
+              ShaderFunctionCall{"random_value_bool",
+                                 {
+                                     ShaderFunctionCall::parameter(0, GPU_FLOAT),
+                                     ShaderFunctionCall::parameter(1, GPU_INT),
+                                     ShaderFunctionCall::parameter(2, GPU_INT),
+                                 },
+                                 {{GPU_BOOL, 0}}});
+}
+
+}  // namespace blender::nodes::gpu_field
