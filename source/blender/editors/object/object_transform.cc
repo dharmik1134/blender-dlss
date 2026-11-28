@@ -1312,15 +1312,56 @@ static void origin_set_offset_object_location(
 }
 
 /**
- * Edit-mode only: move the origin of each mesh object in edit mode to the center of its selected
- * elements (a single selected vertex, the midpoint of an edge, the center of a face...).
- * The center is calculated from the selected vertices, using either their median or the center of
- * their bounds depending on \a around.
+ * Calculate the center of the vertices of \a bm in object space, using either their median or the
+ * center of their bounds depending on \a around. When \a only_selected is set, only selected
+ * (visible) vertices are used.
  */
-static wmOperatorStatus object_origin_set_to_selection_exec(bContext *C,
-                                                            wmOperator *op,
-                                                            const int around)
+static std::optional<float3> edit_mesh_vertex_center(BMesh *bm,
+                                                     const bool only_selected,
+                                                     const int around)
 {
+  BMVert *eve;
+  BMIter iter;
+  int tot = 0;
+  float3 sum(0.0f);
+  float3 min, max;
+  INIT_MINMAX(min, max);
+  BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
+    if (only_selected &&
+        (!BM_elem_flag_test(eve, BM_ELEM_SELECT) || BM_elem_flag_test(eve, BM_ELEM_HIDDEN)))
+    {
+      continue;
+    }
+    if (around == V3D_AROUND_CENTER_BOUNDS) {
+      minmax_v3v3_v3(min, max, eve->co);
+    }
+    else {
+      sum += float3(eve->co);
+    }
+    tot++;
+  }
+  if (tot == 0) {
+    return std::nullopt;
+  }
+  if (around == V3D_AROUND_CENTER_BOUNDS) {
+    return math::midpoint(min, max);
+  }
+  return sum / float(tot);
+}
+
+/**
+ * Edit-mode version of Set Origin for meshes, supporting #ORIGIN_TO_SELECTION,
+ * #ORIGIN_TO_GEOMETRY and #ORIGIN_TO_CURSOR. Operates on all mesh objects in edit-mode, each
+ * object's origin being calculated from its own geometry. The geometry is moved so it stays in
+ * place in world space, and the user stays in edit-mode.
+ */
+static wmOperatorStatus object_origin_set_edit_mesh_exec(bContext *C,
+                                                         wmOperator *op,
+                                                         const int centermode,
+                                                         const int around)
+{
+  BLI_assert(ELEM(centermode, ORIGIN_TO_SELECTION, ORIGIN_TO_GEOMETRY, ORIGIN_TO_CURSOR));
+
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
@@ -1329,16 +1370,15 @@ static wmOperatorStatus object_origin_set_to_selection_exec(bContext *C,
   const Vector<Object *> objects = BKE_view_layer_array_from_objects_in_edit_mode_unique_data(
       *bmain, scene, view_layer, CTX_wm_view3d(C));
 
-  int tot_change = 0, tot_lib_error = 0;
+  int tot_change = 0, tot_unchanged = 0, tot_lib_error = 0;
   bool reported_unsupported = false;
 
   for (Object *obedit : objects) {
     if (obedit->type != OB_MESH) {
       if (!reported_unsupported) {
         reported_unsupported = true;
-        BKE_report(op->reports,
-                   RPT_INFO,
-                   "Origin to Selection is only supported for mesh objects in edit mode");
+        BKE_report(
+            op->reports, RPT_INFO, "Set Origin in edit mode is only supported for mesh objects");
       }
       continue;
     }
@@ -1348,60 +1388,47 @@ static wmOperatorStatus object_origin_set_to_selection_exec(bContext *C,
       continue;
     }
 
-    EditMesh *em = BKE_editmesh_from_object(obedit);
-    BMesh *bm = em->bm;
-    if (bm->totvertsel == 0) {
+    BMesh *bm = BKE_editmesh_from_object(obedit)->bm;
+
+    /* The new origin in object space. */
+    std::optional<float3> cent;
+    switch (centermode) {
+      case ORIGIN_TO_SELECTION:
+        if (bm->totvertsel != 0) {
+          cent = edit_mesh_vertex_center(bm, true, around);
+        }
+        break;
+      case ORIGIN_TO_GEOMETRY:
+        cent = edit_mesh_vertex_center(bm, false, around);
+        break;
+      case ORIGIN_TO_CURSOR:
+        cent = math::transform_point(math::invert(obedit->object_to_world()),
+                                     float3(scene->cursor.location));
+        break;
+    }
+
+    if (!cent) {
+      /* Nothing selected or no geometry. */
+      continue;
+    }
+    if (math::is_zero(*cent)) {
+      /* The origin is already there. */
+      tot_unchanged++;
       continue;
     }
 
-    /* Calculate the center of the selection in object space. */
-    float3 cent(0.0f);
-    {
-      BMVert *eve;
-      BMIter iter;
-      int tot = 0;
-      float3 min, max;
-      INIT_MINMAX(min, max);
-      BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
-        if (!BM_elem_flag_test(eve, BM_ELEM_SELECT) || BM_elem_flag_test(eve, BM_ELEM_HIDDEN)) {
-          continue;
-        }
-        if (around == V3D_AROUND_CENTER_BOUNDS) {
-          minmax_v3v3_v3(min, max, eve->co);
-        }
-        else {
-          cent += float3(eve->co);
-        }
-        tot++;
-      }
-      if (tot == 0) {
-        continue;
-      }
-      if (around == V3D_AROUND_CENTER_BOUNDS) {
-        cent = math::midpoint(min, max);
-      }
-      else {
-        cent /= float(tot);
-      }
-    }
-
-    if (math::is_zero(cent)) {
-      /* The origin is already at the selection. */
-      continue;
-    }
-
-    /* Move the geometry so the selection center lies at the object origin. Shape-key layers are
+    /* Move the geometry so the new center lies at the object origin. Shape-key layers are
      * translated too, so all shapes stay consistent when leaving edit-mode. */
     {
       const int shape_layers_num = CustomData_number_of_layers(&bm->vdata, CD_SHAPEKEY);
       BMVert *eve;
       BMIter iter;
       BM_ITER_MESH (eve, &iter, bm, BM_VERTS_OF_MESH) {
-        sub_v3_v3(eve->co, cent);
+        sub_v3_v3(eve->co, *cent);
         for (int i = 0; i < shape_layers_num; i++) {
           const int cd_offset = CustomData_get_n_offset(&bm->vdata, CD_SHAPEKEY, i);
           float *co = static_cast<float *>(BM_ELEM_CD_GET_VOID_P(eve, cd_offset));
-          sub_v3_v3(co, cent);
+          sub_v3_v3(co, *cent);
         }
       }
     }
@@ -1421,7 +1448,7 @@ static wmOperatorStatus object_origin_set_to_selection_exec(bContext *C,
       if (&ob != obedit && BKE_view_layer_base_find(view_layer, &ob) == nullptr) {
         continue;
       }
-      origin_set_offset_object_location(bmain, depsgraph, scene, &ob, cent);
+      origin_set_offset_object_location(bmain, depsgraph, scene, &ob, *cent);
     }
     tot_change++;
   }
@@ -1432,7 +1459,9 @@ static wmOperatorStatus object_origin_set_to_selection_exec(bContext *C,
   }
 
   if (tot_change == 0) {
-    if (tot_lib_error == 0 && !reported_unsupported) {
+    if (tot_lib_error == 0 && tot_unchanged == 0 && !reported_unsupported &&
+        centermode == ORIGIN_TO_SELECTION)
+    {
       BKE_report(op->reports, RPT_WARNING, "No selected vertices to set the origin to");
     }
     return OPERATOR_CANCELLED;
@@ -1456,13 +1485,16 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
   /* keep track of what is changed */
   int tot_change = 0, tot_lib_error = 0, tot_multiuser_arm_error = 0;
 
-  if (centermode == ORIGIN_TO_SELECTION) {
-    if (obedit == nullptr) {
-      BKE_report(op->reports, RPT_ERROR, "Origin to Selection is only available in edit mode");
-      return OPERATOR_CANCELLED;
-    }
+  if (centermode == ORIGIN_TO_SELECTION && obedit == nullptr) {
+    BKE_report(op->reports, RPT_ERROR, "Origin to Selection is only available in edit mode");
+    return OPERATOR_CANCELLED;
   }
-  else if (obedit && centermode != GEOMETRY_TO_ORIGIN) {
+  if (obedit && !ELEM(centermode,
+                      GEOMETRY_TO_ORIGIN,
+                      ORIGIN_TO_SELECTION,
+                      ORIGIN_TO_GEOMETRY,
+                      ORIGIN_TO_CURSOR))
+  {
     BKE_report(op->reports, RPT_ERROR, "Operation cannot be performed in edit mode");
     return OPERATOR_CANCELLED;
   }
@@ -1484,8 +1516,8 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
     }
   }
 
-  if (centermode == ORIGIN_TO_SELECTION) {
-    return object_origin_set_to_selection_exec(C, op, around);
+  if (obedit && ELEM(centermode, ORIGIN_TO_SELECTION, ORIGIN_TO_GEOMETRY, ORIGIN_TO_CURSOR)) {
+    return object_origin_set_edit_mesh_exec(C, op, centermode, around);
   }
 
   zero_v3(cent);
@@ -2084,6 +2116,8 @@ static const EnumPropertyItem *object_origin_set_type_itemf(bContext *C,
   if (CTX_data_edit_object(C)) {
     /* Only the modes supported in edit-mode. */
     RNA_enum_items_add_value(&items, &totitem, prop_set_center_types, GEOMETRY_TO_ORIGIN);
+    RNA_enum_items_add_value(&items, &totitem, prop_set_center_types, ORIGIN_TO_GEOMETRY);
+    RNA_enum_items_add_value(&items, &totitem, prop_set_center_types, ORIGIN_TO_CURSOR);
     RNA_enum_items_add_value(&items, &totitem, prop_set_center_types, ORIGIN_TO_SELECTION);
   }
   else {

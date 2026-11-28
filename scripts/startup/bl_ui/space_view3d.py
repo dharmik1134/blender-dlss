@@ -4808,6 +4808,10 @@ class VIEW3D_MT_edit_mesh_context_menu(Menu):
 
             col.separator()
 
+            col.operator("object.origin_set", text="Set Origin to Selection").type = 'ORIGIN_SELECTION'
+
+            col.separator()
+
             # Removal Operators
             if selected_verts_len > 1:
                 col.menu("VIEW3D_MT_edit_mesh_merge", text="Merge Vertices")
@@ -4881,6 +4885,10 @@ class VIEW3D_MT_edit_mesh_context_menu(Menu):
 
             col.separator()
 
+            col.operator("object.origin_set", text="Set Origin to Selection").type = 'ORIGIN_SELECTION'
+
+            col.separator()
+
             # Removal Operators
             col.operator("mesh.unsubdivide")
             col.operator("mesh.split")
@@ -4925,6 +4933,10 @@ class VIEW3D_MT_edit_mesh_context_menu(Menu):
 
             col.operator("mesh.faces_shade_smooth")
             col.operator("mesh.faces_shade_flat")
+
+            col.separator()
+
+            col.operator("object.origin_set", text="Set Origin to Selection").type = 'ORIGIN_SELECTION'
 
             col.separator()
 
