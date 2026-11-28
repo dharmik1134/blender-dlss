@@ -41,7 +41,11 @@ void VKDiscardPool::move_data(VKDiscardPool &src_pool, TimelineValue timeline)
   pipelines_.extend(std::move(src_pool.pipelines_));
   pipeline_layouts_.extend(std::move(src_pool.pipeline_layouts_));
   descriptor_pools_.extend(std::move(src_pool.descriptor_pools_));
-  staging_buffers_.extend(std::move(src_pool.staging_buffers_));
+  if (!src_pool.staging_buffers_.is_empty()) {
+    staging_buffers_.extend(std::move(src_pool.staging_buffers_));
+    has_staging_buffers_.store(true, std::memory_order_release);
+    src_pool.has_staging_buffers_.store(false, std::memory_order_release);
+  }
   swapchain_images_.extend(std::move(src_pool.swapchain_images_));
   acceleration_structures_.extend(std::move(src_pool.acceleration_structures_));
 }
@@ -130,6 +134,7 @@ void VKDiscardPool::discard_staging_buffer_for_reuse(const VKStagingBufferEntry 
 {
   std::scoped_lock mutex(mutex_);
   staging_buffers_.append_timeline(timeline_, staging_buffer);
+  has_staging_buffers_.store(true, std::memory_order_release);
 }
 
 void VKDiscardPool::discard_acceleration_structure(
@@ -158,7 +163,6 @@ void VKDiscardPool::destroy_discarded_resources(VKDevice &device, TimelineValue 
     image_views_.remove_old(current_timeline, [&](VkImageView vk_image_view) {
       device.functions.vkDestroyImageView(device.vk_handle(), vk_image_view, nullptr);
     });
-
     allocations_.remove_old(current_timeline, [&](VmaAllocation vma_allocation) {
       vmaFreeMemory(device.mem_allocator_get(), vma_allocation);
     });
@@ -197,6 +201,9 @@ void VKDiscardPool::destroy_discarded_resources(VKDevice &device, TimelineValue 
     staging_buffers_.remove_old(current_timeline, [&](const VKStagingBufferEntry &entry) {
       recycled_staging.append(entry);
     });
+    if (staging_buffers_.is_empty()) {
+      has_staging_buffers_.store(false, std::memory_order_release);
+    }
 
     acceleration_structures_.remove_old(
         current_timeline, [&](VkAccelerationStructureKHR vk_acceleration_structure) {
@@ -211,7 +218,6 @@ void VKDiscardPool::destroy_discarded_resources(VKDevice &device, TimelineValue 
     device.staging_buffers.recycle(device, entry);
   }
 }
-
 void VKDiscardPool::recycle_completed_staging_buffers(VKDevice &device,
                                                       TimelineValue current_timeline)
 {
@@ -221,6 +227,9 @@ void VKDiscardPool::recycle_completed_staging_buffers(VKDevice &device,
     staging_buffers_.remove_old(current_timeline, [&](const VKStagingBufferEntry &entry) {
       recycled_staging.append(entry);
     });
+    if (staging_buffers_.is_empty()) {
+      has_staging_buffers_.store(false, std::memory_order_release);
+    }
   }
   for (const VKStagingBufferEntry &entry : recycled_staging) {
     device.staging_buffers.recycle(device, entry);

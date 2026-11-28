@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <atomic>
+
 #include "BLI_mutex.hh"
 #include "BLI_span.hh"
 
@@ -93,6 +95,7 @@ class VKDiscardPool {
   TimelineResources<VkAccelerationStructureKHR> acceleration_structures_;
   TimelineResources<VkDescriptorPool> descriptor_pools_;
   TimelineResources<VKStagingBufferEntry> staging_buffers_;
+  std::atomic<bool> has_staging_buffers_ = false;
 
   Mutex mutex_;
 
@@ -148,6 +151,10 @@ class VKDiscardPool {
   }
   void destroy_discarded_resources(VKDevice &device, TimelineValue current_timeline);
   void recycle_completed_staging_buffers(VKDevice &device, TimelineValue current_timeline);
+  bool has_pending_staging_buffers() const
+  {
+    return has_staging_buffers_.load(std::memory_order_acquire);
+  }
 
   /**
    * Returns the discard pool for the current thread.

@@ -436,7 +436,7 @@ class VKDevice : public NonCopyable {
    */
   void reclaim_completed_staging_buffers()
   {
-    if (vk_timeline_semaphore_ == VK_NULL_HANDLE) {
+    if (vk_timeline_semaphore_ == VK_NULL_HANDLE || !orphaned_data.has_pending_staging_buffers()) {
       return;
     }
     TimelineValue gpu_timeline = 0;
