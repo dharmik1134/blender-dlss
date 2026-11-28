@@ -3967,12 +3967,15 @@ static wmOperatorStatus grease_pencil_texture_gradient_exec(bContext *C, wmOpera
     const float2 screen_direction = screen_end - screen_start;
     const float2 screen_tangent = screen_start + float2(-screen_direction[1], screen_direction[0]);
 
-    const bke::CurvesGeometry &curves = info.drawing.strokes();
+    bke::CurvesGeometry &curves = info.drawing.strokes_for_write();
     const OffsetIndices<int> points_by_curve = curves.points_by_curve();
     const Span<float3> positions = curves.positions();
     const Span<float3> normals = info.drawing.curve_plane_normals();
     const VArray<int> materials = *curves.attributes().lookup_or_default<int>(
         "material_index", bke::AttrDomain::Curve, 0);
+
+    bke::SpanAttributeWriter<float2> fill_uvs =
+        curves.attributes_for_write().lookup_for_write_span<float2>("fill_uv");
 
     Array<float4x2> texture_matrices(strokes.size());
 
@@ -4035,8 +4038,20 @@ static wmOperatorStatus grease_pencil_texture_gradient_exec(bContext *C, wmOpera
 
       texture_matrices[pos] = (offset_matrix * expand_4x2_mat(base_texture_space)) *
                               layer_space_to_world_space;
+
+      if (fill_uvs) {
+        /* Apply the same matrix that would have been used to generate the fill UVs, in layer
+         * space, so the custom attribute matches the generated result. */
+        const IndexRange points = points_by_curve[curve_i];
+        MutableSpan<float2> curve_uvs = fill_uvs.span.slice(points);
+        const Span<float3> curve_positions = positions.slice(points);
+        for (const int i : curve_uvs.index_range()) {
+          curve_uvs[i] = texture_matrices[pos] * float4(curve_positions[i], 1.0f);
+        }
+      }
     });
 
+    fill_uvs.finish();
     info.drawing.set_texture_matrices(texture_matrices, strokes);
 
     changed.store(true, std::memory_order_relaxed);
