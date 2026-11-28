@@ -232,7 +232,7 @@ class WindingState {
 /* The distance the left and right points will be placed from the segment.
  * A to much smaller will cause floating point problems, but anything much larger can cause
  * inaccuracies. */
-constexpr float epsilon_distance = 0.01f;
+constexpr float epsilon_distance = 0.0005f;
 /* When the segment is vary small the #epsilon_distance can be to large, instead use a factor of
  * the segment's length. */
 constexpr float epsilon_factor = 0.05f;
