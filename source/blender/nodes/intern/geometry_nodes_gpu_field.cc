@@ -467,6 +467,9 @@ class FieldShaderBuilder {
   {
     material_ = GPU_material_from_callbacks(
         GPU_MAT_GEOMETRY_NODES, &construct_material_cb, &generate_code_cb, this, 0);
+    if (!material_) {
+      return false;
+    }
     material_owner_ = std::shared_ptr<GPUMaterial>(material_, GPU_material_free_single);
     if (failed_) {
       return false;
@@ -1382,17 +1385,21 @@ class MaterialCache {
   Set<UniqueHash> in_flight_;
   Map<UniqueHash, Entry> entries_;
   uint64_t use_count_ = 0;
+  uint64_t generation_ = 0;
 
  public:
   /**
    * Look up a cached material for `key`. If another thread is currently compiling `key`, wait
    * until it completes and retry the lookup. Otherwise claim exclusive build ownership for `key`
-   * (setting `r_claimed = true`) and return null; the caller must release the claim via
-   * #finish_claim.
+   * (setting `r_claimed = true` and `r_generation`) and return null; the caller must release the
+   * claim via #finish_claim.
    */
-  std::shared_ptr<GPUMaterial> lookup_or_claim(const UniqueHash &key, bool &r_claimed)
+  std::shared_ptr<GPUMaterial> lookup_or_claim(const UniqueHash &key,
+                                               bool &r_claimed,
+                                               uint64_t &r_generation)
   {
     r_claimed = false;
+    r_generation = 0;
     std::unique_lock lock(mutex_);
     while (true) {
       if (Entry *entry = entries_.lookup_ptr(key)) {
@@ -1405,26 +1412,30 @@ class MaterialCache {
       }
       in_flight_.add_new(key);
       r_claimed = true;
+      r_generation = generation_;
       return nullptr;
     }
   }
 
   /**
    * Release an in-flight build claim for `key`, optionally publishing `material` into the cache
-   * before waking any threads waiting on `key`.
+   * before waking any threads waiting on `key` (unless #clear invalidated the cache generation
+   * while the build was in progress).
    */
-  void finish_claim(const UniqueHash &key, std::shared_ptr<GPUMaterial> material)
+  void finish_claim(const UniqueHash &key,
+                    const uint64_t claim_generation,
+                    std::shared_ptr<GPUMaterial> material)
   {
     std::shared_ptr<GPUMaterial> evicted;
     {
       std::unique_lock lock(mutex_);
-      if (material && entries_.add(key, {std::move(material), ++use_count_}) &&
-          entries_.size() > max_entries)
+      if (material && claim_generation == generation_ &&
+          entries_.add(key, {std::move(material), ++use_count_}) && entries_.size() > max_entries)
       {
         const UniqueHash *oldest = nullptr;
         uint64_t oldest_use = UINT64_MAX;
         for (const auto item : entries_.items()) {
-          if (item.value.last_use < oldest_use) {
+          if (item.key != key && item.value.last_use < oldest_use) {
             oldest = &item.key;
             oldest_use = item.value.last_use;
           }
@@ -1445,6 +1456,7 @@ class MaterialCache {
     Vector<std::shared_ptr<GPUMaterial>> to_free;
     {
       std::unique_lock lock(mutex_);
+      generation_++;
       for (Entry &entry : entries_.values()) {
         to_free.append(std::move(entry.material));
       }
@@ -1641,16 +1653,18 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
       component, domain, domain_size, use_id_attribute, fields, output_types);
   const UniqueHash material_key = material_cache_key(fields, use_id_attribute);
   bool claimed_material_build = false;
+  uint64_t claim_generation = 0;
   const std::shared_ptr<GPUMaterial> cached_material = material_cache().lookup_or_claim(
-      material_key, claimed_material_build);
+      material_key, claimed_material_build, claim_generation);
   struct MaterialClaimGuard {
     const UniqueHash &key;
+    uint64_t generation;
     bool active;
 
     void finish(std::shared_ptr<GPUMaterial> material)
     {
       if (active) {
-        material_cache().finish_claim(key, std::move(material));
+        material_cache().finish_claim(key, generation, std::move(material));
         active = false;
       }
     }
@@ -1658,11 +1672,12 @@ static Vector<bke::GList> evaluate_fields_on_gpu(const bke::GeometryComponent &c
     ~MaterialClaimGuard()
     {
       if (active) {
-        material_cache().finish_claim(key, nullptr);
+        material_cache().finish_claim(key, generation, nullptr);
       }
     }
   };
-  MaterialClaimGuard material_claim_guard{material_key, claimed_material_build};
+  MaterialClaimGuard material_claim_guard{
+      material_key, claim_generation, claimed_material_build};
   std::shared_ptr<gpu::UniformBuf> runtime_ubo;
   if (cached_material) {
     if (!builder.use_material(cached_material)) {
