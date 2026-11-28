@@ -1198,6 +1198,14 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
       srna, "Brush Texture Slot", "Texture slot for textures in a Brush data-block");
 
   prop = RNA_def_property(srna, "angle", PROP_FLOAT, PROP_ANGLE);
+  RNA_def_property_float_sdna(prop, nullptr, "rot_legacy");
+  RNA_def_property_range(prop, 0, M_PI * 2);
+  RNA_def_property_ui_text(prop, "Angle", "Brush texture rotation");
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
+  RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.tip_settings.angle", 504, 600);
+
+  prop = RNA_def_property(srna, "stencil_angle", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_float_sdna(prop, nullptr, "stencil_angle");
   RNA_def_property_range(prop, 0, M_PI * 2);
   RNA_def_property_ui_text(prop, "Stencil Rotation", "Rotation of the stencil texture");

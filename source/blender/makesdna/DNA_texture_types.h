@@ -330,8 +330,8 @@ struct MTex {
 
   float ofs[3] = {0.0f, 0.0f, 0.0f};
   float size[3] = {1.0f, 1.0f, 1.0f};
-  /** Rotation of the stencil texture, in radians. */
-  float stencil_angle = 0;
+  /* Deprecated, use BrushTipSettings.angle instead. */
+  float rot_legacy = 0;
   /* Deprecated, use BrushTipSettings.random_angle instead. */
   float random_angle_legacy = 2.0f * float(M_PI);
 
@@ -347,6 +347,9 @@ struct MTex {
   float kinkfac = 1.0f, kinkampfac = 1.0f, roughfac = 1.0f, padensfac = 1.0f, gravityfac = 1.0f;
   float lifefac = 1.0f, sizefac = 1.0f, ivelfac = 1.0f, fieldfac = 1.0f;
   float twistfac = 1.0f;
+
+  /* Rotation of the stencil texture, in radians. */
+  float stencil_angle = 0;
 };
 
 /** \} */

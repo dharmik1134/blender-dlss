@@ -1725,7 +1725,7 @@ def brush_texture_settings(layout, brush, sculpt):
         if brush.texture and brush.texture.type == 'IMAGE':
             layout.operator("brush.stencil_fit_image_aspect").mask = False
         layout.operator("brush.stencil_reset_transform").mask = False
-        layout.prop(tex_slot, "angle", text="Rotation")
+        layout.prop(tex_slot, "stencil_angle", text="Rotation")
 
     # scale and offset
     layout.prop(tex_slot, "offset")
@@ -1754,7 +1754,7 @@ def brush_mask_texture_settings(layout, brush):
         if brush.mask_texture and brush.mask_texture.type == 'IMAGE':
             layout.operator("brush.stencil_fit_image_aspect").mask = True
         layout.operator("brush.stencil_reset_transform").mask = True
-        layout.prop(mask_tex_slot, "angle", text="Rotation")
+        layout.prop(mask_tex_slot, "stencil_angle", text="Rotation")
 
     col = layout.column()
     col.prop(brush, "use_pressure_masking", text="Pressure Masking")

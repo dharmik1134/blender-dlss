@@ -219,7 +219,7 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
   /* Brush-level rake is enabled by default, and the random angle defaults to a full turn. The
    * brush tip angle is now stored on the brush instead of the texture slots. Stencil mapping keeps
-   * using the rotation stored on the texture slot. */
+   * using a rotation stored on the texture slot, which is now a separate property. */
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 12)) {
     for (Brush &brush : bmain->brushes) {
       brush.tip_settings.flags |= BRUSH_TIP_RAKE;
@@ -227,12 +227,21 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
       float tip_angle = 0.0f;
       if (brush.mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
-        tip_angle = brush.mtex.stencil_angle;
+        tip_angle = brush.mtex.rot_legacy;
       }
       if (tip_angle == 0.0f && brush.mask_mtex.brush_map_mode != MTEX_MAP_MODE_STENCIL) {
-        tip_angle = brush.mask_mtex.stencil_angle;
+        tip_angle = brush.mask_mtex.rot_legacy;
       }
       brush.tip_settings.angle = tip_angle;
+
+      /* Stencil mapping used the texture slot rotation directly, so carry it over to the new
+       * property. Other mapping modes used it as a brush tip angle, which is now handled above. */
+      if (brush.mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) {
+        brush.mtex.stencil_angle = brush.mtex.rot_legacy;
+      }
+      if (brush.mask_mtex.brush_map_mode == MTEX_MAP_MODE_STENCIL) {
+        brush.mask_mtex.stencil_angle = brush.mask_mtex.rot_legacy;
+      }
     }
   }
 
