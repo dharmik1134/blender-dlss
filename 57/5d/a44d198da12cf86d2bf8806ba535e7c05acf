@@ -1,0 +1,1 @@
+Referenced by issue #167341, Cycles: OpenPBR Surface: subsurface gets much darker where shells of one mesh touch or overlap, and the node has no method to avoid it
