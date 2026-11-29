@@ -150,6 +150,7 @@ static void export_normals(ufbxw_scene *fscene,
                            ufbxw_mesh fmesh,
                            const Mesh &mesh,
                            const Span<int> loose_vertices,
+                           const bool has_shape_keys,
                            const float3x3 *transform)
 {
   /* Note: only use point or corner normals; not many other software understands
@@ -173,7 +174,7 @@ static void export_normals(ufbxw_scene *fscene,
   ufbxw_vec3_buffer values;
 
   /* Unity requires unshared vertex normals (#123088) and shape-key normals (!126491). */
-  if (use_corners && !mesh.key) {
+  if (use_corners && !has_shape_keys) {
     VectorSet<float3> unique_normals;
     unique_normals.reserve(normals.size());
     for (const int64_t i : normals.index_range()) {
@@ -573,7 +574,8 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
       fscene, positions, points_transform);
   ufbxw_mesh_set_vertices(fscene, fmesh, vertex_buffer);
 
-  export_normals(fscene, fmesh, *mesh, loose_vertices, directions_transform);
+  export_normals(
+      fscene, fmesh, *mesh, loose_vertices, shape_keys != nullptr, directions_transform);
 
   ufbxw_int_buffer indices_buf = ufbxw_view_int_array(fscene, corners.data(), corners.size());
   ufbxw_int_buffer offsets_buf = ufbxw_view_int_array(
