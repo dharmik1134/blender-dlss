@@ -114,6 +114,9 @@ struct FBXExportParams {
   bool triangulate_meshes = false;
   eFBXTextureMode texture_mode = eFBXTextureMode::Relative;
 
+  bool only_deform_bones = false;
+  bool add_leaf_bones = true;
+
   eEvaluationMode evaluation_mode = DAG_EVAL_VIEWPORT;
   eFBXVertexColorMode vertex_colors = eFBXVertexColorMode::sRGB;
   ReportList *reports = nullptr;
@@ -141,6 +144,9 @@ struct FBXExportParams {
                   Triangulate Faces OFF
                   Tangent Space     OFF
     Vertex Colors [None, *sRGB*, Linear]    Matches FBX, Note: effectively "Prioritize Active Color" from FBX always on
+  Armature: [expanded]
+                  Only Deform Bones OFF     Matches FBX
+                  Add Leaf Bones    ON      Matches FBX
   Animation: ON, COLLAPSED
     Mode          Scene [Actions]
                   Start at Zero     ON      Actions mode only, matches Python exporter

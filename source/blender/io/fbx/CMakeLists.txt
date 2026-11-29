@@ -7,6 +7,7 @@ set(INC
   ../common
   ../../editors/include
   ../../makesrna
+  ${CMAKE_BINARY_DIR}/source/blender/makesrna
 )
 
 set(INC_SYS
@@ -73,3 +74,5 @@ set(LIB
 )
 
 blender_add_lib(bf_io_fbx "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+
+add_dependencies(bf_io_fbx bf_rna)

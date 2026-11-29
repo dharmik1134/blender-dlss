@@ -359,6 +359,8 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.export_loose_edges = RNA_boolean_get(op->ptr, "export_loose_edges");
   params.triangulate_meshes = RNA_boolean_get(op->ptr, "triangulate_meshes");
   params.texture_mode = eFBXTextureMode(RNA_enum_get(op->ptr, "texture_mode"));
+  params.only_deform_bones = RNA_boolean_get(op->ptr, "only_deform_bones");
+  params.add_leaf_bones = RNA_boolean_get(op->ptr, "add_leaf_bones");
   params.reports = op->reports;
 
   FBX_export(C, params);
@@ -413,6 +415,11 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     col->prop(ptr, "triangulate_meshes", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_tangents", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "export_colors", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+  if (ui::Layout *panel = layout->panel(C, "FBX_export_armature", false, IFACE_("Armature"))) {
+    ui::Layout *col = &panel->column(false);
+    col->prop(ptr, "only_deform_bones", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    col->prop(ptr, "add_leaf_bones", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   ui::PanelLayout panel = layout->panel(C, "FBX_export_animation", true);
   panel.header->use_property_split_set(false);
@@ -550,6 +557,18 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                   "Export edges that are not part of any face");
   RNA_def_boolean(
       ot->srna, "triangulate_meshes", false, "Triangulate Faces", "Export all faces as triangles");
+  RNA_def_boolean(ot->srna,
+                  "only_deform_bones",
+                  false,
+                  "Only Deform Bones",
+                  "Only export deforming bones, and non-deforming bones that have deforming "
+                  "children");
+  RNA_def_boolean(ot->srna,
+                  "add_leaf_bones",
+                  true,
+                  "Add Leaf Bones",
+                  "Add a bone at the end of each bone chain to specify the length of the last bone "
+                  "(use this when you intend to edit the armature from exported data)");
   RNA_def_boolean(ot->srna,
                   "export_tangents",
                   false,

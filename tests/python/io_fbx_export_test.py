@@ -55,6 +55,7 @@ class FBXExportTest(unittest.TestCase):
 
     def export(self, ascii=False, **kwargs):
         kwargs.setdefault('visible_objects_only', False)
+        kwargs.setdefault('add_leaf_bones', False)
         self.assertEqual(
             bpy.ops.wm.fbx_export(filepath=str(self.filepath), ascii_format=ascii, **kwargs),
             {'FINISHED'},
@@ -770,6 +771,49 @@ class FBXExportTest(unittest.TestCase):
         text = self.export(ascii=True)
         models = dict(re.findall(r'Model: \d+, "Model::(\w+)", "(\w*)"', text))
         self.assertEqual(models, {"Rig": "Null", "Empty": "Null", "Bone": "LimbNode"})
+
+    def test_leaf_bones_deform_only_and_bone_properties(self):
+        armature = bpy.data.armatures.new("Rig")
+        rig = bpy.data.objects.new("Rig", armature)
+        bpy.context.scene.collection.objects.link(rig)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        # Root (no deform) -> Arm (deform) -> Hand (deform), Root -> Control (no deform).
+        bones = {}
+        for name, parent, head, tail, deform in (("Root", None, (0, 0, 0), (0, 1, 0), False),
+                                                 ("Arm", "Root", (0, 1, 0), (0, 3, 0), True),
+                                                 ("Hand", "Arm", (0, 3, 0), (0, 3.5, 0), True),
+                                                 ("Control", "Root", (1, 0, 0), (1, 0, 2), False)):
+            bone = armature.edit_bones.new(name)
+            bone.head, bone.tail, bone.use_deform = head, tail, deform
+            bone.parent = bones.get(parent)
+            bones[name] = bone
+        bpy.ops.object.mode_set(mode='OBJECT')
+        rig.pose.bones["Arm"]["weight"] = 2.5
+        rig.pose.bones["Arm"]["tag"] = "left"
+
+        model = r'Model: \d+, "Model::([^"]*)", "LimbNode"'
+        for deform_only, leaves, expected in (
+                (False, False, {"Root", "Arm", "Hand", "Control"}),
+                (False, True, {"Root", "Arm", "Hand", "Control", "Hand_end", "Control_end"}),
+                (True, False, {"Root", "Arm", "Hand"}),
+                (True, True, {"Root", "Arm", "Hand", "Hand_end"})):
+            with self.subTest(only_deform_bones=deform_only, add_leaf_bones=leaves):
+                text = self.export(ascii=True, only_deform_bones=deform_only, add_leaf_bones=leaves)
+                self.assertEqual(set(re.findall(model, text)), expected)
+
+        self.export(add_leaf_bones=True)
+        self.import_exported()
+        bones = bpy.data.objects["Rig"].data.bones
+        # Leaf bones are placed at the bone tails, so the last bones keep their length.
+        self.assertAlmostEqual((bones["Hand_end"].head_local - Vector((0, 3.5, 0))).length, 0, places=4)
+        self.assertAlmostEqual((bones["Control_end"].head_local - Vector((1, 0, 2))).length, 0, places=4)
+        pose_bone = bpy.data.objects["Rig"].pose.bones["Arm"]
+        self.assertAlmostEqual(pose_bone["weight"], 2.5)
+        self.assertEqual(pose_bone["tag"], "left")
+        self.import_exported(ignore_leaf_bones=True)
+        self.assertEqual({bone.name for bone in bpy.data.objects["Rig"].data.bones},
+                         {"Root", "Arm", "Hand", "Control"})
 
     def test_mesh_skinned_to_two_armatures(self):
         obj = self.mesh_object("Skin")

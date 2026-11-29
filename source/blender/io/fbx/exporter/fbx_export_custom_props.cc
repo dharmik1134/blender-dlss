@@ -15,7 +15,10 @@
 #include "BKE_idprop.hh"
 #include "BLI_listbase.hh"
 #include "DNA_ID.h"
+#include "DNA_action_types.h"
+#include "DNA_object_types.h"
 #include "RNA_access.hh"
+#include "RNA_prototypes.hh"
 
 namespace blender::io::fbx {
 
@@ -47,14 +50,16 @@ static bool get_property_vector(const IDProperty &prop, ufbxw_vec3 &vector)
   }
 }
 
-void export_custom_properties(const FbxExportContext &ctx, const ufbxw_id element, const ID &id)
+static void export_property_group(const FbxExportContext &ctx,
+                                  const ufbxw_id element,
+                                  const IDProperty *group,
+                                  PointerRNA ptr)
 {
-  if (!ctx.params.export_custom_properties || !id.properties) {
+  if (!ctx.params.export_custom_properties || !group) {
     return;
   }
 
-  PointerRNA ptr = RNA_id_pointer_create(const_cast<ID *>(&id));
-  for (const IDProperty &prop : id.properties->data.group) {
+  for (const IDProperty &prop : group->data.group) {
     const char *name = prop.name;
     /* A custom property must not override a built-in FBX property. */
     if (!name[0] || ufbxw_get_prop_data_type(ctx.fbx, element, name) != UFBXW_PROP_DATA_NONE) {
@@ -93,6 +98,25 @@ void export_custom_properties(const FbxExportContext &ctx, const ufbxw_id elemen
     ufbxw_override_prop_flags(
         ctx.fbx, element, name, UFBXW_PROP_FLAG_ANIMATED | UFBXW_PROP_FLAG_USER_DEFINED);
   }
+}
+
+void export_custom_properties(const FbxExportContext &ctx, const ufbxw_id element, const ID &id)
+{
+  export_property_group(
+      ctx, element, id.properties, RNA_id_pointer_create(const_cast<ID *>(&id)));
+}
+
+void export_custom_properties(const FbxExportContext &ctx,
+                              const ufbxw_id element,
+                              const Object &armature,
+                              const bPoseChannel &pchan)
+{
+  export_property_group(ctx,
+                        element,
+                        pchan.prop,
+                        RNA_pointer_create_discrete(const_cast<ID *>(&armature.id),
+                                                    RNA_PoseBone,
+                                                    const_cast<bPoseChannel *>(&pchan)));
 }
 
 }  // namespace blender::io::fbx

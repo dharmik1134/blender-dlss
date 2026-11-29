@@ -8,8 +8,12 @@
 
 #include "fbx_export_transform.hh"
 
+#include "fbx_export_custom_props.hh"
+
 #include "BKE_action.hh"
 #include "BLI_listbase.hh"
+#include "BLI_math_matrix.hh"
+#include "BLI_set.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector.hh"
@@ -127,28 +131,66 @@ float4x4 export_bone_rest_matrix(const FbxExportContext &ctx, const Bone &bone)
   return convert_bone_local(ctx, float4x4(bone.arm_mat));
 }
 
+static ufbxw_node create_bone_node(ufbxw_scene *fbx, const char *name, ufbxw_node parent)
+{
+  const ufbxw_node node = ufbxw_create_node(fbx);
+  ufbxw_set_name(fbx, node.id, name);
+  ufbxw_node_set_parent(fbx, node, parent);
+  ufbxw_node_set_inherit_type(fbx, node, UFBXW_INHERIT_TYPE_NORMAL);
+  const ufbxw_bone attribute = ufbxw_create_bone(fbx, UFBXW_BONE_LIMB_NODE, node);
+  ufbxw_set_name(fbx, attribute.id, name);
+  return node;
+}
+
+/* With Only Deform Bones, deforming bones and their ancestors are exported, so the parent of an
+ * exported bone is always exported too. */
+static void collect_deform_bones(const ListBaseT<Bone> &bones, Set<const Bone *> &r_bones)
+{
+  for (const Bone &bone : bones) {
+    if (!(bone.flag & BONE_NO_DEFORM)) {
+      for (const Bone *ancestor = &bone; ancestor; ancestor = ancestor->parent) {
+        if (!r_bones.add(ancestor)) {
+          break;
+        }
+      }
+    }
+    collect_deform_bones(bone.childbase, r_bones);
+  }
+}
+
 static void export_bones(const FbxExportContext &ctx,
+                         const Object &armature,
                          const ListBaseT<Bone> &bones,
-                         const bPose *pose,
+                         const Set<const Bone *> *exported_bones,
                          ufbxw_node parent,
                          const float4x4 &parent_matrix,
                          Map<StringRef, FbxExportBone> &bone_nodes)
 {
   ufbxw_scene *fbx = ctx.fbx;
+  const bPose *pose = armature.pose;
   float4x4 parent_inverse;
   invert_m4_m4_safe(parent_inverse.ptr(), parent_matrix.ptr());
   for (const Bone &bone : bones) {
-    const ufbxw_node node = ufbxw_create_node(fbx);
-    ufbxw_set_name(fbx, node.id, bone.name);
-    ufbxw_node_set_parent(fbx, node, parent);
-    ufbxw_node_set_inherit_type(fbx, node, UFBXW_INHERIT_TYPE_NORMAL);
-    const ufbxw_bone attribute = ufbxw_create_bone(fbx, UFBXW_BONE_LIMB_NODE, node);
-    ufbxw_set_name(fbx, attribute.id, bone.name);
-
+    if (exported_bones && !exported_bones->contains(&bone)) {
+      continue;
+    }
+    const ufbxw_node node = create_bone_node(fbx, bone.name, parent);
     const float4x4 pose_matrix = bone_pose_matrix(bone, pose);
     set_local_transform(fbx, node, convert_bone_local(ctx, parent_inverse * pose_matrix));
+    if (const bPoseChannel *pchan = BKE_pose_channel_find_name(pose, bone.name)) {
+      export_custom_properties(ctx, node.id, armature, *pchan);
+    }
     bone_nodes.add_new(bone.name, {&bone, node});
-    export_bones(ctx, bone.childbase, pose, node, pose_matrix, bone_nodes);
+
+    const int64_t exported_num = bone_nodes.size();
+    export_bones(ctx, armature, bone.childbase, exported_bones, node, pose_matrix, bone_nodes);
+    if (ctx.params.add_leaf_bones && bone_nodes.size() == exported_num) {
+      /* Static child at the bone tail, so that importers know the length of the last bone. */
+      const std::string leaf_name = std::string(bone.name) + "_end";
+      const ufbxw_node leaf = create_bone_node(fbx, leaf_name.c_str(), node);
+      set_local_transform(
+          fbx, leaf, convert_bone_local(ctx, math::from_location<float4x4>({0, bone.length, 0})));
+    }
   }
 }
 
@@ -192,9 +234,14 @@ void export_transforms(FbxExportContext &ctx)
     const FbxExportNode &record = ctx.nodes[i];
     if (record.export_data && record.object->type == OB_ARMATURE) {
       const bArmature *armature = id_cast<const bArmature *>(record.object->data);
+      Set<const Bone *> deform_bones;
+      if (ctx.params.only_deform_bones) {
+        collect_deform_bones(armature->bonebase, deform_bones);
+      }
       export_bones(ctx,
+                   *ctx.get_evaluated_object(i),
                    armature->bonebase,
-                   ctx.get_evaluated_object(i)->pose,
+                   ctx.params.only_deform_bones ? &deform_bones : nullptr,
                    record.fnode,
                    float4x4::identity(),
                    ctx.armature_bones.lookup_or_add_default(i));
