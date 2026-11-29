@@ -56,7 +56,8 @@ struct FbxExportShapeKey {
 
 struct FbxExportNode {
   Object *object = nullptr; /* Original object, also for instances. */
-  /* Evaluated mesh shown by a geometry instance instead of the object's own data. */
+  /* Evaluated mesh shown by a geometry instance instead of the object's own data. Only valid until
+   * the depsgraph is evaluated again, i.e. during the first part of #export_object_data. */
   const Mesh *instance_mesh = nullptr;
   std::string name;
   int64_t parent_index = -1; /* Index into FbxExportContext::nodes, or -1 for roots. */

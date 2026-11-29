@@ -150,7 +150,7 @@ void exporter_main(bContext *C, const FBXExportParams &params)
                                           BKE_blender_version_string_compact());
   opts.enable_override_creator = true;
   opts.override_creator = ufbxw_str(creator.c_str());
-  opts.debug_comments = params.ascii_format;
+  opts.debug_comments = false;
   opts.compression_level = 4;
   opts.ascii_float_format = UFBXW_ASCII_FLOAT_FORMAT_ROUND_TRIP;
   ufbxw_fmtlib_setup(&opts.ascii_formatter);

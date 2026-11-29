@@ -102,8 +102,7 @@ static void export_property_group(const FbxExportContext &ctx,
 
 void export_custom_properties(const FbxExportContext &ctx, const ufbxw_id element, const ID &id)
 {
-  export_property_group(
-      ctx, element, id.properties, RNA_id_pointer_create(const_cast<ID *>(&id)));
+  export_property_group(ctx, element, id.properties, RNA_id_pointer_create(const_cast<ID *>(&id)));
 }
 
 void export_custom_properties(const FbxExportContext &ctx,

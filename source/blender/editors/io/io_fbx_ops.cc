@@ -453,7 +453,7 @@ void WM_OT_fbx_export(wmOperatorType *ot)
   PropertyRNA *prop;
 
   ot->name = "Export FBX (experimental)";
-  ot->description = "Export current scene to a FBX file";
+  ot->description = "Export current scene to an FBX file";
   ot->idname = "WM_OT_fbx_export";
 
   ot->invoke = wm_fbx_export_invoke;
@@ -563,12 +563,13 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                   "Only Deform Bones",
                   "Only export deforming bones, and non-deforming bones that have deforming "
                   "children");
-  RNA_def_boolean(ot->srna,
-                  "add_leaf_bones",
-                  true,
-                  "Add Leaf Bones",
-                  "Add a bone at the end of each bone chain to specify the length of the last bone "
-                  "(use this when you intend to edit the armature from exported data)");
+  RNA_def_boolean(
+      ot->srna,
+      "add_leaf_bones",
+      true,
+      "Add Leaf Bones",
+      "Add a bone at the end of each bone chain to specify the length of the last bone "
+      "(use this when you intend to edit the armature from exported data)");
   RNA_def_boolean(ot->srna,
                   "export_tangents",
                   false,

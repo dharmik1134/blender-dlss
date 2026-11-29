@@ -504,6 +504,9 @@ void export_object_data(FbxExportContext &ctx)
     }
   }
 
+  /* Shared geometry is keyed by evaluated meshes, which can be freed when the depsgraph is
+   * evaluated again below. Skinned meshes are never shared, so drop the keys before that. */
+  meshes.clear();
   if (needs_bind_evaluation) {
     /* Reevaluating the rigs in rest pose can affect other objects, so export those first. */
     evaluate_bind_meshes(ctx);
