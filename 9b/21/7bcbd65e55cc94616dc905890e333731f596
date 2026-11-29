@@ -1,0 +1,1 @@
+Referenced by issue #167349, LTS: Crash during Blender shutdown after an uncaught exception in a script using BlendData.temp_data()
