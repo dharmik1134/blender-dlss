@@ -27,6 +27,7 @@ class FbxHierarchyIterator : public AbstractHierarchyIterator {
 
  protected:
   bool mark_as_weak_export(const Object *object) const override;
+  bool has_exported_instances(const Object &object) const;
   bool should_visit_dupli_object(const DupliObject *dupli,
                                  const Object *duplicator) const override;
   bool sort_children_by_name() const override

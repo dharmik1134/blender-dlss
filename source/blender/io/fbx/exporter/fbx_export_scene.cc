@@ -16,6 +16,7 @@
 #include "fbx_export_skin.hh"
 #include "fbx_export_transform.hh"
 
+#include "BKE_duplilist.hh"
 #include "BKE_geometry_set.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_material.hh"
@@ -142,6 +143,37 @@ static bool other_geometry_has_export_data(const Object &object, const FBXExport
   return apply_modifiers && geometry->has_instances();
 }
 
+/* Object Types filter category of an object, or of the geometry instance data it shows. */
+static eFBXObjectTypes object_type_category(const Object &object, const ID *instance_data)
+{
+  if (instance_data) {
+    /* Only mesh geometry instances are exported. */
+    return eFBXObjectTypes::Mesh;
+  }
+  switch (object.type) {
+    case OB_MESH:
+      return eFBXObjectTypes::Mesh;
+    case OB_ARMATURE:
+      return eFBXObjectTypes::Armature;
+    case OB_LAMP:
+      return eFBXObjectTypes::Light;
+    case OB_CAMERA:
+      return eFBXObjectTypes::Camera;
+    case OB_EMPTY:
+      return eFBXObjectTypes::Empty;
+    default:
+      return is_other_geometry_type(object) ? eFBXObjectTypes::Other : eFBXObjectTypes::None;
+  }
+}
+
+static bool is_type_included(const FBXExportParams &params,
+                             const Object &object,
+                             const ID *instance_data)
+{
+  const eFBXObjectTypes category = object_type_category(object, instance_data);
+  return category != eFBXObjectTypes::None && flag_is_set(params.object_types, category);
+}
+
 bool FbxHierarchyIterator::mark_as_weak_export(const Object *object) const
 {
   if (this->ctx.params.selected_objects_only && !(object->base_flag & BASE_SELECTED)) {
@@ -152,11 +184,30 @@ bool FbxHierarchyIterator::mark_as_weak_export(const Object *object) const
   {
     return true;
   }
-  if (ELEM(object->type, OB_MESH, OB_EMPTY, OB_CAMERA, OB_LAMP, OB_ARMATURE)) {
+  if (!is_type_included(this->ctx.params, *object, nullptr)) {
+    /* Keep instancers of excluded types (e.g. collection instance empties) as transforms, since
+     * weak exports skip their instances. Their data is not exported, see #collect_node. */
+    return !this->has_exported_instances(*object);
+  }
+  if (is_other_geometry_type(*object)) {
+    return !other_geometry_has_export_data(*object, this->ctx.params);
+  }
+  return false;
+}
+
+bool FbxHierarchyIterator::has_exported_instances(const Object &object) const
+{
+  if (!(object.transflag & OB_DUPLI) && !object.runtime->geometry_set_eval) {
     return false;
   }
-  return !is_other_geometry_type(*object) ||
-         !other_geometry_has_export_data(*object, this->ctx.params);
+  DupliList duplilist;
+  object_duplilist(this->ctx.depsgraph, const_cast<Object *>(&object), nullptr, duplilist);
+  for (const DupliObject &dupli : duplilist) {
+    if (this->should_visit_dupli_object(&dupli, &object)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
@@ -179,6 +230,10 @@ bool FbxHierarchyIterator::should_visit_dupli_object(const DupliObject *dupli,
     if (own_mesh && dupli->ob_data == &own_mesh->id) {
       return false;
     }
+  }
+  const ID *instance_data = dupli->ob_data != dupli->ob->data ? dupli->ob_data : nullptr;
+  if (!is_type_included(this->ctx.params, *dupli->ob, instance_data)) {
+    return false;
   }
   HierarchyContext context{};
   context.object = dupli->ob;
@@ -215,7 +270,9 @@ void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
     }
     record.name = context.export_name;
     record.parent_index = parent_index;
-    record.export_data = !context.weak_export;
+    record.export_data = !context.weak_export && is_type_included(this->ctx.params,
+                                                                  *context.object,
+                                                                  context.instance_data);
     this->ctx.nodes.append(std::move(record));
     this->ctx.node_indices.add_new(key, index);
   }
@@ -295,9 +352,9 @@ static void export_mesh_data(FbxExportContext &ctx,
   /* Use Basis geometry when exporting blend shapes. The evaluated mesh already includes the
    * shape mix, so importing it with the exported shape weights would apply the shape keys twice.
    * Meta-balls have no modifiers, and only their evaluated object has a mesh. */
-  const bool apply_modifiers = original_mesh ? apply_mesh_modifiers :
-                                               ctx.params.apply_modifiers ||
-                                                   record.object->type == OB_MBALL;
+  const bool apply_modifiers = original_mesh ?
+                                   apply_mesh_modifiers :
+                                   ctx.params.apply_modifiers || record.object->type == OB_MBALL;
   MeshCoerceForExport prepared;
   const Mesh *mesh = record.instance_mesh ? record.instance_mesh :
                                             mesh_coerce_for_export_setup(

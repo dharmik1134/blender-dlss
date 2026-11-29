@@ -958,6 +958,64 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual(bpy.data.objects["Scatter"].type, 'EMPTY')
         self.assertEqual(len(bpy.data.objects["Scatter-0-0"].data.vertices), 8)
 
+    def test_object_types_filter(self):
+        def build():
+            link = bpy.context.scene.collection.objects.link
+            armature = bpy.data.armatures.new("Rig")
+            rig = bpy.data.objects.new("Rig", armature)
+            link(rig)
+            bpy.context.view_layer.objects.active = rig
+            bpy.ops.object.mode_set(mode='EDIT')
+            bone = armature.edit_bones.new("Bone")
+            bone.tail = (0, 1, 0)
+            bpy.ops.object.mode_set(mode='OBJECT')
+            rig.pose.bones["Bone"].location = (0, 0, 1)
+            skin = self.mesh_object("Skin")
+            skin.parent = rig
+            skin.vertex_groups.new(name="Bone").add([0, 1, 2], 1.0, 'REPLACE')
+            skin.modifiers.new(name="Armature", type='ARMATURE').object = rig
+            link(bpy.data.objects.new("Light", bpy.data.lights.new("Light", 'POINT')))
+            link(bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera")))
+            self.empty("Empty")
+            curve = bpy.data.curves.new("Curve", 'CURVE')
+            curve.extrude = 0.5
+            spline = curve.splines.new('POLY')
+            spline.points.add(1)
+            link(bpy.data.objects.new("Curve", curve))
+            collection = bpy.data.collections.new("Prototype")
+            self.mesh_object("Proto", collection=collection)
+            instancer = self.empty("Instancer")
+            instancer.instance_type = 'COLLECTION'
+            instancer.instance_collection = collection
+
+        build()
+        model = r'Model: \d+, "Model::([^"]*)", "(\w*)"'
+        everything = {"Rig": "Null", "Bone": "LimbNode", "Skin": "Mesh", "Light": "Light", "Camera": "Camera",
+                      "Empty": "Null", "Curve": "Mesh", "Instancer": "Null", "Proto-0": "Mesh"}
+        cases = (
+            ({'MESH', 'ARMATURE', 'LIGHT', 'CAMERA', 'EMPTY', 'OTHER'}, everything),
+            # Excluded parents and instancers of exported objects are kept as transforms.
+            ({'MESH'}, {"Rig": "Null", "Skin": "Mesh", "Instancer": "Null", "Proto-0": "Mesh"}),
+            ({'EMPTY'}, {"Empty": "Null", "Instancer": "Null"}),
+            ({'LIGHT', 'CAMERA', 'OTHER'}, {"Light": "Light", "Camera": "Camera", "Curve": "Mesh"}),
+            ({'ARMATURE'}, {"Rig": "Null", "Bone": "LimbNode"}),
+        )
+        for object_types, expected in cases:
+            with self.subTest(object_types=object_types):
+                text = self.export(ascii=True, object_types=object_types)
+                self.assertEqual(dict(re.findall(model, text)), expected)
+                self.assertEqual('Deformer: ' in text, 'ARMATURE' in object_types and 'MESH' in object_types)
+
+        # Without the armature, its deformation is applied to the mesh.
+        for object_types, z in (({'MESH', 'ARMATURE'}, 0.0), ({'MESH'}, 1.0)):
+            with self.subTest(object_types=object_types):
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                build()
+                self.export(object_types=object_types)
+                self.import_exported()
+                obj = bpy.data.objects["Skin"]
+                self.assertEqual([round((obj.matrix_world @ v.co).z, 4) for v in obj.data.vertices], [z] * 3)
+
     def test_apply_modifiers_and_linked_meshes(self):
         mesh = bpy.data.meshes.new("Mesh")
         mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])

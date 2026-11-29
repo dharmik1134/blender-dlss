@@ -92,6 +92,20 @@ static const EnumPropertyItem fbx_smoothing_mode[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+static const EnumPropertyItem fbx_object_types[] = {
+    {int(eFBXObjectTypes::Mesh), "MESH", 0, "Mesh", ""},
+    {int(eFBXObjectTypes::Armature), "ARMATURE", 0, "Armature", ""},
+    {int(eFBXObjectTypes::Light), "LIGHT", 0, "Light", ""},
+    {int(eFBXObjectTypes::Camera), "CAMERA", 0, "Camera", ""},
+    {int(eFBXObjectTypes::Empty), "EMPTY", 0, "Empty", ""},
+    {int(eFBXObjectTypes::Other),
+     "OTHER",
+     0,
+     "Other",
+     "Other geometry types (curves, metaballs, etc.)"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static const EnumPropertyItem fbx_animation_mode[] = {
     {int(eFBXAnimationMode::Scene), "SCENE", 0, "Scene", "Export a single take"},
     {int(eFBXAnimationMode::Actions),
@@ -328,6 +342,7 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   params.selected_objects_only = RNA_boolean_get(op->ptr, "selected_objects_only");
   params.visible_objects_only = RNA_boolean_get(op->ptr, "visible_objects_only");
   params.export_custom_properties = RNA_boolean_get(op->ptr, "export_custom_properties");
+  params.object_types = eFBXObjectTypes(RNA_enum_get(op->ptr, "object_types"));
   params.forward_axis = RNA_enum_get<eIOAxis>(op->ptr, "forward_axis");
   params.up_axis = RNA_enum_get<eIOAxis>(op->ptr, "up_axis");
   params.global_scale = RNA_float_get(op->ptr, "global_scale");
@@ -373,6 +388,14 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
       sub->prop(ptr, "visible_objects_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     }
     sub->prop(ptr, "export_custom_properties", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+
+    /* Object type toggles in a two column grid. */
+    ui::Layout &row = col->row(false);
+    uiItemL_respect_property_split(&row, IFACE_("Types"), ICON_NONE);
+    ui::Layout &grid = row.grid_flow(true, 2, true, true, true);
+    for (const EnumPropertyItem *item = fbx_object_types; item->identifier; item++) {
+      grid.prop_enum(ptr, "object_types", item->identifier, std::nullopt, ICON_NONE);
+    }
     col->prop(ptr, "evaluation_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   if (ui::Layout *panel = layout->panel(C, "FBX_export_transform", false, IFACE_("Transform"))) {
@@ -465,6 +488,12 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                   true,
                   "Custom Properties",
                   "Export custom properties as FBX user properties");
+  RNA_def_enum_flag(ot->srna,
+                    "object_types",
+                    fbx_object_types,
+                    int(eFBXObjectTypes::All),
+                    "Object Types",
+                    "Which kind of object to export");
   RNA_def_boolean(ot->srna,
                   "visible_objects_only",
                   false,

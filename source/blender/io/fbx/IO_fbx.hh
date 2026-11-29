@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "BLI_enum_flags.hh"
 #include "BLI_path_utils.hh"
 
 #include "DEG_depsgraph.hh"
@@ -70,6 +71,18 @@ enum class eFBXTextureMode {
   Embed = 3,
 };
 
+enum class eFBXObjectTypes {
+  None = 0,
+  Mesh = 1 << 0,
+  Armature = 1 << 1,
+  Light = 1 << 2,
+  Camera = 1 << 3,
+  Empty = 1 << 4,
+  Other = 1 << 5,
+  All = Mesh | Armature | Light | Camera | Empty | Other,
+};
+ENUM_OPERATORS(eFBXObjectTypes)
+
 enum class eFBXAnimationMode {
   Scene = 0,
   Actions = 1,
@@ -82,6 +95,7 @@ struct FBXExportParams {
   bool selected_objects_only = false;
   bool visible_objects_only = true;
   bool export_custom_properties = true;
+  eFBXObjectTypes object_types = eFBXObjectTypes::All;
 
   eIOAxis forward_axis = IO_AXIS_NEGATIVE_Z;
   eIOAxis up_axis = IO_AXIS_Y;
@@ -112,7 +126,8 @@ struct FBXExportParams {
     Texture Mode  Relative [Absolute, Copy, Embed]
     Include       Selection Only    OFF     Matches Alembic, OBJ, PLY, STL (FBX/glTF names "Limit To: Selected Objects")
                   Visible Only      ON      Note: USD/Alembic has removed it in 7c75651b, should we keep it?
-                  Custom Properties ON      Matches USD and Alembic
+    Custom Properties ON                    Matches USD and Alembic
+    Types         Mesh, Armature, Light, Camera, Empty, Other
     Evaluation    [Render, *Viewport*]      Defaults to Viewport since Python exporter was always viewport
   Transform: [expanded]
     Scale         1.00
