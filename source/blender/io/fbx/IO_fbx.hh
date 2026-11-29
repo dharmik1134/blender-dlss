@@ -93,7 +93,7 @@ struct FBXExportParams {
   char collection[MAX_ID_NAME - 2] = ""; /* Used for collection exports. */
   bool ascii_format = false;
   bool selected_objects_only = false;
-  bool visible_objects_only = true;
+  bool visible_objects_only = false;
   bool export_custom_properties = true;
   eFBXObjectTypes object_types = eFBXObjectTypes::All;
 
@@ -127,7 +127,7 @@ struct FBXExportParams {
   General: [expanded]
     Format        ASCII             OFF     Matches PLY, STL
     Include       Selection Only    OFF     Matches Alembic, OBJ, PLY, STL (FBX/glTF names "Limit To: Selected Objects")
-                  Visible Only      ON      Note: USD/Alembic has removed it in 7c75651b, should we keep it?
+                  Visible Only      OFF
     Custom Properties ON                    Matches USD and Alembic
     Types         Mesh, Armature, Light, Camera, Empty, Other
     Evaluation    [Render, *Viewport*]      Defaults to Viewport since Python exporter was always viewport

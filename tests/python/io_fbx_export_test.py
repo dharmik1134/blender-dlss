@@ -54,7 +54,6 @@ class FBXExportTest(unittest.TestCase):
         return image
 
     def export(self, ascii=False, **kwargs):
-        kwargs.setdefault('visible_objects_only', False)
         kwargs.setdefault('add_leaf_bones', False)
         self.assertEqual(
             bpy.ops.wm.fbx_export(filepath=str(self.filepath), ascii_format=ascii, **kwargs),
@@ -914,6 +913,8 @@ class FBXExportTest(unittest.TestCase):
         self.import_exported()
         meshes = [obj for obj in bpy.data.objects if obj.type == 'MESH']
         self.assertEqual(len(meshes), 2)
+        # Instances follow the instancer visibility, not the one of the unlinked prototype.
+        self.assertFalse(any(obj.hide_viewport for obj in meshes))
         positions = sorted(tuple(round(v, 4) for v in obj.matrix_world.translation) for obj in meshes)
         self.assertEqual(positions, [(1, 2, 3), (5, 2, 3)])
 
@@ -1163,16 +1164,27 @@ class FBXExportTest(unittest.TestCase):
                 self.assertRegex(text, r'PolygonVertexIndex: \*' + str(corners) + r' \{')
 
     def test_mesh_visibility(self):
-        self.mesh_object('ViewportHidden').hide_viewport = True
-        self.mesh_object('RenderHidden').hide_render = True
+        def build():
+            self.mesh_object('ViewportHidden').hide_viewport = True
+            self.mesh_object('RenderHidden').hide_render = True
+            self.mesh_object('EyeHidden').hide_set(True)
+            collection = bpy.data.collections.new('HiddenCollection')
+            bpy.context.scene.collection.children.link(collection)
+            collection.hide_render = True
+            self.mesh_object('InHiddenCollection', collection=collection)
 
-        self.export()
-        self.import_exported()
-
-        hidden = bpy.data.objects['ViewportHidden']
-        self.assertTrue(hidden.hide_viewport)
-        self.assertEqual(len(hidden.data.polygons), 1)
-        self.assertFalse(bpy.data.objects['RenderHidden'].hide_viewport)
+        # Hidden objects are exported by default, with visibility of the evaluation mode.
+        for mode, hidden in (('VIEWPORT', {'ViewportHidden', 'EyeHidden'}),
+                             ('RENDER', {'RenderHidden', 'InHiddenCollection'})):
+            with self.subTest(evaluation_mode=mode):
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                build()
+                self.export(evaluation_mode=mode)
+                self.import_exported()
+                names = {'ViewportHidden', 'RenderHidden', 'EyeHidden', 'InHiddenCollection'}
+                self.assertEqual({name for name in names if bpy.data.objects[name].hide_viewport},
+                                 hidden)
+                self.assertEqual(len(bpy.data.objects['ViewportHidden'].data.polygons), 1)
 
     def test_visible_child_keeps_hidden_parent(self):
         parent = self.mesh_object("Parent")

@@ -249,13 +249,21 @@ void FbxHierarchyIterator::collect(const bool update_transforms_only)
   this->iterate_and_write();
 }
 
+bool is_node_visible(const HierarchyContext &context)
+{
+  const Object *owner = context.duplicator ? context.duplicator : context.object;
+  return (owner->base_flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) != 0;
+}
+
 void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
 {
   const ObjectIdentifier key = source_identifier(context);
   int64_t index = this->ctx.node_indices.lookup_default(key, -1);
   if (this->update_transforms_only) {
     if (index >= 0) {
-      this->ctx.nodes[index].matrix_world = context.matrix_world;
+      FbxExportNode &record = this->ctx.nodes[index];
+      record.matrix_world = context.matrix_world;
+      record.visible = is_node_visible(context);
     }
     return;
   }
@@ -278,6 +286,7 @@ void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
   }
   FbxExportNode &record = this->ctx.nodes[index];
   record.matrix_world = context.matrix_world;
+  record.visible = is_node_visible(context);
   this->path_to_node.add(context.export_path, index);
 }
 
@@ -308,8 +317,7 @@ void create_export_nodes(FbxExportContext &ctx)
     record.fnode = ufbxw_create_node(ctx.fbx);
     ufbxw_set_name(ctx.fbx, record.fnode.id, record.name.c_str());
     ufbxw_node_set_inherit_type(ctx.fbx, record.fnode, UFBXW_INHERIT_TYPE_NORMAL);
-    ufbxw_node_set_visibility(
-        ctx.fbx, record.fnode, !(record.object->visibility_flag & OB_HIDE_VIEWPORT));
+    ufbxw_node_set_visibility(ctx.fbx, record.fnode, record.visible);
   }
 }
 

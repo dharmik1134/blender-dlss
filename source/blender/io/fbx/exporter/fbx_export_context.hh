@@ -61,6 +61,8 @@ struct FbxExportNode {
   std::string name;
   int64_t parent_index = -1; /* Index into FbxExportContext::nodes, or -1 for roots. */
   bool export_data = false;
+  /* Visibility for the export evaluation mode, updated together with #matrix_world. */
+  bool visible = true;
   float4x4 matrix_world = float4x4::identity();
   ufbxw_node fnode = {};
   Vector<int64_t> skin_armatures; /* Indices into FbxExportContext::nodes. */
