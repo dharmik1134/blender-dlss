@@ -440,12 +440,14 @@ static bool bake_animation(FbxExportContext &ctx,
   }
 
   const double frame_step = ctx.params.animation_frame_step;
-  const int64_t sample_count = int64_t((end - start) / frame_step) + 1;
+  /* The step is a float, so e.g. 4 / 0.1f is slightly less than 40. Use a tolerance so that the
+   * last frame is not dropped. */
+  const int64_t sample_count = int64_t(std::floor((end - start) / frame_step + 1e-4)) + 1;
   Vector<ufbxw_ktime> times;
   times.reserve(sample_count);
   Vector<float> shape_weights;
   for (int64_t sample = 0; sample < sample_count; sample++) {
-    const double frame = start + double(sample) * frame_step;
+    const double frame = std::min(start + double(sample) * frame_step, end);
     times.append(std::llround((frame - time_origin) * ticks_per_frame));
     BKE_scene_frame_set(&scene, float(frame));
     DEG_evaluate_on_framechange(ctx.depsgraph, float(frame));

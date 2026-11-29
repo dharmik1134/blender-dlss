@@ -188,6 +188,19 @@ class FBXExportTest(unittest.TestCase):
                 scene.frame_set(frame, subframe=subframe)
                 self.assertAlmostEqual(obj.location.x, x)
 
+    def test_baked_animation_fractional_step_keeps_last_frame(self):
+        obj = self.empty('Animated')
+        scene = bpy.context.scene
+        scene.frame_start, scene.frame_end = 1, 5
+        for frame, x in ((1, 0), (5, 8)):
+            obj.location.x = x
+            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        # 4 / 0.1 is slightly less than 40 in single precision, which used to drop the last sample.
+        self.export(animation_frame_step=0.1)
+        self.import_exported(anim_offset=0)
+        bpy.context.scene.frame_set(5)
+        self.assertAlmostEqual(bpy.data.objects['Animated'].location.x, 8, places=4)
+
     def test_baked_action_takes(self):
         mesh = self.mesh_object('Mesh')
         mesh.shape_key_add(name='Basis')
