@@ -36,6 +36,24 @@ struct FbxExportBone {
   ufbxw_node node;
 };
 
+/* Exported bones of one armature, in hierarchy order. */
+struct FbxExportArmature {
+  Vector<FbxExportBone> bones;
+  Map<StringRef, int64_t> bone_indices; /* Bone name -> index into #bones. */
+
+  const FbxExportBone *lookup_bone(const StringRef name) const
+  {
+    const int64_t *index = this->bone_indices.lookup_ptr(name);
+    return index ? &this->bones[*index] : nullptr;
+  }
+};
+
+/* Blend shape channels written for the meshes of one shape key datablock. */
+struct FbxExportShapeKey {
+  const Key *key; /* Original datablock. */
+  Vector<FbxExportShape> channels;
+};
+
 struct FbxExportNode {
   Object *object = nullptr; /* Original object, also for instances. */
   /* Evaluated mesh shown by a geometry instance instead of the object's own data. */
@@ -66,14 +84,16 @@ struct FbxExportContext : NonCopyable, NonMovable {
   Vector<FbxExportNode> nodes;
   Map<ObjectIdentifier, int64_t> node_indices;
 
-  /* Armature index in nodes -> map from bone names to exported bones. */
-  Map<int64_t, Map<StringRef, FbxExportBone>> armature_bones;
+  /* Armature index in nodes -> exported bones. */
+  Map<int64_t, FbxExportArmature> armature_bones;
 
   /* Object index in nodes -> exported camera attribute. */
   Map<int64_t, ufbxw_camera> cameras;
 
-  /* Original shape key datablock -> blend channels written for its meshes. */
-  Map<const Key *, Vector<FbxExportShape>> shape_channels;
+  /* Shape key datablocks with blend channels, in export order (a vector rather than a map keyed by
+   * pointer, so that animation is written in the same order on every export). */
+  Vector<FbxExportShapeKey> shape_keys;
+  Map<const Key *, int64_t> shape_key_indices; /* Original datablock -> index into #shape_keys. */
 
   Map<const Image *, ufbxw_video> image_videos;
   /* Pending texture copies, as pairs of absolute source and destination paths. */

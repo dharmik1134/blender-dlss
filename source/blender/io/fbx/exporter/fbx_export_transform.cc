@@ -164,7 +164,7 @@ static void export_bones(const FbxExportContext &ctx,
                          const Set<const Bone *> *exported_bones,
                          ufbxw_node parent,
                          const float4x4 &parent_matrix,
-                         Map<StringRef, FbxExportBone> &bone_nodes)
+                         FbxExportArmature &bone_nodes)
 {
   ufbxw_scene *fbx = ctx.fbx;
   const bPose *pose = armature.pose;
@@ -180,11 +180,12 @@ static void export_bones(const FbxExportContext &ctx,
     if (const bPoseChannel *pchan = BKE_pose_channel_find_name(pose, bone.name)) {
       export_custom_properties(ctx, node.id, armature, *pchan);
     }
-    bone_nodes.add_new(bone.name, {&bone, node});
+    bone_nodes.bone_indices.add_new(bone.name, bone_nodes.bones.size());
+    bone_nodes.bones.append({&bone, node});
 
-    const int64_t exported_num = bone_nodes.size();
+    const int64_t exported_num = bone_nodes.bones.size();
     export_bones(ctx, armature, bone.childbase, exported_bones, node, pose_matrix, bone_nodes);
-    if (ctx.params.add_leaf_bones && bone_nodes.size() == exported_num) {
+    if (ctx.params.add_leaf_bones && bone_nodes.bones.size() == exported_num) {
       /* Static child at the bone tail, so that importers know the length of the last bone. */
       const std::string leaf_name = std::string(bone.name) + "_end";
       const ufbxw_node leaf = create_bone_node(fbx, leaf_name.c_str(), node);
@@ -210,7 +211,7 @@ float4x4 export_local_matrix(const FbxExportContext &ctx,
         record.object->parent == parent_record.object)
     {
       if (const auto *bones = ctx.armature_bones.lookup_ptr(record.parent_index)) {
-        if (const FbxExportBone *bone = bones->lookup_ptr(record.object->parsubstr)) {
+        if (const FbxExportBone *bone = bones->lookup_bone(record.object->parsubstr)) {
           parent = bone->node;
           /* FBX children are relative to the bone head. */
           const bPose *pose = ctx.get_evaluated_object(record.parent_index)->pose;

@@ -412,7 +412,7 @@ static bool bake_animation(FbxExportContext &ctx,
     }
     if (const auto *bones = ctx.armature_bones.lookup_ptr(i)) {
       const bPose *pose = ctx.get_evaluated_object(i)->pose;
-      for (const FbxExportBone &bone : bones->values()) {
+      for (const FbxExportBone &bone : bones->bones) {
         const float4x4 bone_local = export_bone_local_matrix(ctx, *bone.bone, pose);
         tracks.append({i, bone.node, bone.bone, decompose_transform(bone_local), {}});
       }
@@ -427,9 +427,9 @@ static bool bake_animation(FbxExportContext &ctx,
     }
   }
   Vector<std::pair<const Key *, MutableSpan<FbxExportShape>>> shape_tracks;
-  for (auto [key, channels] : ctx.shape_channels.items()) {
-    if (matches_action(key->id) && !channels.is_empty()) {
-      shape_tracks.append({key, channels});
+  for (FbxExportShapeKey &shape_key : ctx.shape_keys) {
+    if (matches_action(shape_key.key->id) && !shape_key.channels.is_empty()) {
+      shape_tracks.append({shape_key.key, shape_key.channels});
     }
   }
   if (tracks.is_empty() && camera_tracks.is_empty() && shape_tracks.is_empty()) {
@@ -563,7 +563,8 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
   ActionIsolation isolation(ctx);
   bool evaluated = false;
   BLI_SCOPED_DEFER([&]() {
-    ctx.shape_channels.clear();
+    ctx.shape_keys.clear();
+    ctx.shape_key_indices.clear();
     scene.r.framelen = original_frame_length;
     if (!isolation.restore() && !evaluated) {
       return;
@@ -600,8 +601,8 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
       targets.add(record.object->data);
     }
   }
-  for (const Key *key : ctx.shape_channels.keys()) {
-    targets.add(&key->id);
+  for (const FbxExportShapeKey &shape_key : ctx.shape_keys) {
+    targets.add(&shape_key.key->id);
   }
   Map<bAction *, int64_t> take_indices;
   Vector<ActionTake> takes;

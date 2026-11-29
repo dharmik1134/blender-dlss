@@ -403,10 +403,14 @@ static void export_mesh_data(FbxExportContext &ctx,
   const auto create_mesh = [&]() {
     const Key *evaluated_keys = shape_keys ? DEG_get_evaluated(ctx.depsgraph, shape_keys) :
                                              nullptr;
-    Vector<FbxExportShape> *shape_channels = shape_keys && ctx.params.export_animation ?
-                                                 &ctx.shape_channels.lookup_or_add_default(
-                                                     shape_keys) :
-                                                 nullptr;
+    Vector<FbxExportShape> *shape_channels = nullptr;
+    if (shape_keys && ctx.params.export_animation) {
+      const int64_t index = ctx.shape_key_indices.lookup_or_add_cb(shape_keys, [&]() {
+        ctx.shape_keys.append({shape_keys, {}});
+        return ctx.shape_keys.size() - 1;
+      });
+      shape_channels = &ctx.shape_keys[index].channels;
+    }
 
     const FbxGeometryTransform geometry_transform = {ctx.params.global_scale * ctx.axis_rotation,
                                                      ctx.axis_rotation};

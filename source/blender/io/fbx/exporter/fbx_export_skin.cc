@@ -156,7 +156,7 @@ void export_skin(const FbxExportContext &ctx,
 
     Vector<const FbxExportBone *> group_bones;
     for (const bDeformGroup &group : mesh.vertex_group_names) {
-      const FbxExportBone *bone = bones.lookup_ptr(group.name);
+      const FbxExportBone *bone = bones.lookup_bone(group.name);
       group_bones.append(bone && !(bone->bone->flag & BONE_NO_DEFORM) ? bone : nullptr);
     }
 
@@ -175,7 +175,7 @@ void export_skin(const FbxExportContext &ctx,
       }
     }
 
-    for (const FbxExportBone &bone : bones.values()) {
+    for (const FbxExportBone &bone : bones.bones) {
       const ufbxw_skin_cluster cluster = ufbxw_create_skin_cluster(ctx.fbx, skin, bone.node);
       ufbxw_set_name(ctx.fbx, cluster.id, bone.bone->name);
 
