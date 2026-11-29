@@ -350,10 +350,10 @@ class FBXExportTest(unittest.TestCase):
         text = self.export(ascii=True, animation_mode='ACTIONS')
         self.assertEqual(lead.animation_data.action.name, 'LeadAction')
         self.assertEqual(follow.animation_data.action.name, 'FollowAction')
-        # Constant channels are kept, but only keyed at the take start and end. Each take has
-        # one changing property (Lead translation, Follow rotation) with 3 curves.
+        # Constant channels are kept, but only keyed at the take start and end. The changing
+        # properties (Lead translation, Follow rotation) are linear, so they need no middle key.
         key_counts = sorted(int(n) for n in re.findall(r'KeyTime: \*(\d+)', text))
-        self.assertEqual(key_counts, [2] * 12 + [3] * 6)
+        self.assertEqual(key_counts, [2] * 18)
 
         self.import_exported(anim_offset=0)
         follow = bpy.data.objects['Follow']
@@ -398,6 +398,40 @@ class FBXExportTest(unittest.TestCase):
             with self.subTest(frame=frame):
                 bpy.context.scene.frame_set(frame)
                 self.assertAlmostEqual(obj.location.x, 3)
+
+    def test_animation_linear_key_reduction(self):
+        scene = bpy.context.scene
+        scene.frame_start, scene.frame_end = 1, 13
+        obj = self.empty('Animated')
+        # Location: hold, linear ramp, hold. Only the segment ends need keys.
+        for frame, x in ((1, 0), (5, 0), (9, 4), (13, 4)):
+            obj.location.x = x
+            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        anim = obj.animation_data
+        channelbag = anim.action.layers[0].strips[0].channelbag(anim.action_slot)
+        for key in channelbag.fcurves.find('location', index=0).keyframe_points:
+            key.interpolation = 'LINEAR'
+        # Rotation: a Bezier ease. Only its middle sample is linearly redundant, since the ease is
+        # symmetric around it.
+        for frame, angle in ((1, 0), (13, 90)):
+            obj.rotation_euler.z = math.radians(angle)
+            obj.keyframe_insert(data_path='rotation_euler', index=2, frame=frame)
+
+        expected = {}
+        for frame in range(scene.frame_start, scene.frame_end + 1):
+            scene.frame_set(frame)
+            expected[frame] = obj.matrix_world.copy()
+
+        text = self.export(ascii=True)
+        key_counts = sorted(int(n) for n in re.findall(r'KeyTime: \*(\d+)', text))
+        self.assertEqual(key_counts, [4] * 3 + [12] * 3)
+
+        self.import_exported(anim_offset=0)
+        obj = bpy.data.objects['Animated']
+        for frame, matrix in expected.items():
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assert_matrix_equal(obj.matrix_world, matrix)
 
     def test_disabled_animation_writes_no_takes(self):
         obj = self.empty('Animated')
@@ -1426,7 +1460,7 @@ class FBXExportTest(unittest.TestCase):
                 for obj, expected_co in ((relative, relative_co), (absolute, absolute_co)):
                     actual_co = obj.evaluated_get(depsgraph).data.vertices[1].co
                     for actual, coordinate in zip(actual_co, expected_co):
-                        self.assertAlmostEqual(actual, coordinate)
+                        self.assertAlmostEqual(actual, coordinate, places=6)
 
     def test_static_absolute_shape_keys(self):
         obj = self.mesh_object('Mesh')

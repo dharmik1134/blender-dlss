@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include "ANIM_action.hh"
 #include "BKE_anim_data.hh"
@@ -53,24 +54,65 @@ struct CameraTrack {
   Vector<float> focus_distances;
 };
 
-/**
- * Call \a fn for each sample index to key. Constant channels only get keys at the first and last
- * sample: they are still written so that a take does not fall back to the static pose.
- */
-static void for_each_key(const int64_t count,
-                         const bool constant,
+/* Call \a fn for each sample index that needs a key. Skips samples that are linear between
+ * their neighbors. First and last samples are always keyed.
+ *
+ * \a value returns the value of component \a c (out of \a components) at sample \a i. */
+static void for_each_key(const Span<ufbxw_ktime> times,
+                         const int components,
+                         const FunctionRef<double(int64_t i, int c)> value,
                          const FunctionRef<void(int64_t)> fn)
 {
-  if (!constant) {
-    for (int64_t i = 0; i < count; i++) {
-      fn(i);
-    }
+  constexpr int max_components = 3;
+  BLI_assert(components <= max_components);
+  const int64_t count = times.size();
+  if (count == 0) {
     return;
   }
   fn(0);
-  if (count > 1) {
-    fn(count - 1);
+  if (count == 1) {
+    return;
   }
+
+  /* Greedily extend a segment from the last key (anchor), keeping per component the range of
+   * slopes for which all samples skipped so far stay within tolerance of the line from the anchor.
+   * A sample can end the segment when its own slope is within that range. */
+  int64_t anchor = 0;
+  double slope_min[max_components];
+  double slope_max[max_components];
+  const auto reset_slopes = [&]() {
+    std::fill_n(slope_min, components, -std::numeric_limits<double>::infinity());
+    std::fill_n(slope_max, components, std::numeric_limits<double>::infinity());
+  };
+  reset_slopes();
+  for (int64_t i = 1; i < count; i++) {
+    const double dt = double(times[i] - times[anchor]);
+    bool fits = true;
+    for (int c = 0; c < components && fits; c++) {
+      const double slope = (value(i, c) - value(anchor, c)) / dt;
+      fits = slope >= slope_min[c] && slope <= slope_max[c];
+    }
+    if (!fits) {
+      /* The previous sample ended the last valid segment: key it and restart from there.
+       * Sample `i` is adjacent to the new anchor, so it always fits. */
+      anchor = i - 1;
+      fn(anchor);
+      reset_slopes();
+    }
+    if (i == count - 1) {
+      break;
+    }
+    /* Sample `i` becomes a skipped sample of the segment: constrain the slopes. */
+    const double dt_i = double(times[i] - times[anchor]);
+    for (int c = 0; c < components; c++) {
+      const double v = value(i, c);
+      const double v_anchor = value(anchor, c);
+      const double tolerance = 1e-5 * std::max(1.0, std::abs(v));
+      slope_min[c] = std::max(slope_min[c], (v - tolerance - v_anchor) / dt_i);
+      slope_max[c] = std::min(slope_max[c], (v + tolerance - v_anchor) / dt_i);
+    }
+  }
+  fn(count - 1);
 }
 
 static void write_channel(ufbxw_scene *fbx,
@@ -92,12 +134,11 @@ static void write_channel(ufbxw_scene *fbx,
     return;
   }
 
-  const float3 &first = track.samples.first().*channel;
-  const bool constant = std::ranges::all_of(track.samples, [&](const FbxNodeTransform &sample) {
-    return math::is_equal(sample.*channel, first, 1e-6f);
-  });
   const ufbxw_anim_prop property = animate(fbx, node, layer);
-  for_each_key(times.size(), constant, [&](const int64_t i) {
+  const auto sample_value = [&](const int64_t i, const int c) -> double {
+    return (track.samples[i].*channel)[c];
+  };
+  for_each_key(times, 3, sample_value, [&](const int64_t i) {
     const float3 &value = track.samples[i].*channel;
     ufbxw_anim_add_keyframe_vec3(
         fbx,
@@ -124,11 +165,10 @@ static void write_camera_channel(ufbxw_scene *fbx,
   {
     return;
   }
-  const bool constant = std::ranges::all_of(
-      samples, [&](float value) { return std::abs(value - samples.first()) <= 1e-6f; });
   const ufbxw_anim_prop property = ufbxw_animate_prop(fbx, camera.id, name, layer);
   ufbxw_anim_set_default_value(fbx, property, 0, initial * value_scale);
-  for_each_key(times.size(), constant, [&](const int64_t i) {
+  const auto sample_value = [&](const int64_t i, int /*c*/) -> double { return samples[i]; };
+  for_each_key(times, 1, sample_value, [&](const int64_t i) {
     ufbxw_anim_add_keyframe_real(
         fbx, property, times[i], samples[i] * value_scale, UFBXW_KEYFRAME_LINEAR);
   });
@@ -168,11 +208,11 @@ static void write_shape_channels(ufbxw_scene *fbx,
     {
       continue;
     }
-    const bool constant = std::ranges::all_of(shape.samples, [&](float weight) {
-      return std::abs(weight - shape.samples.first()) <= 1e-6f;
-    });
+    const auto sample_value = [&](const int64_t i, int /*c*/) -> double {
+      return shape.samples[i];
+    };
     const auto write_weight = [&](ufbxw_anim_prop property) {
-      for_each_key(times.size(), constant, [&](const int64_t i) {
+      for_each_key(times, 1, sample_value, [&](const int64_t i) {
         ufbxw_anim_add_keyframe_real(
             fbx, property, times[i], shape.samples[i] * 100.0, UFBXW_KEYFRAME_LINEAR);
       });
