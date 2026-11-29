@@ -11,7 +11,6 @@
 
 #include "BLT_translation.hh"
 
-#include "BKE_attribute.h"
 #include "BKE_context.hh"
 #include "BKE_editmesh.hh"
 #include "BKE_lib_id.hh"
@@ -99,26 +98,6 @@ static StringRefNull mesh_uv_map_name_for_primitive(const Mesh &mesh)
   return uv_map_names.is_empty() ? StringRefNull() : uv_map_names[0];
 }
 
-static void primitive_uv_map_rename_to_object(Mesh &object_mesh, Mesh &primitive_mesh)
-{
-  const VectorSet<StringRefNull> uv_map_names = primitive_mesh.uv_map_names();
-  if (uv_map_names.is_empty()) {
-    return;
-  }
-  BLI_assert(uv_map_names.size() == 1);
-  const std::string primitive_name = uv_map_names[0];
-
-  ED_mesh_uv_ensure(&object_mesh, nullptr);
-  const std::string object_name = mesh_uv_map_name_for_primitive(object_mesh);
-  BLI_assert(!object_name.empty());
-
-  if (object_name != primitive_name) {
-    /* Use the ID level rename so any UV pin/select sub-layers are renamed too. */
-    AttributeOwner owner = AttributeOwner::from_id(&primitive_mesh.id);
-    BKE_attribute_rename(owner, primitive_name, object_name, nullptr);
-  }
-}
-
 static void mesh_join_sculpt(Object &ob, Mesh *primitive_mesh)
 {
   BLI_assert(ob.type == OB_MESH);
@@ -155,7 +134,6 @@ static void mesh_join_editmesh(Object &ob, Mesh *primitive_mesh)
   BMesh *bm = BKE_editmesh_bmesh_ensure(object_mesh);
   BLI_assert(bm != nullptr);
 
-  primitive_uv_map_rename_to_object(*object_mesh, *primitive_mesh);
   /* Merging applies the primitive's active & default UV maps to the BMesh, keep the object's. */
   primitive_mesh->uv_maps_active_set(object_mesh->active_uv_map_name());
   primitive_mesh->uv_maps_default_set(object_mesh->default_uv_map_name());
@@ -195,13 +173,20 @@ static void mesh_assign(Object &ob, Mesh *primitive_mesh)
   BKE_mesh_nomain_to_mesh(primitive_mesh, object_mesh, &ob);
 }
 
-static std::optional<std::string> add_primitive_uv_map(const bContext *C, const wmOperator *op)
+static std::optional<std::string> add_primitive_uv_map(bContext *C, const wmOperator *op)
 {
   BLI_assert(RNA_struct_find_property(op->ptr, "calc_uvs"));
   if (!RNA_boolean_get(op->ptr, "calc_uvs")) {
     return std::nullopt;
   }
-  if (CTX_data_mode_enum(C) == CTX_MODE_SCULPT) {
+  const eContextObjectMode mode = CTX_data_mode_enum(C);
+  if (mode == CTX_MODE_EDIT_MESH) {
+    /* Add the UV map before the primitive is created, so the primitive uses its name. */
+    Mesh &mesh = *id_cast<Mesh *>(CTX_data_edit_object(C)->data);
+    ED_mesh_uv_ensure(&mesh, nullptr);
+    return std::string(mesh_uv_map_name_for_primitive(mesh));
+  }
+  if (mode == CTX_MODE_SCULPT) {
     /* Only write into an existing UV map so meshes without one don't gain a UV map from
      * adding a primitive. */
     const Mesh &mesh = *id_cast<const Mesh *>(CTX_data_active_object(C)->data);
