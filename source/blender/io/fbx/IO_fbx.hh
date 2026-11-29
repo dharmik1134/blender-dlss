@@ -126,12 +126,12 @@ struct FBXExportParams {
   ================ FBX (C++):
   General: [expanded]
     Format        ASCII             OFF     Matches PLY, STL
-    Texture Mode  Relative [Absolute, Copy, Embed]
     Include       Selection Only    OFF     Matches Alembic, OBJ, PLY, STL (FBX/glTF names "Limit To: Selected Objects")
                   Visible Only      ON      Note: USD/Alembic has removed it in 7c75651b, should we keep it?
     Custom Properties ON                    Matches USD and Alembic
     Types         Mesh, Armature, Light, Camera, Empty, Other
     Evaluation    [Render, *Viewport*]      Defaults to Viewport since Python exporter was always viewport
+   Texture Mode  Relative [Absolute, Copy, Embed]
   Transform: [expanded]
     Scale         1.00
     Forward       -Z
@@ -147,7 +147,7 @@ struct FBXExportParams {
   Armature: [expanded]
                   Only Deform Bones OFF     Matches FBX
                   Add Leaf Bones    ON      Matches FBX
-  Animation: ON, COLLAPSED
+  Animation: ON [expanded]
     Mode          Scene [Actions]
                   Start at Zero     ON      Actions mode only, matches Python exporter
     Sampling Rate 1.00

@@ -383,7 +383,6 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     ui::Layout *col = &panel->column(false);
     ui::Layout *sub = &col->column(false, IFACE_("Format"));
     sub->prop(ptr, "ascii_format", UI_ITEM_NONE, IFACE_("ASCII"), ICON_NONE);
-    col->prop(ptr, "texture_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     sub = &col->column(true, IFACE_("Include"));
     if (CTX_wm_space_file(C)) {
       sub->prop(ptr, "selected_objects_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -399,6 +398,7 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
       grid.prop_enum(ptr, "object_types", item->identifier, std::nullopt, ICON_NONE);
     }
     col->prop(ptr, "evaluation_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    col->prop(ptr, "texture_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   if (ui::Layout *panel = layout->panel(C, "FBX_export_transform", false, IFACE_("Transform"))) {
     ui::Layout *col = &panel->column(false);
@@ -421,7 +421,7 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
     col->prop(ptr, "only_deform_bones", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "add_leaf_bones", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
-  ui::PanelLayout panel = layout->panel(C, "FBX_export_animation", true);
+  ui::PanelLayout panel = layout->panel(C, "FBX_export_animation", false);
   panel.header->use_property_split_set(false);
   panel.header->prop(ptr, "export_animation", UI_ITEM_NONE, "", ICON_NONE);
   panel.header->label(IFACE_("Animation"), ICON_NONE);
