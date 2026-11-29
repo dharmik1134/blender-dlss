@@ -83,20 +83,14 @@ html_title = "Blender Python API"
 html_theme = "default"
 
 if has_module("blender_sphinx_theme"):
-    extensions.append("blender_sphinx_theme")
     html_theme = "blender_sphinx_theme"
     html_theme_options = {
-        # API sources are generated, so source and edit links would be misleading.
-        "source_path": "",
-        "source_url": "",
-        "edit_url": "",
-        "translation_url": "",
         "issue_url": (
             "https://projects.blender.org/blender/blender/issues/new?"
             "template=.gitea/issue_template/api_docs.yaml&field:body={issue_body}"
         ),
         "documentation_url": "https://docs.blender.org/api/{version}/",
-        "older_versions_url": "",
+        "older_versions_url": "https://docs.blender.org/api/",
     }
 
 # Not helpful since the source is generated, adds to upload size.
