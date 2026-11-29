@@ -507,13 +507,18 @@ class RENDER_PT_eevee_gi_approximation(RenderButtonsPanel, Panel):
         col.prop(props, "fast_gi_method")
         col.prop(props, "fast_gi_resolution", text="Resolution")
 
+        # The following settings are also used by the Ambient Occlusion node and render pass,
+        # so they are not grayed out when Fast GI is disabled.
+        col = layout.column()
         sub = col.column(align=True)
         sub.prop(props, "fast_gi_ray_count", text="Rays")
         sub.prop(props, "fast_gi_step_count", text="Steps")
         sub.prop(props, "fast_gi_quality", text="Precision")
 
         sub = col.column(align=True)
-        sub.prop(props, "fast_gi_distance")
+        row = sub.row(align=True)
+        row.active = is_valid
+        row.prop(props, "fast_gi_distance")
         sub.prop(props, "fast_gi_thickness_near")
 
         col.prop(props, "fast_gi_bias", text="Bias")
