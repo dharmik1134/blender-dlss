@@ -1,2 +1,3 @@
 Referenced by issue #167335, Regression: Sample Nearest Surface / Geometry Proximity. Much slower in 5.3, and crashes with about 1000 or more groups
 Referenced by issue #166139, 5.3: Candidates for corrective releases
+Referenced by issue #167139, Geometry Proximity with Group ID crashes once ~500 group trees are built (one Embree device per tree exhausts pthread keys on macOS)
