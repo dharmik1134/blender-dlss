@@ -22,6 +22,7 @@
 #include "BKE_armature.hh"
 #include "BKE_brush.hh"
 #include "BKE_idprop.hh"
+#include "BKE_idtype.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
@@ -102,12 +103,12 @@ static void do_versions_idproperty_seq_recursive(ListBaseT<Strip> *seqbase)
  */
 static void do_versions_idproperty_ui_data(Main *bmain)
 {
-  ID *id;
-  FOREACH_MAIN_ID_BEGIN (bmain, id) {
-    IDProperty *idprop_group = IDP_GetProperties(id);
-    version_idproperty_ui_data(idprop_group);
+  for (ID &id : MainAllIDsIterator(*bmain)) {
+    version_idproperty_ui_data(id.properties);
+
+    BKE_idtype_id_foreach_embedded_id(
+        &id, [](ID &embedded_id) { version_idproperty_ui_data(embedded_id.properties); });
   }
-  FOREACH_MAIN_ID_END;
 
   /* Armature bones and bone collections. */
   for (bArmature &armature : bmain->armatures) {
@@ -123,6 +124,12 @@ static void do_versions_idproperty_ui_data(Main *bmain)
   for (bNodeTree &ntree : bmain->nodetrees) {
     for (bNode &node : ntree.nodes) {
       version_idproperty_ui_data(node.prop);
+      for (bNodeSocket &socket : node.inputs) {
+        version_idproperty_ui_data(socket.prop);
+      }
+      for (bNodeSocket &socket : node.outputs) {
+        version_idproperty_ui_data(socket.prop);
+      }
     }
     for (bNodeSocket &socket : ntree.inputs_legacy) {
       version_idproperty_ui_data(socket.prop);
