@@ -18,6 +18,7 @@
 #include "BKE_mesh_mapping.hh"
 #include "BKE_mesh_tangent.hh"
 #include "BKE_mesh_types.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_color.hh"
 #include "BLI_hash.hh"
 #include "BLI_listbase.hh"
@@ -197,26 +198,24 @@ static Vector<int> export_edges(ufbxw_scene *fscene,
                                 const Mesh &mesh,
                                 const Span<int> loose_edges)
 {
-  VectorSet<int2> unique_edges;
+  /* First face corner using an edge identifies it. Loose edges come after them. */
+  const Span<int> corner_edges = mesh.corner_edges();
+  BitVector<> used_edges(mesh.edges_num, false);
   Vector<int> corners;
   Vector<int> edge_indices;
-  for (const int corner : mesh.corner_edges().index_range()) {
-    const int edge = mesh.corner_edges()[corner];
-    const int2 vertices = mesh.edges()[edge];
-    const int2 key = {std::min(vertices.x, vertices.y), std::max(vertices.x, vertices.y)};
-    if (unique_edges.add(key)) {
+  corners.reserve(mesh.edges_num);
+  edge_indices.reserve(mesh.edges_num);
+  for (const int corner : corner_edges.index_range()) {
+    const int edge = corner_edges[corner];
+    if (!used_edges[edge]) {
+      used_edges[edge].set();
       corners.append(corner);
       edge_indices.append(edge);
     }
   }
   for (const int64_t i : loose_edges.index_range()) {
-    const int edge = loose_edges[i];
-    const int2 vertices = mesh.edges()[edge];
-    const int2 key = {std::min(vertices.x, vertices.y), std::max(vertices.x, vertices.y)};
-    if (unique_edges.add(key)) {
-      corners.append(mesh.corners_num + int(i) * 2);
-      edge_indices.append(edge);
-    }
+    corners.append(mesh.corners_num + int(i) * 2);
+    edge_indices.append(loose_edges[i]);
   }
   ufbxw_mesh_set_fbx_edges(
       fscene, fmesh, ufbxw_view_int_array(fscene, corners.data(), corners.size()));
@@ -240,11 +239,13 @@ static void export_smoothing(ufbxw_scene *fscene,
       "sharp_edge", bke::AttrDomain::Edge, false);
   ufbxw_mesh_attribute_desc desc = {};
   if (mode == eFBXSmoothingMode::Edge) {
+    const OffsetIndices faces = mesh.faces();
+    const Span<int> corner_edges = mesh.corner_edges();
     Array<int> face_counts(mesh.edges_num, 0);
     Array<bool> flat_face_edges(mesh.edges_num, false);
-    for (const int face : mesh.faces().index_range()) {
-      for (const int corner : mesh.faces()[face]) {
-        const int edge = mesh.corner_edges()[corner];
+    for (const int face : faces.index_range()) {
+      for (const int corner : faces[face]) {
+        const int edge = corner_edges[corner];
         face_counts[edge]++;
         flat_face_edges[edge] |= sharp_faces[face];
       }
@@ -360,7 +361,7 @@ static void export_material_indices(ufbxw_scene *fscene,
   if (mesh.totcol == 0) {
     return;
   }
-  const VArray<int> material_indices = *mesh.attributes().lookup_or_default<int>(
+  const VArraySpan<int> material_indices = *mesh.attributes().lookup_or_default<int>(
       "material_index", bke::AttrDomain::Face, 0);
   Vector<int> values;
   values.reserve(mesh.faces_num + loose_faces);
@@ -548,9 +549,10 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
   Vector<int> expanded_corners;
   Vector<int> expanded_offsets;
   if (params.export_loose_edges) {
+    const Span<int2> edges = mesh->edges();
     mesh->loose_edges().foreach_index([&](const int edge) {
       loose_edges.append(edge);
-      const int2 vertices = mesh->edges()[edge];
+      const int2 vertices = edges[edge];
       loose_vertices.append(vertices.x);
       loose_vertices.append(vertices.y);
     });
