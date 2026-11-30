@@ -113,10 +113,19 @@ static ufbxw_video export_video(FbxExportContext &ctx, const Image &image)
     char source[FILE_MAX];
     STRNCPY(source, image.filepath);
     if (!source[0]) {
+      /* Packed images can have no file path, generate one from the datablock and library) name. */
       char name[FILE_MAXFILE];
       STRNCPY(name, BKE_id_name(image.id));
       BLI_path_make_safe_filename(name);
-      BLI_path_join(source, "//textures/packed", name);
+      if (image.id.lib) {
+        char lib_name[FILE_MAXFILE];
+        STRNCPY(lib_name, BKE_id_name(image.id.lib->id));
+        BLI_path_make_safe_filename(lib_name);
+        BLI_path_join(source, "//textures/packed", lib_name, name);
+      }
+      else {
+        BLI_path_join(source, "//textures/packed", name);
+      }
     }
     BLI_path_abs(source, ID_BLEND_PATH(ctx.bmain, &image.id));
     BLI_path_abs_from_cwd(source);
