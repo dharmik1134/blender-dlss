@@ -595,15 +595,7 @@ FbxExportMesh export_mesh(ufbxw_scene *fscene,
   Vector<StringRefNull> uv_names;
   const bke::AttributeAccessor attributes = mesh->attributes();
   attributes.foreach_attribute([&](const bke::AttributeIter &iter) {
-    if (iter.name[0] == '.' || iter.domain == bke::AttrDomain::Edge ||
-        ELEM(iter.name,
-             "position",
-             "material_index",
-             "velocity",
-             "crease_vert",
-             "custom_normal",
-             "sharp_face"))
-    {
+    if (iter.name[0] == '.' || iter.domain == bke::AttrDomain::Edge) {
       return;
     }
     if (iter.domain == bke::AttrDomain::Corner && iter.data_type == bke::AttrType::Float2) {

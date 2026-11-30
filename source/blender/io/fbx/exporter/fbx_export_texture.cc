@@ -175,9 +175,14 @@ static ufbxw_video export_video(FbxExportContext &ctx, const Image &image)
   });
 }
 
-static const bNode *input_node(const bNode &node, const char *name)
+const bNodeSocket *input_socket(const bNode *node, const char *name)
 {
-  const bNodeSocket *socket = bke::node_find_socket(node, SOCK_IN, UString(name));
+  return node ? bke::node_find_socket(*node, SOCK_IN, UString(name)) : nullptr;
+}
+
+const bNode *input_node(const bNode *node, const char *name)
+{
+  const bNodeSocket *socket = input_socket(node, name);
   if (!socket || socket->logically_linked_sockets().is_empty()) {
     return nullptr;
   }
@@ -186,7 +191,7 @@ static const bNode *input_node(const bNode &node, const char *name)
 
 static float3 vector_input(const bNode &node, const char *name, const float3 fallback)
 {
-  const bNodeSocket *socket = bke::node_find_socket(node, SOCK_IN, UString(name));
+  const bNodeSocket *socket = input_socket(&node, name);
   return socket ? float3(socket->default_value_typed<bNodeSocketValueVector>()->value) : fallback;
 }
 
@@ -220,7 +225,7 @@ ufbxw_texture export_texture(FbxExportContext &ctx, const bNode &image_node)
   ufbxw_set_bool(ctx.fbx, texture.id, "UseMaterial", true);
   ufbxw_set_bool(ctx.fbx, texture.id, "UseMipMap", false);
 
-  const bNode *coordinates = input_node(image_node, "Vector");
+  const bNode *coordinates = input_node(&image_node, "Vector");
   if (coordinates && coordinates->typeinfo->type_legacy == SH_NODE_MAPPING) {
     const float3 translation = vector_input(*coordinates, "Location", float3(0));
     const float3 rotation = -vector_input(*coordinates, "Rotation", float3(0));
@@ -232,7 +237,7 @@ ufbxw_texture export_texture(FbxExportContext &ctx, const bNode &image_node)
         ctx.fbx, texture.id, "Translation", {translation.x, translation.y, translation.z});
     ufbxw_set_vec3(ctx.fbx, texture.id, "Rotation", {rotation.x, rotation.y, rotation.z});
     ufbxw_set_vec3(ctx.fbx, texture.id, "Scaling", {scale.x, scale.y, scale.z});
-    coordinates = input_node(*coordinates, "Vector");
+    coordinates = input_node(coordinates, "Vector");
   }
   if (coordinates && coordinates->typeinfo->type_legacy == SH_NODE_UVMAP) {
     const NodeShaderUVMap &uvmap = *static_cast<const NodeShaderUVMap *>(coordinates->storage);

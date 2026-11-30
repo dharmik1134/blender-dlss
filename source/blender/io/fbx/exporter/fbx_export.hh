@@ -10,10 +10,14 @@
 
 namespace blender {
 
+struct Depsgraph;
 struct FBXExportParams;
+struct Main;
 struct bContext;
 
 namespace io::fbx {
+
+bool build_export_depsgraph(Main *bmain, Depsgraph *depsgraph, const FBXExportParams &params);
 
 void exporter_main(bContext *C, const FBXExportParams &params);
 

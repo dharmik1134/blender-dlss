@@ -23,20 +23,6 @@
 
 namespace blender::io::fbx {
 
-static const bNodeSocket *input_socket(const bNode *node, const char *name)
-{
-  return node ? bke::node_find_socket(*node, SOCK_IN, UString(name)) : nullptr;
-}
-
-static const bNode *input_node(const bNode *node, const char *name)
-{
-  const bNodeSocket *socket = input_socket(node, name);
-  if (!socket || socket->logically_linked_sockets().is_empty()) {
-    return nullptr;
-  }
-  return &socket->logically_linked_sockets().first()->owner_node();
-}
-
 static const bNode *find_principled(const Material *material)
 {
   if (!material || !material->nodetree) {
@@ -71,6 +57,10 @@ static float3 color_input(const bNode *node, const char *name, const float3 fall
 struct FbxTextureSocket {
   const char *socket;
   const char *property;
+  /* Second property using the same texture. */
+  const char *alias_property = nullptr;
+  /* The image is linked to the "Color" input of a Normal Map node linked to the socket. */
+  bool normal_map = false;
 };
 
 static constexpr FbxTextureSocket texture_sockets[] = {
@@ -79,9 +69,9 @@ static constexpr FbxTextureSocket texture_sockets[] = {
     {"Emission Strength", "EmissiveFactor"},
     {"Emission Color", "EmissiveColor"},
     {"Specular IOR Level", "SpecularFactor"},
-    {"Roughness", "ShininessExponent"},
+    {"Roughness", "ShininessExponent", "Shininess"},
     {"Metallic", "ReflectionFactor"},
-    {"Normal", "NormalMap"},
+    {"Normal", "NormalMap", nullptr, true},
 };
 
 ufbxw_material export_material(FbxExportContext &ctx, const Material *mat)
@@ -128,10 +118,8 @@ ufbxw_material export_material(FbxExportContext &ctx, const Material *mat)
   ufbxw_set_real(ctx.fbx, id, "ReflectionFactor", metallic);
 
   for (const FbxTextureSocket &entry : texture_sockets) {
-    const bNode *image = input_node(shader, entry.socket);
-    if (STREQ(entry.socket, "Normal")) {
-      image = input_node(normal, "Color");
-    }
+    const bNode *image = entry.normal_map ? input_node(normal, "Color") :
+                                            input_node(shader, entry.socket);
     if (!image || image->typeinfo->type_legacy != SH_NODE_TEX_IMAGE) {
       continue;
     }
@@ -140,8 +128,8 @@ ufbxw_material export_material(FbxExportContext &ctx, const Material *mat)
       continue;
     }
     ufbxw_material_set_texture(ctx.fbx, fmat, entry.property, texture);
-    if (STREQ(entry.socket, "Roughness")) {
-      ufbxw_material_set_texture(ctx.fbx, fmat, "Shininess", texture);
+    if (entry.alias_property) {
+      ufbxw_material_set_texture(ctx.fbx, fmat, entry.alias_property, texture);
     }
   }
   /* TODO: Export specular tint and other Principled BSDF inputs. */

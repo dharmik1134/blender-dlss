@@ -86,6 +86,8 @@ struct FbxExportContext : NonCopyable, NonMovable {
   float4x4 node_frame_inv = float4x4::identity();
   /* Same for camera and light nodes, which keep the FBX conventions of their attributes. */
   float4x4 attribute_frame = float4x4::identity();
+  /* Axis conversion baked into exported geometry with Bake Axis Conversion. */
+  FbxGeometryTransform geometry_transform;
   Vector<FbxExportNode> nodes;
   Map<ObjectIdentifier, int64_t> node_indices;
 

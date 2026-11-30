@@ -18,6 +18,7 @@ set(SRC
   exporter/fbx_export.cc
   exporter/fbx_export_anim.cc
   exporter/fbx_export_camera.cc
+  exporter/fbx_export_context.cc
   exporter/fbx_export_custom_props.cc
   exporter/fbx_export_light.cc
   exporter/fbx_export_material.cc

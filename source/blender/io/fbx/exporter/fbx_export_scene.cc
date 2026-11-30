@@ -40,39 +40,6 @@
 
 namespace blender::io::fbx {
 
-FbxExportContext::FbxExportContext(Main *bmain,
-                                   Depsgraph *depsgraph,
-                                   const FBXExportParams &params)
-    : bmain(bmain), depsgraph(depsgraph), params(params)
-{
-  this->axis_rotation = export_axis_rotation(params);
-  const float scale = params.global_scale;
-  this->axis_conversion = math::from_scale<float4x4>(float3(scale)) *
-                          float4x4(this->axis_rotation);
-  if (params.bake_axis_conversion) {
-    this->node_frame = math::invert(this->axis_conversion);
-    this->node_frame_inv = this->axis_conversion;
-    this->attribute_frame = math::from_scale<float4x4>(float3(1.0f / scale));
-  }
-  ufbxw_scene_opts options = {};
-  options.no_default_anim_stack = !params.export_animation ||
-                                  params.animation_mode == eFBXAnimationMode::Actions;
-  options.no_default_anim_layer = options.no_default_anim_stack;
-  this->fbx = ufbxw_create_scene(&options);
-}
-
-FbxExportContext::~FbxExportContext()
-{
-  if (this->fbx) {
-    ufbxw_free_scene(this->fbx);
-  }
-}
-
-Object *FbxExportContext::get_evaluated_object(int64_t node_index) const
-{
-  return DEG_get_evaluated(this->depsgraph, this->nodes[node_index].object);
-}
-
 static ObjectIdentifier source_identifier(const HierarchyContext &context)
 {
   /* Note: Use original objects for identifiers, since evaluated objects can change with
@@ -363,9 +330,7 @@ void FbxHierarchyIterator::release_writer(AbstractHierarchyWriter *writer)
 void create_export_nodes(FbxExportContext &ctx)
 {
   for (FbxExportNode &record : ctx.nodes) {
-    record.fnode = ufbxw_create_node(ctx.fbx);
-    ufbxw_set_name(ctx.fbx, record.fnode.id, record.name.c_str());
-    ufbxw_node_set_inherit_type(ctx.fbx, record.fnode, UFBXW_INHERIT_TYPE_NORMAL);
+    record.fnode = create_fbx_node(ctx.fbx, record.name.c_str());
     ufbxw_node_set_visibility(ctx.fbx, record.fnode, record.visible);
   }
 }
@@ -476,8 +441,6 @@ static void export_mesh_data(FbxExportContext &ctx,
       shape_channels = &ctx.shape_keys[index].channels;
     }
 
-    const FbxGeometryTransform geometry_transform = {ctx.params.global_scale * ctx.axis_rotation,
-                                                     ctx.axis_rotation};
     const FbxExportMesh result = export_mesh(
         ctx.fbx,
         mesh,
@@ -485,7 +448,7 @@ static void export_mesh_data(FbxExportContext &ctx,
         object,
         evaluated_keys,
         shape_channels,
-        ctx.params.bake_axis_conversion ? &geometry_transform : nullptr);
+        ctx.params.bake_axis_conversion ? &ctx.geometry_transform : nullptr);
     const Mesh *property_mesh = original_mesh ? DEG_get_evaluated(ctx.depsgraph, original_mesh) :
                                                 mesh;
     export_custom_properties(ctx, result.mesh.id, property_mesh->id);

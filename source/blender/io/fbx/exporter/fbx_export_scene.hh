@@ -12,8 +12,6 @@
 
 namespace blender::io::fbx {
 
-bool build_export_depsgraph(Main *bmain, Depsgraph *depsgraph, const FBXExportParams &params);
-
 /* Whether the node of an evaluated hierarchy context is visible in the export evaluation mode. */
 bool is_node_visible(const HierarchyContext &context);
 

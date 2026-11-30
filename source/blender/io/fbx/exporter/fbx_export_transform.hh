@@ -26,6 +26,9 @@ float4x4 export_node_matrix(const FbxExportNode &record);
 /* World matrix of a node in exported space. */
 float4x4 export_world_matrix(const FbxExportContext &ctx, const FbxExportNode &record);
 
+/* Create a named node that inherits its parent's transform the same way as Blender children. */
+ufbxw_node create_fbx_node(ufbxw_scene *fbx, const char *name);
+
 struct FbxNodeTransform {
   float3 translation;
   float3 rotation;
