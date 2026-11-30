@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import math
+import numbers
 import pathlib
 import re
 import sys
@@ -13,6 +14,115 @@ import bpy
 from mathutils import Matrix, Vector
 
 
+TRIANGLE = ((0, 0, 0), (1, 0, 0), (0, 1, 0))
+QUAD = ((0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0))
+
+
+def new_mesh(name, vertices, faces=(), edges=()):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, edges, faces)
+    return mesh
+
+
+def quad_mesh(name, triangles=False):
+    return new_mesh(name, QUAD, [(0, 1, 2), (0, 2, 3)] if triangles else [(0, 1, 2, 3)])
+
+
+def geometry_node_group(name, build, has_input=False):
+    """Node group whose output geometry is the socket returned by ``build(nodes, links, input)``."""
+    group = bpy.data.node_groups.new(name, 'GeometryNodeTree')
+    if has_input:
+        group.interface.new_socket(name="Geometry", in_out='INPUT', socket_type='NodeSocketGeometry')
+    group.interface.new_socket(name="Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    nodes = group.nodes
+    geometry = nodes.new('NodeGroupInput').outputs['Geometry'] if has_input else None
+    group.links.new(build(nodes, group.links, geometry), nodes.new('NodeGroupOutput').inputs['Geometry'])
+    return group
+
+
+def parent_to_bone(obj, rig, bone):
+    obj.parent = rig
+    obj.parent_type = 'BONE'
+    obj.parent_bone = bone
+
+
+def skin_to(obj, rig, weights, modifier_name="Armature"):
+    """Add vertex groups from ``{group: {vertex: weight}}`` and an Armature modifier using ``rig``."""
+    for group_name, group_weights in weights.items():
+        group = obj.vertex_groups.new(name=group_name)
+        for vertex, weight in group_weights.items():
+            group.add([vertex], weight, 'REPLACE')
+    obj.modifiers.new(name=modifier_name, type='ARMATURE').object = rig
+
+
+def key_location_x(obj, keys):
+    for frame, x in keys:
+        obj.location.x = x
+        obj.keyframe_insert(data_path='location', index=0, frame=frame)
+
+
+def sample_frames(frames, sample):
+    """Map each frame to the result of ``sample()`` with the scene set to that frame."""
+    result = {}
+    for frame in frames:
+        bpy.context.scene.frame_set(frame)
+        result[frame] = sample()
+    return result
+
+
+def world_positions(obj):
+    bpy.context.view_layer.update()
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    return [evaluated.matrix_world @ vertex.co for vertex in evaluated.data.vertices]
+
+
+def vertex_weights(obj):
+    return [{obj.vertex_groups[g.group].name: g.weight for g in v.groups} for v in obj.data.vertices]
+
+
+def principled(material):
+    return next(node for node in material.node_tree.nodes if node.type == 'BSDF_PRINCIPLED')
+
+
+# ASCII FBX parsing.
+
+def count_nodes(text, kind, subtype=None):
+    """Number of top-level objects of a kind, e.g. ``Geometry``, optionally of a subtype."""
+    pattern = rf'(?m)^\s*{kind}: \d+,'
+    if subtype:
+        pattern += rf'[^\n]*"{subtype}"'
+    return len(re.findall(pattern, text))
+
+
+def models(text):
+    """Model names mapped to their types, e.g. ``Mesh`` or ``LimbNode``."""
+    return dict(re.findall(r'Model: \d+, "Model::([^"]*)", "(\w*)"', text))
+
+
+def geometry_vertex_counts(text):
+    """(name, vertex count) of each mesh geometry."""
+    return [(name, int(n) // 3) for name, n in
+            re.findall(r'Geometry: \d+, "Geometry::([^"]*)", "Mesh" \{\s*Vertices: \*(\d+)', text)]
+
+
+def fbx_arrays(text, name, convert=int):
+    """Values of all arrays with the given property name."""
+    return [[convert(value) for value in data.split(',') if value.strip()]
+            for data in re.findall(rf'(?<!\w){name}: \*\d+ \{{\s*a: ([^}}]*)', text)]
+
+
+def fbx_array(text, name, convert=int):
+    """Values of the first array with the given property name."""
+    arrays = fbx_arrays(text, name, convert)
+    if not arrays:
+        raise AssertionError(f"No {name} array in the exported file")
+    return arrays[0]
+
+
+def key_counts(text):
+    return sorted(int(n) for n in re.findall(r'KeyTime: \*(\d+)', text))
+
+
 class FBXExportTest(unittest.TestCase):
     def setUp(self):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -20,17 +130,49 @@ class FBXExportTest(unittest.TestCase):
         self.addCleanup(self.tempdir.cleanup)
         self.filepath = pathlib.Path(self.tempdir.name) / "scene.fbx"
 
-    def mesh_object(self, name, mesh=None, collection=None):
-        if mesh is None:
-            mesh = bpy.data.meshes.new(name + "Mesh")
-            mesh.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [], [(0, 1, 2)])
-        obj = bpy.data.objects.new(name, mesh)
+    def add_object(self, name, data=None, collection=None, parent=None,
+                   location=None, rotation=None, scale=None):
+        obj = bpy.data.objects.new(name, data)
         (collection or bpy.context.scene.collection).objects.link(obj)
+        obj.parent = parent
+        if location is not None:
+            obj.location = location
+        if rotation is not None:
+            obj.rotation_euler = rotation
+        if scale is not None:
+            obj.scale = scale
         return obj
 
-    def empty(self, name):
-        obj = bpy.data.objects.new(name, None)
-        bpy.context.scene.collection.objects.link(obj)
+    def mesh_object(self, name, mesh=None, **kwargs):
+        if mesh is None:
+            mesh = new_mesh(name + "Mesh", TRIANGLE, [(0, 1, 2)])
+        return self.add_object(name, mesh, **kwargs)
+
+    def empty(self, name, **kwargs):
+        return self.add_object(name, None, **kwargs)
+
+    def armature_object(self, name, bones, **kwargs):
+        """Armature with ``(name, parent, head, tail)`` bones, optionally followed by a dict of
+        edit bone settings."""
+        armature = bpy.data.armatures.new(name)
+        rig = self.add_object(name, armature, **kwargs)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        edit_bones = {}
+        for bone_name, parent, head, tail, *settings in bones:
+            bone = armature.edit_bones.new(bone_name)
+            bone.head, bone.tail = head, tail
+            bone.parent = edit_bones.get(parent)
+            for key, value in (settings[0] if settings else {}).items():
+                setattr(bone, key, value)
+            edit_bones[bone_name] = bone
+        bpy.ops.object.mode_set(mode='OBJECT')
+        return rig
+
+    def collection_instancer(self, name, collection, **kwargs):
+        obj = self.empty(name, **kwargs)
+        obj.instance_type = 'COLLECTION'
+        obj.instance_collection = collection
         return obj
 
     def material_object(self, name):
@@ -53,52 +195,61 @@ class FBXExportTest(unittest.TestCase):
         image.save()
         return image
 
-    def export(self, ascii=False, **kwargs):
+    def image_texture(self, material, image, *sockets):
+        """Image Texture node linked to the given inputs of the material's Principled BSDF."""
+        tree = material.node_tree
+        node = tree.nodes.new('ShaderNodeTexImage')
+        node.image = image
+        shader = principled(material)
+        for socket in sockets:
+            tree.links.new(node.outputs['Color'], shader.inputs[socket])
+        return node
+
+    def export(self, ascii=False, filepath=None, **kwargs):
+        filepath = filepath or self.filepath
         kwargs.setdefault('add_leaf_bones', False)
         self.assertEqual(
-            bpy.ops.wm.fbx_export(filepath=str(self.filepath), ascii_format=ascii, **kwargs),
+            bpy.ops.wm.fbx_export(filepath=str(filepath), ascii_format=ascii, **kwargs),
             {'FINISHED'},
         )
-        return self.filepath.read_text() if ascii else None
+        return filepath.read_text() if ascii else None
 
-    def import_exported(self, **kwargs):
+    def import_exported(self, filepath=None, **kwargs):
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        self.assertEqual(bpy.ops.wm.fbx_import(filepath=str(self.filepath), **kwargs), {'FINISHED'})
+        filepath = filepath or self.filepath
+        self.assertEqual(bpy.ops.wm.fbx_import(filepath=str(filepath), **kwargs), {'FINISHED'})
         bpy.context.view_layer.update()
 
-    def assert_matrix_equal(self, actual, expected):
-        for row in range(4):
-            for col in range(4):
-                self.assertAlmostEqual(actual[row][col], expected[row][col], places=4)
+    def assert_close(self, actual, expected, places=4, msg=None):
+        """Compare numbers, vectors, matrices or (nested) sequences of them."""
+        if isinstance(expected, numbers.Real):
+            self.assertAlmostEqual(actual, expected, places=places, msg=msg)
+            return
+        self.assertEqual(len(actual), len(expected), msg)
+        for actual_item, expected_item in zip(actual, expected):
+            self.assert_close(actual_item, expected_item, places, msg)
+
+    def assert_bone_parent(self, obj, rig, bone):
+        self.assertEqual(obj.parent, rig)
+        self.assertEqual(obj.parent_type, 'BONE')
+        self.assertEqual(obj.parent_bone, bone)
 
     def test_linked_geometry_and_hierarchy(self):
         parent = self.empty("Parent")
-        first = self.mesh_object("First")
-        second = self.mesh_object("Second", first.data)
-        first.parent = parent
-        second.parent = parent
-        second.location.x = 3
+        first = self.mesh_object("First", parent=parent)
+        self.mesh_object("Second", first.data, parent=parent, location=(3, 0, 0))
         text = self.export(ascii=True)
-        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
-        self.assertEqual(len(re.findall(r'(?m)^\s*Model: \d+,', text)), 3)
+        self.assertEqual(count_nodes(text, 'Geometry'), 1)
+        self.assertEqual(count_nodes(text, 'Model'), 3)
         self.import_exported()
         for name in ("First", "Second"):
             self.assertEqual(bpy.data.objects[name].parent.name, "Parent")
 
     def test_evaluated_transforms(self):
-        parent = self.empty("Parent")
-        parent.location = (2, -1, 4)
-        parent.rotation_euler = (0.2, 0.3, math.pi / 2)
-        parent.scale = (2, 2, 2)
-        child = self.mesh_object("Child")
-        child.parent = parent
-        child.location = (1, 2, 3)
+        parent = self.empty("Parent", location=(2, -1, 4), rotation=(0.2, 0.3, math.pi / 2), scale=(2, 2, 2))
+        child = self.mesh_object("Child", parent=parent, location=(1, 2, 3), rotation=(0.3, -0.2, 0.7))
         child.delta_location = (0.5, -0.2, 0.7)
-        child.rotation_euler = (0.3, -0.2, 0.7)
-        target = self.empty("Target")
-        target.location = (7, 8, 9)
-        constraint = child.constraints.new('COPY_LOCATION')
-        constraint.target = target
+        child.constraints.new('COPY_LOCATION').target = self.empty("Target", location=(7, 8, 9))
         bpy.context.view_layer.update()
         # Include parent inverse as well as evaluated constraints and delta channels
         child.matrix_parent_inverse = parent.matrix_world.inverted()
@@ -107,7 +258,7 @@ class FBXExportTest(unittest.TestCase):
         self.export()
         self.import_exported()
         for name, matrix in expected.items():
-            self.assert_matrix_equal(bpy.data.objects[name].matrix_world, matrix)
+            self.assert_close(bpy.data.objects[name].matrix_world, matrix)
 
     def test_baked_object_animation(self):
         scene = bpy.context.scene
@@ -117,11 +268,9 @@ class FBXExportTest(unittest.TestCase):
         scene.render.fps_base = 1.25
 
         parent = self.empty("Parent")
-        child = self.mesh_object("Child")
-        child.parent = parent
+        child = self.mesh_object("Child", parent=parent)
         target = self.empty("Target")
-        constraint = child.constraints.new('COPY_LOCATION')
-        constraint.target = target
+        child.constraints.new('COPY_LOCATION').target = target
 
         for frame, angle, x, scale in ((3, 170, 1, 1), (7, 250, 4, 2)):
             parent.rotation_euler.z = math.radians(angle)
@@ -131,23 +280,17 @@ class FBXExportTest(unittest.TestCase):
             parent.keyframe_insert("scale", frame=frame)
             target.keyframe_insert("location", frame=frame)
 
-        expected = {}
-        for frame in range(scene.frame_start, scene.frame_end + 1):
-            scene.frame_set(frame)
-            expected[frame] = (parent.matrix_world.copy(), child.matrix_world.copy())
+        expected = sample_frames(range(scene.frame_start, scene.frame_end + 1),
+                                 lambda: (parent.matrix_world.copy(), child.matrix_world.copy()))
 
         scene.frame_set(5, subframe=0.25)
         static_matrices = (parent.matrix_world.copy(), child.matrix_world.copy())
         self.export()
         self.assertEqual(scene.frame_current, 5)
         self.assertAlmostEqual(scene.frame_subframe, 0.25)
-
-        animated_path = self.filepath
         static_path = self.filepath.with_stem('static')
-        self.filepath = static_path
-        self.export(export_animation=False)
+        self.export(filepath=static_path, export_animation=False)
 
-        self.filepath = animated_path
         self.import_exported(anim_offset=0)
         scene = bpy.context.scene
         self.assertAlmostEqual(scene.render.fps / scene.render.fps_base, 38.4, places=4)
@@ -157,22 +300,19 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual(len(bpy.data.actions), 1)
         for frame, (parent_matrix, child_matrix) in expected.items():
             scene.frame_set(frame)
-            self.assert_matrix_equal(parent.matrix_world, parent_matrix)
-            self.assert_matrix_equal(child.matrix_world, child_matrix)
+            self.assert_close(parent.matrix_world, parent_matrix)
+            self.assert_close(child.matrix_world, child_matrix)
 
-        self.filepath = static_path
-        self.import_exported()
+        self.import_exported(filepath=static_path)
         self.assertEqual(len(bpy.data.actions), 0)
         for name, matrix in zip(("Parent", "Child"), static_matrices):
-            self.assert_matrix_equal(bpy.data.objects[name].matrix_world, matrix)
+            self.assert_close(bpy.data.objects[name].matrix_world, matrix)
 
     def test_baked_animation_subframe(self):
         obj = self.empty('Animated')
         scene = bpy.context.scene
         scene.frame_start, scene.frame_end = 1, 2
-        for frame, x in ((1.0, 0), (1.5, 4), (2.0, 0)):
-            obj.location.x = x
-            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        key_location_x(obj, ((1.0, 0), (1.5, 4), (2.0, 0)))
 
         scene.frame_set(1, subframe=0.25)
         self.export(animation_frame_step=0.5)
@@ -191,9 +331,7 @@ class FBXExportTest(unittest.TestCase):
         obj = self.empty('Animated')
         scene = bpy.context.scene
         scene.frame_start, scene.frame_end = 1, 5
-        for frame, x in ((1, 0), (5, 8)):
-            obj.location.x = x
-            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        key_location_x(obj, ((1, 0), (5, 8)))
         # 4 / 0.1 is slightly less than 40 in single precision, which used to drop the last sample.
         self.export(animation_frame_step=0.1)
         self.import_exported(anim_offset=0)
@@ -207,9 +345,8 @@ class FBXExportTest(unittest.TestCase):
         lift.data[1].co.z = 2
         keys = mesh.data.shape_keys
         camera = bpy.data.cameras.new('Camera')
-        camera_object = bpy.data.objects.new('Camera', camera)
+        self.add_object('Camera', camera)
         scene = bpy.context.scene
-        scene.collection.objects.link(camera_object)
         other = self.empty('Other')
 
         shot = bpy.data.actions.new('Shot')
@@ -229,9 +366,7 @@ class FBXExportTest(unittest.TestCase):
             mesh.keyframe_insert(data_path='location', index=0, frame=frame)
             lift.keyframe_insert(data_path='value', frame=frame)
             camera.keyframe_insert(data_path='lens', frame=frame)
-        for frame, x in ((20, 3), (22, 7)):
-            other.location.x = x
-            other.keyframe_insert(data_path='location', index=0, frame=frame)
+        key_location_x(other, ((20, 3), (22, 7)))
 
         # The active Action should be baked without the NLA contribution.
         track = mesh.animation_data.nla_tracks.new()
@@ -286,9 +421,7 @@ class FBXExportTest(unittest.TestCase):
             slot = clip.slots.new(obj.id_type, obj.name)
             adt.action = clip
             adt.action_slot = slot
-            for frame, x in ((10, start), (12, end)):
-                obj.location.x = x
-                obj.keyframe_insert(data_path='location', index=0, frame=frame)
+            key_location_x(obj, ((10, start), (12, end)))
             track = adt.nla_tracks.new()
             strip = track.strips.new('Clip', 30, clip)
             strip.action_slot = slot
@@ -302,8 +435,7 @@ class FBXExportTest(unittest.TestCase):
                 # Reusing the same binding in another strip should not create another take.
                 track.strips.new('Repeat', 50, clip).action_slot = slot
 
-        stashed.location.x = 20
-        stashed.keyframe_insert(data_path='location', index=0, frame=1)
+        key_location_x(stashed, ((1, 20),))
         active = stashed.animation_data.action
         active.name = 'Active'
         clip_users = clip.users
@@ -332,9 +464,7 @@ class FBXExportTest(unittest.TestCase):
 
     def test_action_takes_keep_action_time(self):
         obj = self.empty('Animated')
-        for frame, x in ((10, 1), (12, 5)):
-            obj.location.x = x
-            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        key_location_x(obj, ((10, 1), (12, 5)))
         obj.animation_data.action.name = 'Clip'
         self.export(animation_mode='ACTIONS', animation_slide_to_zero=False)
         self.import_exported(anim_offset=0)
@@ -348,8 +478,7 @@ class FBXExportTest(unittest.TestCase):
     def test_action_takes_isolate_other_actions(self):
         lead = self.empty('Lead')
         follow = self.empty('Follow')
-        constraint = follow.constraints.new('COPY_LOCATION')
-        constraint.target = lead
+        follow.constraints.new('COPY_LOCATION').target = lead
         for frame, x, angle in ((1, 0, 0), (2, 3, 45), (3, 6, 90)):
             lead.location.x = x
             lead.keyframe_insert(data_path='location', index=0, frame=frame)
@@ -364,8 +493,7 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual(follow.animation_data.action.name, 'FollowAction')
         # Constant channels are kept, but only keyed at the take start and end. The changing
         # properties (Lead translation, Follow rotation) are linear, so they need no middle key.
-        key_counts = sorted(int(n) for n in re.findall(r'KeyTime: \*(\d+)', text))
-        self.assertEqual(key_counts, [2] * 18)
+        self.assertEqual(key_counts(text), [2] * 18)
 
         self.import_exported(anim_offset=0)
         follow = bpy.data.objects['Follow']
@@ -380,9 +508,7 @@ class FBXExportTest(unittest.TestCase):
 
     def test_action_takes_start_from_static_pose(self):
         obj = self.empty('Blink')
-        for frame, x in ((1, 0), (3, 6)):
-            obj.location.x = x
-            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        key_location_x(obj, ((1, 0), (3, 6)))
         first = obj.animation_data.action
         first.name = 'First'
         # A hidden object is not sampled, so it should keep the static pose in that take.
@@ -400,7 +526,7 @@ class FBXExportTest(unittest.TestCase):
         self.assertAlmostEqual(obj.location.x, 3)
 
         text = self.export(ascii=True, animation_mode='ACTIONS', visible_objects_only=True)
-        self.assertEqual(len(re.findall(r'(?m)^\s*AnimationStack: \d+,', text)), 2)
+        self.assertEqual(count_nodes(text, 'AnimationStack'), 2)
         self.import_exported(anim_offset=0)
         obj = bpy.data.objects['Blink']
         second = bpy.data.actions['Second']
@@ -416,9 +542,7 @@ class FBXExportTest(unittest.TestCase):
         scene.frame_start, scene.frame_end = 1, 13
         obj = self.empty('Animated')
         # Location: hold, linear ramp, hold. Only the segment ends need keys.
-        for frame, x in ((1, 0), (5, 0), (9, 4), (13, 4)):
-            obj.location.x = x
-            obj.keyframe_insert(data_path='location', index=0, frame=frame)
+        key_location_x(obj, ((1, 0), (5, 0), (9, 4), (13, 4)))
         anim = obj.animation_data
         channelbag = anim.action.layers[0].strips[0].channelbag(anim.action_slot)
         for key in channelbag.fcurves.find('location', index=0).keyframe_points:
@@ -429,21 +553,17 @@ class FBXExportTest(unittest.TestCase):
             obj.rotation_euler.z = math.radians(angle)
             obj.keyframe_insert(data_path='rotation_euler', index=2, frame=frame)
 
-        expected = {}
-        for frame in range(scene.frame_start, scene.frame_end + 1):
-            scene.frame_set(frame)
-            expected[frame] = obj.matrix_world.copy()
-
+        expected = sample_frames(range(scene.frame_start, scene.frame_end + 1),
+                                 lambda: obj.matrix_world.copy())
         text = self.export(ascii=True)
-        key_counts = sorted(int(n) for n in re.findall(r'KeyTime: \*(\d+)', text))
-        self.assertEqual(key_counts, [4] * 3 + [12] * 3)
+        self.assertEqual(key_counts(text), [4] * 3 + [12] * 3)
 
         self.import_exported(anim_offset=0)
         obj = bpy.data.objects['Animated']
         for frame, matrix in expected.items():
             with self.subTest(frame=frame):
                 bpy.context.scene.frame_set(frame)
-                self.assert_matrix_equal(obj.matrix_world, matrix)
+                self.assert_close(obj.matrix_world, matrix)
 
     def test_disabled_animation_writes_no_takes(self):
         obj = self.empty('Animated')
@@ -456,48 +576,26 @@ class FBXExportTest(unittest.TestCase):
 
     def test_selected_child_keeps_transform_only_parent(self):
         parent = self.mesh_object("Parent")
-        child = self.mesh_object("Child")
-        child.parent = parent
+        child = self.mesh_object("Child", parent=parent)
         self.mesh_object("Unselected")
         child.select_set(True)
         text = self.export(ascii=True, selected_objects_only=True)
-        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
+        self.assertEqual(count_nodes(text, 'Geometry'), 1)
         self.import_exported()
         self.assertEqual(set(bpy.data.objects.keys()), {"Parent", "Child"})
         self.assertEqual(bpy.data.objects["Parent"].type, 'EMPTY')
         self.assertEqual(bpy.data.objects["Child"].parent.name, "Parent")
 
     def test_static_armature_with_bone_parent(self):
-        armature = bpy.data.armatures.new("Rig")
-        rig = bpy.data.objects.new("Rig", armature)
-        bpy.context.scene.collection.objects.link(rig)
-        rig.location = (2, -1, 4)
-        rig.rotation_euler = (0.2, 0.3, -0.4)
-        rig.scale = (1.5, 1.5, 1.5)
-
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode='EDIT')
-        root = armature.edit_bones.new("Root")
-        root.head = (0, 0, 1)
-        root.tail = (0, 2, 1)
-        root.roll = 0.2
-        tip = armature.edit_bones.new("Tip")
-        tip.parent = root
-        tip.head = root.tail
-        tip.tail = (1, 3, 2)
-        tip.roll = -0.4
-        bpy.ops.object.mode_set(mode='OBJECT')
-
-        child = self.empty("Attachment")
-        child.parent = rig
-        child.parent_type = 'BONE'
-        child.parent_bone = "Tip"
-        child.location = (1, -0.5, 0.25)
-        child.rotation_euler = (0.1, -0.2, 0.3)
+        rig = self.armature_object("Rig", (("Root", None, (0, 0, 1), (0, 2, 1), {'roll': 0.2}),
+                                           ("Tip", "Root", (0, 2, 1), (1, 3, 2), {'roll': -0.4})),
+                                   location=(2, -1, 4), rotation=(0.2, 0.3, -0.4), scale=(1.5, 1.5, 1.5))
+        child = self.empty("Attachment", location=(1, -0.5, 0.25), rotation=(0.1, -0.2, 0.3))
+        parent_to_bone(child, rig, "Tip")
         bpy.context.view_layer.update()
         expected_rig = rig.matrix_world.copy()
         expected_child = child.matrix_world.copy()
-        expected_bones = {bone.name: bone.matrix_local.copy() for bone in armature.bones}
+        expected_bones = {bone.name: bone.matrix_local.copy() for bone in rig.data.bones}
 
         self.export()
         self.import_exported()
@@ -505,70 +603,37 @@ class FBXExportTest(unittest.TestCase):
         rig = bpy.data.objects["Rig"]
         child = bpy.data.objects["Attachment"]
         self.assertEqual(rig.type, 'ARMATURE')
-        self.assert_matrix_equal(rig.matrix_world, expected_rig)
+        self.assert_close(rig.matrix_world, expected_rig)
         self.assertEqual(set(rig.data.bones.keys()), expected_bones.keys())
         self.assertIsNone(rig.data.bones["Root"].parent)
         self.assertEqual(rig.data.bones["Tip"].parent.name, "Root")
         for name, matrix in expected_bones.items():
-            self.assert_matrix_equal(rig.data.bones[name].matrix_local, matrix)
-        self.assertEqual(child.parent, rig)
-        self.assertEqual(child.parent_type, 'BONE')
-        self.assertEqual(child.parent_bone, "Tip")
-        self.assert_matrix_equal(child.matrix_world, expected_child)
+            self.assert_close(rig.data.bones[name].matrix_local, matrix)
+        self.assert_bone_parent(child, rig, "Tip")
+        self.assert_close(child.matrix_world, expected_child)
 
     def test_static_mesh_skinning(self):
-        armature = bpy.data.armatures.new("Rig")
-        rig = bpy.data.objects.new("Rig", armature)
-        bpy.context.scene.collection.objects.link(rig)
-        rig.location = (2, -1, 4)
-        rig.rotation_euler.z = 0.3
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode='EDIT')
-        root = armature.edit_bones.new("Root")
-        root.head = (0, 0, 0)
-        root.tail = (0, 1, 0)
-        tip = armature.edit_bones.new("Tip")
-        tip.parent = root
-        tip.head = root.tail
-        tip.tail = (0, 2, 0)
-        bpy.ops.object.mode_set(mode='OBJECT')
-
-        obj = self.mesh_object("Skin")
-        obj.parent = rig
-        obj.location = (0.2, 0.5, 0)
-        obj.rotation_euler.z = -0.4
-        root_group = obj.vertex_groups.new(name="Root")
-        root_group.add([0], 1.0, 'REPLACE')
-        root_group.add([2], 0.25, 'REPLACE')
-        tip_group = obj.vertex_groups.new(name="Tip")
-        tip_group.add([1], 1.0, 'REPLACE')
-        tip_group.add([2], 0.75, 'REPLACE')
+        rig = self.armature_object("Rig", (("Root", None, (0, 0, 0), (0, 1, 0)),
+                                           ("Tip", "Root", (0, 1, 0), (0, 2, 0))),
+                                   location=(2, -1, 4), rotation=(0, 0, 0.3))
+        obj = self.mesh_object("Skin", parent=rig, location=(0.2, 0.5, 0), rotation=(0, 0, -0.4))
         obj.modifiers.new(name="Array", type='ARRAY').count = 2
-        obj.modifiers.new(name="Armature", type='ARMATURE').object = rig
+        skin_to(obj, rig, {"Root": {0: 1.0, 2: 0.25}, "Tip": {1: 1.0, 2: 0.75}})
+        attachment = self.empty("Attachment", location=(0.3, 0.2, 0.1))
+        parent_to_bone(attachment, rig, "Tip")
 
-        attachment = self.empty("Attachment")
-        attachment.parent = rig
-        attachment.parent_type = 'BONE'
-        attachment.parent_bone = "Tip"
-        attachment.location = (0.3, 0.2, 0.1)
-
-        def evaluated_positions(obj):
-            bpy.context.view_layer.update()
-            evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
-            return [evaluated.matrix_world @ vertex.co for vertex in evaluated.data.vertices]
-
-        rest_positions = evaluated_positions(obj)
+        rest_positions = world_positions(obj)
         rest_attachment = attachment.matrix_world.copy()
-        rest_bones = {bone.name: bone.matrix_local.copy() for bone in armature.bones}
+        rest_bones = {bone.name: bone.matrix_local.copy() for bone in rig.data.bones}
         rig.pose.bones["Root"].location.x = 0.5
         rig.pose.bones["Tip"].rotation_mode = 'XYZ'
         rig.pose.bones["Tip"].rotation_euler.z = math.pi / 3
-        posed_positions = evaluated_positions(obj)
+        posed_positions = world_positions(obj)
         posed_attachment = attachment.matrix_world.copy()
         posed_bones = {bone.name: bone.matrix.copy() for bone in rig.pose.bones}
         self.assertGreater((posed_positions[2] - rest_positions[2]).length, 0.1)
         self.export()
-        self.assertEqual(armature.pose_position, 'POSE')
+        self.assertEqual(rig.data.pose_position, 'POSE')
         self.import_exported()
 
         rig = bpy.data.objects["Rig"]
@@ -577,56 +642,27 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual(len(obj.modifiers), 1)
         self.assertEqual(obj.modifiers[0].type, 'ARMATURE')
         self.assertEqual(obj.modifiers[0].object, rig)
-        weights = [{"Root": 1.0}, {"Tip": 1.0}, {"Root": 0.25, "Tip": 0.75}]
-        self.assertEqual(
-            [{obj.vertex_groups[g.group].name: g.weight for g in v.groups} for v in obj.data.vertices],
-            weights * 2,
-        )
-        self.assertEqual(attachment.parent, rig)
-        self.assertEqual(attachment.parent_type, 'BONE')
-        self.assertEqual(attachment.parent_bone, "Tip")
-        actual_posed = evaluated_positions(obj)
-        self.assert_matrix_equal(attachment.matrix_world, posed_attachment)
+        self.assertEqual(vertex_weights(obj), [{"Root": 1.0}, {"Tip": 1.0}, {"Root": 0.25, "Tip": 0.75}] * 2)
+        self.assert_bone_parent(attachment, rig, "Tip")
+        self.assert_close(world_positions(obj), posed_positions)
+        self.assert_close(attachment.matrix_world, posed_attachment)
         for bone in rig.pose.bones:
-            self.assert_matrix_equal(bone.bone.matrix_local, rest_bones[bone.name])
-            self.assert_matrix_equal(bone.matrix, posed_bones[bone.name])
+            self.assert_close(bone.bone.matrix_local, rest_bones[bone.name])
+            self.assert_close(bone.matrix, posed_bones[bone.name])
             bone.matrix_basis = Matrix.Identity(4)
-        actual_rest = evaluated_positions(obj)
-        self.assert_matrix_equal(attachment.matrix_world, rest_attachment)
-        for actual, expected in ((actual_rest, rest_positions), (actual_posed, posed_positions)):
-            self.assertEqual(len(actual), len(expected))
-            for actual_pos, expected_pos in zip(actual, expected):
-                self.assertAlmostEqual((actual_pos - expected_pos).length, 0, places=4)
+        self.assert_close(world_positions(obj), rest_positions)
+        self.assert_close(attachment.matrix_world, rest_attachment)
 
     def test_baked_bone_animation(self):
         scene = bpy.context.scene
         scene.frame_end = 4
-        armature = bpy.data.armatures.new("Rig")
-        rig = bpy.data.objects.new("Rig", armature)
-        scene.collection.objects.link(rig)
-        rig.location = (2, -1, 4)
-        rig.rotation_euler.z = 0.3
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode='EDIT')
-        root = armature.edit_bones.new("Root")
-        root.tail = (0, 1, 0)
-        tip = armature.edit_bones.new("Tip")
-        tip.parent = root
-        tip.head = root.tail
-        tip.tail = (0, 2, 0)
-        bpy.ops.object.mode_set(mode='OBJECT')
-
-        mesh = self.mesh_object("Skin")
-        mesh.parent = rig
-        mesh.vertex_groups.new(name="Root").add([0], 1, 'REPLACE')
-        mesh.vertex_groups.new(name="Tip").add([1, 2], 1, 'REPLACE')
-        mesh.modifiers.new(name="Armature", type='ARMATURE').object = rig
-
-        attachment = self.mesh_object("Attachment")
-        attachment.parent = rig
-        attachment.parent_type = 'BONE'
-        attachment.parent_bone = "Tip"
-        attachment.location = (0.25, -0.5, 0.1)
+        rig = self.armature_object("Rig", (("Root", None, (0, 0, 0), (0, 1, 0)),
+                                           ("Tip", "Root", (0, 1, 0), (0, 2, 0))),
+                                   location=(2, -1, 4), rotation=(0, 0, 0.3))
+        mesh = self.mesh_object("Skin", parent=rig)
+        skin_to(mesh, rig, {"Root": {0: 1}, "Tip": {1: 1, 2: 1}})
+        attachment = self.mesh_object("Attachment", location=(0.25, -0.5, 0.1))
+        parent_to_bone(attachment, rig, "Tip")
 
         root = rig.pose.bones["Root"]
         tip = rig.pose.bones["Tip"]
@@ -641,15 +677,7 @@ class FBXExportTest(unittest.TestCase):
             attachment.keyframe_insert("location", frame=frame)
             attachment.keyframe_insert("rotation_euler", frame=frame)
 
-        def evaluated_positions(obj):
-            evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
-            return [evaluated.matrix_world @ vertex.co for vertex in evaluated.data.vertices]
-
-        expected = {}
-        for frame in range(1, 5):
-            scene.frame_set(frame)
-            expected[frame] = (evaluated_positions(mesh), attachment.matrix_world.copy())
-
+        expected = sample_frames(range(1, 5), lambda: (world_positions(mesh), attachment.matrix_world.copy()))
         scene.frame_set(2)
         self.export()
         self.import_exported(anim_offset=0)
@@ -658,65 +686,30 @@ class FBXExportTest(unittest.TestCase):
         mesh = bpy.data.objects["Skin"]
         attachment = bpy.data.objects["Attachment"]
         self.assertEqual(mesh.modifiers[0].object, rig)
-        self.assertEqual(attachment.parent, rig)
-        self.assertEqual(attachment.parent_type, 'BONE')
-        self.assertEqual(attachment.parent_bone, "Tip")
+        self.assert_bone_parent(attachment, rig, "Tip")
         for frame, (positions, matrix) in expected.items():
             with self.subTest(frame=frame):
                 bpy.context.scene.frame_set(frame)
-                self.assert_matrix_equal(attachment.matrix_world, matrix)
-                actual = evaluated_positions(mesh)
-                self.assertEqual(len(actual), len(positions))
-                for actual_pos, expected_pos in zip(actual, positions):
-                    self.assertAlmostEqual((actual_pos - expected_pos).length, 0, places=4)
+                self.assert_close(attachment.matrix_world, matrix)
+                self.assert_close(world_positions(mesh), positions)
 
     def build_transform_scene(self):
-        scene = bpy.context.scene
-        scene.frame_end = 3
-        parent = self.empty("Parent")
-        parent.rotation_euler = (0.3, 0.2, 0.1)
-        child = self.mesh_object("Child")
-        child.parent = parent
-        child.location = (0, 1, 0)
-        child.rotation_euler = (0.5, 0, 0.2)
+        bpy.context.scene.frame_end = 3
+        parent = self.empty("Parent", rotation=(0.3, 0.2, 0.1))
+        child = self.mesh_object("Child", parent=parent, location=(0, 1, 0), rotation=(0.5, 0, 0.2))
         child.shape_key_add(name="Basis")
         child.shape_key_add(name="Up").data[1].co.z += 1
         child.data.shape_keys.key_blocks["Up"].value = 0.5
 
-        armature = bpy.data.armatures.new("Rig")
-        rig = bpy.data.objects.new("Rig", armature)
-        scene.collection.objects.link(rig)
-        rig.location = (-2, 0, 1)
-        rig.rotation_euler.z = 0.4
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode='EDIT')
-        root = armature.edit_bones.new("Root")
-        root.tail = (0, 1, 0)
-        tip = armature.edit_bones.new("Tip")
-        tip.parent = root
-        tip.head = root.tail
-        tip.tail = (0.5, 2, 0)
-        bpy.ops.object.mode_set(mode='OBJECT')
-        skin = self.mesh_object("Skin")
-        skin.parent = rig
-        skin.vertex_groups.new(name="Root").add([0], 1, 'REPLACE')
-        skin.vertex_groups.new(name="Tip").add([1, 2], 1, 'REPLACE')
-        skin.modifiers.new(name="Armature", type='ARMATURE').object = rig
-        attachment = self.mesh_object("Attachment")
-        attachment.parent = rig
-        attachment.parent_type = 'BONE'
-        attachment.parent_bone = "Tip"
-        attachment.location = (0.25, -0.5, 0.1)
+        rig = self.armature_object("Rig", (("Root", None, (0, 0, 0), (0, 1, 0)),
+                                           ("Tip", "Root", (0, 1, 0), (0.5, 2, 0))),
+                                   location=(-2, 0, 1), rotation=(0, 0, 0.4))
+        skin_to(self.mesh_object("Skin", parent=rig), rig, {"Root": {0: 1}, "Tip": {1: 1, 2: 1}})
+        parent_to_bone(self.mesh_object("Attachment", location=(0.25, -0.5, 0.1)), rig, "Tip")
 
-        camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
-        scene.collection.objects.link(camera)
-        camera.location = (3, -4, 2)
-        camera.rotation_euler = (1.1, 0.1, 0.6)
-        light = bpy.data.objects.new("Light", bpy.data.lights.new("Light", 'SPOT'))
-        scene.collection.objects.link(light)
-        light.parent = parent
-        light.location = (1, 0, 2)
-        light.rotation_euler = (0.4, 0.3, 0)
+        self.add_object("Camera", bpy.data.cameras.new("Camera"), location=(3, -4, 2), rotation=(1.1, 0.1, 0.6))
+        self.add_object("Light", bpy.data.lights.new("Light", 'SPOT'), parent=parent,
+                        location=(1, 0, 2), rotation=(0.4, 0.3, 0))
 
         tip_pose = rig.pose.bones["Tip"]
         tip_pose.rotation_mode = 'XYZ'
@@ -727,25 +720,16 @@ class FBXExportTest(unittest.TestCase):
             tip_pose.keyframe_insert("rotation_euler", frame=frame)
 
     def transform_scene_state(self):
-        def world_positions(name):
-            obj = bpy.data.objects[name]
-            evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
-            return [evaluated.matrix_world @ vertex.co for vertex in evaluated.data.vertices]
-
         def world_axes(name):
             matrix = bpy.data.objects[name].matrix_world
             return (matrix.translation.copy(),
                     (matrix.to_3x3() @ Vector((0, 0, -1))).normalized(),
                     (matrix.to_3x3() @ Vector((0, 1, 0))).normalized())
 
-        state = {}
-        for frame in (1, 2, 3):
-            bpy.context.scene.frame_set(frame)
-            state[frame] = {
-                "positions": {name: world_positions(name) for name in ("Child", "Skin", "Attachment")},
-                "axes": {name: world_axes(name) for name in ("Camera", "Light")},
-            }
-        return state
+        return sample_frames((1, 2, 3), lambda: {
+            "positions": {name: world_positions(bpy.data.objects[name]) for name in ("Child", "Skin", "Attachment")},
+            "axes": {name: world_axes(name) for name in ("Camera", "Light")},
+        })
 
     def test_axis_conversion_and_scale(self):
         for bake, scale, forward, up in ((True, 2.0, 'NEGATIVE_Z', 'Y'),
@@ -765,18 +749,15 @@ class FBXExportTest(unittest.TestCase):
                 actual = self.transform_scene_state()
                 for frame, state in expected.items():
                     for name, positions in state["positions"].items():
-                        for actual_pos, expected_pos in zip(actual[frame]["positions"][name], positions):
-                            self.assertAlmostEqual((actual_pos - expected_pos * scale).length, 0,
-                                                   places=4, msg=f"{name} at frame {frame}")
+                        self.assert_close(actual[frame]["positions"][name], [p * scale for p in positions],
+                                          msg=f"{name} at frame {frame}")
                     for name, (location, direction, up_dir) in state["axes"].items():
+                        msg = f"{name} at frame {frame}"
                         actual_location, actual_direction, actual_up = actual[frame]["axes"][name]
-                        self.assertAlmostEqual((actual_location - location * scale).length, 0,
-                                               places=4, msg=f"{name} at frame {frame}")
-                        self.assertAlmostEqual((actual_direction - direction).length, 0,
-                                               places=4, msg=f"{name} at frame {frame}")
+                        self.assert_close(actual_location, location * scale, msg=msg)
+                        self.assert_close(actual_direction, direction, msg=msg)
                         if name == "Camera":
-                            self.assertAlmostEqual((actual_up - up_dir).length, 0,
-                                                   places=4, msg=f"{name} at frame {frame}")
+                            self.assert_close(actual_up, up_dir, msg=msg)
 
     def test_axis_conversion_header_and_roots(self):
         def model_rotation(text, name):
@@ -789,56 +770,36 @@ class FBXExportTest(unittest.TestCase):
                     for name in ("UpAxis", "UpAxisSign", "FrontAxis", "FrontAxisSign",
                                  "CoordAxis", "CoordAxisSign")}
 
-        self.empty("Root").rotation_euler.z = math.radians(30)
+        self.empty("Root", rotation=(0, 0, math.radians(30)))
         # Same values as the Python exporter's RIGHT_HAND_AXES table.
         text = self.export(ascii=True)
         self.assertEqual(header_axes(text), {"UpAxis": 1, "UpAxisSign": 1, "FrontAxis": 2,
                                              "FrontAxisSign": 1, "CoordAxis": 0, "CoordAxisSign": 1})
-        for value, expected in zip(model_rotation(text, "Root"), (-90, 30, 0)):
-            self.assertAlmostEqual(value, expected, places=4)
+        self.assert_close(model_rotation(text, "Root"), (-90, 30, 0))
         text = self.export(ascii=True, forward_axis='Y', up_axis='Z')
         self.assertEqual(header_axes(text), {"UpAxis": 2, "UpAxisSign": 1, "FrontAxis": 1,
                                              "FrontAxisSign": -1, "CoordAxis": 0, "CoordAxisSign": 1})
         # Baked: rotation around Blender's up axis becomes rotation around the FBX up axis.
         text = self.export(ascii=True, bake_axis_conversion=True)
-        for value, expected in zip(model_rotation(text, "Root"), (0, 30, 0)):
-            self.assertAlmostEqual(value, expected, places=4)
+        self.assert_close(model_rotation(text, "Root"), (0, 30, 0))
 
     def test_attributeless_nodes_are_null_models(self):
         # Python's FBX importer only uses "Null" or "Root" models as armature objects.
-        armature = bpy.data.armatures.new("Rig")
-        rig = bpy.data.objects.new("Rig", armature)
-        bpy.context.scene.collection.objects.link(rig)
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode='EDIT')
-        armature.edit_bones.new("Bone").tail = (0, 1, 0)
-        bpy.ops.object.mode_set(mode='OBJECT')
+        self.armature_object("Rig", (("Bone", None, (0, 0, 0), (0, 1, 0)),))
         self.empty("Empty")
         text = self.export(ascii=True)
-        models = dict(re.findall(r'Model: \d+, "Model::(\w+)", "(\w*)"', text))
-        self.assertEqual(models, {"Rig": "Null", "Empty": "Null", "Bone": "LimbNode"})
+        self.assertEqual(models(text), {"Rig": "Null", "Empty": "Null", "Bone": "LimbNode"})
 
     def test_leaf_bones_deform_only_and_bone_properties(self):
-        armature = bpy.data.armatures.new("Rig")
-        rig = bpy.data.objects.new("Rig", armature)
-        bpy.context.scene.collection.objects.link(rig)
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode='EDIT')
         # Root (no deform) -> Arm (deform) -> Hand (deform), Root -> Control (no deform).
-        bones = {}
-        for name, parent, head, tail, deform in (("Root", None, (0, 0, 0), (0, 1, 0), False),
-                                                 ("Arm", "Root", (0, 1, 0), (0, 3, 0), True),
-                                                 ("Hand", "Arm", (0, 3, 0), (0, 3.5, 0), True),
-                                                 ("Control", "Root", (1, 0, 0), (1, 0, 2), False)):
-            bone = armature.edit_bones.new(name)
-            bone.head, bone.tail, bone.use_deform = head, tail, deform
-            bone.parent = bones.get(parent)
-            bones[name] = bone
-        bpy.ops.object.mode_set(mode='OBJECT')
+        rig = self.armature_object("Rig", (
+            ("Root", None, (0, 0, 0), (0, 1, 0), {'use_deform': False}),
+            ("Arm", "Root", (0, 1, 0), (0, 3, 0), {'use_deform': True}),
+            ("Hand", "Arm", (0, 3, 0), (0, 3.5, 0), {'use_deform': True}),
+            ("Control", "Root", (1, 0, 0), (1, 0, 2), {'use_deform': False})))
         rig.pose.bones["Arm"]["weight"] = 2.5
         rig.pose.bones["Arm"]["tag"] = "left"
 
-        model = r'Model: \d+, "Model::([^"]*)", "LimbNode"'
         for deform_only, leaves, expected in (
                 (False, False, {"Root", "Arm", "Hand", "Control"}),
                 (False, True, {"Root", "Arm", "Hand", "Control", "Hand_end", "Control_end"}),
@@ -846,14 +807,14 @@ class FBXExportTest(unittest.TestCase):
                 (True, True, {"Root", "Arm", "Hand", "Hand_end"})):
             with self.subTest(only_deform_bones=deform_only, add_leaf_bones=leaves):
                 text = self.export(ascii=True, only_deform_bones=deform_only, add_leaf_bones=leaves)
-                self.assertEqual(set(re.findall(model, text)), expected)
+                self.assertEqual({name for name, kind in models(text).items() if kind == 'LimbNode'}, expected)
 
         self.export(add_leaf_bones=True)
         self.import_exported()
         bones = bpy.data.objects["Rig"].data.bones
         # Leaf bones are placed at the bone tails, so the last bones keep their length.
-        self.assertAlmostEqual((bones["Hand_end"].head_local - Vector((0, 3.5, 0))).length, 0, places=4)
-        self.assertAlmostEqual((bones["Control_end"].head_local - Vector((1, 0, 2))).length, 0, places=4)
+        self.assert_close(bones["Hand_end"].head_local, (0, 3.5, 0))
+        self.assert_close(bones["Control_end"].head_local, (1, 0, 2))
         pose_bone = bpy.data.objects["Rig"].pose.bones["Arm"]
         self.assertAlmostEqual(pose_bone["weight"], 2.5)
         self.assertEqual(pose_bone["tag"], "left")
@@ -862,54 +823,35 @@ class FBXExportTest(unittest.TestCase):
                          {"Root", "Arm", "Hand", "Control"})
 
     def test_mesh_skinned_to_two_armatures(self):
-        obj = self.mesh_object("Skin")
-        obj.parent = self.empty("Parent")
-        obj.parent.location = (3, -2, 1)
+        obj = self.mesh_object("Skin", parent=self.empty("Parent", location=(3, -2, 1)))
         bindings = (("RigA", "BoneA", 0, 0.25), ("RigB", "BoneB", 1, 0.75))
         for rig_name, bone_name, vertex, blend_weight in bindings:
-            armature = bpy.data.armatures.new(rig_name)
-            rig = bpy.data.objects.new(rig_name, armature)
-            bpy.context.scene.collection.objects.link(rig)
-            bpy.context.view_layer.objects.active = rig
-            bpy.ops.object.mode_set(mode='EDIT')
-            armature.edit_bones.new(bone_name).tail = (0, 1, 0)
-            bpy.ops.object.mode_set(mode='OBJECT')
-
-            group = obj.vertex_groups.new(name=bone_name)
-            group.add([vertex], 1.0, 'REPLACE')
-            group.add([2], blend_weight, 'REPLACE')
-            obj.modifiers.new(name=rig_name, type='ARMATURE').object = rig
+            rig = self.armature_object(rig_name, ((bone_name, None, (0, 0, 0), (0, 1, 0)),))
+            skin_to(obj, rig, {bone_name: {vertex: 1.0, 2: blend_weight}}, modifier_name=rig_name)
 
         bpy.context.view_layer.update()
         expected_matrix = obj.matrix_world.copy()
         text = self.export(ascii=True)
         # Blender's importer reparents skinned meshes to a rig, so check the FBX connection.
-        models = re.findall(r'(?m)^\s*Model: (\d+), "Model::([^"]+)"', text)
-        model_ids = {name: model_id for model_id, name in models}
+        model_ids = {name: model_id for model_id, name in re.findall(r'(?m)^\s*Model: (\d+), "Model::([^"]+)"', text)}
         self.assertRegex(text, rf'(?m)^\s*C: "OO",\s*{model_ids["Skin"]},\s*{model_ids["Parent"]}\s*$')
         self.import_exported()
 
         obj = bpy.data.objects["Skin"]
-        self.assert_matrix_equal(obj.matrix_world, expected_matrix)
+        self.assert_close(obj.matrix_world, expected_matrix)
         self.assertCountEqual(
             [(modifier.type, modifier.object) for modifier in obj.modifiers],
             [('ARMATURE', bpy.data.objects[rig_name]) for rig_name, _, _, _ in bindings],
         )
-        self.assertEqual(
-            [{obj.vertex_groups[g.group].name: g.weight for g in v.groups} for v in obj.data.vertices],
-            [{"BoneA": 1.0}, {"BoneB": 1.0}, {"BoneA": 0.25, "BoneB": 0.75}],
-        )
+        self.assertEqual(vertex_weights(obj), [{"BoneA": 1.0}, {"BoneB": 1.0}, {"BoneA": 0.25, "BoneB": 0.75}])
 
     def test_collection_instances_share_geometry(self):
         collection = bpy.data.collections.new("Prototype")
         self.mesh_object("Source", collection=collection)
         for i in range(2):
-            obj = self.empty("Instance" + str(i))
-            obj.instance_type = 'COLLECTION'
-            obj.instance_collection = collection
-            obj.location = (i * 4 + 1, 2, 3)
+            self.collection_instancer("Instance" + str(i), collection, location=(i * 4 + 1, 2, 3))
         text = self.export(ascii=True)
-        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
+        self.assertEqual(count_nodes(text, 'Geometry'), 1)
         self.import_exported()
         meshes = [obj for obj in bpy.data.objects if obj.type == 'MESH']
         self.assertEqual(len(meshes), 2)
@@ -922,14 +864,10 @@ class FBXExportTest(unittest.TestCase):
         # Scenes with instances sample their transforms through the hierarchy iterator.
         collection = bpy.data.collections.new("Prototype")
         self.mesh_object("Source", collection=collection)
-        instancer = self.empty("Instancer")
-        instancer.instance_type = 'COLLECTION'
-        instancer.instance_collection = collection
+        instancer = self.collection_instancer("Instancer", collection)
         scene = bpy.context.scene
         scene.frame_start, scene.frame_end = 1, 3
-        for frame, x in ((1, 0), (3, 4)):
-            instancer.location.x = x
-            instancer.keyframe_insert(data_path='location', index=0, frame=frame)
+        key_location_x(instancer, ((1, 0), (3, 4)))
         scene.frame_set(1)
         self.export()
         self.import_exported(anim_offset=0)
@@ -940,33 +878,30 @@ class FBXExportTest(unittest.TestCase):
                 self.assertAlmostEqual(instance.matrix_world.translation.x, x, places=4)
 
     def test_geometry_nodes_instances(self):
-        obj = self.mesh_object("Scatter", mesh=bpy.data.meshes.new("ScatterMesh"))
         cone_material = bpy.data.materials.new("ConeMaterial")
-        group = bpy.data.node_groups.new("Scatter", 'GeometryNodeTree')
-        group.interface.new_socket(name="Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
-        nodes, links = group.nodes, group.links
-        join = nodes.new('GeometryNodeJoinGeometry')
-        links.new(join.outputs['Geometry'], nodes.new('NodeGroupOutput').inputs['Geometry'])
-        cone = nodes.new('GeometryNodeSetMaterial')
-        cone.inputs['Material'].default_value = cone_material
-        links.new(nodes.new('GeometryNodeMeshCone').outputs['Mesh'], cone.inputs['Geometry'])
-        for count, y, instance in ((3, 0, nodes.new('GeometryNodeMeshCube').outputs['Mesh']),
-                                   (2, 5, cone.outputs['Geometry'])):
-            points = nodes.new('GeometryNodeMeshLine')
-            points.inputs['Count'].default_value = count
-            points.inputs['Start Location'].default_value = (0, y, 0)
-            instance_on_points = nodes.new('GeometryNodeInstanceOnPoints')
-            links.new(points.outputs['Mesh'], instance_on_points.inputs['Points'])
-            links.new(instance, instance_on_points.inputs['Instance'])
-            links.new(instance_on_points.outputs['Instances'], join.inputs['Geometry'])
-        obj.modifiers.new("Scatter", 'NODES').node_group = group
+
+        def scatter(nodes, links, _geometry):
+            join = nodes.new('GeometryNodeJoinGeometry')
+            cone = nodes.new('GeometryNodeSetMaterial')
+            cone.inputs['Material'].default_value = cone_material
+            links.new(nodes.new('GeometryNodeMeshCone').outputs['Mesh'], cone.inputs['Geometry'])
+            for count, y, instance in ((3, 0, nodes.new('GeometryNodeMeshCube').outputs['Mesh']),
+                                       (2, 5, cone.outputs['Geometry'])):
+                points = nodes.new('GeometryNodeMeshLine')
+                points.inputs['Count'].default_value = count
+                points.inputs['Start Location'].default_value = (0, y, 0)
+                instance_on_points = nodes.new('GeometryNodeInstanceOnPoints')
+                links.new(points.outputs['Mesh'], instance_on_points.inputs['Points'])
+                links.new(instance, instance_on_points.inputs['Instance'])
+                links.new(instance_on_points.outputs['Instances'], join.inputs['Geometry'])
+            return join.outputs['Geometry']
+
+        obj = self.mesh_object("Scatter", mesh=bpy.data.meshes.new("ScatterMesh"))
+        obj.modifiers.new("Scatter", 'NODES').node_group = geometry_node_group("Scatter", scatter)
 
         text = self.export(ascii=True)
         # One geometry per instanced mesh, none for the instancer which has only instances.
-        self.assertEqual(
-            sorted(int(n) // 3 for n in re.findall(
-                r'Geometry: \d+, "Geometry::[^"]*", "Mesh" \{\s*Vertices: \*(\d+)', text)),
-            [8, 33])
+        self.assertEqual(sorted(count for _, count in geometry_vertex_counts(text)), [8, 33])
         self.import_exported()
         self.assertEqual(bpy.data.objects["Scatter"].type, 'EMPTY')
         instances = sorted(
@@ -981,7 +916,6 @@ class FBXExportTest(unittest.TestCase):
         ])
 
     def build_other_object_types(self):
-        link = bpy.context.scene.collection.objects.link
         bevel = bpy.data.curves.new("BevelCurve", 'CURVE')
         bevel.bevel_depth = 0.1
         bevel.materials.append(bpy.data.materials.new("CurveMaterial"))
@@ -989,8 +923,8 @@ class FBXExportTest(unittest.TestCase):
             spline = curve.splines.new('POLY')
             spline.points.add(1)
             spline.points[1].co = (1, 0, 0, 1)
-            link(bpy.data.objects.new(name, curve))
-        link(bpy.data.objects.new("Text", bpy.data.curves.new("Text", 'FONT')))
+            self.add_object(name, curve)
+        self.add_object("Text", bpy.data.curves.new("Text", 'FONT'))
         bpy.ops.surface.primitive_nurbs_surface_sphere_add(location=(5, 0, 0))
         bpy.context.object.name = "Surface"
         # One meta-ball family, only the basis object "Ball" has a mesh.
@@ -998,16 +932,7 @@ class FBXExportTest(unittest.TestCase):
             bpy.ops.object.metaball_add(location=(0, 5, i))
             bpy.context.object.name = name
             bpy.context.object.data.name = name
-        link(bpy.data.objects.new("PointCloud", bpy.data.pointclouds.new("PointCloud")))
-
-        def node_group(name, build):
-            group = bpy.data.node_groups.new(name, 'GeometryNodeTree')
-            group.interface.new_socket(name="Geometry", in_out='INPUT', socket_type='NodeSocketGeometry')
-            group.interface.new_socket(name="Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
-            nodes = group.nodes
-            output = build(nodes, group.links, nodes.new('NodeGroupInput').outputs['Geometry'])
-            group.links.new(output, nodes.new('NodeGroupOutput').inputs['Geometry'])
-            return group
+        self.add_object("PointCloud", bpy.data.pointclouds.new("PointCloud"))
 
         def curve_to_mesh(nodes, links, geometry):
             node = nodes.new('GeometryNodeCurveToMesh')
@@ -1015,20 +940,20 @@ class FBXExportTest(unittest.TestCase):
             links.new(nodes.new('GeometryNodeCurvePrimitiveCircle').outputs['Curve'], node.inputs['Profile Curve'])
             return node.outputs['Mesh']
 
-        def instance_cubes(nodes, links, geometry):
+        def instance_cubes(nodes, links, _geometry):
             node = nodes.new('GeometryNodeInstanceOnPoints')
             links.new(nodes.new('GeometryNodePoints').outputs['Points'], node.inputs['Points'])
             links.new(nodes.new('GeometryNodeMeshCube').outputs['Mesh'], node.inputs['Instance'])
             return node.outputs['Instances']
 
-        hair = bpy.data.objects.new("Hair", bpy.data.hair_curves.new("Hair"))
+        hair = self.add_object("Hair", bpy.data.hair_curves.new("Hair"))
         hair.data.add_curves([2])
         hair.data.position_data.foreach_set("vector", [0, 0, 0, 0, 0, 1])
-        hair.modifiers.new("CurveToMesh", 'NODES').node_group = node_group("CurveToMesh", curve_to_mesh)
-        link(hair)
-        scatter = bpy.data.objects.new("Scatter", bpy.data.pointclouds.new("Scatter"))
-        scatter.modifiers.new("Cubes", 'NODES').node_group = node_group("Cubes", instance_cubes)
-        link(scatter)
+        hair.modifiers.new("CurveToMesh", 'NODES').node_group = geometry_node_group(
+            "CurveToMesh", curve_to_mesh, has_input=True)
+        scatter = self.add_object("Scatter", bpy.data.pointclouds.new("Scatter"))
+        scatter.modifiers.new("Cubes", 'NODES').node_group = geometry_node_group(
+            "Cubes", instance_cubes, has_input=True)
 
         # Evaluated mesh vertex counts. Non-mesh objects expose their mesh as an instance of themselves.
         depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -1039,8 +964,6 @@ class FBXExportTest(unittest.TestCase):
 
     def test_other_object_types(self):
         vertex_counts = self.build_other_object_types()
-        model = r'Model: \d+, "Model::([^"]*)", "(\w*)"'
-        geometry = r'Geometry: \d+, "Geometry::([^"]*)", "Mesh" \{\s*Vertices: \*(\d+)'
         for apply, loose_edges in ((True, False), (True, True), (False, False)):
             with self.subTest(apply_modifiers=apply, export_loose_edges=loose_edges):
                 text = self.export(ascii=True, apply_modifiers=apply, export_loose_edges=loose_edges)
@@ -1049,8 +972,8 @@ class FBXExportTest(unittest.TestCase):
                     expected.update({"Hair": "Mesh", "Scatter": "Null", "Scatter-0-0": "Mesh"})
                 if loose_edges:
                     expected["WireCurve"] = "Mesh"
-                self.assertEqual(dict(re.findall(model, text)), expected)
-                geometries = {name: int(n) // 3 for name, n in re.findall(geometry, text)}
+                self.assertEqual(models(text), expected)
+                geometries = dict(geometry_vertex_counts(text))
                 self.assertEqual({name: geometries[name] for name in ("BevelCurve", "Text", "SurfSphere")},
                                  {name: vertex_counts[obj] for name, obj in
                                   (("BevelCurve", "BevelCurve"), ("Text", "Text"), ("SurfSphere", "Surface"))})
@@ -1073,36 +996,21 @@ class FBXExportTest(unittest.TestCase):
 
     def test_object_types_filter(self):
         def build():
-            link = bpy.context.scene.collection.objects.link
-            armature = bpy.data.armatures.new("Rig")
-            rig = bpy.data.objects.new("Rig", armature)
-            link(rig)
-            bpy.context.view_layer.objects.active = rig
-            bpy.ops.object.mode_set(mode='EDIT')
-            bone = armature.edit_bones.new("Bone")
-            bone.tail = (0, 1, 0)
-            bpy.ops.object.mode_set(mode='OBJECT')
+            rig = self.armature_object("Rig", (("Bone", None, (0, 0, 0), (0, 1, 0)),))
             rig.pose.bones["Bone"].location = (0, 0, 1)
-            skin = self.mesh_object("Skin")
-            skin.parent = rig
-            skin.vertex_groups.new(name="Bone").add([0, 1, 2], 1.0, 'REPLACE')
-            skin.modifiers.new(name="Armature", type='ARMATURE').object = rig
-            link(bpy.data.objects.new("Light", bpy.data.lights.new("Light", 'POINT')))
-            link(bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera")))
+            skin_to(self.mesh_object("Skin", parent=rig), rig, {"Bone": {0: 1.0, 1: 1.0, 2: 1.0}})
+            self.add_object("Light", bpy.data.lights.new("Light", 'POINT'))
+            self.add_object("Camera", bpy.data.cameras.new("Camera"))
             self.empty("Empty")
             curve = bpy.data.curves.new("Curve", 'CURVE')
             curve.extrude = 0.5
-            spline = curve.splines.new('POLY')
-            spline.points.add(1)
-            link(bpy.data.objects.new("Curve", curve))
+            curve.splines.new('POLY').points.add(1)
+            self.add_object("Curve", curve)
             collection = bpy.data.collections.new("Prototype")
             self.mesh_object("Proto", collection=collection)
-            instancer = self.empty("Instancer")
-            instancer.instance_type = 'COLLECTION'
-            instancer.instance_collection = collection
+            self.collection_instancer("Instancer", collection)
 
         build()
-        model = r'Model: \d+, "Model::([^"]*)", "(\w*)"'
         everything = {"Rig": "Null", "Bone": "LimbNode", "Skin": "Mesh", "Light": "Light", "Camera": "Camera",
                       "Empty": "Null", "Curve": "Mesh", "Instancer": "Null", "Proto-0": "Mesh"}
         cases = (
@@ -1116,7 +1024,7 @@ class FBXExportTest(unittest.TestCase):
         for object_types, expected in cases:
             with self.subTest(object_types=object_types):
                 text = self.export(ascii=True, object_types=object_types)
-                self.assertEqual(dict(re.findall(model, text)), expected)
+                self.assertEqual(models(text), expected)
                 self.assertEqual('Deformer: ' in text, 'ARMATURE' in object_types and 'MESH' in object_types)
 
         # Without the armature, its deformation is applied to the mesh.
@@ -1130,14 +1038,11 @@ class FBXExportTest(unittest.TestCase):
                 self.assertEqual([round((obj.matrix_world @ v.co).z, 4) for v in obj.data.vertices], [z] * 3)
 
     def test_apply_modifiers_and_linked_meshes(self):
-        mesh = bpy.data.meshes.new("Mesh")
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
+        mesh = quad_mesh("Mesh")
         mesh.uv_layers.new().data.foreach_set('uv', [0, 0, 1, 0, 1, 1, 0, 1])
         first = self.mesh_object("First", mesh)
-        second = self.mesh_object("Second", first.data)
+        second = self.mesh_object("Second", mesh, location=(3, 2, 1), rotation=(0.2, 0.3, 0.4))
         second.modifiers.new("Array", 'ARRAY').count = 2
-        second.location = (3, 2, 1)
-        second.rotation_euler = (0.2, 0.3, 0.4)
         second.constraints.new('COPY_LOCATION').target = first
         mesh.materials.append(bpy.data.materials.new("FirstMaterial"))
         second.material_slots[0].link = 'OBJECT'
@@ -1146,16 +1051,16 @@ class FBXExportTest(unittest.TestCase):
         expected_matrix = second.matrix_world.copy()
         # Applying modifiers remains the default, and prevents geometry sharing here.
         text = self.export(ascii=True)
-        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 2)
+        self.assertEqual(count_nodes(text, 'Geometry'), 2)
         self.assertRegex(text, r'PolygonVertexIndex: \*8 \{')
         text = self.export(ascii=True, apply_modifiers=False, triangulate_meshes=True)
-        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
+        self.assertEqual(count_nodes(text, 'Geometry'), 1)
         self.assertRegex(text, r'PolygonVertexIndex: \*6 \{')
         self.assertEqual(len(mesh.polygons), 1)
         self.assertEqual(len(second.modifiers), 1)
         self.export(apply_modifiers=False, triangulate_meshes=True)
         self.import_exported()
-        self.assert_matrix_equal(bpy.data.objects['Second'].matrix_world, expected_matrix)
+        self.assert_close(bpy.data.objects['Second'].matrix_world, expected_matrix)
         for name in ('First', 'Second'):
             result = bpy.data.objects[name].data
             self.assertEqual(len(result.polygons), 2)
@@ -1167,22 +1072,22 @@ class FBXExportTest(unittest.TestCase):
         obj = self.mesh_object("Mesh")
         obj.data.materials.append(bpy.data.materials.new("OriginalMaterial"))
         generated_material = bpy.data.materials.new("GeneratedMaterial")
-        group = bpy.data.node_groups.new("ReplacementMesh", 'GeometryNodeTree')
-        group.interface.new_socket(name="Geometry", in_out='OUTPUT', socket_type='NodeSocketGeometry')
-        cube = group.nodes.new('GeometryNodeMeshCube')
-        material = group.nodes.new('GeometryNodeSetMaterial')
-        material.inputs['Material'].default_value = generated_material
-        output = group.nodes.new('NodeGroupOutput')
-        group.links.new(cube.outputs['Mesh'], material.inputs['Geometry'])
-        group.links.new(material.outputs['Geometry'], output.inputs['Geometry'])
-        obj.modifiers.new("ReplacementMesh", 'NODES').node_group = group
+
+        def replacement_mesh(nodes, links, _geometry):
+            material = nodes.new('GeometryNodeSetMaterial')
+            material.inputs['Material'].default_value = generated_material
+            links.new(nodes.new('GeometryNodeMeshCube').outputs['Mesh'], material.inputs['Geometry'])
+            return material.outputs['Geometry']
+
+        obj.modifiers.new("ReplacementMesh", 'NODES').node_group = geometry_node_group(
+            "ReplacementMesh", replacement_mesh)
         for apply, expected, unexpected, corners in ((True, 'GeneratedMaterial', 'OriginalMaterial', 24),
                                                      (False, 'OriginalMaterial', 'GeneratedMaterial', 3)):
             with self.subTest(apply_modifiers=apply):
                 text = self.export(ascii=True, apply_modifiers=apply)
                 self.assertIn('"Material::' + expected + '"', text)
                 self.assertNotIn('"Material::' + unexpected + '"', text)
-                self.assertRegex(text, r'PolygonVertexIndex: \*' + str(corners) + r' \{')
+                self.assertEqual(len(fbx_array(text, 'PolygonVertexIndex')), corners)
 
     def test_mesh_visibility(self):
         def build():
@@ -1210,33 +1115,25 @@ class FBXExportTest(unittest.TestCase):
     def test_visible_child_keeps_hidden_parent(self):
         parent = self.mesh_object("Parent")
         parent.hide_render = True
-        child = self.mesh_object("Child")
-        child.parent = parent
-        self.assertEqual(
-            bpy.ops.wm.fbx_export(filepath=str(self.filepath), visible_objects_only=True,
-                                  evaluation_mode='RENDER', ascii_format=True),
-            {'FINISHED'},
-        )
+        self.mesh_object("Child", parent=parent)
+        self.export(ascii=True, visible_objects_only=True, evaluation_mode='RENDER')
         self.import_exported()
         self.assertEqual(bpy.data.objects["Parent"].type, 'EMPTY')
         self.assertEqual(bpy.data.objects["Child"].parent.name, "Parent")
 
     def test_mesh_edges_and_smoothing(self):
-        mesh = bpy.data.meshes.new("Mesh")
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [],
-                         [(0, 1, 2), (0, 2, 3)])
+        mesh = quad_mesh("Mesh", triangles=True)
         self.mesh_object("Mesh", mesh)
         for face in mesh.polygons:
             face.use_smooth = True
         mesh.edges[next(edge.index for edge in mesh.edges if set(edge.vertices) == {0, 2})].use_edge_sharp = True
+        loop_vertices = [loop.vertex_index for loop in mesh.loops]
         for mode, mapping in [('NORMALS', None), ('FACE', 'ByPolygon'),
                               ('EDGE', 'ByEdge'), ('SMOOTH_GROUP', 'ByPolygon')]:
             with self.subTest(smoothing=mode):
                 text = self.export(ascii=True, smoothing=mode)
-                edges = re.search(r'Edges: \*5 \{\s*a: ([^}]+)', text)
-                self.assertIsNotNone(edges)
-                corners = [int(value) for value in edges[1].strip().split(',')]
-                loop_vertices = [loop.vertex_index for loop in mesh.loops]
+                corners = fbx_array(text, 'Edges')
+                self.assertEqual(len(corners), 5)
                 edge_vertices = [tuple(sorted((loop_vertices[corner],
                                               loop_vertices[(corner // 3) * 3 + (corner + 1) % 3])))
                                  for corner in corners]
@@ -1245,10 +1142,7 @@ class FBXExportTest(unittest.TestCase):
                     self.assertNotIn('LayerElementSmoothing:', text)
                     continue
                 self.assertIn('MappingInformationType: "' + mapping + '"', text)
-                values = [
-                    int(value) for value in re.search(
-                        r'Smoothing: \*\d+ \{\s*a: ([^}]+)',
-                        text)[1].strip().split(',')]
+                values = fbx_array(text, 'Smoothing')
                 if mode == 'FACE':
                     self.assertEqual(values, [1, 1])
                 elif mode == 'EDGE':
@@ -1258,45 +1152,39 @@ class FBXExportTest(unittest.TestCase):
                     self.assertTrue(all(value > 0 for value in values))
 
     def test_indexed_normals(self):
-        mesh = bpy.data.meshes.new("Mesh")
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [],
-                         [(0, 1, 2), (0, 2, 3)])
+        mesh = quad_mesh("Mesh", triangles=True)
         self.mesh_object("Mesh", mesh)
         text = self.export(ascii=True)
         self.assertIn('MappingInformationType: "ByPolygonVertex"', text)
-        self.assertRegex(text, r'Normals: \*3 \{')
-        self.assertRegex(text, r'NormalsIndex: \*6 \{\s*a: 0,0,0,0,0,0\s*\}')
+        self.assertEqual(len(fbx_array(text, 'Normals', float)), 3)
+        self.assertEqual(fbx_array(text, 'NormalsIndex'), [0] * 6)
         self.assertNotIn('MappingInformationType: "ByPolygon"', text)
         for face in mesh.polygons:
             face.use_smooth = True
         text = self.export(ascii=True)
         self.assertIn('MappingInformationType: "ByVertice"', text)
-        self.assertRegex(text, r'Normals: \*12 \{')
-        self.assertRegex(text, r'NormalsIndex: \*4 \{\s*a: 0,1,2,3\s*\}')
+        self.assertEqual(len(fbx_array(text, 'Normals', float)), 12)
+        self.assertEqual(fbx_array(text, 'NormalsIndex'), [0, 1, 2, 3])
 
     def test_uv_names_and_indices(self):
-        mesh = bpy.data.meshes.new("Mesh")
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0),
-                          (2, 0, 0), (3, 0, 0), (2, 1, 0)], [], [(0, 1, 2), (3, 4, 5)])
+        mesh = new_mesh("Mesh", TRIANGLE + ((2, 0, 0), (3, 0, 0), (2, 1, 0)), [(0, 1, 2), (3, 4, 5)])
         self.mesh_object("Mesh", mesh)
         for name in ('UVMap', 'Detail UV'):
-            uv = mesh.uv_layers.new(name=name)
-            uv.data.foreach_set('uv', [0, 0, 1, 0, 0, 1] * 2)
+            mesh.uv_layers.new(name=name).data.foreach_set('uv', [0, 0, 1, 0, 0, 1] * 2)
         text = self.export(ascii=True)
         for name in ('UVMap', 'Detail UV'):
             self.assertIn('Name: "' + name + '"', text)
         # Overlapping islands on distinct vertices must keep separate indices (#57308).
-        indices = re.findall(r'UVIndex: \*6 \{\s*a: ([^}]+)', text)
+        indices = fbx_arrays(text, 'UVIndex')
         self.assertEqual(len(indices), 2)
-        for data in indices:
-            self.assertEqual(len(set(int(value) for value in data.strip().split(','))), 6)
+        for values in indices:
+            self.assertEqual(len(values), 6)
+            self.assertEqual(len(set(values)), 6)
         self.import_exported()
         self.assertEqual(list(bpy.data.objects['Mesh'].data.uv_layers.keys()), ['UVMap', 'Detail UV'])
 
     def test_material_indices(self):
-        mesh = bpy.data.meshes.new("Mesh")
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [],
-                         [(0, 1, 2), (0, 2, 3)])
+        mesh = quad_mesh("Mesh", triangles=True)
         self.mesh_object("Mesh", mesh)
         for name in ('First', 'Second'):
             mesh.materials.append(bpy.data.materials.new(name))
@@ -1305,14 +1193,11 @@ class FBXExportTest(unittest.TestCase):
             with self.subTest(indices=indices):
                 material.data.foreach_set('value', indices)
                 text = self.export(ascii=True)
-                values = re.search(r'Materials: \*\d+ \{\s*a: ([^}]+)', text)
-                self.assertIsNotNone(values)
-                self.assertEqual([int(value) for value in values[1].strip().split(',')], expected)
+                self.assertEqual(fbx_array(text, 'Materials'), expected)
                 self.assertIn('MappingInformationType: "' +
                               ('AllSame' if len(expected) == 1 else 'ByPolygon') + '"', text)
         mesh.materials.pop(index=1)
-        text = self.export(ascii=True)
-        self.assertRegex(text, r'Materials: \*1 \{\s*a: 0\s*\}')
+        self.assertEqual(fbx_array(self.export(ascii=True), 'Materials'), [0])
 
     def test_tangent_space(self):
         obj = self.mesh_object("Mesh")
@@ -1321,48 +1206,39 @@ class FBXExportTest(unittest.TestCase):
             obj.data.uv_layers.new(name=name).data.foreach_set('uv', coordinates)
         self.assertNotIn('LayerElementTangent:', self.export(ascii=True))
         text = self.export(ascii=True, export_tangents=True, triangulate_meshes=True)
-        tangents = re.findall(r'(?s)Tangents: \*9 \{\s*a: ([^}]+)', text)
-        binormals = re.findall(r'(?s)Binormals: \*9 \{\s*a: ([^}]+)', text)
-        self.assertEqual(len(tangents), 2)
-        self.assertEqual(len(binormals), 2)
-        for data, sign in zip(tangents, (1, -1)):
-            self.assertEqual([float(value) for value in data.strip().split(',')], [sign, 0, 0] * 3)
-        for data in binormals:
-            self.assertEqual([float(value) for value in data.strip().split(',')], [0, 1, 0] * 3)
+        self.assertEqual(fbx_arrays(text, 'Tangents', float), [[1, 0, 0] * 3, [-1, 0, 0] * 3])
+        self.assertEqual(fbx_arrays(text, 'Binormals', float), [[0, 1, 0] * 3] * 2)
         # Requesting tangent space on a mesh without UVs must still export the mesh.
         for uv in list(obj.data.uv_layers):
             obj.data.uv_layers.remove(uv)
         self.assertNotIn('LayerElementTangent:', self.export(ascii=True, export_tangents=True))
 
     def test_loose_edges_with_faces(self):
-        mesh = bpy.data.meshes.new("Mesh")
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0), (2, 1, 0), (3, 1, 0)],
-                         [(2, 3), (3, 4)], [(0, 1, 2)])
+        mesh = new_mesh("Mesh", TRIANGLE + ((2, 1, 0), (3, 1, 0)), [(0, 1, 2)], [(2, 3), (3, 4)])
         self.mesh_object("Mesh", mesh)
         mesh.uv_layers.new().data.foreach_set('uv', [0, 0, 1, 0, 0, 1])
         mesh.color_attributes.new(name="Color", type='FLOAT_COLOR', domain='CORNER')
         for name in ('First', 'Second'):
             mesh.materials.append(bpy.data.materials.new(name))
         mesh.polygons[0].material_index = 1
-        self.assertRegex(self.export(ascii=True), r'PolygonVertexIndex: \*3 \{')
+        self.assertEqual(len(fbx_array(self.export(ascii=True), 'PolygonVertexIndex')), 3)
         for mode in ('NORMALS', 'FACE', 'EDGE', 'SMOOTH_GROUP'):
             with self.subTest(smoothing=mode):
                 text = self.export(ascii=True, export_loose_edges=True,
                                    export_tangents=True, export_colors='LINEAR', smoothing=mode)
-                self.assertRegex(text, r'PolygonVertexIndex: \*7 \{\s*a: 0,1,-3,2,-4,3,-5\s*\}')
-                self.assertRegex(text, r'Edges: \*5 \{\s*a: 0,1,2,3,5\s*\}')
-                self.assertRegex(text, r'NormalsIndex: \*7 \{')
-                self.assertRegex(text, r'UVIndex: \*7 \{')
-                self.assertRegex(text, r'ColorIndex: \*7 \{\s*a: 0,0,0,1,1,1,1\s*\}')
-                self.assertRegex(text, r'Colors: \*8 \{\s*a: 1,1,1,1,0,0,0,0\s*\}')
+                self.assertEqual(fbx_array(text, 'PolygonVertexIndex'), [0, 1, -3, 2, -4, 3, -5])
+                self.assertEqual(fbx_array(text, 'Edges'), [0, 1, 2, 3, 5])
+                self.assertEqual(len(fbx_array(text, 'NormalsIndex')), 7)
+                self.assertEqual(len(fbx_array(text, 'UVIndex')), 7)
+                self.assertEqual(fbx_array(text, 'ColorIndex'), [0, 0, 0, 1, 1, 1, 1])
+                self.assertEqual(fbx_array(text, 'Colors', float), [1, 1, 1, 1, 0, 0, 0, 0])
                 for attribute in ('Tangents', 'Binormals'):
-                    values = re.search(attribute + r': \*21 \{\s*a: ([^}]+)', text)
-                    self.assertIsNotNone(values)
-                    self.assertEqual([float(v) for v in values[1].strip().split(',')][-12:], [0] * 12)
-                self.assertRegex(text, r'Materials: \*3 \{\s*a: 1,0,0\s*\}')
+                    values = fbx_array(text, attribute, float)
+                    self.assertEqual(len(values), 21)
+                    self.assertEqual(values[-12:], [0] * 12)
+                self.assertEqual(fbx_array(text, 'Materials'), [1, 0, 0])
                 if mode != 'NORMALS':
-                    values = re.search(r'Smoothing: \*\d+ \{\s*a: ([^}]+)', text)
-                    self.assertEqual([int(v) for v in values[1].strip().split(',')][-2:], [0, 0])
+                    self.assertEqual(fbx_array(text, 'Smoothing')[-2:], [0, 0])
         self.assertEqual(len(mesh.loops), 3)
         self.assertEqual(len(mesh.polygons), 1)
         # The binary writer and importer must also preserve loose edges.
@@ -1374,8 +1250,7 @@ class FBXExportTest(unittest.TestCase):
                          {(0, 1), (1, 2), (0, 2), (2, 3), (3, 4)})
 
     def test_wire_mesh(self):
-        mesh = bpy.data.meshes.new("Wire")
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (2, 0, 0)], [(0, 1), (1, 2)], [])
+        mesh = new_mesh("Wire", ((0, 0, 0), (1, 0, 0), (2, 0, 0)), edges=[(0, 1), (1, 2)])
         self.mesh_object("Wire", mesh)
         mesh.uv_layers.new()
         colors = mesh.color_attributes.new(name="Color", type='FLOAT_COLOR', domain='POINT')
@@ -1384,11 +1259,11 @@ class FBXExportTest(unittest.TestCase):
             with self.subTest(smoothing=mode):
                 text = self.export(ascii=True, export_loose_edges=True, export_tangents=True,
                                    export_colors='LINEAR', smoothing=mode, triangulate_meshes=True)
-                self.assertRegex(text, r'PolygonVertexIndex: \*4 \{\s*a: 0,-2,1,-3\s*\}')
-                self.assertRegex(text, r'Edges: \*2 \{\s*a: 0,2\s*\}')
-                self.assertRegex(text, r'UVIndex: \*4 \{')
-                self.assertRegex(text, r'Colors: \*12 \{\s*a: 1,0,0,1,0,1,0,1,0,0,1,1\s*\}')
-                self.assertRegex(text, r'ColorIndex: \*4 \{\s*a: 0,1,1,2\s*\}')
+                self.assertEqual(fbx_array(text, 'PolygonVertexIndex'), [0, -2, 1, -3])
+                self.assertEqual(fbx_array(text, 'Edges'), [0, 2])
+                self.assertEqual(len(fbx_array(text, 'UVIndex')), 4)
+                self.assertEqual(fbx_array(text, 'Colors', float), [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1])
+                self.assertEqual(fbx_array(text, 'ColorIndex'), [0, 1, 1, 2])
                 self.assertNotIn('LayerElementTangent:', text)
         self.export(export_loose_edges=True)
         self.import_exported()
@@ -1397,10 +1272,9 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual({tuple(sorted(edge.vertices)) for edge in result.edges}, {(0, 1), (1, 2)})
 
     def test_static_shape_keys(self):
-        mesh = bpy.data.meshes.new('Mesh')
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
+        mesh = quad_mesh('Mesh')
         obj = self.mesh_object('Mesh', mesh)
-        self.mesh_object('Linked', mesh).location.x = 2
+        self.mesh_object('Linked', mesh, location=(2, 0, 0))
         obj.shape_key_add(name='Basis')
         lift = obj.shape_key_add(name='Lift')
         lift.data[1].co.z = 1
@@ -1424,9 +1298,9 @@ class FBXExportTest(unittest.TestCase):
         text = self.export(ascii=True)
         self.assertRegex(text, r'Vertices: \*24 \{')
         # Only the linked object keeps its channels when the Array modifier runs.
-        self.assertEqual(len(re.findall(r'(?m)^\s*Deformer: \d+, [^\n]*"BlendShapeChannel"', text)), 4)
+        self.assertEqual(count_nodes(text, 'Deformer', 'BlendShapeChannel'), 4)
         text = self.export(ascii=True, triangulate_meshes=True, evaluation_mode='RENDER')
-        self.assertEqual(len(re.findall(r'(?m)^\s*Pose: \d+, [^\n]*"BindPose"', text)), 2)
+        self.assertEqual(count_nodes(text, 'Pose', 'BindPose'), 2)
         self.export(triangulate_meshes=True, evaluation_mode='RENDER')
         self.import_exported()
 
@@ -1474,17 +1348,12 @@ class FBXExportTest(unittest.TestCase):
         keys.eval_time = second.frame
         keys.keyframe_insert(data_path='eval_time', frame=5)
 
+        def evaluated_co(obj):
+            return tuple(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices[1].co)
+
         scene = bpy.context.scene
         scene.frame_start, scene.frame_end = 1, 5
-        expected = {}
-        for frame in range(1, 6):
-            scene.frame_set(frame)
-            depsgraph = bpy.context.evaluated_depsgraph_get()
-            expected[frame] = (
-                lift.value,
-                tuple(relative.evaluated_get(depsgraph).data.vertices[1].co),
-                tuple(absolute.evaluated_get(depsgraph).data.vertices[1].co),
-            )
+        expected = sample_frames(range(1, 6), lambda: (lift.value, evaluated_co(relative), evaluated_co(absolute)))
         self.assertAlmostEqual(expected[1][0], -0.25)
         self.assertAlmostEqual(expected[1][1][2], -0.5)
 
@@ -1498,15 +1367,12 @@ class FBXExportTest(unittest.TestCase):
         for frame, (lift_weight, relative_co, absolute_co) in expected.items():
             with self.subTest(frame=frame):
                 bpy.context.scene.frame_set(frame)
-                depsgraph = bpy.context.evaluated_depsgraph_get()
                 self.assertAlmostEqual(relative.data.shape_keys.key_blocks['Lift'].value, lift_weight)
                 blocks = absolute.data.shape_keys.key_blocks
                 self.assertAlmostEqual(blocks['First'].value, absolute_co[2] / 2)
                 self.assertAlmostEqual(blocks['Second'].value, absolute_co[1] / 2)
-                for obj, expected_co in ((relative, relative_co), (absolute, absolute_co)):
-                    actual_co = obj.evaluated_get(depsgraph).data.vertices[1].co
-                    for actual, coordinate in zip(actual_co, expected_co):
-                        self.assertAlmostEqual(actual, coordinate, places=6)
+                self.assert_close(evaluated_co(relative), relative_co, places=6)
+                self.assert_close(evaluated_co(absolute), absolute_co, places=6)
 
     def test_static_absolute_shape_keys(self):
         obj = self.mesh_object('Mesh')
@@ -1527,17 +1393,14 @@ class FBXExportTest(unittest.TestCase):
         obj = bpy.data.objects['Mesh']
         self.assertEqual(list(obj.data.shape_keys.key_blocks.keys()), ['Basis', 'First', 'Second'])
         evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        for actual, coordinate in zip(evaluated.data.vertices[1].co, expected):
-            self.assertAlmostEqual(actual, coordinate)
+        self.assert_close(evaluated.data.vertices[1].co, expected, places=7)
 
     def test_render_hidden_meshes(self):
-        scene = bpy.context.scene
         hidden = bpy.data.collections.new('Hidden')
-        scene.collection.children.link(hidden)
+        bpy.context.scene.collection.children.link(hidden)
         hidden.hide_render = True
         self.mesh_object('Widget', collection=hidden)
-        modified = self.mesh_object('Modified', collection=hidden)
-        modified.modifiers.new('Array', 'ARRAY').count = 2
+        self.mesh_object('Modified', collection=hidden).modifiers.new('Array', 'ARRAY').count = 2
         self.mesh_object('Visible')
 
         self.export(evaluation_mode='RENDER')
@@ -1547,12 +1410,10 @@ class FBXExportTest(unittest.TestCase):
                 self.assertEqual(len(bpy.data.objects[name].data.vertices), vertices)
 
     def test_triangulation(self):
-        mesh = bpy.data.meshes.new("Mesh")
-        mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),
-                          (3, 0, 0), (3, 2, 0), (2, 1, 0), (4, 2, 0)],
-                         [(5, 7)], [(0, 1, 2, 3), (1, 4, 5, 6, 2)])
+        mesh = new_mesh("Mesh", QUAD + ((3, 0, 0), (3, 2, 0), (2, 1, 0), (4, 2, 0)),
+                        [(0, 1, 2, 3), (1, 4, 5, 6, 2)], [(5, 7)])
         self.mesh_object("Mesh", mesh)
-        self.mesh_object("Linked", mesh).location.x = 5
+        self.mesh_object("Linked", mesh, location=(5, 0, 0))
         for name in ('First', 'Second'):
             mesh.materials.append(bpy.data.materials.new(name))
         mesh.polygons[1].material_index = 1
@@ -1570,15 +1431,13 @@ class FBXExportTest(unittest.TestCase):
                 expected[(face.material_index, mesh.loops[corner].vertex_index)] = (
                     tuple(uv.data[corner].uv), tuple(color.data[corner].color), normal)
         mesh.normals_split_custom_set(normals)
-        self.assertRegex(self.export(ascii=True), r'PolygonVertexIndex: \*9 \{')
+        self.assertEqual(len(fbx_array(self.export(ascii=True), 'PolygonVertexIndex')), 9)
         text = self.export(ascii=True, triangulate_meshes=True, export_loose_edges=True,
                            export_tangents=True)
-        self.assertEqual(len(re.findall(r'(?m)^\s*Geometry: \d+,', text)), 1)
-        self.assertRegex(text, r'PolygonVertexIndex: \*17 \{')
-        self.assertRegex(text, r'UVIndex: \*17 \{')
-        self.assertRegex(text, r'NormalsIndex: \*17 \{')
-        self.assertRegex(text, r'Tangents: \*51 \{')
-        self.assertRegex(text, r'Materials: \*6 \{')
+        self.assertEqual(count_nodes(text, 'Geometry'), 1)
+        for name, count in (('PolygonVertexIndex', 17), ('UVIndex', 17), ('NormalsIndex', 17),
+                            ('Tangents', 51), ('Materials', 6)):
+            self.assertEqual(len(fbx_array(text, name, float)), count, name)
         # Preparing export geometry must not modify the shared source mesh.
         self.assertEqual([len(face.vertices) for face in mesh.polygons], [4, 5])
         self.assertEqual(len(mesh.loops), 9)
@@ -1592,27 +1451,21 @@ class FBXExportTest(unittest.TestCase):
             self.assertEqual(len(face.vertices), 3)
             for corner in face.loop_indices:
                 uv, color, normal = expected[(face.material_index, result.loops[corner].vertex_index)]
+                self.assert_close(result.uv_layers['UVMap'].data[corner].uv, uv, places=5)
+                self.assert_close(result.color_attributes['Color'].data[corner].color, color, places=5)
                 # Custom normals use a quantized representation in Blender meshes.
-                for actual, reference, places in ((result.uv_layers['UVMap'].data[corner].uv, uv, 5),
-                                                  (result.color_attributes['Color'].data[corner].color, color, 5),
-                                                  (result.corner_normals[corner].vector, normal, 3)):
-                    for a, b in zip(actual, reference):
-                        self.assertAlmostEqual(a, b, places=places)
+                self.assert_close(result.corner_normals[corner].vector, normal, places=3)
 
     def test_cameras(self):
-        for name, projection in [('Perspective', 'PERSP'), ('Orthographic', 'ORTHO')]:
+        projections = {'Perspective': 'PERSP', 'Orthographic': 'ORTHO'}
+        values = {'lens': 73, 'sensor_width': 32, 'sensor_height': 18, 'shift_x': 0.125,
+                  'shift_y': -0.25, 'clip_start': 0.25, 'clip_end': 750, 'ortho_scale': 8}
+        for name, projection in projections.items():
             camera = bpy.data.cameras.new(name + 'Data')
-            obj = bpy.data.objects.new(name, camera)
-            bpy.context.scene.collection.objects.link(obj)
+            self.add_object(name, camera)
             camera.type = projection
-            camera.lens = 73
-            camera.sensor_width = 32
-            camera.sensor_height = 18
-            camera.shift_x = 0.125
-            camera.shift_y = -0.25
-            camera.clip_start = 0.25
-            camera.clip_end = 750
-            camera.ortho_scale = 8
+            for prop, value in values.items():
+                setattr(camera, prop, value)
             camera.dof.use_dof = True
             camera.dof.focus_distance = 12
         render = bpy.context.scene.render
@@ -1623,21 +1476,18 @@ class FBXExportTest(unittest.TestCase):
         self.assertRegex(text, r'P: "PixelAspectRatio",[^\n]*,1.5\s')
         self.export()
         self.import_exported()
-        for name, projection in [('Perspective', 'PERSP'), ('Orthographic', 'ORTHO')]:
+        for name, projection in projections.items():
             camera = bpy.data.objects[name].data
             self.assertEqual(camera.type, projection)
-            for prop, expected in [('lens', 73), ('sensor_width', 32), ('sensor_height', 18),
-                                   ('shift_x', 0.125), ('shift_y', -0.25), ('clip_start', 0.25),
-                                   ('clip_end', 750), ('ortho_scale', 8)]:
+            for prop, expected in values.items():
                 self.assertAlmostEqual(getattr(camera, prop), expected, places=4)
             self.assertTrue(camera.dof.use_dof)
             self.assertAlmostEqual(camera.dof.focus_distance, 12, places=4)
 
     def test_baked_camera_animation(self):
         camera = bpy.data.cameras.new('Camera')
-        obj = bpy.data.objects.new('Camera', camera)
+        self.add_object('Camera', camera)
         scene = bpy.context.scene
-        scene.collection.objects.link(obj)
         scene.frame_start, scene.frame_end = 1, 5
         scene.unit_settings.scale_length = 0.25
         camera.dof.use_dof = True
@@ -1647,11 +1497,8 @@ class FBXExportTest(unittest.TestCase):
             camera.keyframe_insert(data_path='lens', frame=frame)
             camera.keyframe_insert(data_path='dof.focus_distance', frame=frame)
 
-        expected = {}
-        for frame in range(1, 6):
-            scene.frame_set(frame)
-            expected[frame] = (camera.lens, camera.dof.focus_distance * scene.unit_settings.scale_length)
-
+        expected = sample_frames(range(1, 6), lambda: (
+            camera.lens, camera.dof.focus_distance * scene.unit_settings.scale_length))
         scene.frame_set(3)
         self.export()
         self.import_exported(anim_offset=0)
@@ -1663,31 +1510,17 @@ class FBXExportTest(unittest.TestCase):
                 self.assertAlmostEqual(camera.dof.focus_distance, focus_distance, places=4)
 
     def test_camera_light_hierarchy_and_instances(self):
-        parent = self.empty('Parent')
-        parent.location = (1, 2, 3)
-        parent.rotation_euler = (0.2, 0.3, 0.4)
-        parent.scale = (2, 2, 2)
+        parent = self.empty('Parent', location=(1, 2, 3), rotation=(0.2, 0.3, 0.4), scale=(2, 2, 2))
         camera = bpy.data.cameras.new('SharedCamera')
         light = bpy.data.lights.new('SharedLight', 'SPOT')
         objects = [parent]
         for name, data in [('Camera', camera), ('CameraCopy', camera),
                            ('Light', light), ('LightCopy', light)]:
-            obj = bpy.data.objects.new(name, data)
-            bpy.context.scene.collection.objects.link(obj)
-            obj.parent = parent
-            obj.location = (len(objects), -2, 1)
-            obj.rotation_euler = (0.3, -0.4, 0.5)
-            obj.scale = (1, 2, 3)
-            objects.append(obj)
+            objects.append(self.add_object(name, data, parent=parent, location=(len(objects), -2, 1),
+                                           rotation=(0.3, -0.4, 0.5), scale=(1, 2, 3)))
         # Children must not inherit the FBX camera/light axis correction.
-        child = self.mesh_object('CameraChild')
-        child.parent = objects[1]
-        child.location = (1, 2, 3)
-        objects.append(child)
-        child = self.empty('LightChild')
-        child.parent = objects[3]
-        child.location = (-1, 2, 3)
-        objects.append(child)
+        objects.append(self.mesh_object('CameraChild', parent=objects[1], location=(1, 2, 3)))
+        objects.append(self.empty('LightChild', parent=objects[3], location=(-1, 2, 3)))
         bpy.context.view_layer.update()
         expected = {obj.name: (obj.type, obj.parent.name if obj.parent else None,
                                obj.matrix_world.copy()) for obj in objects}
@@ -1699,17 +1532,14 @@ class FBXExportTest(unittest.TestCase):
             self.assertEqual(obj.type, kind)
             self.assertEqual(obj.parent.name if obj.parent else None, parent_name)
             with self.subTest(object=name):
-                self.assert_matrix_equal(obj.matrix_world, matrix)
+                self.assert_close(obj.matrix_world, matrix)
 
     def test_camera_focus_target_and_units(self):
         bpy.context.scene.unit_settings.scale_length = 0.01
         camera = bpy.data.cameras.new('Camera')
-        obj = bpy.data.objects.new('Camera', camera)
-        bpy.context.scene.collection.objects.link(obj)
-        target = self.empty('Focus')
-        target.location.z = -500
+        self.add_object('Camera', camera)
         camera.dof.use_dof = True
-        camera.dof.focus_object = target
+        camera.dof.focus_object = self.empty('Focus', location=(0, 0, -500))
         camera.clip_start = 1
         camera.clip_end = 10000
         self.export()
@@ -1723,8 +1553,7 @@ class FBXExportTest(unittest.TestCase):
         expected_colors = {}
         for index, kind in enumerate(('POINT', 'SUN', 'SPOT', 'AREA')):
             light = bpy.data.lights.new(kind, kind)
-            obj = bpy.data.objects.new(kind, light)
-            bpy.context.scene.collection.objects.link(obj)
+            self.add_object(kind, light)
             light.color = (0.2, 0.4, 0.8)
             light.energy = 123
             light.exposure = 2
@@ -1746,8 +1575,7 @@ class FBXExportTest(unittest.TestCase):
             self.assertAlmostEqual(light.energy, 123, places=4)
             self.assertAlmostEqual(light.exposure, 2, places=4)
             self.assertFalse(light.use_shadow)
-            for actual, expected in zip(light.color, expected_color):
-                self.assertAlmostEqual(actual, expected, places=4)
+            self.assert_close(light.color, expected_color)
             if kind == 'SPOT':
                 self.assertAlmostEqual(light.spot_size, 1.1, places=4)
                 self.assertAlmostEqual(light.spot_blend, 0.35, places=4)
@@ -1760,7 +1588,7 @@ class FBXExportTest(unittest.TestCase):
         camera = bpy.data.cameras.new('CameraData')
         light = bpy.data.lights.new('LightData', 'POINT')
         for name, data in [('Camera', camera), ('Light', light)]:
-            bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, data))
+            self.add_object(name, data)
         for owner in (mesh_obj, mesh_obj.data, empty, material, camera, light):
             owner['label'] = owner.name
         mesh_obj.location.x = 3
@@ -1773,15 +1601,13 @@ class FBXExportTest(unittest.TestCase):
         mesh_obj['group'] = {'enabled': [True, False]}
         mesh_obj['bytes'] = b'\x00\xff'
 
-        default_filepath = self.filepath
+        no_properties_path = self.filepath.with_stem('no_custom_properties')
         self.export()
-        self.filepath = default_filepath.with_stem('no_custom_properties')
-        self.export(export_custom_properties=False)
+        self.export(filepath=no_properties_path, export_custom_properties=False)
 
-        for enabled, filepath in [(True, default_filepath), (False, self.filepath)]:
+        for enabled, filepath in [(True, self.filepath), (False, no_properties_path)]:
             with self.subTest(export_custom_properties=enabled):
-                self.filepath = filepath
-                self.import_exported()
+                self.import_exported(filepath=filepath)
                 mesh_obj = bpy.data.objects['Mesh']
                 owners = (mesh_obj, mesh_obj.data, bpy.data.objects['Empty'],
                           mesh_obj.data.materials[0], bpy.data.objects['Camera'].data,
@@ -1814,15 +1640,9 @@ class FBXExportTest(unittest.TestCase):
         self.assertAlmostEqual(float(specular[1]), 0.35, places=4)
         self.export()
         self.import_exported()
-        material = bpy.data.objects['Mesh'].data.materials[0]
-        shader = next(node for node in material.node_tree.nodes if node.type == 'BSDF_PRINCIPLED')
+        shader = principled(bpy.data.objects['Mesh'].data.materials[0])
         for name, expected in values.items():
-            actual = shader.inputs[name].default_value
-            if isinstance(expected, tuple):
-                for a, b in zip(actual, expected):
-                    self.assertAlmostEqual(a, b, places=4)
-            else:
-                self.assertAlmostEqual(actual, expected, places=4)
+            self.assert_close(shader.inputs[name].default_value, expected, msg=name)
 
     def test_material_fallback(self):
         material, shader = self.material_object('Mesh')
@@ -1838,21 +1658,19 @@ class FBXExportTest(unittest.TestCase):
         tree.links.new(diffuse.outputs[0], output.inputs['Surface'])
         self.export()
         self.import_exported()
-        shader = next(node for node in bpy.data.objects['Mesh'].data.materials[0].node_tree.nodes
-                      if node.type == 'BSDF_PRINCIPLED')
-        for a, b in zip(shader.inputs['Base Color'].default_value[:3], (0.15, 0.3, 0.45)):
-            self.assertAlmostEqual(a, b, places=4)
-        self.assertAlmostEqual(shader.inputs['Roughness'].default_value, 0.6, places=4)
-        self.assertAlmostEqual(shader.inputs['Metallic'].default_value, 0.2, places=4)
-        self.assertAlmostEqual(shader.inputs['Specular IOR Level'].default_value, 0.4, places=4)
+        shader = principled(bpy.data.objects['Mesh'].data.materials[0])
+        self.assert_close(shader.inputs['Base Color'].default_value[:3], (0.15, 0.3, 0.45))
+        for name, expected in (('Roughness', 0.6), ('Metallic', 0.2), ('Specular IOR Level', 0.4)):
+            self.assert_close(shader.inputs[name].default_value, expected, msg=name)
 
     def test_material_textures(self):
         material, shader = self.material_object('Mesh')
         tree = material.node_tree
         image = self.texture_image('SharedImage')
         image['image_label'] = 'Shared texture'
-        texture = tree.nodes.new('ShaderNodeTexImage')
-        texture.image = image
+        sockets = ('Base Color', 'Roughness', 'Metallic', 'Specular IOR Level', 'Alpha',
+                   'Emission Color', 'Emission Strength')
+        texture = self.image_texture(material, image, *sockets)
         texture.extension = 'EXTEND'
         uv = tree.nodes.new('ShaderNodeUVMap')
         uv.uv_map = 'Detail UV'
@@ -1863,32 +1681,28 @@ class FBXExportTest(unittest.TestCase):
             mapping.inputs[name].default_value = value
         tree.links.new(uv.outputs['UV'], mapping.inputs['Vector'])
         tree.links.new(mapping.outputs['Vector'], texture.inputs['Vector'])
-        sockets = ('Base Color', 'Roughness', 'Metallic', 'Specular IOR Level', 'Alpha',
-                   'Emission Color', 'Emission Strength')
-        for name in sockets:
-            tree.links.new(texture.outputs['Color'], shader.inputs[name])
         normal = tree.nodes.new('ShaderNodeNormalMap')
         normal.inputs['Strength'].default_value = 2
         tree.links.new(texture.outputs['Color'], normal.inputs['Color'])
         tree.links.new(normal.outputs['Normal'], shader.inputs['Normal'])
         text = self.export(ascii=True, texture_mode='RELATIVE')
-        self.assertEqual(len(re.findall(r'(?m)^\s*Video: \d+,', text)), 1)
+        self.assertEqual(count_nodes(text, 'Video'), 1)
         self.assertIn('P: "image_label", "KString", "", "A+U", "Shared texture"', text)
-        self.assertEqual(len(re.findall(r'(?m)^\s*Texture: \d+,', text)), 8)
+        self.assertEqual(count_nodes(text, 'Texture'), 8)
         self.assertIn('"Detail UV"', text)
         self.assertIn('RelativeFilename: "source/SharedImage.png"', text)
         self.assertRegex(text, r'C: "OP",\s*\d+,\s*\d+,\s*"SpecularFactor"')
         self.export(texture_mode='RELATIVE')
         self.import_exported()
-        tree = bpy.data.objects['Mesh'].data.materials[0].node_tree
-        shader = next(node for node in tree.nodes if node.type == 'BSDF_PRINCIPLED')
+        material = bpy.data.objects['Mesh'].data.materials[0]
+        shader = principled(material)
         for name in sockets:
             self.assertTrue(shader.inputs[name].is_linked, name)
             self.assertEqual(shader.inputs[name].links[0].from_node.type, 'TEX_IMAGE')
         normal = shader.inputs['Normal'].links[0].from_node
         self.assertEqual(normal.type, 'NORMAL_MAP')
         self.assertAlmostEqual(normal.inputs['Strength'].default_value, 2, places=4)
-        images = [node for node in tree.nodes if node.type == 'TEX_IMAGE']
+        images = [node for node in material.node_tree.nodes if node.type == 'TEX_IMAGE']
         self.assertEqual(len(images), 8)
         for node in images:
             self.assertEqual(pathlib.Path(bpy.path.abspath(node.image.filepath)).resolve(),
@@ -1897,17 +1711,14 @@ class FBXExportTest(unittest.TestCase):
             mapping = node.inputs['Vector'].links[0].from_node
             self.assertEqual(mapping.vector_type, 'TEXTURE')
             for name, expected in transform.items():
-                for a, b in zip(mapping.inputs[name].default_value, expected):
-                    self.assertAlmostEqual(a, b, places=4)
+                self.assert_close(mapping.inputs[name].default_value, expected, msg=name)
 
     def test_texture_paths_and_copy(self):
         self.filepath = pathlib.Path(self.tempdir.name) / 'export' / 'scene.fbx'
         self.filepath.parent.mkdir()
-        material, shader = self.material_object('Mesh')
+        material, _ = self.material_object('Mesh')
         image = self.texture_image('Image')
-        texture = material.node_tree.nodes.new('ShaderNodeTexImage')
-        texture.image = image
-        material.node_tree.links.new(texture.outputs['Color'], shader.inputs['Base Color'])
+        self.image_texture(material, image, 'Base Color')
         text = self.export(ascii=True)
         self.assertIn('RelativeFilename: "../source/Image.png"', text)
         for mode, expected in [('RELATIVE', '../source/Image.png'), ('ABSOLUTE', image.filepath),
@@ -1926,8 +1737,7 @@ class FBXExportTest(unittest.TestCase):
         self.assertEqual((self.filepath.parent / 'Image_1.png').read_bytes(), original)
 
     def test_copy_texture_filename_collisions(self):
-        material, shader = self.material_object('Mesh')
-        tree = material.node_tree
+        material, _ = self.material_object('Mesh')
         first = self.texture_image('Image')
         second = self.texture_image('Other')
         second.pixels[0] = 1.0
@@ -1940,9 +1750,7 @@ class FBXExportTest(unittest.TestCase):
         third = self.texture_image('Conflicting')
         third.filepath = str(pathlib.Path(third.filepath).rename(source.parent / self.filepath.name))
         for name, image in [('Base Color', first), ('Emission Color', second), ('Roughness', third)]:
-            texture = tree.nodes.new('ShaderNodeTexImage')
-            texture.image = image
-            tree.links.new(texture.outputs['Color'], shader.inputs[name])
+            self.image_texture(material, image, name)
 
         text = self.export(ascii=True, texture_mode='COPY')
         self.assertIn('FBXHeaderExtension:', text)
@@ -1965,16 +1773,14 @@ class FBXExportTest(unittest.TestCase):
         for packed in (False, True):
             with self.subTest(packed=packed):
                 bpy.ops.wm.read_factory_settings(use_empty=True)
-                material, shader = self.material_object('Mesh')
+                material, _ = self.material_object('Mesh')
                 image = self.texture_image('Image')
                 source = pathlib.Path(image.filepath)
                 expected = source.read_bytes()
                 if packed:
                     image.pack()
                     source.unlink()
-                texture = material.node_tree.nodes.new('ShaderNodeTexImage')
-                texture.image = image
-                material.node_tree.links.new(texture.outputs['Color'], shader.inputs['Base Color'])
+                self.image_texture(material, image, 'Base Color')
                 self.export(texture_mode='EMBED')
                 self.assertFalse((self.filepath.parent / source.name).exists())
                 if source.exists():
