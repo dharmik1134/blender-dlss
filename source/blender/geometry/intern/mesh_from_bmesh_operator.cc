@@ -11,7 +11,6 @@
 #include "bmesh.hh"
 
 #include "GEO_mesh_from_bmesh_operator.hh"
-#include "GEO_randomize.hh"
 
 namespace blender::geometry {
 
@@ -52,8 +51,6 @@ Mesh *create_mesh_from_bmesh_operator(const std::optional<StringRef> uv_map_id,
   BKE_id_material_eval_ensure_default_slot(&mesh->id);
   BM_mesh_bm_to_me(nullptr, bm, mesh, &params);
   BM_mesh_free(bm);
-
-  debug_randomize_mesh_order(mesh);
 
   return mesh;
 }

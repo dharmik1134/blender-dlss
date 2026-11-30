@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "GEO_mesh_primitive_ico_sphere.hh"
+#include "GEO_randomize.hh"
 
 #include "node_geometry_util.hh"
 
@@ -33,6 +34,7 @@ static void node_geo_exec(GeoNodeExecParams params)
       "UV Map"_ustr);
 
   Mesh *mesh = geometry::create_ico_sphere_mesh(subdivisions, radius, uv_map_id);
+  geometry::debug_randomize_mesh_order(mesh);
   params.set_output("Mesh"_ustr, GeometrySet::from_mesh(mesh));
 }
 
