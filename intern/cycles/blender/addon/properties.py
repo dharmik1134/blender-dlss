@@ -321,6 +321,7 @@ def enum_denoiser(self, context):
     items = []
     items += enum_optix_denoiser(self, context)
     items += enum_openimagedenoise_denoiser(self, context)
+    items += enum_dlss_denoiser(self, context)
     return items
 
 
@@ -481,6 +482,12 @@ class CyclesRenderSettings(bpy.types.PropertyGroup):
         name="Denoise on GPU",
         description="Perform denoising on GPU devices configured in the system tab in the user preferences. This is significantly faster than on CPU, but requires additional GPU memory. When large scenes need more GPU memory, this option can be disabled",
         default=False,
+    )
+    denoising_upscale_quality: EnumProperty(
+        name="Denoising Upscale Quality",
+        description="Overall upscale factor and denoising quality when using DLSS",
+        items=enum_denoising_upscale_quality,
+        default='BALANCED',
     )
 
     use_preview_denoising: BoolProperty(

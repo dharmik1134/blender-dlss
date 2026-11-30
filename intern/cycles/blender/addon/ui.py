@@ -172,6 +172,9 @@ def show_denoise_active(context):
     if cscene.denoiser == 'OPTIX':
         return has_optixdenoiser_gpu_devices(context)
 
+    if cscene.denoiser == 'DLSS':
+        return has_dlss_gpu_devices(context)
+
     # OIDN is always available, thanks to CPU support
     return True
 
@@ -357,6 +360,15 @@ class CYCLES_RENDER_PT_sampling_render_denoise(CyclesButtonsPanel, Panel):
         sub = col.column()
         sub.active = show_denoise_active(context)
         sub.prop(cscene, "denoiser", text="Denoiser")
+
+        if cscene.denoiser == 'DLSS':
+            if has_dlss_gpu_devices(context):
+                col.prop(cscene, "denoising_upscale_quality", text="Upscale Mode")
+            else:
+                col.label_multiline(
+                    text=rpt_("Requires NVIDIA GPU with compute capability %s and NVIDIA driver version %s or newer.") %
+                    ("7.5", "620"), icon='STATUS_INFO', translate=False)
+            return
 
         col.prop(cscene, "denoising_input_passes", text="Passes")
         if cscene.denoiser == 'OPENIMAGEDENOISE':
