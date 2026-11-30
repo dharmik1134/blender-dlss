@@ -538,6 +538,34 @@ static bool bake_animation(FbxExportContext &ctx,
   return true;
 }
 
+static ufbxw_time_mode time_mode_from_fps(const double fps)
+{
+  static const struct {
+    double fps;
+    ufbxw_time_mode mode;
+  } modes[] = {
+      {120.0, UFBXW_TIME_MODE_120_FPS},
+      {100.0, UFBXW_TIME_MODE_100_FPS},
+      {60.0, UFBXW_TIME_MODE_60_FPS},
+      {50.0, UFBXW_TIME_MODE_50_FPS},
+      {48.0, UFBXW_TIME_MODE_48_FPS},
+      {30.0, UFBXW_TIME_MODE_30_FPS},
+      {30.0 / 1.001, UFBXW_TIME_MODE_NTSC_FULL_FRAME},
+      {25.0, UFBXW_TIME_MODE_PAL},
+      {24.0, UFBXW_TIME_MODE_24_FPS},
+      {24.0 / 1.001, UFBXW_TIME_MODE_FILM_FULL_FRAME},
+      {96.0, UFBXW_TIME_MODE_96_FPS},
+      {72.0, UFBXW_TIME_MODE_72_FPS},
+      {60.0 / 1.001, UFBXW_TIME_MODE_59_94_FPS},
+  };
+  for (const auto &mode : modes) {
+    if (std::abs(fps - mode.fps) <= 1e-6 * mode.fps) {
+      return mode.mode;
+    }
+  }
+  return UFBXW_TIME_MODE_CUSTOM;
+}
+
 void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
 {
   Scene &scene = *DEG_get_input_scene(ctx.depsgraph);
@@ -546,7 +574,7 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
   if (fps <= 0.0 || frame_step <= 0.0 || !std::isfinite(frame_step)) {
     return;
   }
-  ufbxw_scene_set_time_mode(ctx.fbx, UFBXW_TIME_MODE_CUSTOM);
+  ufbxw_scene_set_time_mode(ctx.fbx, time_mode_from_fps(fps));
   ufbxw_scene_set_custom_frame_rate(ctx.fbx, fps);
   const double ticks_per_frame = UFBXW_KTIME_SECOND / fps;
 

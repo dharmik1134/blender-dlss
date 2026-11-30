@@ -308,6 +308,22 @@ class FBXExportTest(unittest.TestCase):
         for name, matrix in zip(("Parent", "Child"), static_matrices):
             self.assert_close(bpy.data.objects[name].matrix_world, matrix)
 
+    def test_animation_time_mode(self):
+        # Standard frame rates use their FBX time mode, others are written as custom.
+        for fps, fps_base, time_mode in ((24, 1, 11), (25, 1, 10), (30, 1.001, 9), (60, 1, 3), (23, 1, 14)):
+            with self.subTest(fps=fps, fps_base=fps_base):
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                key_location_x(self.empty("Empty"), ((1, 0), (5, 1)))
+                scene = bpy.context.scene
+                scene.render.fps = fps
+                scene.render.fps_base = fps_base
+                text = self.export(ascii=True)
+                self.assertRegex(text, rf'P: "TimeMode", "enum", "", "",{time_mode}\s')
+                self.export()
+                self.import_exported()
+                scene = bpy.context.scene
+                self.assertAlmostEqual(scene.render.fps / scene.render.fps_base, fps / fps_base, places=3)
+
     def test_baked_animation_subframe(self):
         obj = self.empty('Animated')
         scene = bpy.context.scene
