@@ -134,7 +134,7 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   ufbxw_save_info info = {};
   /* Only store the filename, not absolute path (the latter might disclose user name etc.). */
   info.document_url = ufbxw_str(BLI_path_basename(params.filepath));
-  info.application_name = ufbxw_str("Blender (experimental FBX IO)");
+  info.application_name = ufbxw_str("Blender (FBX IO)");
   info.application_vendor = ufbxw_str("Blender Foundation");
   info.application_version = ufbxw_str(BKE_blender_version_string_compact());
   ufbxw_set_save_info(ctx.fbx, &info);
