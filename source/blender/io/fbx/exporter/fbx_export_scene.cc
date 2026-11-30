@@ -8,6 +8,8 @@
 
 #include "fbx_export_scene.hh"
 
+#include <algorithm>
+
 #include "fbx_export_camera.hh"
 #include "fbx_export_custom_props.hh"
 #include "fbx_export_light.hh"
@@ -249,10 +251,55 @@ void FbxHierarchyIterator::collect(const bool update_transforms_only)
   this->iterate_and_write();
 }
 
+static bool is_object_visible(const Object &object)
+{
+  return (object.base_flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) != 0;
+}
+
 bool is_node_visible(const HierarchyContext &context)
 {
-  const Object *owner = context.duplicator ? context.duplicator : context.object;
-  return (owner->base_flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) != 0;
+  return is_object_visible(context.duplicator ? *context.duplicator : *context.object);
+}
+
+/* Whether the depsgraph evaluates the object. Disabled (hidden) objects are not evaluated at other
+ * frames, so their evaluated transforms are stale. */
+static bool is_object_evaluated(const FbxExportContext &ctx, const Object &object)
+{
+  const int flag = ctx.params.evaluation_mode == DAG_EVAL_VIEWPORT ? BASE_ENABLED_VIEWPORT :
+                                                                     BASE_ENABLED_RENDER;
+  return (object.base_flag & flag) != 0;
+}
+
+/* Nodes of objects that are not evaluated keep their previous matrix, i.e. the static pose at the
+ * start of a take or the last sampled pose. */
+static void update_node(const FbxExportContext &ctx,
+                        FbxExportNode &record,
+                        const Object &owner,
+                        const float4x4 &matrix_world)
+{
+  if (is_object_evaluated(ctx, owner)) {
+    record.matrix_world = matrix_world;
+  }
+  record.visible = is_object_visible(owner);
+}
+
+void FbxHierarchyIterator::update_nodes()
+{
+  const bool has_instances = std::any_of(
+      ctx.nodes.begin(), ctx.nodes.end(), [](const FbxExportNode &record) {
+        return record.is_instance;
+      });
+  if (has_instances) {
+    /* Only the hierarchy iterator knows the world matrices of instances. */
+    this->collect(true);
+    return;
+  }
+  /* Rebuilding the export hierarchy is much more expensive than reading the evaluated objects,
+   * which have the same world matrices as their hierarchy contexts. */
+  for (FbxExportNode &record : ctx.nodes) {
+    const Object &object = *DEG_get_evaluated(ctx.depsgraph, record.object);
+    update_node(ctx, record, object, object.object_to_world());
+  }
 }
 
 void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
@@ -261,9 +308,10 @@ void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
   int64_t index = this->ctx.node_indices.lookup_default(key, -1);
   if (this->update_transforms_only) {
     if (index >= 0) {
-      FbxExportNode &record = this->ctx.nodes[index];
-      record.matrix_world = context.matrix_world;
-      record.visible = is_node_visible(context);
+      update_node(this->ctx,
+                  this->ctx.nodes[index],
+                  context.duplicator ? *context.duplicator : *context.object,
+                  context.matrix_world);
     }
     return;
   }
@@ -278,6 +326,7 @@ void FbxHierarchyIterator::collect_node(const HierarchyContext &context)
     }
     record.name = context.export_name;
     record.parent_index = parent_index;
+    record.is_instance = context.duplicator != nullptr;
     record.export_data = !context.weak_export && is_type_included(this->ctx.params,
                                                                   *context.object,
                                                                   context.instance_data);
@@ -338,9 +387,18 @@ static bool has_enabled_mesh_modifier(const FbxExportContext &ctx,
   return false;
 }
 
+/* Whether mesh modifiers other than skinning are applied to the exported mesh of a node. */
+static bool applies_mesh_modifiers(const FbxExportContext &ctx,
+                                   const FbxExportNode &record,
+                                   Object &object)
+{
+  return ctx.params.apply_modifiers && has_enabled_mesh_modifier(ctx, record, object);
+}
+
 static void export_mesh_data(FbxExportContext &ctx,
                              const FbxExportNode &record,
                              Object &object,
+                             const bool apply_mesh_modifiers,
                              Map<const ID *, FbxExportMesh> &meshes,
                              Map<const Material *, ufbxw_material> &materials)
 {
@@ -349,8 +407,6 @@ static void export_mesh_data(FbxExportContext &ctx,
                                   nullptr;
   const Key *shape_keys = original_mesh ? original_mesh->key : nullptr;
   const bool skinned = !record.skin_armatures.is_empty();
-  const bool apply_mesh_modifiers = ctx.params.apply_modifiers &&
-                                    has_enabled_mesh_modifier(ctx, record, object);
   if (!shape_keys || shape_keys->block.is_empty() || shape_keys->block.is_single() ||
       apply_mesh_modifiers)
   {
@@ -469,7 +525,8 @@ void export_object_data(FbxExportContext &ctx)
   Map<const ID *, FbxExportMesh> meshes;
   Map<const Material *, ufbxw_material> materials;
 
-  Vector<int64_t> skinned_meshes;
+  /* Node index and whether mesh modifiers are applied. */
+  Vector<std::pair<int64_t, bool>> skinned_meshes;
   bool needs_bind_evaluation = false;
 
   for (const int64_t i : ctx.nodes.index_range()) {
@@ -479,11 +536,11 @@ void export_object_data(FbxExportContext &ctx)
     }
 
     if (!record.skin_armatures.is_empty()) {
-      skinned_meshes.append(i);
-      if (ctx.params.apply_modifiers && !needs_bind_evaluation) {
-        needs_bind_evaluation = has_enabled_mesh_modifier(
-            ctx, record, *ctx.get_evaluated_object(i));
-      }
+      /* Evaluating the rest pose does not change which modifiers are enabled. */
+      const bool apply_mesh_modifiers = applies_mesh_modifiers(
+          ctx, record, *ctx.get_evaluated_object(i));
+      skinned_meshes.append({i, apply_mesh_modifiers});
+      needs_bind_evaluation |= apply_mesh_modifiers;
       continue;
     }
     Object *object = ctx.get_evaluated_object(i);
@@ -500,7 +557,8 @@ void export_object_data(FbxExportContext &ctx)
       continue;
     }
     if (object->type == OB_MESH || record.instance_mesh || is_other_geometry_type(*object)) {
-      export_mesh_data(ctx, record, *object, meshes, materials);
+      export_mesh_data(
+          ctx, record, *object, applies_mesh_modifiers(ctx, record, *object), meshes, materials);
     }
   }
 
@@ -511,11 +569,11 @@ void export_object_data(FbxExportContext &ctx)
     /* Reevaluating the rigs in rest pose can affect other objects, so export those first. */
     evaluate_bind_meshes(ctx);
   }
-  for (const int64_t i : skinned_meshes) {
+  for (const auto [i, apply_mesh_modifiers] : skinned_meshes) {
     Object *object = ctx.get_evaluated_object(i);
     const FbxExportNode &record = ctx.nodes[i];
     export_custom_properties(ctx, record.fnode.id, object->id);
-    export_mesh_data(ctx, record, *object, meshes, materials);
+    export_mesh_data(ctx, record, *object, apply_mesh_modifiers, meshes, materials);
   }
   if (needs_bind_evaluation && ctx.params.export_animation) {
     /* Restore the evaluated pose before sampling animation. */

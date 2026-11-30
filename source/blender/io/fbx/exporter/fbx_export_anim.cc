@@ -451,7 +451,7 @@ static bool bake_animation(FbxExportContext &ctx,
     times.append(std::llround((frame - time_origin) * ticks_per_frame));
     BKE_scene_frame_set(&scene, float(frame));
     DEG_evaluate_on_framechange(ctx.depsgraph, float(frame));
-    iterator.collect(true);
+    iterator.update_nodes();
     for (TransformTrack &track : tracks) {
       const float4x4 local = track.bone ? export_bone_local_matrix(
                                               ctx,

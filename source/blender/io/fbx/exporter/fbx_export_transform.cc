@@ -175,9 +175,10 @@ static void export_bones(const FbxExportContext &ctx,
       continue;
     }
     const ufbxw_node node = create_bone_node(fbx, bone.name, parent);
-    const float4x4 pose_matrix = bone_pose_matrix(bone, pose);
+    const bPoseChannel *pchan = BKE_pose_channel_find_name(pose, bone.name);
+    const float4x4 pose_matrix(pchan ? pchan->pose_mat : bone.arm_mat);
     set_local_transform(fbx, node, convert_bone_local(ctx, parent_inverse * pose_matrix));
-    if (const bPoseChannel *pchan = BKE_pose_channel_find_name(pose, bone.name)) {
+    if (pchan) {
       export_custom_properties(ctx, node.id, armature, *pchan);
     }
     bone_nodes.bone_indices.add_new(bone.name, bone_nodes.bones.size());

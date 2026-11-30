@@ -918,6 +918,27 @@ class FBXExportTest(unittest.TestCase):
         positions = sorted(tuple(round(v, 4) for v in obj.matrix_world.translation) for obj in meshes)
         self.assertEqual(positions, [(1, 2, 3), (5, 2, 3)])
 
+    def test_baked_collection_instance_animation(self):
+        # Scenes with instances sample their transforms through the hierarchy iterator.
+        collection = bpy.data.collections.new("Prototype")
+        self.mesh_object("Source", collection=collection)
+        instancer = self.empty("Instancer")
+        instancer.instance_type = 'COLLECTION'
+        instancer.instance_collection = collection
+        scene = bpy.context.scene
+        scene.frame_start, scene.frame_end = 1, 3
+        for frame, x in ((1, 0), (3, 4)):
+            instancer.location.x = x
+            instancer.keyframe_insert(data_path='location', index=0, frame=frame)
+        scene.frame_set(1)
+        self.export()
+        self.import_exported(anim_offset=0)
+        instance = next(obj for obj in bpy.data.objects if obj.type == 'MESH')
+        for frame, x in ((1, 0), (2, 2), (3, 4)):
+            with self.subTest(frame=frame):
+                bpy.context.scene.frame_set(frame)
+                self.assertAlmostEqual(instance.matrix_world.translation.x, x, places=4)
+
     def test_geometry_nodes_instances(self):
         obj = self.mesh_object("Scatter", mesh=bpy.data.meshes.new("ScatterMesh"))
         cone_material = bpy.data.materials.new("ConeMaterial")

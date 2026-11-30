@@ -24,6 +24,7 @@
 
 #include "IO_dupli_persistent_id.hh"
 
+#include "BLI_function_ref.hh"
 #include "BLI_hash.hh"
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
@@ -415,8 +416,10 @@ class AbstractHierarchyIterator {
   ExportChildren *graph_children(const HierarchyContext *context);
 
  private:
-  /* Children of the context in traversal order, see #sort_children_by_name. */
-  Vector<HierarchyContext *> ordered_graph_children(const HierarchyContext *context);
+  /* Call \a fn for the children of the context in traversal order, see #sort_children_by_name.
+   * Without sorting, the children are visited without copying them. */
+  void foreach_graph_child(const HierarchyContext *context,
+                           FunctionRef<void(HierarchyContext *child)> fn);
 };
 
 }  // namespace io

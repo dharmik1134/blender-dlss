@@ -542,28 +542,34 @@ AbstractHierarchyIterator::ExportChildren *AbstractHierarchyIterator::graph_chil
   return export_graph_.lookup_ptr(ObjectIdentifier::for_hierarchy_context(context));
 }
 
-Vector<HierarchyContext *> AbstractHierarchyIterator::ordered_graph_children(
-    const HierarchyContext *context)
+void AbstractHierarchyIterator::foreach_graph_child(
+    const HierarchyContext *context, const FunctionRef<void(HierarchyContext *child)> fn)
 {
   const ExportChildren *children = graph_children(context);
   if (!children) {
-    return {};
+    return;
   }
-  Vector<HierarchyContext *> result(children->begin(), children->end());
-  if (sort_children_by_name()) {
-    std::sort(
-        result.begin(), result.end(), [](const HierarchyContext *a, const HierarchyContext *b) {
-          return a->export_name < b->export_name;
-        });
+  if (!sort_children_by_name()) {
+    for (HierarchyContext *child : *children) {
+      fn(child);
+    }
+    return;
   }
-  return result;
+  Vector<HierarchyContext *> sorted(children->begin(), children->end());
+  std::sort(
+      sorted.begin(), sorted.end(), [](const HierarchyContext *a, const HierarchyContext *b) {
+        return a->export_name < b->export_name;
+      });
+  for (HierarchyContext *child : sorted) {
+    fn(child);
+  }
 }
 
 void AbstractHierarchyIterator::determine_export_paths(const HierarchyContext *parent_context)
 {
   const std::string &parent_export_path = parent_context ? parent_context->export_path : "";
 
-  for (HierarchyContext *context : ordered_graph_children(parent_context)) {
+  foreach_graph_child(parent_context, [&](HierarchyContext *context) {
     context->export_path = path_concatenate(parent_export_path, context->export_name);
 
     if (context->duplicator == nullptr) {
@@ -579,7 +585,7 @@ void AbstractHierarchyIterator::determine_export_paths(const HierarchyContext *p
     }
 
     determine_export_paths(context);
-  }
+  });
 }
 
 bool AbstractHierarchyIterator::determine_duplication_references(
@@ -589,7 +595,7 @@ bool AbstractHierarchyIterator::determine_duplication_references(
    * as proxies for the original prototype. */
   bool contains_proxy_prototype = false;
 
-  for (HierarchyContext *context : ordered_graph_children(parent_context)) {
+  foreach_graph_child(parent_context, [&](HierarchyContext *context) {
     if (context->duplicator != nullptr) {
       ID *source_id = &context->object->id;
       const std::string *source_path = duplisource_export_path_.lookup_ptr(source_id);
@@ -632,7 +638,7 @@ bool AbstractHierarchyIterator::determine_duplication_references(
       }
       contains_proxy_prototype = true;
     }
-  }
+  });
   return contains_proxy_prototype;
 }
 
@@ -647,8 +653,8 @@ void AbstractHierarchyIterator::make_writers(const HierarchyContext *parent_cont
     parent_matrix_inv_world = float4x4::identity();
   }
 
-  const Vector<HierarchyContext *> children = ordered_graph_children(parent_context);
-  if (children.is_empty()) {
+  const ExportChildren *children = graph_children(parent_context);
+  if (!children || children->is_empty()) {
     return;
   }
 
@@ -659,7 +665,7 @@ void AbstractHierarchyIterator::make_writers(const HierarchyContext *parent_cont
     has_point_instance_ancestor = true;
   }
 
-  for (HierarchyContext *context : children) {
+  foreach_graph_child(parent_context, [&](HierarchyContext *context) {
     context->has_point_instance_ancestor = has_point_instance_ancestor;
 
     /* Update the context so that it is correct for this parent-child relation. */
@@ -675,7 +681,7 @@ void AbstractHierarchyIterator::make_writers(const HierarchyContext *parent_cont
     if (!transform_writer) {
       /* Unable to export, so there is nothing to attach any children to; just abort this entire
        * branch of the export hierarchy. */
-      continue;
+      return;
     }
 
     const bool need_writers = context->is_point_proto || (!context->is_point_instance &&
@@ -698,7 +704,7 @@ void AbstractHierarchyIterator::make_writers(const HierarchyContext *parent_cont
       /* Recurse into this object's children. */
       make_writers(context);
     }
-  }
+  });
 
   /* TODO(Sybren): iterate over all unused writers and call unused_during_iteration() or something.
    */

@@ -26,6 +26,7 @@ class FbxHierarchyIterator : public AbstractHierarchyIterator {
   explicit FbxHierarchyIterator(FbxExportContext &ctx);
   ~FbxHierarchyIterator() override;
   void collect(bool update_transforms_only = false);
+  void update_nodes();
   void collect_node(const HierarchyContext &context);
 
  protected:
