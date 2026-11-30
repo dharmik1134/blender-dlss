@@ -273,11 +273,7 @@ class MATERIAL_PT_gpencil_fillcolor(GPMaterialButtonsPanel, Panel):
             col.prop(gpcolor, "use_fill_holdout")
             col.prop(gpcolor, "mix_factor", text="Blend", slider=True)
             col.prop(gpcolor, "texture_offset", text="Location")
-
-            row = col.row()
-            row.enabled = gpcolor.gradient_type == 'LINEAR'
-            row.prop(gpcolor, "texture_angle", text="Rotation")
-
+            col.prop(gpcolor, "texture_angle", text="Rotation")
             col.prop(gpcolor, "texture_scale", text="Scale")
 
         elif gpcolor.fill_style == 'TEXTURE':
