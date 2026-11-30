@@ -204,15 +204,18 @@ static std::optional<std::string> add_primitive_uv_map(bContext *C, const wmOper
  * Add `primitive_mesh` to the active object (in sculpt & edit-mode) or to a new object.
  *
  * \param primitive_mesh: Ownership is taken, the mesh is always freed.
+ * \param uv_map_id: The result of #add_primitive_uv_map, used to create `primitive_mesh`.
  */
 static wmOperatorStatus add_primitive_from_mesh(bContext *C,
                                                 wmOperator *op,
                                                 const char *name,
                                                 const char view_align_axis,
-                                                Mesh *primitive_mesh)
+                                                Mesh *primitive_mesh,
+                                                const std::optional<std::string> &uv_map_id)
 {
   BLI_assert(primitive_mesh != nullptr);
-  BLI_assert(primitive_mesh->uv_map_names().size() == (add_primitive_uv_map(C, op) ? 1 : 0));
+  BLI_assert(primitive_mesh->uv_map_names().size() == (uv_map_id ? 1 : 0));
+  UNUSED_VARS_NDEBUG(uv_map_id);
 
   float loc[3], rot[3], scale[3];
   bool enter_editmode;
@@ -268,9 +271,10 @@ static wmOperatorStatus add_primitive_plane_exec(bContext *C, wmOperator *op)
 {
   WM_operator_view3d_unit_defaults(C, op);
   const float size = RNA_float_get(op->ptr, "size");
-  Mesh *primitive_mesh = geometry::create_grid_mesh(2, 2, size, size, add_primitive_uv_map(C, op));
+  const std::optional<std::string> uv_map_id = add_primitive_uv_map(C, op);
+  Mesh *primitive_mesh = geometry::create_grid_mesh(2, 2, size, size, uv_map_id);
   return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Plane"), 'Z', primitive_mesh);
+      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Plane"), 'Z', primitive_mesh, uv_map_id);
 }
 
 void MESH_OT_primitive_plane_add(wmOperatorType *ot)
@@ -296,10 +300,10 @@ static wmOperatorStatus add_primitive_cube_exec(bContext *C, wmOperator *op)
 {
   WM_operator_view3d_unit_defaults(C, op);
   const float size = RNA_float_get(op->ptr, "size");
-  Mesh *primitive_mesh = geometry::create_cuboid_mesh(
-      float3(size), 2, 2, 2, add_primitive_uv_map(C, op));
+  const std::optional<std::string> uv_map_id = add_primitive_uv_map(C, op);
+  Mesh *primitive_mesh = geometry::create_cuboid_mesh(float3(size), 2, 2, 2, uv_map_id);
   return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cube"), 'Z', primitive_mesh);
+      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cube"), 'Z', primitive_mesh, uv_map_id);
 }
 
 void MESH_OT_primitive_cube_add(wmOperatorType *ot)
@@ -332,8 +336,9 @@ static wmOperatorStatus add_primitive_circle_exec(bContext *C, wmOperator *op)
 {
   WM_operator_view3d_unit_defaults(C, op);
   const int fill_type = RNA_enum_get(op->ptr, "fill_type");
+  const std::optional<std::string> uv_map_id = add_primitive_uv_map(C, op);
   Mesh *primitive_mesh = geometry::create_mesh_from_bmesh_operator(
-      add_primitive_uv_map(C, op),
+      uv_map_id,
       float4x4::identity(),
       "create_circle segments=%i radius=%f cap_ends=%b cap_tris=%b",
       RNA_int_get(op->ptr, "vertices"),
@@ -341,7 +346,7 @@ static wmOperatorStatus add_primitive_circle_exec(bContext *C, wmOperator *op)
       fill_type != 0,
       fill_type == 2);
   return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Circle"), 'Z', primitive_mesh);
+      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Circle"), 'Z', primitive_mesh, uv_map_id);
 }
 
 void MESH_OT_primitive_circle_add(wmOperatorType *ot)
@@ -384,8 +389,12 @@ static wmOperatorStatus add_primitive_cylinder_exec(bContext *C, wmOperator *op)
       fill_segments,
       geometry::ConeFillType(RNA_enum_get(op->ptr, "end_fill_type")),
       attributes);
-  return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cylinder"), 'Z', primitive_mesh);
+  return add_primitive_from_mesh(C,
+                                 op,
+                                 CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cylinder"),
+                                 'Z',
+                                 primitive_mesh,
+                                 attributes.uv_map_id);
 }
 
 void MESH_OT_primitive_cylinder_add(wmOperatorType *ot)
@@ -431,8 +440,12 @@ static wmOperatorStatus add_primitive_cone_exec(bContext *C, wmOperator *op)
       fill_segments,
       geometry::ConeFillType(RNA_enum_get(op->ptr, "end_fill_type")),
       attributes);
-  return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cone"), 'Z', primitive_mesh);
+  return add_primitive_from_mesh(C,
+                                 op,
+                                 CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Cone"),
+                                 'Z',
+                                 primitive_mesh,
+                                 attributes.uv_map_id);
 }
 
 void MESH_OT_primitive_cone_add(wmOperatorType *ot)
@@ -467,13 +480,14 @@ static wmOperatorStatus add_primitive_grid_exec(bContext *C, wmOperator *op)
 {
   WM_operator_view3d_unit_defaults(C, op);
   const float size = RNA_float_get(op->ptr, "size");
+  const std::optional<std::string> uv_map_id = add_primitive_uv_map(C, op);
   Mesh *primitive_mesh = geometry::create_grid_mesh(RNA_int_get(op->ptr, "x_subdivisions") + 1,
                                                     RNA_int_get(op->ptr, "y_subdivisions") + 1,
                                                     size,
                                                     size,
-                                                    add_primitive_uv_map(C, op));
+                                                    uv_map_id);
   return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Grid"), 'Z', primitive_mesh);
+      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Grid"), 'Z', primitive_mesh, uv_map_id);
 }
 
 void MESH_OT_primitive_grid_add(wmOperatorType *ot)
@@ -507,10 +521,11 @@ static wmOperatorStatus add_primitive_monkey_exec(bContext *C, wmOperator *op)
 {
   WM_operator_view3d_unit_defaults(C, op);
   const float dia = RNA_float_get(op->ptr, "size") / 2.0f;
+  const std::optional<std::string> uv_map_id = add_primitive_uv_map(C, op);
   Mesh *primitive_mesh = geometry::create_mesh_from_bmesh_operator(
-      add_primitive_uv_map(C, op), math::from_scale<float4x4>(float3(dia)), "create_monkey");
+      uv_map_id, math::from_scale<float4x4>(float3(dia)), "create_monkey");
   return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Suzanne"), 'Y', primitive_mesh);
+      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Suzanne"), 'Y', primitive_mesh, uv_map_id);
 }
 
 void MESH_OT_primitive_monkey_add(wmOperatorType *ot)
@@ -550,15 +565,16 @@ static const EnumPropertyItem quadsphere_method_items[] = {
 static wmOperatorStatus add_primitive_quadsphere_exec(bContext *C, wmOperator *op)
 {
   WM_operator_view3d_unit_defaults(C, op);
+  const std::optional<std::string> uv_map_id = add_primitive_uv_map(C, op);
   Mesh *primitive_mesh = geometry::create_mesh_from_bmesh_operator(
-      add_primitive_uv_map(C, op),
+      uv_map_id,
       float4x4::identity(),
       "create_quadsphere segments=%i method=%i radius=%f",
       RNA_int_get(op->ptr, "segments"),
       RNA_enum_get(op->ptr, "method"),
       RNA_float_get(op->ptr, "radius"));
   return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Quadsphere"), 'Z', primitive_mesh);
+      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Quadsphere"), 'Z', primitive_mesh, uv_map_id);
 }
 
 void MESH_OT_primitive_quad_sphere_add(wmOperatorType *ot)
@@ -591,12 +607,13 @@ void MESH_OT_primitive_quad_sphere_add(wmOperatorType *ot)
 static wmOperatorStatus add_primitive_uvsphere_exec(bContext *C, wmOperator *op)
 {
   WM_operator_view3d_unit_defaults(C, op);
+  const std::optional<std::string> uv_map_id = add_primitive_uv_map(C, op);
   Mesh *primitive_mesh = geometry::create_uv_sphere_mesh(RNA_float_get(op->ptr, "radius"),
                                                          RNA_int_get(op->ptr, "segments"),
                                                          RNA_int_get(op->ptr, "ring_count"),
-                                                         add_primitive_uv_map(C, op));
+                                                         uv_map_id);
   return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Sphere"), 'Z', primitive_mesh);
+      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Sphere"), 'Z', primitive_mesh, uv_map_id);
 }
 
 void MESH_OT_primitive_uv_sphere_add(wmOperatorType *ot)
@@ -627,11 +644,11 @@ void MESH_OT_primitive_uv_sphere_add(wmOperatorType *ot)
 static wmOperatorStatus add_primitive_icosphere_exec(bContext *C, wmOperator *op)
 {
   WM_operator_view3d_unit_defaults(C, op);
-  Mesh *primitive_mesh = geometry::create_ico_sphere_mesh(RNA_int_get(op->ptr, "subdivisions"),
-                                                          RNA_float_get(op->ptr, "radius"),
-                                                          add_primitive_uv_map(C, op));
+  const std::optional<std::string> uv_map_id = add_primitive_uv_map(C, op);
+  Mesh *primitive_mesh = geometry::create_ico_sphere_mesh(
+      RNA_int_get(op->ptr, "subdivisions"), RNA_float_get(op->ptr, "radius"), uv_map_id);
   return add_primitive_from_mesh(
-      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Icosphere"), 'Z', primitive_mesh);
+      C, op, CTX_DATA_(BLT_I18NCONTEXT_ID_MESH, "Icosphere"), 'Z', primitive_mesh, uv_map_id);
 }
 
 void MESH_OT_primitive_ico_sphere_add(wmOperatorType *ot)
