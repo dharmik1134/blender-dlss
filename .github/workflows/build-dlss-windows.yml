@@ -31,10 +31,10 @@ jobs:
 
       - name: Update Blender mirror dependencies and data
         shell: cmd
-        # The first update obtains lib/windows_x64 and prompts for consent.
-        # Supply the affirmative response because Actions has no interactive
-        # console input.
-        run: echo y | call make.bat update
+        # check_libraries.cmd uses `set /p GetLibs` for this confirmation.
+        # Pre-seeding the variable works without a console, unlike piping
+        # input to a Windows batch file on the hosted runner.
+        run: set "GetLibs=Y" && call make.bat update
 
       - name: Check out NVIDIA DLSS SDK
         shell: pwsh
