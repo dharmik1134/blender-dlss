@@ -30,8 +30,8 @@ jobs:
           lfs: false
 
       - name: Update Blender mirror dependencies and data
-        shell: pwsh
-        run: make update
+        shell: cmd
+        run: make.bat update
 
       - name: Check out NVIDIA DLSS SDK
         shell: pwsh
