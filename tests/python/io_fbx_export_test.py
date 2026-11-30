@@ -1572,8 +1572,9 @@ class FBXExportTest(unittest.TestCase):
             light = bpy.data.objects[kind].data
             # Area type is exported, but the current importer falls back to a point light.
             self.assertEqual(light.type, kind if kind != 'AREA' else 'POINT')
-            self.assertAlmostEqual(light.energy, 123, places=4)
-            self.assertAlmostEqual(light.exposure, 2, places=4)
+            # Exposure is baked into the intensity.
+            self.assertAlmostEqual(light.energy, 123 * 4, places=3)
+            self.assertAlmostEqual(light.exposure, 0, places=4)
             self.assertFalse(light.use_shadow)
             self.assert_close(light.color, expected_color)
             if kind == 'SPOT':

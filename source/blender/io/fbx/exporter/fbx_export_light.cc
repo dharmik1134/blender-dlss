@@ -10,6 +10,8 @@
 
 #include "fbx_export_custom_props.hh"
 
+#include <cmath>
+
 #include "BKE_lib_id.hh"
 #include "DNA_light_types.h"
 #include "DNA_object_types.h"
@@ -46,8 +48,9 @@ void export_light(FbxExportContext &ctx, const FbxExportNode &record, const Obje
     }
   }
   ufbxw_light_set_color(ctx.fbx, flight, {color[0], color[1], color[2]});
-  ufbxw_light_set_intensity(ctx.fbx, flight, light.energy * 100.0);
-  ufbxw_add_real(ctx.fbx, flight.id, "Exposure", UFBXW_PROP_TYPE_NUMBER, light.exposure);
+  /* Bake exposure into the intensity, since other apps might not understand
+   * a non-standard "Exposure" property. */
+  ufbxw_light_set_intensity(ctx.fbx, flight, light.energy * 100.0 * std::pow(2.0, light.exposure));
   ufbxw_light_set_decay(ctx.fbx, flight, UFBXW_LIGHT_DECAY_QUADRATIC);
   ufbxw_set_bool(ctx.fbx, flight.id, "CastShadows", light.mode & LA_SHADOW);
   if (light.type == LA_SPOT) {
