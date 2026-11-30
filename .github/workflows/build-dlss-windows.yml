@@ -20,7 +20,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          lfs: true
+          # The source build does not use the repository's LFS assets.  Avoid
+          # an LFS transfer during checkout, which requires separate LFS
+          # authorization on the hosted runner.
+          lfs: false
 
       - name: Check out NVIDIA DLSS SDK
         shell: pwsh
