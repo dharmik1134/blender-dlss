@@ -1,7 +1,7 @@
 Referenced by issue #75018, Dirty vertex colours missing tooltip
 Referenced by issue #74755, Filled cap of curve with weld+bevel modifier doesn't have smooth shading
 Referenced by issue #74732, Using View Navigation in Camera View Causes Viewport View to Focus on World Origin
-Referenced by issue #74726, Renaming Vertex Group Breaks Modifier's Vertex Group Reference
+Referenced by issue #74726, Renaming Vertex Group Breaks Modifier's / Shapekey's Vertex Group Reference
 Referenced by issue #74670, copy paste objects from one instance of blender to another instance results in immediate crash of instance being pasted into.
 Referenced by issue #74572, Adaptive sampling breaks value Shader AOV's
 Referenced by issue #74568, sun shadow problem in orthographic view
