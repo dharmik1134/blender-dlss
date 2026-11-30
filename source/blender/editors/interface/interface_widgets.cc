@@ -5082,13 +5082,14 @@ static void widget_list_itembut(Button *but,
   if (but->type == ButtonType::ViewItem) {
     ButtonViewItem *item_but = static_cast<ButtonViewItem *>(but);
     AbstractViewItem &view_item = *item_but->view_item;
-    if (view_item.is_using_custom_color()) {
+    std::optional<uchar4> custom_color = view_item.get_background_color();
+    if (custom_color.has_value()) {
       modify_hover_alpha = false;
       is_selected = view_item.is_selected();
       /* The custom color is only applied when the object is not active or selected. For those
        * cases we always use the regular selection color. */
       if (!view_item.is_active() && !is_selected) {
-        copy_v4_v4_uchar(wcol->inner, *view_item.get_custom_color());
+        copy_v4_v4_uchar(wcol->inner, custom_color.value());
       }
     }
     if (!view_item.is_active() && view_item.is_selected()) {

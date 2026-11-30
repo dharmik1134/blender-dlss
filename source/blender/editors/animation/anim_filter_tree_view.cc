@@ -294,6 +294,8 @@ class ChannelItem : public ui::AbstractTreeViewItem {
     return this->channel_api_->is_selected();
   }
 
+  std::optional<uchar4> get_background_color() const override;
+
   void set_selected(const bContext &C, bool select) override;
   void on_activate(bContext &C) override;
   std::optional<bool> should_be_active() const override;
@@ -357,16 +359,6 @@ class ChannelTreeView : public ui::AbstractTreeView {
     const ChannelIdentifier chan_ident = channel.identifier();
     ChannelItem &item = container.add_tree_item<ChannelItem>(channel);
     item.select_on_click_set();
-
-    /* Set the color based on the channel type. */
-    if (channel.type() == AnimationChannelType::SUMMARY) {
-      uchar4 color = channel_color_from_rna_pointer(channel.source());
-      /* This makes the tree view colors brighter than the key 'swimlanes'.
-       * Skipping this will break the background color of the active tree item, making it appear
-       * completely transparent */
-      color[3] = 255;
-      item.set_custom_color(color);
-    }
 
     /* Recurse into children. */
     if (channel.type() == AnimationChannelType::SUMMARY) {
@@ -565,6 +557,19 @@ std::optional<const uchar4> ChannelItem::get_row_parent_color()
   if (!get_actiongroup_color(group, color)) {
     return {};
   }
+  return color;
+}
+
+std::optional<uchar4> ChannelItem::get_background_color() const
+{
+  if (this->channel_.type() == AnimationChannelType::DATA) {
+    return std::nullopt;
+  }
+  uchar4 color = channel_color_from_rna_pointer(this->channel_.source());
+  /* This makes the tree view colors brighter than the key 'swimlanes'.
+   * Skipping this will break the background color of the active tree item, making it appear
+   * completely transparent */
+  color[3] = 255;
   return color;
 }
 

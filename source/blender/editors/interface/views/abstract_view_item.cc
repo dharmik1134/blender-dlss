@@ -188,22 +188,6 @@ void AbstractViewItem::rename_apply(const bContext &C)
   end_renaming();
 }
 
-void AbstractViewItem::set_custom_color(const uchar4 &color)
-{
-  this->use_custom_background_color_ = true;
-  this->background_color_ = color;
-}
-
-bool AbstractViewItem::is_using_custom_color() const
-{
-  return this->use_custom_background_color_;
-}
-
-const uchar4 *AbstractViewItem::get_custom_color() const
-{
-  return &this->background_color_;
-}
-
 void AbstractViewItem::end_renaming()
 {
   if (!is_renaming()) {
@@ -245,6 +229,12 @@ void AbstractViewItem::add_rename_button(Block &block)
   if (button_active_only(evil_C, region, &block, rename_but) == false) {
     end_renaming();
   }
+}
+
+std::optional<uchar4> AbstractViewItem::get_background_color() const
+{
+  /* To override in specific implementations. */
+  return std::nullopt;
 }
 
 void AbstractViewItem::delete_item(bContext * /*C*/)
