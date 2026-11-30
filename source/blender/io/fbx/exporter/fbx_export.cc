@@ -21,6 +21,7 @@
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BLI_math_vector.hh"
+#include "BLI_path_utils.hh"
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
 #include "DNA_collection_types.h"
@@ -131,7 +132,8 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   }
 
   ufbxw_save_info info = {};
-  info.document_url = ufbxw_str(params.filepath);
+  /* Only store the filename, not absolute path (the latter might disclose user name etc.). */
+  info.document_url = ufbxw_str(BLI_path_basename(params.filepath));
   info.application_name = ufbxw_str("Blender (experimental FBX IO)");
   info.application_vendor = ufbxw_str("Blender Foundation");
   info.application_version = ufbxw_str(BKE_blender_version_string_compact());
