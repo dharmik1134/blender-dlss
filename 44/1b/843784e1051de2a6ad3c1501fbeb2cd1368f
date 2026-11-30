@@ -1,1 +1,2 @@
 Referenced by commit 47141cd986263266fa429e48a5a5e42344b27313, Fix: Overlay: Occluded light probe grid points fade too slowly
+Referenced by commit a84c49389cfff554dc4e9d743b4af8aa26a741ee, Fix: GPU: BSL attribute checks disabled again in C++ compilation
