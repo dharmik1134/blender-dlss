@@ -31,7 +31,10 @@ jobs:
 
       - name: Update Blender mirror dependencies and data
         shell: cmd
-        run: make.bat update
+        # The first update obtains lib/windows_x64 and prompts for consent.
+        # Supply the affirmative response because Actions has no interactive
+        # console input.
+        run: echo y | call make.bat update
 
       - name: Check out NVIDIA DLSS SDK
         shell: pwsh
