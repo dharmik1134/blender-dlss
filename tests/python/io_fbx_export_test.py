@@ -212,7 +212,7 @@ class FBXExportTest(unittest.TestCase):
             bpy.ops.wm.fbx_export(filepath=str(filepath), ascii_format=ascii, **kwargs),
             {'FINISHED'},
         )
-        return filepath.read_text() if ascii else None
+        return filepath.read_text(encoding='utf-8') if ascii else None
 
     def import_exported(self, filepath=None, **kwargs):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1564,6 +1564,33 @@ class FBXExportTest(unittest.TestCase):
         self.assertAlmostEqual(camera.dof.focus_distance, 5, places=4)
         self.assertAlmostEqual(camera.clip_start, 0.01, places=4)
         self.assertAlmostEqual(camera.clip_end, 100, places=4)
+
+    def test_non_ascii_names_and_paths(self):
+        names = ("片仮名", "Accentué", "Würfel")
+        for name in names:
+            obj = self.mesh_object(name)
+            obj.data.materials.append(bpy.data.materials.new(name + "Mat"))
+            obj.shape_key_add(name="Basis")
+            obj.shape_key_add(name=name + " Key").data[0].co.x += 1
+        directory = pathlib.Path(self.tempdir.name) / f"{names[0]} {names[1]}"
+        directory.mkdir()
+        filepath = directory / f"{names[2]}.fbx"
+
+        text = self.export(ascii=True, filepath=filepath)
+        for name in names:
+            self.assertIn(f'"Model::{name}"', text)
+            self.assertIn(f'"Material::{name}Mat"', text)
+            self.assertIn(f'"SubDeformer::{name} Key"', text)
+        # Only the file name is stored, not the absolute path of the export.
+        self.assertIn(filepath.name, text)
+        self.assertNotIn(str(directory), text)
+
+        self.export(filepath=filepath)
+        self.import_exported(filepath=filepath)
+        for name in names:
+            obj = bpy.data.objects[name]
+            self.assertEqual(obj.material_slots[0].material.name, name + "Mat")
+            self.assertEqual(obj.data.shape_keys.key_blocks[1].name, name + " Key")
 
     def test_lights(self):
         expected_colors = {}
