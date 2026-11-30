@@ -14,6 +14,10 @@ jobs:
     name: Windows x64 package
     runs-on: windows-2022
     timeout-minutes: 360
+    env:
+      # Blender's GitHub mirror intentionally omits its LFS test/image data.
+      # Prevent Git from attempting to download those unavailable objects.
+      GIT_LFS_SKIP_SMUDGE: "1"
 
     steps:
       - name: Check out Blender and its prebuilt libraries
