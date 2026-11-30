@@ -10,8 +10,8 @@
 
 #include "BKE_context.hh"
 #include "BKE_key.hh"
-#include "BKE_object.hh"
 #include "BKE_library.hh"
+#include "BKE_object.hh"
 
 #include "BLI_listbase.hh"
 #include "BLT_translation.hh"
@@ -41,7 +41,8 @@ static bool is_shapekey_editable(Object *ob)
     return false;
   }
 
-  return (ID_IS_EDITABLE(ob) && !ID_IS_OVERRIDE_LIBRARY(ob) && ID_IS_EDITABLE(ob->data) && !ID_IS_OVERRIDE_LIBRARY(ob->data));
+  return (ID_IS_EDITABLE(ob) && !ID_IS_OVERRIDE_LIBRARY(ob) && ID_IS_EDITABLE(ob->data) &&
+          !ID_IS_OVERRIDE_LIBRARY(ob->data));
 }
 
 class ShapeKeyTreeView : public ui::AbstractTreeView {
