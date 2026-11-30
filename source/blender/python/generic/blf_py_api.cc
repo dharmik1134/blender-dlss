@@ -790,7 +790,7 @@ static PyObject *py_blf_unload(PyObject * /*self*/, PyObject *args)
   Py_XDECREF(filepath_data.value_coerce);
 
   if (font_id != -1) {
-    BLF_unload_id(font_id);
+    BLF_unload(font_id);
     PyFontRef &ref = py_font_refs().lookup(font_id);
     if (--ref.users == 0) {
       py_font_refs().remove(font_id);

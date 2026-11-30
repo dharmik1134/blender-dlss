@@ -66,7 +66,7 @@ VFontData *BKE_vfontdata_from_freetypefont(PackedFile *pf)
   vfd->characters = MEM_new<Map<uint, VChar *>>(__func__);
   vfd->characters->reserve(255);
 
-  BLF_unload_id(fontid);
+  BLF_unload(fontid);
 
   return vfd;
 }
@@ -136,7 +136,7 @@ VChar *BKE_vfontdata_char_from_freetypefont(VFont *vfont, uint character)
   }
 
   vfont->data->characters->add(character, che);
-  BLF_unload_id(font_id);
+  BLF_unload(font_id);
   return che;
 }
 

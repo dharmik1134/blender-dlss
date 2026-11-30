@@ -170,17 +170,12 @@ StringImage::StringImage(Context &context,
     return;
   }
 
-  /* The built-in font is always loaded, other fonts are loaded while in use. */
   const bool is_builtin = BKE_vfont_is_builtin(font);
-  const int font_identifier = is_builtin ? BLF_builtin_font() : load_font(font);
+  const int font_identifier = is_builtin ? BLF_load_default() : load_font(font);
   if (font_identifier == -1) {
     return;
   }
-  BLI_SCOPED_DEFER([&]() {
-    if (!is_builtin) {
-      BLF_unload_id(font_identifier);
-    }
-  });
+  BLI_SCOPED_DEFER([&]() { BLF_unload(font_identifier); });
 
   BLFStyle style;
   style.fontid = font_identifier;

@@ -31,7 +31,7 @@ static int open_font(std::string font_name)
 
 static void close_font(int id)
 {
-  BLF_unload_id(id);
+  BLF_unload(id);
   BLF_exit();
 }
 
@@ -59,9 +59,9 @@ TEST_F(BlfLoadTest, load_shared)
   EXPECT_EQ(BLF_load(path.c_str()), id);
 
   /* Stays loaded until the last reference is released. */
-  EXPECT_FALSE(BLF_unload_id(id));
+  EXPECT_FALSE(BLF_unload(id));
   EXPECT_TRUE(BLF_is_loaded_id(id));
-  EXPECT_TRUE(BLF_unload_id(id));
+  EXPECT_TRUE(BLF_unload(id));
   EXPECT_FALSE(BLF_is_loaded_id(id));
   BLF_exit();
 }
@@ -78,8 +78,8 @@ TEST_F(BlfLoadTest, load_mem_shared)
   const int id = BLF_load_mem("a", mem, int(size));
   EXPECT_NE(id, -1);
   EXPECT_EQ(BLF_load_mem("b", mem, int(size)), id);
-  EXPECT_FALSE(BLF_unload_id(id));
-  EXPECT_TRUE(BLF_unload_id(id));
+  EXPECT_FALSE(BLF_unload(id));
+  EXPECT_TRUE(BLF_unload(id));
   EXPECT_FALSE(BLF_is_loaded_id(id));
 
   MEM_delete_void(data);

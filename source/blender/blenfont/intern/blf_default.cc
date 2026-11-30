@@ -39,7 +39,7 @@ void BLF_default_style_set(const BLFStyle &style, const int mono_fontid)
   /* Release references to the previous fonts. */
   for (const int font_id : {default_style().fontid, default_mono_font()}) {
     if (font_id != -1) {
-      BLF_unload_id(font_id);
+      BLF_unload(font_id);
     }
   }
   default_style() = style;

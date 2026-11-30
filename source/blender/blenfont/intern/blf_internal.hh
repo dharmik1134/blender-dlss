@@ -118,7 +118,7 @@ bool blf_ensure_face(FontBLF *font);
  * #global_fallback_font. That reference must then be kept until #BLF_exit.
  */
 int blf_load_ex(const char *filepath, FontPropertyFlagsBLF flags);
-/** Add a reference to a loaded font, released with #BLF_unload_id. */
+/** Add a reference to a loaded font, released with #BLF_unload. */
 void blf_add_reference(int fontid);
 
 /** Clear references to the built-in fonts and default style, as all fonts are freed. */

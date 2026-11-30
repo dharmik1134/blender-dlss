@@ -166,14 +166,9 @@ bool BLF_is_loaded_id(int fontid) ATTR_WARN_UNUSED_RESULT;
 
 /**
  * Decreases font reference count, if it reaches zero the font is unloaded.
- */
-void BLF_unload(const char *filepath) ATTR_NONNULL(1);
-
-/**
- * Decreases font reference count, if it reaches zero the font is unloaded.
  * Returns true if font got unloaded.
  */
-bool BLF_unload_id(int fontid);
+bool BLF_unload(int fontid);
 
 [[nodiscard]] char *BLF_display_name_from_file(const char *filepath) ATTR_MALLOC ATTR_NONNULL(1);
 
@@ -399,7 +394,7 @@ BLFStyle BLF_default_mono_style();
 int BLF_builtin_font();
 int BLF_builtin_mono_font();
 
-/** Load the built-in fonts, adding a reference that must be released with #BLF_unload_id. */
+/** Load the built-in fonts, adding a reference that must be released with #BLF_unload. */
 int BLF_load_default();
 int BLF_load_mono_default();
 /** Load fonts used as fallback for missing glyphs, kept until #BLF_exit. */

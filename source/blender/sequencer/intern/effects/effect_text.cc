@@ -108,7 +108,7 @@ static void text_font_unload(TextVars *data, const bool do_id_user)
 
   /* Unload the font. */
   if (data->text_blf_id >= 0) {
-    BLF_unload_id(data->text_blf_id);
+    BLF_unload(data->text_blf_id);
     data->text_blf_id = -1;
   }
 }

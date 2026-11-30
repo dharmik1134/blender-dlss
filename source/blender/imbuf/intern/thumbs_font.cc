@@ -55,7 +55,7 @@ ImBuf *IMB_font_preview(const char *filepath,
 {
   /* The built-in font is always loaded, other fonts are loaded while in use. */
   const bool is_builtin = (filepath[0] == '<');
-  const int font_id = is_builtin ? BLF_builtin_font() : BLF_load(filepath);
+  const int font_id = is_builtin ? BLF_load_default() : BLF_load(filepath);
   if (font_id == -1) {
     return nullptr;
   }
@@ -88,9 +88,7 @@ ImBuf *IMB_font_preview(const char *filepath,
   params.color = float4(color);
   BLF_draw_buffer(style, params, buffer, sample);
 
-  if (!is_builtin) {
-    BLF_unload_id(font_id);
-  }
+  BLF_unload(font_id);
 
   return ibuf;
 }
