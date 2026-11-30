@@ -501,7 +501,7 @@ static bool bake_animation(FbxExportContext &ctx,
 
   const ufbxw_anim_stack stack = action ? ufbxw_create_anim_stack(ctx.fbx) :
                                           ufbxw_get_default_anim_stack(ctx.fbx);
-  ufbxw_set_name(ctx.fbx, stack.id, action ? action->id.name + 2 : scene.id.name + 2);
+  ufbxw_set_name(ctx.fbx, stack.id, action ? BKE_id_name(action->id) : BKE_id_name(scene.id));
   ufbxw_anim_stack_set_time_range(ctx.fbx, stack, times.first(), times.last());
   ufbxw_anim_stack_set_reference_time_range(ctx.fbx, stack, times.first(), times.last());
   const ufbxw_anim_layer layer = action ? ufbxw_create_anim_layer(ctx.fbx, stack) :
@@ -630,7 +630,7 @@ void export_animation(FbxExportContext &ctx, FbxHierarchyIterator &iterator)
     }
   }
   const auto by_name = [](const ActionTake &a, const ActionTake &b) {
-    return BLI_strcasecmp_natural(a.action->id.name + 2, b.action->id.name + 2) < 0;
+    return BLI_strcasecmp_natural(BKE_id_name(a.action->id), BKE_id_name(b.action->id)) < 0;
   };
   std::stable_sort(takes.begin(), takes.begin() + active_takes, by_name);
   std::stable_sort(takes.begin() + active_takes, takes.end(), by_name);
