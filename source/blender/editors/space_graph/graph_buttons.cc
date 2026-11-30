@@ -258,9 +258,7 @@ static void graph_panel_fcurve_properties(const bContext *C, Panel *panel)
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
 
-  /* RNA-Path Editing - only really should be enabled when things aren't working */
   ui::Layout &rna_col = layout.column(false);
-  rna_col.enabled_set((fcu->flag & FCURVE_DISABLED) != 0);
   rna_col.prop(&fcu_ptr, "data_path", UI_ITEM_NONE, "", ICON_RNA);
   rna_col.prop(&fcu_ptr, "array_index", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
@@ -745,7 +743,6 @@ static void driver_update_flags_cb(FCurve *fcu)
   ChannelDriver *driver = fcu->driver;
 
   /* clear invalid flags */
-  fcu->flag &= ~FCURVE_DISABLED;
   driver->flag &= ~DRIVER_FLAG_INVALID;
 }
 
