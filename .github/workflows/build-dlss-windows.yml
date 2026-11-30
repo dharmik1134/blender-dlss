@@ -29,6 +29,10 @@ jobs:
           # authorization on the hosted runner.
           lfs: false
 
+      - name: Update Blender mirror dependencies and data
+        shell: pwsh
+        run: make update
+
       - name: Check out NVIDIA DLSS SDK
         shell: pwsh
         run: git clone --depth 1 https://github.com/NVIDIA/DLSS.git C:\dlss-sdk
