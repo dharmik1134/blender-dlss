@@ -22,6 +22,36 @@
 
 CCL_NAMESPACE_BEGIN
 
+// Temporary debug
+struct LoggedFloat {
+  const char *name;
+  float value = 1.0f;
+
+  explicit LoggedFloat(const char *name) : name(name)
+  {
+    printf("[aspect] %s created at %p = %f\n", name, (void *)this, value);
+    fflush(stdout);
+  }
+
+  LoggedFloat &operator=(const float new_value)
+  {
+    printf("[aspect] %s at %p: %f -> %f\n", name, (void *)this, value, new_value);
+    fflush(stdout);
+    value = new_value;
+    return *this;
+  }
+
+  operator float() const
+  {
+    return value;
+  }
+};
+
+struct LoggedFloat2 {
+  LoggedFloat x{"x"};
+  LoggedFloat y{"y"};
+};
+
 /* Blender Camera Intermediate: we first convert both the offline and 3d view
  * render camera to this, and from there convert to our native camera format. */
 
@@ -31,6 +61,7 @@ class BlenderCamera {
   {
     full_width = render_width = render_resolution_x(b_render);
     full_height = render_height = render_resolution_y(b_render);
+    render_pixelaspect = make_float2(b_render.xasp, b_render.yasp);
   };
 
   blender::PointerRNA custom_props;
@@ -66,7 +97,7 @@ class BlenderCamera {
   /** 3D viewport camera view horizontal flip. */
   bool is_flipped_x = false;
 
-  float2 pixelaspect = one_float2();
+  LoggedFloat2 pixelaspect;
 
   bool use_aspect_override = false;
   float aspect_override = 0.0f;
@@ -108,6 +139,7 @@ class BlenderCamera {
 
   int render_width = 0;
   int render_height = 0;
+  float2 render_pixelaspect = one_float2();
 
   BoundBox2D border = BoundBox2D::full;
   BoundBox2D viewport_camera_border = BoundBox2D::full;
@@ -602,8 +634,8 @@ static void blender_camera_sync(Camera *cam,
         bcam->panorama_type == PANORAMA_FISHEYE_LENS_POLYNOMIAL)) ||
       bcam->type == CAMERA_CUSTOM)
   {
-    const float fit_xratio = (float)bcam->render_width * bcam->pixelaspect.x;
-    const float fit_yratio = (float)bcam->render_height * bcam->pixelaspect.y;
+    const float fit_xratio = (float)bcam->render_width * bcam->render_pixelaspect.x;
+    const float fit_yratio = (float)bcam->render_height * bcam->render_pixelaspect.y;
     bool horizontal_fit;
     float sensor_size;
 
@@ -630,6 +662,12 @@ static void blender_camera_sync(Camera *cam,
     }
   }
 
+  printf("[aspect] USED: x at %p = %f, sensor = %f x %f\n",
+       (void *)&bcam->pixelaspect.x,
+       bcam->pixelaspect.x.value,
+       cam->get_sensorwidth(),
+       cam->get_sensorheight());
+  fflush(stdout);
   /* Sync custom camera parameters. */
   if (scene != nullptr) {
     if (bcam->type == CAMERA_CUSTOM) {
