@@ -44,10 +44,8 @@ float4 unpackSnorm3x10_1x2(uint data)
 #endif
 
 /* Barrier functions. */
-#define barrier() \
-  threadgroup_barrier(mem_flags::mem_threadgroup)
-#define memoryBarrier() \
-  threadgroup_barrier(mem_flags::mem_device | mem_flags::mem_texture)
+#define barrier() threadgroup_barrier(mem_flags::mem_threadgroup)
+#define memoryBarrier() threadgroup_barrier(mem_flags::mem_device | mem_flags::mem_texture)
 
 /* Equality and comparison functions. */
 #define lessThan(a, b) ((a) < (b))
