@@ -1,0 +1,64 @@
+name: Build Blender DLSS for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dlss_rendring
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows x64 package
+    runs-on: windows-2022
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out Blender and its prebuilt libraries
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          lfs: true
+
+      - name: Check out NVIDIA DLSS SDK
+        shell: pwsh
+        run: git clone --depth 1 https://github.com/NVIDIA/DLSS.git C:\dlss-sdk
+
+      - name: Configure MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure Blender
+        shell: pwsh
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DWITH_DLSS=ON
+          -DDLSS_SDK_ROOT=C:\dlss-sdk
+
+      - name: Build and install Blender
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --target install --parallel 2
+          cmake --install build --config Release --prefix dist
+
+      - name: Bundle DLSS runtime and create package
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path dist -Filter blender.exe -Recurse | Select-Object -First 1
+          if ($null -eq $exe) { throw 'blender.exe was not created by the install target.' }
+
+          $runtime = 'C:\dlss-sdk\lib\Windows_x86_64\rel'
+          Copy-Item "$runtime\nvngx_dlss.dll" $exe.Directory -Force
+          Copy-Item "$runtime\nvngx_dlssd.dll" $exe.Directory -Force
+          Copy-Item "$runtime\nvngx_dlssg.dll" $exe.Directory -Force
+
+          Compress-Archive -Path 'dist\*' -DestinationPath 'blender_dlss_version-0.0.1-windows-x64.zip' -Force
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender_dlss_version-0.0.1-windows-x64
+          path: blender_dlss_version-0.0.1-windows-x64.zip
+          if-no-files-found: error
